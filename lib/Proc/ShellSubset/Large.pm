@@ -1,4 +1,5 @@
-package Proc::ShellSubset::Large;  # The large subset (claude/large-subset-spec.md): Proc::ShellSubset, and where it rejects, a wider grammar
+package Proc::ShellSubset::Large;  # The large subset (doc/large-subset/large-subset-spec.md): Proc::ShellSubset, and where it rejects, a wider grammar
+our $VERSION = '0.02';
 use strict; use warnings; use Proc::ShellSubset; use List::Util qw(pairs pairvalues);
 
 # Proc::ShellSubset::Large::parse($string, %opt) returns a List, or { error, pos, last, tree } as Proc::ShellSubset::parse does.
@@ -271,3 +272,39 @@ sub l_arith {   # after '$((': the grammar with assignments; a variable assigned
   $t }
 
 1;
+__END__
+
+=head1 NAME
+
+Proc::ShellSubset::Large - parse as much of POSIX sh as dash and bash run alike (EXPERIMENTAL)
+
+=head1 SYNOPSIS
+
+  use Proc::ShellSubset::Large;
+  my $t = Proc::ShellSubset::Large::parse('f() { local x=$1; echo "${x%.c}"; }; for a; do f "$a"; done');
+
+=head1 DESCRIPTION
+
+C<parse($string, %options)> returns a tree or an error hash, as L<Proc::ShellSubset/parse> does. It first asks
+L<Proc::ShellSubset> (with C<if>, C<while>, C<for>, C<case>, C<read>, C<assign> and C<param_ops> on); only if
+that rejects the string does it parse it again by a wider grammar. It adds, among others: function
+definitions, C<local>, C<export>, C<readonly>, C<unset>, C<set>, C<shift>, C<eval>, C<.>, C<trap>, C<wait>,
+C<umask>, C<command>, C<getopts>, C<return>, C<exec> with redirections only, positional parameters and all
+POSIX parameter forms, here-documents, command names from expansions, assignments in arithmetic, redirections
+without a command, and backslash-newline anywhere.
+
+Where dash and bash differ, the construct is rejected (rule A3 of the specification), so that the caller
+can hand the string to C</bin/sh>. A construct outside the subset that shows up only at run time makes
+L<Proc::ShellSpawn> stop that shell with status 248 (rule A4); differences that show up only at run time
+follow dash (rule A5).
+
+Options: those of L<Proc::ShellSubset>, except C<brace> (brace expansion is bash only).
+
+The specification, with the tree additions, is F<doc/large-subset/large-subset-spec.md>; the corpus
+measurements are in F<doc/large-subset/large-subset-ceiling.md>.
+
+=head1 SEE ALSO
+
+L<Proc::ShellSubset>, L<Proc::ShellSpawn>, F<doc/large-subset/README.md>.
+
+=cut

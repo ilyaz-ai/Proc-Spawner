@@ -1,10 +1,13 @@
-Proc-Spawner version 0.01 (EXPERIMENTAL)
+Proc-Spawner version 0.02 (EXPERIMENTAL)
 ========================================
 
-Runs shell one-liners from Perl without /bin/sh and without fork, matching
-dash: the strings are parsed by one of the Proc::ShellSubset parsers and run
+Compiles and runs shell one-liners (or portable shell scripts) from Perl
+without /bin/sh and "without" fork, matching dash/bash: the strings are
+parsed by one of the Proc::ShellSubset parsers and run
 by Proc::ShellSpawn, which starts programs with posix_spawn(3) and runs loops,
 subshells, $( ) and pipelines of compound commands inside the Perl process.
+(All the started programs are children of the initial Perl process, as opposed
+to descendants.)
 
   Proc::Spawner          start children (every posix_spawn setting); the event loop
   Proc::Spawner::Graph   the executable graph of children, pipes and files

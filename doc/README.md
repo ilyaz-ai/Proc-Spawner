@@ -1,6 +1,6 @@
 # Proc-Spawner: design notes (EXPERIMENTAL, included for now)
 
-Working documents of the posix_spawn executor, written while it was designed with Claude (prefix `pspawn-`).
+Working documents of the posix_spawn executor (prefix `pspawn-`) and of the large parser (in `large-subset/`), written while they were designed with Claude.
 The newest describe the current state; older ones may use the former module names (table at the top of
 `pspawn-spawner.md`: `ShellSpawn` is now `Proc::ShellSpawn`, the binding `PosixSpawn` is part of `Proc::Spawner`, …).
 
@@ -14,4 +14,6 @@ The newest describe the current state; older ones may use the former module name
 | `perl-signals-findings.md` | Perl's signal model and its defects, met while writing the event loop; candidate Perl bug reports |
 | `pspawn-run-shortcomings.md` | why the earlier executor (Run) was replaced |
 | `pspawn-upstream-reports.md` | reports to the parser session (`Proc::ShellSubset::Large`) |
-| `checklists/*.html` | the decision pages ("Child Exit Wake-up", "Run Graph API", "Spawn Graph Notation"): their items and Claude's answers. Self-contained HTML, but the marks and notes lived in the published page's database, so here they show empty. |
+| `large-subset/` | the large parser `Proc::ShellSubset::Large`: its specification, the corpus measurements and their tools, the history (own index: `large-subset/README.md`) |
+| `parsers/` | the base parser `Proc::ShellSubset` (and `::Small`): its grammar, the provenance of the corpus tests, the first corpus statistics (old module names) |
+| `checklists/*.html` | the decision pages of the executor ("Child Exit Wake-up", "Run Graph API", "Spawn Graph Notation") and of the parser session ("Shell Large Subset", "Shell Dialect Choices", "Shell Corpus Gaps"; sources in `large-subset/pages/`): their items and Claude's answers. Self-contained HTML, but the marks and notes lived in the published page's database, so here they show empty. |

@@ -1,4 +1,5 @@
-package Proc::ShellSubset;  # Parser for the Bourne-shell subset of claude/shell-subset-spec.md
+package Proc::ShellSubset;  # Parser for the Bourne-shell subset of doc/parsers/shell-subset-spec.md
+our $VERSION = '0.02';
 use strict; use warnings; use List::Util qw(pairs pairvalues);
 
 # Proc::ShellSubset::parse($string, %opt) returns a List, or { error => '...', pos => N, last => N, tree => List }:
@@ -32,7 +33,7 @@ use strict; use warnings; use List::Util qw(pairs pairvalues);
 
 our (%O, $M, @OPEN, $ATT, $LAST, $LOOP, $FORALL);   # options; position map of a backquote's inside;
     # arrays being filled (for the partial tree); how many of them are in the tree; end of the last top-level chain;
-    # depth of the loops around the current command in its shell; ShellSubsetLarge: 'for NAME' loops over "$@"
+    # depth of the loops around the current command in its shell; Proc::ShellSubset::Large: 'for NAME' loops over "$@"
 our %KW = map +($_ => 1), qw(if then else elif fi case esac for while until do done in [[ ]] function select coproc !);
 our %BI = map +($_ => 1), qw(. break continue eval export readonly return set shift times trap unset alias
   unalias read wait umask ulimit jobs fg bg command getopts hash type fc chdir local source let declare
@@ -326,3 +327,38 @@ sub xc {   # B3: 'exec' only where nothing can follow it in the shell (or subshe
           $x->{ERROR} = 1, die ["'exec' with something after it", $xp] if !$last } } } } }
 
 1;
+__END__
+
+=head1 NAME
+
+Proc::ShellSubset - parse a Bourne-shell subset into a tree (EXPERIMENTAL)
+
+=head1 SYNOPSIS
+
+  use Proc::ShellSubset;
+  my $t = Proc::ShellSubset::parse('ls -l | wc -l > out', if => 1, while => 1);
+  if (ref $t eq 'ARRAY') { ... }                         # the tree
+  else { warn "$t->{error} at $t->{pos}\n" }            # outside the subset
+
+=head1 DESCRIPTION
+
+C<parse($string, %options)> returns the parse tree of a shell one-liner (an array reference), or, when the
+string is outside the subset, a hash C<{ error, pos, last, tree }>: the reason, the position where parsing
+failed, the position after the last top-level C<;>, C<&> or newline, and the part parsed so far.
+L<Proc::ShellSpawn> runs the trees.
+
+Options, each off by default: C<if>, C<while> (also C<until>, C<break>, C<continue>), C<for>, C<case>,
+C<read>, C<assign> (commands with settings only), C<param_ops> (C<${x:-w}> and the like), C<brace> (brace
+expansion), C<tilde_args> (C<~> after C<NAME=> in arguments), C<fdmulti> (descriptor numbers of two or more
+digits), C<empty> (accept an empty string), C<nocaret> (reject C<^>), C<nopwd> (reject C<$PWD>), and C<check>
+(a code reference returning a reason to reject).
+
+The tree format and the grammar are described in the comments at the top of the module and in
+F<doc/parsers/shell-subset-spec.md>. L<Proc::ShellSubset::Small> is the same grammar with the options frozen;
+L<Proc::ShellSubset::Large> accepts much more.
+
+=head1 SEE ALSO
+
+L<Proc::ShellSubset::Small>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>, F<doc/README.md>.
+
+=cut

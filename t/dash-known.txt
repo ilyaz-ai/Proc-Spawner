@@ -19,3 +19,6 @@ t2.txt	rejected by the parser: here-strings are bash	while read l; do echo "<$l>
 t2.txt	FLAKY: order of stderr lines from parallel pipeline elements (varies in dash too)	{ read a <&5; echo "A=$a" | cut -c1-6 >&2; } 5</etc/passwd | { read b <&5; echo "B=$b"| cut -c1-6 >&2; } 5</etc/hostname; echo done
 t3.txt	rejected by the parser since U2: a pattern that may match . or ..	echo .* | wc -w
 largebattery.txt	FLAKY X19: the main shell's trap may run after the next command	trap "echo int" INT; x=$(kill -INT $$); echo after
+largebattery.txt	FLAKY: X19, a trap for a signal the shell sends itself may run after the next command (order of int and after)	trap "echo int" INT; (kill -INT $$); echo after
+largebattery.txt	FLAKY: X19, a trap for a signal the shell sends itself may run after the next command (order of int and after)	trap "echo int" INT; kill -INT $$ | cat; echo after
+largebattery.txt	FLAKY: X19, a trap for a signal the shell sends itself may run after the next command (order of int and after)	trap "echo int" INT; x=$(kill -INT $$); echo after

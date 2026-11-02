@@ -6,7 +6,7 @@ Until 2026-11-01 one module, `ShellSpawn`, did everything: the shell, the starti
 
 | Module | Lines | What it does | Depends on |
 |---|---|---|---|
-| `lib/Proc/Spawner.pm` (+ `Spawner.xs`) | 148 (+ POD) | starts a child with a given fd table and any posix_spawn setting; runs the one event loop that reports "a child ended", "an fd is readable/writable"; its XS part is the former binding `PosixSpawn` | – |
+| `lib/Proc/Spawner.pm` (+ `Spawner.xs`) | 148 code lines (230 with its POD) | starts a child with a given fd table and any posix_spawn setting; runs the one event loop that reports "a child ended", "an fd is readable/writable"; its XS part is the former binding `PosixSpawn` | – |
 | `lib/Proc/Spawner/Graph.pm` | 263 | the graph: open files (ends) with hold counts, process nodes, Perl's own reads and writes; each process carries what to do when it ends; the notation, pictures, running hand-written graphs | `Proc::Spawner` |
 | `lib/Proc/ShellSpawn.pm` (+ `ShellSpawn/Large.pm`) | 638 (+199) | only the shell: words, redirections, contexts, builtins, traps, jobs | both |
 
@@ -18,9 +18,9 @@ Until 2026-11-01 one module, `ShellSpawn`, did everything: the shell, the starti
 |---|---|
 | `PosixSpawn` (XS binding, its own directory and Makefile.PL) | part of `Proc::Spawner`: `Spawner.xs` at the top; the raw call `PosixSpawn::spawn` is now `Proc::Spawner::spawn`, an alias of the XSUB `__posix_spawn` (the user: the same interface should have a chance to work on POSIX and Windows, so no `posix_` in its name), with a sixth, optional argument `{ OPTION => 'drop' | 'fail' }`: what a port lacking an option (Windows) does with it, defaults in `%Proc::Spawner::UNSUPPORTED` (`'*' => 'fail'`, EXPERIMENTAL); the call with the fd table and `on_exit`, formerly `spawn`, is now `start`; `fpe_at_exec`, `chld_to_fd`, `chld_restore` are in `Proc::Spawner` |
 | `ShellSpawn`, `ShellSpawn::Large` | `Proc::ShellSpawn`, `Proc::ShellSpawn::Large` (`lib/Proc/`) |
-| `ShellSubset`, `ShellSubsetSmall`, `ShellSubsetLarge` (in `parser/`) | `Proc::ShellSubset`, `Proc::ShellSubset::Small`, `Proc::ShellSubset::Large` (`lib/Proc/`); the test scripts stay in `parser/` and find `lib/` themselves |
+| `ShellSubset`, `ShellSubsetSmall`, `ShellSubsetLarge` (in `parser/`) | `Proc::ShellSubset`, `Proc::ShellSubset::Small`, `Proc::ShellSubset::Large` (`lib/Proc/`); the test scripts are in `t/parser/` (since 09:58) and find `lib/` themselves |
 
-Include paths are now `lib` and `blib/arch`. The A4 message still says "ShellSubsetLarge: … is not supported": its text belongs to the other session's spec.
+Include paths are now `lib` and `blib/arch`. The A4 message says "Proc::ShellSubset::Large: … is not supported" since 0.02 (it said "ShellSubsetLarge: …" before).
 
 ## 1. Proc::Spawner: the small one
 

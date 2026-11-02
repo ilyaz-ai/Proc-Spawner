@@ -1,4 +1,5 @@
-package Proc::ShellSubset::Small;  # ShellSubset.pm with its options frozen (see claude/shell-subset-spec.md, section 9)
+package Proc::ShellSubset::Small;  # Proc::ShellSubset with its options frozen (see doc/parsers/shell-subset-spec.md, section 9)
+our $VERSION = '0.02';
 use strict; use warnings;
 
 # Proc::ShellSubset::Small::parse($string) returns a List, or { error => '...', pos => N, last => N, tree => List }:
@@ -239,3 +240,26 @@ sub xc {   # B3: 'exec' only where nothing can follow it in the shell (or subshe
           $x->{ERROR} = 1, die ["'exec' with something after it", $xp] if !$last } } } } }
 
 1;
+__END__
+
+=head1 NAME
+
+Proc::ShellSubset::Small - the Proc::ShellSubset grammar with its options frozen (EXPERIMENTAL)
+
+=head1 SYNOPSIS
+
+  use Proc::ShellSubset::Small;
+  my $t = Proc::ShellSubset::Small::parse('grep -c x file >count');
+
+=head1 DESCRIPTION
+
+C<parse($string)> takes no options. It returns the same values as L<Proc::ShellSubset/parse> called with
+C<empty> and C<fdmulti> on and every other option off: simple commands, pipelines, C<&&> and C<||>, C<( )>,
+C<{ }>, C<$( )>, quoting, redirections. Nothing else. The test C<t/parsers.t> checks that the two agree on every
+test string. See F<doc/parsers/shell-subset-spec.md>, section 9.
+
+=head1 SEE ALSO
+
+L<Proc::ShellSubset>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>.
+
+=cut

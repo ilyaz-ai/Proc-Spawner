@@ -1,6 +1,7 @@
 package Proc::ShellSpawn::Large;
+our $VERSION = '0.02';
 # EXPERIMENTAL, awaiting approval: what Proc::ShellSpawn needs to run Proc::ShellSubset::Large trees
-# (claude/large-subset-spec.md, sections 4 and 5), as handlers named in Proc::ShellSpawn's tables:
+# (doc/large-subset/large-subset-spec.md, sections 4 and 5), as handlers named in Proc::ShellSpawn's tables:
 #   x_NAME(CONTEXT, NODE, TAIL, K)         command nodes { func | export | readonly | local | exec => ... }
 #   b_NAME(CONTEXT, ARGV, ENV, K, DATA)    builtins, and call() for functions
 # Each calls K exactly once, or ends the shell (Proc::ShellSpawn::leave or Proc::ShellSpawn::fail), and never waits.
@@ -13,9 +14,9 @@ use Proc::ShellSpawn;
 BEGIN { no strict 'refs'; *$_ = \&{"Proc::ShellSpawn::$_"} for qw(defer leave fail msg put var setvar expand_str each_async x_list x_cmd
                                           redirect hold release release_ctx release_all find_cmd spawn handler) }
 
-our $UNSUPPORTED = 248;   # A4: the status when something outside the subset shows up at run time (250 - 2: sh's syntax error status, moved out of the common range; claude/large-subset-spec.md, section 5)
+our $UNSUPPORTED = 248;   # A4: the status when something outside the subset shows up at run time (250 - 2: sh's syntax error status, moved out of the common range; doc/large-subset/large-subset-spec.md, section 5)
 sub unsupported {   # A4: something outside the subset, found at run time
-  my ($c, $what) = @_; put($c, 2, "ShellSubsetLarge: $what is not supported\n", sub { leave($c, $UNSUPPORTED) }) }
+  my ($c, $what) = @_; put($c, 2, "Proc::ShellSubset::Large: $what is not supported\n", sub { leave($c, $UNSUPPORTED) }) }
 sub run_text {   # eval, ., trap actions: parse with the large grammar and run in this shell
   my ($c, $text, $what, $k) = @_;
   my $t = $c->{sh}{parse}->($text); return unsupported($c, $what) if ref $t ne 'ARRAY';   # the run's own parser
