@@ -1,5 +1,5 @@
 package Proc::ShellSpawn::Large;
-our $VERSION = '0.02';
+our $VERSION = '0.03';
 # EXPERIMENTAL, awaiting approval: what Proc::ShellSpawn needs to run Proc::ShellSubset::Large trees
 # (doc/large-subset/large-subset-spec.md, sections 4 and 5), as handlers named in Proc::ShellSpawn's tables:
 #   x_NAME(CONTEXT, NODE, TAIL, K)         command nodes { func | export | readonly | local | exec => ... }
@@ -19,8 +19,10 @@ sub unsupported {   # A4: something outside the subset, found at run time
   my ($c, $what) = @_; put($c, 2, "Proc::ShellSubset::Large: $what is not supported\n", sub { leave($c, $UNSUPPORTED) }) }
 sub run_text {   # eval, ., trap actions: parse with the large grammar and run in this shell
   my ($c, $text, $what, $k) = @_;
-  my $t = $c->{sh}{parse}->($text); return unsupported($c, $what) if ref $t ne 'ARRAY';   # the run's own parser
-  @$t ? x_list($c, $t, undef, $k) : defer($k, 0) }
+  my $sh = $c->{sh}; my $t = $sh->{parse}->($text, %{$sh->{alias}} ? (aliases => { %{$sh->{alias}} }) : ());   # the run's own parser
+  return unsupported($c, $what) if ref $t ne 'ARRAY';
+  return defer($k, 0) unless @$t;
+  $sh->{intext}++; x_list($c, $t, undef, sub { $sh->{intext}--; $k->(@_) }) }   # alias in this text: B1, A4
 sub b_unsupported { my ($c, $argv) = @_; unsupported($c, "'$argv->[0]'") }   # a builtin left to sh, named at run time
 
 # ------------------------------------------------------------------ functions
@@ -48,6 +50,11 @@ sub b_return {
 sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(NAME) after the value is set
   my ($c, $list, $k, $each) = @_; my @l = @$list; my @pairs; push @pairs, [splice @l, 0, 2] while @l;
   each_async(\@pairs, sub { my ($p, $next) = @_; my ($n, $w) = @$p;
+    return expand_str($c, $n, sub { my $m = shift;   # export $v[=value] (parser item P4): the name known only now
+      $m =~ /^[A-Za-z_][A-Za-z0-9_]*\z/ && !eval { Proc::ShellSubset::name($m, 0); 0 } && $m !~ /^(?:HOME|CDPATH)\z/
+        or return unsupported($c, "the name '$m' in 'export'");
+      return $each->($m), $next->() unless defined $w;
+      expand_str($c, $w, sub { setvar($c, $m, shift) or return; $each->($m); $next->() }) }) if ref $n;
     return $each->($n), $next->() unless defined $w;
     expand_str($c, $w, sub { setvar($c, $n, shift) or return; $each->($n); $next->() }) }, sub { defer($k, 0) }) }
 sub x_export   { my ($c, $x, $tail, $k) = @_; declare($c, $x->{export}, $k, sub { $c->{sh}{exp}{$_[0]} = 1 }) }
@@ -83,6 +90,8 @@ sub b_set {
     my $x = $a[0];
     if ($x eq '--') { shift @a; $ops = 1; last }
     last unless $x =~ /^([-+])(.+)/; shift @a; my ($on, $f) = ($1 eq '-', $2);
+    return fail($c, 2, "set: Illegal option -o history")   # B2: as dash, when the caller asked for dash's interactive builtins
+      if $f eq 'o' && ($a[0] // '') eq 'history' && $c->{sh}{interactive} eq 'dash';
     for my $l ($f eq 'o' ? $OPT{shift @a // ''} // '' : split //, $f) { $on ? ($o->{$l} = 1) : delete $o->{$l} } }
   $c->{sh}{args} = [@a] if $ops || @a;
   defer($k, 0) }
@@ -125,19 +134,26 @@ sub b_wait {
 sub b_umask {
   my ($c, $argv, $env, $k) = @_;
   return put($c, 1, sprintf("%04o\n", $c->{sh}{umask}), sub { $k->(0) }) unless defined(my $m = $argv->[1]);
+  if ($m eq '-S') {   # umask -S (parser item P4): u=rwx,g=rx,o=rx
+    my $u = $c->{sh}{umask}; my @w = map { my $b = 7 & ~($u >> $_); join '', grep $b & {r => 4, w => 2, x => 1}->{$_}, qw(r w x) } 6, 3, 0;
+    return put($c, 1, "u=$w[0],g=$w[1],o=$w[2]\n", sub { $k->(0) }) }
   $c->{sh}{umask} = oct $m; defer($k, 0) }
 
+our $DEFPATH = '/usr/bin:/bin';   # command -p: bash's (glibc confstr _CS_PATH, in its order); dash adds /usr/sbin:/sbin
 my %ASPROG = map +($_ => 1), qw(echo printf test [ kill true false pwd cd);   # command -v prints the name (spec, section 5)
 sub b_command {
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
   if (($a[0] // '') eq '-v') {
     my $n = $a[1] // ''; my $sh = $c->{sh};
     return put($c, 1, "$n\n", sub { $k->(0) })
-      if $sh->{cmd}{$n} || $Proc::ShellSpawn::CMD{$n} && $Proc::ShellSpawn::CMD{$n}[0] !~ /unsupported/ || $Proc::ShellSpawn::SPECIAL{$n} || $ASPROG{$n} || $Proc::ShellSubset::BI{$n};
+      if $sh->{cmd}{$n} || (Proc::ShellSpawn::cmd_of($n) // ['unsupported'])->[0] !~ /unsupported/ || $Proc::ShellSpawn::SPECIAL{$n} || $ASPROG{$n} || $Proc::ShellSubset::BI{$n};
     my ($p) = find_cmd($c, $n, var($c, 'PATH')); return defer($k, 127) unless defined $p;
     return put($c, 1, "$p\n", sub { $k->(0) }) }
   return defer($k, 0) unless @a;
-  if (my $e = $Proc::ShellSpawn::CMD{$a[0]}) { return handler($e->[0])->($c, \@a, $env, $k, $e->[1]) }   # a builtin, not a function
+  if ($a[0] eq '-p') {   # command -p PROGRAM ... (parser item P4): looked up in a default PATH, run with the PATH it has
+    shift @a; return Proc::ShellSpawn::cmd_of($a[0]) || $c->{sh}{cmd}{$a[0]} ? unsupported($c, "'command -p $a[0]'")
+      : spawn($c, $c->{map}, \@a, $env, $k, $DEFPATH) }
+  if (my $e = Proc::ShellSpawn::cmd_of($a[0])) { return handler($e->[0])->($c, \@a, $env, $k, $e->[1]) }   # a builtin, not a function
   spawn($c, $c->{map}, \@a, $env, $k) }
 
 sub b_getopts {   # OPTSTRING NAME [ARGS]: as dash, also OPTIND inside grouped options (A5)

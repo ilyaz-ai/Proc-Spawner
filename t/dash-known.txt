@@ -4,7 +4,6 @@ battery.txt	parser: empty quotes in a word (known since 2026-11-01, battery 42/4
 largebattery.txt	rejected by the parser: comma operator in arithmetic	echo $(( y = 2, 3 ))
 largebattery.txt	$0 is sh here, not dash	echo $0 $# "[$*]"
 largebattery.txt	rejected by the parser: settings before export	x=1 export y=2; echo $x $y; sh -c 'echo $y'
-largebattery.txt	alias: outside the subset, found at run time (A4, status 248)	x=ali; ${x}as ll=ls 2>&1; echo $?
 pspawn-d2.txt	rejected on purpose: a lone input redirection (bash reads the file in $(<file))	< /nonexist/f; echo $?
 pspawn-l10.txt	message prefix inside captured text (dash: 'dash: 1: ', ours: 'sh: ')	x=$( (head -c 10000000 /dev/zero | tr '\0' a & nosuchcmd; wait) 2>&1); echo ${#x}
 pspawn-l10.txt	message prefix inside captured text	x=$( (head -c 3000000 /dev/zero | tr '\0' a & echo ${zz?gone}; wait) 2>&1 | tr -d a); echo "$x"
@@ -22,3 +21,4 @@ largebattery.txt	FLAKY X19: the main shell's trap may run after the next command
 largebattery.txt	FLAKY: X19, a trap for a signal the shell sends itself may run after the next command (order of int and after)	trap "echo int" INT; (kill -INT $$); echo after
 largebattery.txt	FLAKY: X19, a trap for a signal the shell sends itself may run after the next command (order of int and after)	trap "echo int" INT; kill -INT $$ | cat; echo after
 largebattery.txt	FLAKY: X19, a trap for a signal the shell sends itself may run after the next command (order of int and after)	trap "echo int" INT; x=$(kill -INT $$); echo after
+large-subset-b13.txt	alias lists in sorted order (as bash); dash in the order of its hash table (subtle)	alias a=b c="d e"; alias; echo st=$?

@@ -6,6 +6,9 @@ package Proc::ShellSpawn;
 # continuations driven by one event loop.  This is the shell layer only: the
 # loop and the starting of children are Proc::Spawner's, the ends and the
 # process nodes (with the continuation each runs when it ends) Proc::Spawner::Graph's.
+# Aim: what dash and bash do alike (the parsers reject what they do differently); where the two differ only at
+# run time, as dash does (rule A5, doc/large-subset/large-subset-spec.md).  Every program started is a child of this
+# Perl process, never a grandchild.
 #
 # Process-wide state flipped for a while, so bullet-proof only in non-threaded execution: Perl's umask,
 # set to the shell's while a redirection's file is opened (open_end); SIGINT, SIGQUIT and SIGPIPE,
@@ -19,14 +22,14 @@ use Proc::Spawner;
 use Proc::Spawner::Graph;
 use Scalar::Util qw(weaken);
 
-our $VERSION = '0.02';
+our $VERSION = '0.03';
 our $TRACE; *TRACE = \$Proc::Spawner::TRACE;   # undef, or a code ref given one line per fd or process operation
 our %PARSE = map +($_ => 1), qw(assign param_ops if while for case read);   # options for Proc::ShellSubset and Proc::ShellSubset::Large
 # The parser for run(STRING): run(STRING, parser => CODE), CODE->(TEXT) returning a tree or an error hash.
 # Default (EXPERIMENTAL, awaiting approval): the largest of Proc::ShellSubset::Large, Proc::ShellSubset, Proc::ShellSubset::Small that the
 # caller has loaded; if none is, Proc::ShellSubset is loaded.  The executor itself loads no parser otherwise.
 sub default_parser {
-  defined &Proc::ShellSubset::Large::parse ? sub { Proc::ShellSubset::Large::parse($_[0], %PARSE) }
+  defined &Proc::ShellSubset::Large::parse ? sub { Proc::ShellSubset::Large::parse($_[0], %PARSE, @_[1 .. $#_]) }
   : defined &Proc::ShellSubset::parse ? sub { Proc::ShellSubset::parse($_[0], %PARSE) }
   : defined &Proc::ShellSubset::Small::parse ? \&Proc::ShellSubset::Small::parse
   : do { require Proc::ShellSubset; sub { Proc::ShellSubset::parse($_[0], %PARSE) } } }
@@ -48,7 +51,12 @@ our %KIND = map +($_ => "Proc::ShellSpawn::Large::x_$_"), qw(func export readonl
 our %CMD = ((map +($_ => ['Proc::ShellSpawn::builtin']), ':', qw(exit break continue read)),
             (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]), qw(return shift set eval trap wait umask command getopts unset kill)),
             '.' => ['Proc::ShellSpawn::Large::b_dot']);
-sub a4 { $CMD{$_} //= ['Proc::ShellSpawn::Large::b_unsupported'] for keys %Proc::ShellSubset::BI }   # left to sh: A4 when named at run time
+our %A4;   # builtins left to sh: A4 (status 248) when one is named at run time
+# B2 of "Shell Corpus Gaps": the tables of command names, searched in order; a module adds its own with
+# unshift @Proc::ShellSpawn::CMDS, \%MINE (Proc::ShellSpawn::Builtins does).  %A4 stays last.
+our @CMDS = (\%CMD, \%A4);
+sub cmd_of { my $n = shift; for (@CMDS) { return $_->{$n} if exists $_->{$n} } undef }
+sub a4 { $A4{$_} //= ['Proc::ShellSpawn::Large::b_unsupported'] for keys %Proc::ShellSubset::BI }
 our $SIGNALLED;   # after run(): the signal of 'kill ... $$' that ended the string, if any
 our %TRAPSAVE;   # signals the trap builtin changed during run(), with their old settings
 our %SPECIAL = map +($_ => 1), qw(: break continue . eval exec exit export readonly return set shift times trap unset);
@@ -162,9 +170,10 @@ sub find_cmd {   # the path to run for $name, or undef and the status (127, 126)
   defined $denied ? (undef, 126, $denied) : (undef, 127) }
 
 sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns its process node or undef
-  my ($c, $map, $argv, $env, $k) = @_;
+  my ($c, $map, $argv, $env, $k, $search) = @_;   # $search: the PATH to look in, if not the command's own (command -p)
   my %e = (%{$c->{sh}{vars}}{grep $c->{sh}{exp}{$_} && /^[A-Za-z_][A-Za-z_0-9]*\z/, keys %{$c->{sh}{vars}}}, %$env);   # as dash: names only
-  my ($path, $st, $what) = find_cmd($c, $argv->[0], $e{PATH});
+  my ($path, $st, $what) = find_cmd($c, $argv->[0], $search // $e{PATH});
+  $c->{sh}{hash}{$argv->[0]} = $path if defined $path && !defined $search && $argv->[0] !~ m{/};   # remembered, as dash (hash, type)
   if (!defined $path) {
     return msg($c, $st == 127 ? "$argv->[0]: not found" : "$argv->[0]: Permission denied", sub { $k->($st) }) }
   my @envp = map "$_=$e{$_}", sort keys %e;
@@ -304,6 +313,8 @@ sub expand {
         expand($c, [$p], 'str', sub { $add->($_[0][0], 0, $p->[0] !~ /^"/); $more->() }) }, $next) }
     elsif ($kind eq "'")   { $add->($a[0], 0) }
     elsif ($kind eq 'ext') { return handler($a[0])->($c, $x, sub { $add->(shift, 0, $split); $next->() }) }
+    elsif ($q eq '$((' && ref $a[0]) {   # with $( ), `...` or ${#NAME} inside (parser item P2): those first, then the text
+      return expand_str($c, $a[0], sub { my $v = arith($c, shift); return unless defined $v; $add->($v, 0, $split); $next->() }) }
     elsif ($q eq '$((')    { my $v = arith($c, $a[0]); return unless defined $v; $add->($v, 0, $split) }
     elsif ($q eq '$(')     { return subst($c, $a[0], sub { $add->(shift, 0, $split); $next->() }) }
     elsif ($kind eq '{' || $kind eq '{..') { die "Proc::ShellSpawn: brace expansion is not implemented" }
@@ -555,7 +566,7 @@ sub x_simple {
     redirect($c, $x->{redir} // [], sub {
       my ($m, $opened) = @_;
       if (!$m) { return $SPECIAL{$argv[0]} ? leave($c, 2) : defer($k, 2) }
-      if (my $e = $c->{sh}{cmd}{$argv[0]} // $CMD{$argv[0]}) {   # a function or a builtin, in this process
+      if (my $e = $c->{sh}{cmd}{$argv[0]} // cmd_of($argv[0])) {   # a function or a builtin, in this process
         my $d = derive($c, $m); release($_) for @$opened;          # a context holds its fds until it is done
         if ($SPECIAL{$argv[0]}) { setvar($c, $_, $env{$_}) or return for sort keys %env; %env = () }   # these settings stay
         return handler($e->[0])->($d, \@argv, \%env, sub { release_ctx($d); $k->(@_) }, $e->[1]) }
@@ -567,7 +578,7 @@ sub builtin {   # : exit break continue read
   my ($c, $argv, $env, $k) = @_; my $m = $c->{map};
   my ($n, @a) = @$argv;
   return defer($k, 0) if $n eq ':';
-  return leave($c, @a ? $a[0] : $c->{sh}{q}) if $n eq 'exit';
+  return leave($c, @a ? $a[0] % 256 : $c->{sh}{q}) if $n eq 'exit';   # exit 1000: 232, as both shells (parser item P4)
   if ($n eq 'break' || $n eq 'continue') {
     my $l = $c->{loops}; my $j = @a ? $a[0] : 1;
     release_all(map $_->{scope}, @$l[$#$l - $j + 1 .. $#$l]);
@@ -619,8 +630,11 @@ sub start_pwd {
   return $p if defined $p && $p =~ m{^/} && (stat $p)[1] && join(':', (stat $p)[0, 1]) eq join(':', (stat '.')[0, 1]);
   $phys }
 
-# run(STRING or TREE, parser => CODE): sh's status, or (undef, ERROR) if STRING is outside the subset.
-# The parser also reads the text of eval, . and trap actions.
+# run(STRING or TREE, parser => CODE, interactive => 'nop' or 'dash'): sh's status, or (undef, ERROR) if STRING is
+# outside the subset.  The parser also reads the text of eval, . and trap actions (with the aliases defined so far:
+# parser->(TEXT, aliases => {NAME => VALUE})).  interactive: what history, fc, bind, help, compopt, logout and
+# set -o history do (B2): nothing (nop, the default; give the parser the same option) or as in dash (not found).
+require Proc::ShellSpawn::Builtins;
 sub run {
   my ($s, %o) = @_; my $parse = $o{parser} // default_parser(); a4();
   my $tree = ref $s ? $s : $parse->($s);
@@ -628,7 +642,8 @@ sub run {
   my $cwd = start_pwd();
   # dash sets OPTIND and IFS when it starts (L3)
   my $sh = { vars => { %ENV, PWD => $cwd, OPTIND => 1, IFS => " \t\n" }, exp => { map +($_ => 1), keys %ENV, 'PWD' }, cwd => $cwd, q => 0,
-             parse => $parse, args => [], pid => $$, opt => {}, cmd => {}, ro => {}, trap => {}, jobl => [], umask => umask };
+             parse => $parse, args => [], pid => $$, opt => {}, cmd => {}, ro => {}, trap => {}, jobl => [], umask => umask,
+             alias => {}, hash => {}, intext => 0, interactive => $o{interactive} // 'nop' };
   my $st;
   my $c = { sh => $sh, loops => [], map => { map +($_ => is_open($_) ? own_fd($_) : undef), 0 .. 2 } };
   my $scope = []; $c->{shell} = { scope => $scope, exit => shell_exit($c, $scope, sub { $st //= shift }) };

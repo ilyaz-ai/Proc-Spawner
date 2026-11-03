@@ -119,4 +119,8 @@ Not a bug: the user's decision D2(A). `ShellSubsetLarge` now accepts redirection
 - `claude/large-subset-d2-base.patch` (`parser/ShellSubset.pm`, one line: no warning for a command with no words);
 - `claude/large-subset-d2-exec.patch` (`lib/ShellSpawn.pm`, `x_set`: redirect first, as dash; a failed redirection sets nothing, status 2);
 - and refresh `parser/ShellSubsetLarge.pm`, `parser/large-subset-tests.pl` and `large-subset-difffuzz.pl` from the Project (the bundle's copies are older).
-Tested in the bundle: 10 strings agree with dash (`> f`, a failing `> /nonexist/f` with and without `set -e`, `x=1 y=2 2>f >&2`, `ec\<newline>ho`, …); `largebattery.txt` 106/110 and `battery.txt` 42/43 as before; parser tests 222/0, 612/0, 165/0 (`-s`).
+Tested in the bundle (pre-0.01): 10 strings agree with dash (`> f`, a failing `> /nonexist/f` with and without `set -e`, `x=1 y=2 2>f >&2`, `ec\<newline>ho`, …); `largebattery.txt` 106/110 and `battery.txt` 42/43 as before; parser tests 222/0, 612/0, 165/0 (`-s`).
+
+## 2026-11-02 (evening): no second session any more
+
+Since the evening of 2026-11-02 one session maintains every component (the user: "you are a monopolist"). The executor changes for P1–P4 (`$( )` inside `$(( ))`, `exit N` modulo 256, `umask -S`, `command -p`, `export $v=…`) are therefore made directly in `Proc::ShellSpawn` and `Proc::ShellSpawn::Large` (0.03), not requested here. New findings go to `../pspawn-known-issues.md` (for example X21, X22).

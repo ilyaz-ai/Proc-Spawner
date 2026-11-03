@@ -40,7 +40,7 @@ Not done: the make book stays out of the scan (its extraction is noisy); NL2Bash
 
 ## 3. Results
 
-Measured 2026-11-02 with `Proc::ShellSubset::Large` including D2 (and the three D2 corrections of section 2, step 7), on 42,025 samples (after the exclusions of steps 1, 8, 9).
+Measured 2026-11-02 with `Proc::ShellSubset::Large` including D2 (and the three D2 corrections of section 2, step 7), on 42,025 samples (after the exclusions of steps 1, 8, 9). Version: 0.01 (0.02 has the same parsers). Measured again on 2026-11-03: the shells' and ShellCheck's columns from a new scan, the parser columns from 0.01, and the same samples left out as here (0.03 also leaves out 59 more tldr lines; they were kept for this check). Every figure came out the same, except tldr's last column: the new measurement gives 123 where the table shows 126 (not explained).
 
 | Source | Samples | Proc::ShellSubset | **Proc::ShellSubset::Large** | **Ceiling** (ShellCheck) | Ceiling (regex) | Large, outside | Inside, rejected |
 |---|---|---|---|---|---|---|---|
@@ -52,7 +52,7 @@ Measured 2026-11-02 with `Proc::ShellSubset::Large` including D2 (and the three 
 | ShellCheck, clean | 879 | 42.1% | **58.7%** | **67.2%** | 65.3% | 13 | 88 |
 | ShellCheck, warned | 766 | 46.2% | **57.6%** | **61.7%** | 64.4% | 22 | 54 |
 
-Before these steps (spec section 8, 2026-11-02 morning: old regex, no tldr rules, no D2) the pairs large/ceiling were: tldr 98.3/98.8, NL2Bash 92.1/93.6, Cookbook 30.9/43.2, pure-sh 93.2/93.2, pure-bash 38.5/48.4, ShellCheck clean 58.4/69.4, warned 56.5/71.2.
+Before these steps (spec section 8, 2026-11-02 morning, pre-0.01: old regex, no tldr rules, no D2) the pairs large/ceiling were: tldr 98.3/98.8, NL2Bash 92.1/93.6, Cookbook 30.9/43.2, pure-sh 93.2/93.2, pure-bash 38.5/48.4, ShellCheck clean 58.4/69.4, warned 56.5/71.2.
 
 **Samples the large grammar accepts outside the ceiling (84)** are all forms where the subset runs a program in place of dash's builtin, so ShellCheck's portability warning applies to dash, not to us: `echo` options (48, SC3036; decision K2: `/bin/echo`), `[`/`test` operators (29: SC3014 `==`, SC3015 `=~`, SC3016 `-v`, SC3017 unary `-a`, SC3062–3064; the program `/usr/bin/[` of coreutils, see section 5), `printf` options (6, SC3045, SC3050), `time` (1, SC3061; decision K1).
 
@@ -84,12 +84,16 @@ and bash accept where only one detector sees a bash-only construct; `pm-only` ou
 - **D2 regressions, fixed the same day.** Accepting redirections without a command let three bash/dash differences through, which the cross-check (column `out`) showed at once: `cmd &>file` (dash: `cmd &`, then `>file`; bash: both outputs to the file), `$(<file)` and `` `<file` `` (dash: empty; bash: the file's text), and, unrelated to D2 but found the same way, `/dev/tcp/…` and `/dev/udp/…` as targets (bash opens a socket; checked before Proc::ShellSubset too, which took them for files). All three are now rejected (tests LS:206–211).
 - **`[` and `test` (open, for the user).** The subset runs the program `/usr/bin/[` (coreutils), not dash's builtin. They differ: `[ a == a ]` is 0 in coreutils and bash, an error (2) in dash; `test a \< b` is 0 in dash and bash, an error (2) in coreutils; `[ -v HOME ]` is 0 in bash only. This is a difference like K2 (`echo`), not yet on the page "Shell Dialect Choices".
 
-## 6. Two yardsticks (2026-11-02, the user's definition; replaces the single ceiling for the headline figures)
+## 6. Two yardsticks (superseded)
+
+> **Superseded** the same evening by `large-subset-state.md`: these yardsticks sorted our parser's rejection messages, so they measured the parser against itself. Kept for the record.
 
 - **Upper, "nothing bogus found":** `dash -n` and `bash --posix -n` both accept the sample, ShellCheck (`-s dash`) gives no SC3xxx warning, and our parser did not reject it for a difference where one shell errors or gives a blatantly different result.
 - **Lower, "compatible":** in addition, our parser did not reject it for a subtle difference (listing formats, `.*`, `[^…]`, `$@` joining, `local x`, the order of assignment and redirection, `read -p`, …).
 
 Which parser messages count as blatant or subtle is a judgement, listed in `large-subset-yardsticks.pl` (`@BLATANT`, `@SUBTLE`) and put to the user as item Y1 on the page "Shell Corpus Gaps" (https://claude.ai/artifact/MXuAmoBmWRkjUAiRVnYtmN), together with the next filters and parser additions. Checked in both shells: `set -o vi`/`emacs` and `break`/`continue` outside a loop are no difference; `trap … SIGINT` fails in dash ("bad trap").
+
+Measured on the evening of 2026-11-02 with the parsers of 0.01 and 0.02, which are the same (so its "Accepted" column equals that of section 3); not measured again:
 
 | Source | Samples | Accepted | Lower | Upper | Within lower, rejected |
 |---|---|---|---|---|---|

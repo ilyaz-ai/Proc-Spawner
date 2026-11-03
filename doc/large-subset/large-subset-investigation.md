@@ -19,6 +19,8 @@ ShellSubset is a parser with static guarantees: it rejects at parse time everyth
 
 Script: `claude/large-subset-scan.pl` (needs the corpora restored as in `shell-subset-test-provenance.md`, section 4, and `samples.jsonl` from `extract.pl` of `corpus-run.tar.gz-base64.txt`); summary: `claude/large-subset-report.pl`. Samples are deduplicated per source; scripts count as accepted only if accepted whole. dash 0.5.12, bash 5.2.21.
 
+All figures of this document are pre-0.01 (2026-11-01; version labels: `../README.md`, last section).
+
 Columns:
 - **Subset now**: `ShellSubset::parse` with all options (`assign param_ops if while for case read empty`) accepts it.
 - **POSIX ceiling**: `dash -n` and `bash --posix -n` both accept it, and a regex scan finds no bash-only construct in it (`[[`, `((`, `$'`, `<(`, `<<<`, arrays, `${x/…}`, `function f`, `declare`/`let`/`shopt`/…, brace expansion, `&>`, `$RANDOM`/`$BASH…`, `echo -e`, `read -p` etc., `pipefail`). An upper bound for a dash∩bash interpreter: it does not count builtins that stay rejected.
@@ -34,7 +36,7 @@ Columns:
 | ShellCheck snippets, clean | 882 | 42.1% | 69.4% | 98.3% |
 | ShellCheck snippets, warned | 779 | 45.7% | 71.2% | 98.1% |
 
-All one-liners together: 95.6% now, 97.4% POSIX ceiling, 99.3% bash ceiling.
+All one-liners together: 95.6% then (pre-0.01), 97.4% POSIX ceiling, 99.3% bash ceiling.
 
 Reading:
 - **For `system` strings (one-liners) the gain is small**: about 2 points towards the POSIX ceiling. The rest of what is rejected in one-liners is bash-only syntax (`<(…)`: 174 NL2Bash lines; `read -p` and the like: 74; `$'…'`: 59) or builtins that are pointless in `sh -c` (`alias` 80, `history` 52, `shopt` 53, `jobs` 27, `bind` 22, `help` 18).

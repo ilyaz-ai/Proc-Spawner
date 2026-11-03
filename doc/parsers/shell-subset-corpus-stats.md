@@ -1,6 +1,6 @@
 # Shell subset: corpus coverage and failure statistics
 
-Status: measured on 2026-10-29/30 with `ShellSubset.pm` of 2026-10-29 (options `assign`, `param_ops`, `if`, `while`, `for`, `case`, `read` implemented). Sources and snippet IDs: `shell-subset-test-provenance.md`. Scripts: `corpus-run.tar.gz-base64.txt` (`chunkcov.pl`, `top5.pl`, `top5-lines.pl`).
+Status: measured on 2026-10-29/30 (pre-0.01; version labels: `../README.md`, last section) with `ShellSubset.pm` of 2026-10-29 (options `assign`, `param_ops`, `if`, `while`, `for`, `case`, `read` implemented). Sources and snippet IDs: `shell-subset-test-provenance.md`. Scripts: `corpus-run.tar.gz-base64.txt` (`chunkcov.pl`, `top5.pl`, `top5-lines.pl`).
 
 "Default" means no options; "all options" means the seven options above turned on.
 
