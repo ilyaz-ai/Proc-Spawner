@@ -64,6 +64,8 @@ dash 0.5.12 and `bash --posix` 5.2.21 throughout. In the tables, the dash and ba
 | `printf` extensions | `%q`, `%(…)T`, `printf -v` | error / works | printfq, printfT, printfv |
 | `read` options | `-n`, `-s`, `-t`, `-a`, `-d` | "Illegal option" / works | readn, reads, readt, reada, readd |
 | `read` without a name | `read; echo "$REPLY"` | "arg count" / works | readreply |
+| `jobs` in a pipeline or `$( )` | `sleep 1 & jobs \| wc -l` | 0 / 1 (dash lists nothing there) | jobspipe, jobsppipe, jobspsubst (post3-0.03) |
+| `cd` with extra operands | `cd a b` | ignores `b` / "too many arguments", status 1 | cdargs (post3-0.03) |
 | `type` options | `type -p ls`, `type -t ls` | looks up `-p` as a command / works | typep, typet |
 | `wait -n` | `wait -n` | "Illegal option" / works | waitn |
 | `export -f`, `export -n` | `export -f f` | "Illegal option" / works | exportf, exportn |
@@ -144,18 +146,18 @@ dash 0.5.12 and `bash --posix` 5.2.21 throughout. In the tables, the dash and ba
 
 It is made by `doc/large-subset/tools/large-subset-features.pl -n`. That script holds the table of features: each feature's verdict, basis and the text pattern that finds it. It looks only at the string's text and at the shells' `-n`, never at our parser. Patterns can miss a use, or see one that is not there. Known misses so far: `x+=1`, `~+`, and `${1//…}`; the corpus measurement adds ShellCheck's codes, which catch these.
 
-Totals for 0.03, over 1,066 tests, each parsed by the large parser with no options (measured again on the released 0.03, 2026-11-03: the same):
+Totals for 0.04, over 1,092 tests, each parsed by the large parser with no options (0.03: 1,066 tests, 667 / 126 / 0 / 102 / 4 / 18 / 3 / 9 / 28 / 1 / 0 / 108 in the order of this table):
 
 | | the large parser accepts | rejects |
 |---|---|---|
-| both shells parse, no difference found | 667 | **126** |
-| both parse, a blatant difference | 0 | 102 |
-| both parse, a subtle difference | 4 | 18 |
-| both parse, an open verdict (postponed) | 3 | 9 |
-| both parse, only a class-X difference (a program we run, or a decision of the user) | 28 | 1 |
+| both shells parse, no difference found | 689 | **121** |
+| both parse, a blatant difference | 0 | 97 |
+| both parse, a subtle difference | 3 | 16 |
+| both parse, an open verdict (postponed) | 0 | 3 |
+| both parse, only a class-X difference (a program we run, or a decision of the user, also by rule E) | 48 | 7 |
 | a shell refuses to parse it | 0 | 108 |
 
-The **126** are the work list for the tests (many are deliberate rejections, such as `ulimit -n 10`, `jobs -l`, or an alias inside a compound command): both shells parse them and the detector finds no difference, so either our parser must accept them, or the detector misses a difference (for example `${foo$n}`, which both shells parse but neither can run). Examples: `cd -P /`, `read -p x y`, `exec` alone, `exit 07`, `# note` alone, and `${x:-~}`.
+The **121** are the work list for the tests (many are deliberate rejections, such as `ulimit -n 10`, `jobs -l`, or an alias inside a compound command): both shells parse them and the detector finds no difference, so either our parser must accept them, or the detector misses a difference (for example `${foo$n}`, which both shells parse but neither can run). Examples: `pwd --help`, `cd -P -`, `exec` alone, `exit 07`, `# note` alone, and `${x:-~}`.
 
 No test is accepted with a blatant difference any more: the 26 of the first count (early-post-0.02, 2026-11-02) were class X (`echo -e`, `[ a == b ]`, `printf -v`, `time`, `kill %1`), which the rule "the program beats the shells' difference" now covers.
 

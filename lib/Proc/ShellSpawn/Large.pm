@@ -1,5 +1,5 @@
 package Proc::ShellSpawn::Large;
-our $VERSION = '0.03';
+our $VERSION = '0.04';
 # EXPERIMENTAL, awaiting approval: what Proc::ShellSpawn needs to run Proc::ShellSubset::Large trees
 # (doc/large-subset/large-subset-spec.md, sections 4 and 5), as handlers named in Proc::ShellSpawn's tables:
 #   x_NAME(CONTEXT, NODE, TAIL, K)         command nodes { func | export | readonly | local | exec => ... }
@@ -43,7 +43,8 @@ sub restore {   # put back variables a function changed with local, or settings 
     if ($exp) { $sh->{exp}{$n} = 1 } else { delete $sh->{exp}{$n} } } }
 sub b_return {
   my ($c, $argv) = @_; my $st = $argv->[1] // $c->{sh}{q};
-  my $fr = $c->{frame} or return leave($c, $st);   # outside a function (reached through eval): as exit
+  my $fr = $c->{frame} or return $c->{sh}{intext} ? leave($c, $st)   # outside a function, in eval or . text: as exit
+    : Proc::ShellSpawn::fail($c, 2, "return: can only `return' from a function or sourced script");   # else an error, as bash (rule E)
   release_ctx($c); release_all(map $_->{scope}, @{$c->{loops}}); $fr->{ret}->($st) }
 
 # ------------------------------------------------------------------ declarations
@@ -83,7 +84,8 @@ sub b_shift {
   return fail($c, 2, "shift: can't shift that many") if $n > @$a;
   splice @$a, 0, $n; defer($k, 0) }
 
-my %OPT = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a');
+my %OPT = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a',
+  notify => 'b', ignoreeof => 'ignoreeof', nolog => 'nolog');   # the last three, and +m, do nothing here (P6)
 sub b_set {
   my ($c, $argv, $env, $k) = @_; my @a = @$argv[1 .. $#$argv]; my $o = $c->{sh}{opt}; my $ops;
   while (@a) {
@@ -104,21 +106,29 @@ sub b_dot {
   open my $fh, '<', $p // '' or return fail($c, 2, ".: cannot open $f: No such file");
   run_text($c, do { local $/; <$fh> }, "the text of '. $f'", $k) }
 
-my %SIGNAME = (0 => 'EXIT', 1 => 'HUP', 2 => 'INT', 3 => 'QUIT', 6 => 'ABRT', 13 => 'PIPE', 14 => 'ALRM', 15 => 'TERM');
-sub b_trap {
+my %SIGNAME; { my @n = split ' ', $Config::Config{sig_name}; @SIGNAME{split ' ', $Config::Config{sig_num}} = @n; $SIGNAME{0} = 'EXIT' }
+sub b_trap {   # names in any case, or numbers (P6); KILL and STOP cannot be caught: nothing to do, status 0, as both shells
   my ($c, $argv, $env, $k) = @_; my ($act, @sigs) = @$argv[1 .. $#$argv]; my $sh = $c->{sh};
-  for my $s (map $SIGNAME{$_} // $_, @sigs) {
+  for my $s (map /^[0-9]+\z/ ? $SIGNAME{$_} // $_ : uc, @sigs) {
+    next if $s eq 'KILL' || $s eq 'STOP';
     if ($act eq '-') { delete $sh->{trap}{$s} } else { $sh->{trap}{$s} = $act }
     next if $s eq 'EXIT';
     $Proc::ShellSpawn::TRAPSAVE{$s} //= $SIG{$s} // 'DEFAULT';
     my $w = $c; weaken $w;
     $SIG{$s} = $act eq '-' ? $Proc::ShellSpawn::TRAPSAVE{$s} : $act eq '' ? 'IGNORE'
-      : sub { defer(\&run_trap, $w, $s) if $w } }   # deferred: the action runs between two reactions
+      : sub { return unless $w; push @{$w->{sh}{pend}}, $s; defer(\&run_pending, $w) } }   # deferred: the action runs between
+  # two reactions, and at the latest before the next command of a list (X19: as dash, before what follows the command)
   defer($k, 0) }
+sub run_pending {   # the actions of the signals caught since the last time, in order; then $k (and every other waiter)
+  my ($c, $k) = @_; my $sh = $c->{sh};
+  push @{$sh->{twait}}, $k if $k; return if $sh->{tbusy}; $sh->{tbusy} = 1;
+  sub { my $p = $sh->{pend};
+    return run_trap($c, shift @$p, __SUB__) if $p && @$p;
+    $sh->{tbusy} = 0; my @w = @{$sh->{twait} // []}; $sh->{twait} = []; $_->() for @w }->() }
 sub run_trap {   # a trap's action; $? is kept
   my ($c, $s, $k) = @_; my $a = $c->{sh}{trap}{$s}; my $q = $c->{sh}{q};
   return $k && $k->(0) unless defined $a && $a ne '';
-  run_text({ %$c, loops => [], held => 0 }, $a, "the action of 'trap'", sub { $c->{sh}{q} = $q; $k->(0) if $k }) }
+  run_text({ %$c, loops => [], held => 0, intrap => 1 }, $a, "the action of 'trap'", sub { $c->{sh}{q} = $q; $k->(0) if $k }) }
 
 sub b_wait {
   my ($c, $argv, $env, $k) = @_; my @pid = @$argv[1 .. $#$argv]; my @j = @{$c->{sh}{jobl}};
@@ -137,10 +147,23 @@ sub b_umask {
   if ($m eq '-S') {   # umask -S (parser item P4): u=rwx,g=rx,o=rx
     my $u = $c->{sh}{umask}; my @w = map { my $b = 7 & ~($u >> $_); join '', grep $b & {r => 4, w => 2, x => 1}->{$_}, qw(r w x) } 6, 3, 0;
     return put($c, 1, "u=$w[0],g=$w[1],o=$w[2]\n", sub { $k->(0) }) }
+  if ($m =~ /^[ugoa]*[-+=]/) {   # symbolic, as both shells (post4-0.03): on the permissions the mask leaves
+    my $p = ~$c->{sh}{umask} & 0777;
+    for (split /,/, $m) { my ($who, $op, $perm) = /^([ugoa]*)([-+=])([rwx]*)\z/;
+      my $w = 0; $w |= { u => 0700, g => 070, o => 07, a => 0777 }->{$_} for split //, $who || 'a';
+      my $b = 0; $b |= { r => 0444, w => 0222, x => 0111 }->{$_} for split //, $perm; $b &= $w;
+      $p = $op eq '+' ? $p | $b : $op eq '-' ? $p & ~$b : ($p & ~$w) | $b }
+    $c->{sh}{umask} = ~$p & 0777; return defer($k, 0) }
   $c->{sh}{umask} = oct $m; defer($k, 0) }
 
 our $DEFPATH = '/usr/bin:/bin';   # command -p: bash's (glibc confstr _CS_PATH, in its order); dash adds /usr/sbin:/sbin
 my %ASPROG = map +($_ => 1), qw(echo printf test [ kill true false pwd cd);   # command -v prints the name (spec, section 5)
+sub b_pwd {   # X23 (the user's choice C, post2-0.03): the program, as '/bin/pwd -L', with PWD set to the shell's own
+  # directory, so that it prints what both shells print (the directory as reached, also through symbolic links);
+  # operands are dropped, as both shells ignore them (the program would warn); options as given, the last counts
+  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my @o;
+  while (@a && $a[0] =~ /^-/) { my $o = shift @a; last if $o eq '--'; push @o, $o }
+  spawn($c, $c->{map}, ['pwd', '-L', @o], { %$env, PWD => $c->{sh}{cwd} }, $k) }
 sub b_command {
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
   if (($a[0] // '') eq '-v') {
@@ -163,7 +186,7 @@ sub b_getopts {   # OPTSTRING NAME [ARGS]: as dash, also OPTIND inside grouped o
   my $ind = var($c, 'OPTIND'); $ind = 1 if $ind !~ /^[1-9][0-9]*\z/;
   my $off = ($sh->{optlast} // 0) eq $ind ? $sh->{optoff} // 0 : 0;
   $ind = 1, $off = 0 if $ind > @a + 1;   # past the end of these arguments: dash starts over (L7)
-  my $set = sub { my ($v, $st, @arg) = @_;   # no @arg: OPTARG stays as it was (dash, L8)
+  my $set = sub { my ($v, $st, @arg) = @_;   # @arg undef: OPTARG unset (rule E: POSIX, as bash; dash keeps it, L8)
     setvar($c, $name, $v) && setvar($c, OPTIND => $ind) or return;
     !@arg ? () : defined $arg[0] ? setvar($c, OPTARG => $arg[0]) || return : delete $sh->{vars}{OPTARG};
     @$sh{qw(optlast optoff)} = ($ind, $off); defer($k, $st) };
@@ -171,14 +194,14 @@ sub b_getopts {   # OPTSTRING NAME [ARGS]: as dash, also OPTIND inside grouped o
   if ($off) { $cur = $a[$ind - 2] }
   else {
     $cur = $a[$ind - 1];
-    return $set->('?', 1) if !defined $cur || $cur !~ /^-./;
-    $ind++; return $set->('?', 1) if $cur eq '--';
+    return $set->('?', 1, undef) if !defined $cur || $cur !~ /^-./;
+    $ind++; return $set->('?', 1, undef) if $cur eq '--';
     $off = 1 }
   my $ch = substr $cur, $off++, 1; my $last = $off >= length $cur; $off = 0 if $last;
   my $i = index $os, $ch;
   if ($ch eq ':' or $i < 0) {
     return $silent ? $set->('?', 0, $ch) : msg($c, "Illegal option -$ch", sub { $set->('?', 0, undef) }) }
-  return $set->($ch, 0, '') unless substr($os, $i + 1, 1) eq ':';   # dash: OPTARG empty
+  return $set->($ch, 0, undef) unless substr($os, $i + 1, 1) eq ':';   # POSIX: OPTARG unset (rule E; dash: empty)
   unless ($last) { my $arg = substr $cur, $off; $off = 0; return $set->($ch, 0, $arg) }
   return $set->($ch, 0, $a[$ind++ - 1]) if defined $a[$ind - 1];
   $silent ? $set->(':', 0, $ch) : msg($c, "No arg for -$ch option", sub { $set->('?', 0, undef) }) }

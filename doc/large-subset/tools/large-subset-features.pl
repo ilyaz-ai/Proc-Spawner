@@ -18,6 +18,7 @@
 # found), features (id:verdict:basis, comma-separated).
 # Detection is by patterns, so it can miss a use or see one that is not there (in a comment, or text that only looks like it).
 use strict; use warnings; use FindBin;
+my $RARG = qr/(?>(?:Q[^Q\n]*Q|'[^']*'|"(?:[^"\\]|\\.)*"|\$\((?:[^()]++|\((?:[^()]++|\([^()]*\))*\))*\)|`[^`]*`|\$\{[^}]*\}|\\.|[^\sQ'"`\$;&|<>()\\]+|[Q\$])++)/;   # a word (read -p PROMPT): quoted text is Q...Q in the views
 my $C  = qr/(?:^|[;&|({!]\s*|\b(?:then|do|else|elif)\s+|&&\s*|\|\|\s*)/m;   # command position, roughly
 my @F = (   # [id, verdict, basis, regex, on: r(aw text) or u(nquoted parts only, quoted text blanked)]
   # one shell refuses what the other runs (blatant by probe)
@@ -40,11 +41,13 @@ my @F = (   # [id, verdict, basis, regex, on: r(aw text) or u(nquoted parts only
   [bashbuiltin => B => 'P:source',     qr/${C}(?:source|declare|typeset|let|pushd|popd|dirs|shopt|mapfile|readarray|coproc|disown|enable|builtin|caller|complete|compgen|suspend)\b/, 'u'],
   [interactive => X => 'user:B2',    qr/${C}(?:history|fc|bind|help|compopt|logout)\b|\bset\s+[-+]o\s+history\b/, 'u'],   # do nothing, by the user's decision B2
   [time        => X => 'P:time',       qr/${C}time\b/, 'u'],
-  [setbash     => B => 'P:setposix',   qr/\bset\s+(?:[-+]o\s+(?:pipefail|posix|histexpand|braceexpand|errtrace|functrace|onecmd|physical|keyword)\b|[-+][A-Za-z]*[BHPTEk])/, 'u'],
+  [setbash     => B => 'P:setposix',   qr/\bset(?:\s+[-+][A-Za-z]*(?:o\s+[a-z]+)?)*?\s+(?:[-+][A-Za-z]*o\s+(?:pipefail|posix|histexpand|braceexpand|errtrace|functrace|onecmd|physical|keyword)\b|[-+][A-Za-z]*[BHPTEk])/, 'u'],   # also after other options (post-0.03)
   [testext     => X => 'P:testeqeq',   qr/(?:\[|\btest)\s(?:[^\]\n;&|]*\s)?==\s|(?:\[|\btest)\s+(?:!\s+)?-[av]\s/, 'u'],
   [printfext   => X => 'P:printfq',    qr/\bprintf\s+(?:-v\b|(?:--\s+)?['"]?[^'"\s]*%(?:q|\())/, 'r'],
-  [readopt     => B => 'P:readn',      qr/${C}read\s+(?:-[rp]+\s+(?:\S+\s+)?)*-[A-Za-z]*[nstadeiuN]/, 'g'],
-  [readnoname  => B => 'P:readreply',  qr/${C}read(?:\s+-r)?\s*(?:$|[;&|)<>])/m, 'g'],
+  [readopt     => B => 'P:readn',      qr/${C}read(?:\s+(?:-r+|-r*p\s*$RARG))*\s+-[A-Za-z]*[nstadeiuN]/, 'g'],   # -p PROMPT: both (P6)
+  [jobsctx     => X => 'E:info',   qr/(?:\$\(|`)\s*jobs\b|${C}jobs\b[^|;&\n)]*\|(?!\|)/, 'g'],   # inside $( ) or before a pipe: dash lists nothing (post3-0.03)
+  [cdargs      => X => 'E:error',      qr/${C}cd(?:\s+-[LP]+)*+(?:\s+--)?+\s+$RARG[ \t]+(?![;&|)#<>]|[0-9]+[<>]|$)$RARG/m, 'g'],   # dash ignores extra operands, bash fails (post3-0.03)
+  [readnoname  => B => 'P:readreply',  qr/${C}read(?:\s+(?:-r+|-r*p\s*$RARG))*\s*(?:$|[;&|)<>])/m, 'g'],
   [typeopt     => B => 'P:typep',      qr/${C}type\s+-[ptaPf]/, 'g'],
   [waitn       => B => 'P:waitn',      qr/${C}wait\s+-n\b/, 'g'],
   [exportopt   => B => 'P:exportf',    qr/${C}export\s+-[fn]/, 'g'],
@@ -54,7 +57,7 @@ my @F = (   # [id, verdict, basis, regex, on: r(aw text) or u(nquoted parts only
   [jobspec     => X => 'P:job',        qr/\b(?:kill|fg|bg|wait|jobs|disown)\s+(?:-\S+\s+)*%/, 'u'],
   [fnreserved  => B => 'P:fnlocal',    qr/(?:^|[;&|\s])(?:local|source|export|exit|set|shift|eval|exec|readonly|return|trap|unset|break|continue|times|\.)\s*\(\s*\)/m, 'u'],
   [roassign    => B => 'P:uidset',     qr/(?:^|[;&|\s])(?:UID|EUID|PPID|BASHOPTS|SHELLOPTS)=/m, 'u'],
-  [fdmulti     => B => 'P:fdmulti',    qr/(?:^|\s)[0-9]{2,}[<>]/m, 'u'],
+  [fdmulti     => X => 'E:same',    qr/(?:^|\s)[0-9]{2,}[<>]/m, 'u'],
   # both run it, the results always differ (blatant by probe)
   [echobs      => X => 'P:echobs',     qr/(?!)/, 'r', \&echobs],   # a backslash that reaches echo's arguments
   [echoopt     => X => 'P:echoe',      qr/${C}echo\s+-[nE]*[eE]/, 'u'],
@@ -64,8 +67,8 @@ my @F = (   # [id, verdict, basis, regex, on: r(aw text) or u(nquoted parts only
   [ampgt       => B => 'P:ampgt',      qr/(?<![&>])&>/, 'u'],
   [dollarlt    => B => 'P:dollarlt',   qr/\$\(\s*<|`\s*</, 'u'],
   [dotargs     => B => 'P:dotargs',    qr/${C}\.\s+[^\s;&|]+\s+[^\s;&|<>]/, 'u'],
-  [dotstar     => B => 'P:dots',       qr/(?:^|[\s\/=])\.[*?]+(?=$|[\s\/;&|)])/m, 'g'],   # a component that can match . or ..
-  [caret       => B => 'P:caret',      qr/\[\^/, 'g'],
+  [dotstar     => X => 'E:harm',       qr/(?:^|[\s\/=])\.[*?]+(?=$|[\s\/;&|)])/m, 'g'],   # a component that can match . or ..
+  [caret       => X => 'E:platform',      qr/\[\^/, 'g'],
   [atlen       => B => 'P:atlen',      qr/\$\{#[@*]\}/, 'u'],
   [atpat       => B => 'P:atpat',      qr/\$\{[@*](?:%|#)/, 'u'],
   [bqdq        => B => 'P:bqdq',       qr/"\$\{[^}]*`[^`]*\\"/, 'r'],
@@ -74,16 +77,17 @@ my @F = (   # [id, verdict, basis, regex, on: r(aw text) or u(nquoted parts only
   # judgements (not yet reviewed)
   [dashflags   => B => 'J',            qr/\$-|\$\{-\}/, 'u'],           # the value always differs; a test for *i* agrees
   [lineno      => B => 'J',            qr/\$\{?LINENO\b/, 'u'],         # dash: empty in -c; its manual (not checked) documents it
-  [scope       => B => 'J',            qr/(?!)/, 'u', sub { $_[0] =~ /${C}(?:return|local)\b/ && $_[0] !~ /\w\s*\(\s*\)/ }],   # outside a function: dash stops, bash goes on
+  [scope       => B => 'P:local',      qr/(?!)/, 'u', sub { $_[0] =~ /${C}local\b(?!=)/ && $_[0] !~ /\w\s*\(\s*\)/ }],   # local outside a function: both shells fail
+  [returnout   => X => 'E:error',      qr/(?!)/, 'u', sub { $_[0] =~ /${C}return\b(?!=)/ && $_[0] !~ /\w\s*\(\s*\)/ }],   # return outside a function: an error, as bash (rule E)
   [killsig     => B => 'M:38',         qr/\bkill\s+-SIG/, 'u'],          # both refuse in --posix; whether bash's manual allows it: not checked
   [specialerr  => B => 'M:24',            qr/(?!)/, 'u'],                   # a special builtin's error (dash stops, bash goes on): not detectable from text
   # subtle
   [localnoval  => S => 'P:local',      qr/\blocal\s+(?:[A-Za-z_]\w*\s+)*[A-Za-z_]\w*(?:\s*$|\s*[;&|)])/m, 'u'],
   [atassign    => S => 'P:atjoin',     qr/=["]?\$\{?@/, 'r'],
-  [assignredir => S => 'J',            qr/(?:^|[;&|]\s*)[A-Za-z_]\w*=[^\s;&|]*[\$`][^;&|\n]*\s[0-9]*[<>]/m, 'u'],
+  [assignredir => X => 'E:effect',            qr/(?:^|[;&|]\s*)[A-Za-z_]\w*=[^\s;&|]*[\$`][^;&|\n]*\s[0-9]*[<>]/m, 'u'],
   [qmark       => S => 'P:qmark',      qr/\$\{[A-Za-z_]\w*:?\?/, 'u'],
   [cmdv        => S => 'P:cmdvst',     qr/\bcommand\s+-v\b/, 'u'],
-  [getopts     => S => 'P:getoptsend', qr/\bgetopts\b/, 'u'],
+  [getopts     => X => 'E:posix', qr/\bgetopts\b/, 'u'],
   [listing     => S => 'P:listset',    qr/${C}(?:set|export|readonly|trap|alias)\s*(?:$|[;&|)])|\b(?:export|readonly)\s+-p\b/m, 'u'],
   [trace       => S => 'P:setx',       qr/\bset\s+(?:[-+][A-Za-z]*[xv]|[-+]o\s+(?:xtrace|verbose))/, 'u'],
   [setm        => S => 'P:setm',       qr/\bset\s+-[A-Za-z]*m/, 'u'],
@@ -127,6 +131,8 @@ sub sc_features {   # ShellCheck's portability codes (SC3xxx) of a sample, with 
   my %m = @_; my @f;
   for my $c (sort keys %m) { my $msg = $m{$c} // '';
     if ($SCX{$c}) { push @f, [lc $c, X => "SC:$c"] }
+    elsif ($c eq 'SC3026') { push @f, [sc3026 => X => 'E:platform'] }   # ^ in a bracket expression negates (rule E, as caret)
+    elsif ($c eq 'SC3023') { push @f, [sc3023 => X => 'E:same'] }       # descriptors above 9 (rule E, as fdmulti)
     elsif ($c eq 'SC3031') { push @f, [sc3031 => '-' => 'M:13'] }        # bash --posix does not glob a redirection target either
     elsif ($c eq 'SC3045' && $msg =~ /\bread -p\b/) { push @f, ['sc3045-read-p', '-' => 'P:readp'] }   # dash 0.5.12 has read -p
     elsif ($c eq 'SC3045' && $msg =~ /\bprintf -v\b/) { push @f, ['sc3045-printf-v', X => 'P:printfv'] }

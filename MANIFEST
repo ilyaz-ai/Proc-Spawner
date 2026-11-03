@@ -18,14 +18,11 @@ doc/large-subset/dialect-cases/large-subset-dialect-probes2.txt
 doc/large-subset/dialect-cases/large-subset-dialect-results2.txt
 doc/large-subset/dialect-cases/results.txt
 doc/large-subset/dialect-cases/run-cases.sh
-doc/large-subset/large-subset-ceiling.md
 doc/large-subset/large-subset-dialect-features.md
-doc/large-subset/large-subset-investigation.md
-doc/large-subset/large-subset-marks.md
+doc/large-subset/large-subset-logical.md
 doc/large-subset/large-subset-spec.md
 doc/large-subset/large-subset-state.md
 doc/large-subset/large-subset-state.md.html
-doc/large-subset/large-subset-upstream-reports.md
 doc/large-subset/pages/build.pl
 doc/large-subset/pages/build2.pl
 doc/large-subset/pages/dialect-items.txt
@@ -45,7 +42,6 @@ doc/large-subset/tools/large-subset-reparse.pl
 doc/large-subset/tools/large-subset-scan.pl
 doc/large-subset/tools/large-subset-verdicts.txt
 doc/large-subset/tools/large-subset-yardsticks.pl
-doc/parsers/shell-subset-corpus-stats.md
 doc/parsers/shell-subset-spec.md
 doc/parsers/shell-subset-test-provenance.md
 doc/parsers/tools/chunkcov-lib.pl
@@ -67,9 +63,7 @@ doc/pspawn-design.md
 doc/pspawn-extensions.md
 doc/pspawn-graph.md
 doc/pspawn-known-issues.md
-doc/pspawn-run-shortcomings.md
 doc/pspawn-spawner.md
-doc/pspawn-upstream-reports.md
 doc/test-pools.md
 lib/Proc/ShellSpawn.pm
 lib/Proc/ShellSpawn/Builtins.pm
@@ -83,6 +77,7 @@ lib/Proc/Spawner/Graph.pm
 t/batteries/battery.txt
 t/batteries/fdbattery.txt
 t/batteries/large-subset-b13.txt
+t/batteries/large-subset-e.txt
 t/batteries/largebattery.txt
 t/batteries/pspawn-d2.txt
 t/batteries/pspawn-l10.txt
@@ -112,3 +107,4 @@ t/sgraph/reporter
 t/sgraph/run-graph.pl
 t/spawner.t
 t/try.pl
+t/batteries/large-subset-p6.txt

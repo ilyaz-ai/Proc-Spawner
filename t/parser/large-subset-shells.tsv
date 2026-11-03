@@ -9,15 +9,15 @@ large-subset-tests.pl	LS:7	rej	none	B	parse:B:P:-n
 large-subset-tests.pl	LS:8	rej	bash	B	parse:B:P:-n,fnreserved:B:P:fnlocal	
 large-subset-tests.pl	LS:9	ok	both	-		
 large-subset-tests.pl	LS:10	rej	both	S	localnoval:S:P:local	
-large-subset-tests.pl	LS:11	rej	both	O	scope:O:open	
-large-subset-tests.pl	LS:12	rej	both	O	scope:O:open	
+large-subset-tests.pl	LS:11	rej	both	B	scope:B:P:local	
+large-subset-tests.pl	LS:12	ok	both	X	returnout:X:E:error	
 large-subset-tests.pl	LS:13	ok	both	-		
 large-subset-tests.pl	LS:14	rej	both	-		
 large-subset-tests.pl	LS:15	ok	both	-		
 large-subset-tests.pl	LS:16	ok	both	-		
 large-subset-tests.pl	LS:17	rej	both	-		
 large-subset-tests.pl	LS:18	ok	both	-		
-large-subset-tests.pl	LS:19	ok	both	O	assignredir:O:open	
+large-subset-tests.pl	LS:19	ok	both	X	assignredir:X:E:effect	
 large-subset-tests.pl	LS:20	ok	both	-		
 large-subset-tests.pl	LS:21	ok	both	S	qmark:S:P:qmark	
 large-subset-tests.pl	LS:22	rej	both	-		
@@ -83,12 +83,12 @@ large-subset-tests.pl	LS:104	ok	both	S	cmdv:S:P:cmdvst
 large-subset-tests.pl	LS:105	rej	both	-		
 large-subset-tests.pl	LS:106	ok	both	-		
 large-subset-tests.pl	LS:107	rej	both	-		
-large-subset-tests.pl	LS:108	ok	both	S	getopts:S:P:getoptsend	
-large-subset-tests.pl	LS:109	rej	both	S	getopts:S:P:getoptsend	
-large-subset-tests.pl	LS:110	rej	both	S	getopts:S:P:getoptsend	
-large-subset-tests.pl	LS:111	ok	both	-		
+large-subset-tests.pl	LS:108	ok	both	X	getopts:X:E:posix	
+large-subset-tests.pl	LS:109	rej	both	X	getopts:X:E:posix	
+large-subset-tests.pl	LS:110	rej	both	X	getopts:X:E:posix	
+large-subset-tests.pl	LS:111	rej	both	-		
 large-subset-tests.pl	LS:113	ok	both	-		
-large-subset-tests.pl	LS:114	rej	both	-		
+large-subset-tests.pl	LS:114	ok	both	-		
 large-subset-tests.pl	LS:115	ok	both	-		
 large-subset-tests.pl	LS:116	rej	both	B	dotargs:B:P:dotargs	
 large-subset-tests.pl	LS:117	rej	both	B	bashbuiltin:B:P:source	
@@ -103,13 +103,13 @@ large-subset-tests.pl	LS:131	rej	both	B	arithop:B:P:pow
 large-subset-tests.pl	LS:132	rej	both	-		
 large-subset-tests.pl	LS:133	rej	both	-		
 large-subset-tests.pl	LS:134	ok	both	-		
-large-subset-tests.pl	LS:140	rej	both	B	dotstar:B:P:dots	
+large-subset-tests.pl	LS:140	ok	both	X	dotstar:X:E:harm	
 large-subset-tests.pl	LS:141	ok	both	-		
 large-subset-tests.pl	LS:142	rej	none	B	parse:B:P:-n	
 large-subset-tests.pl	LS:143	rej	none	B	parse:B:P:-n	
 large-subset-tests.pl	LS:144	ok	both	-		
 large-subset-tests.pl	LS:150	rej	both	-		
-large-subset-tests.pl	LS:151	rej	both	O	assignredir:O:open	
+large-subset-tests.pl	LS:151	rej	both	X	assignredir:X:E:effect	
 large-subset-tests.pl	LS:152	rej	both	-		
 large-subset-tests.pl	LS:153	ok	both	-		
 large-subset-tests.pl	LS:154	rej	both	S	trace:S:P:setx	
@@ -135,7 +135,7 @@ large-subset-tests.pl	LS:173	rej	bash	B	parse:B:P:-n,fnreserved:B:P:fnlocal
 large-subset-tests.pl	LS:174	rej	both	B	bashbuiltin:B:P:source,fnreserved:B:P:fnlocal	
 large-subset-tests.pl	LS:175	rej	both	-		
 large-subset-tests.pl	LS:176	rej	both	-		
-large-subset-tests.pl	LS:177	rej	both	S	getopts:S:P:getoptsend	
+large-subset-tests.pl	LS:177	rej	both	X	getopts:X:E:posix	
 large-subset-tests.pl	LS:178	rej	both	-		
 large-subset-tests.pl	LS:179	rej	both	-		
 large-subset-tests.pl	LS:180	ok	both	-		
@@ -145,7 +145,7 @@ large-subset-tests.pl	LS:183	ok	both	-
 large-subset-tests.pl	LS:184	ok	both	-		
 large-subset-tests.pl	LS:185	ok	both	-		
 large-subset-tests.pl	LS:186	rej	none	B	parse:B:P:-n	
-large-subset-tests.pl	LS:187	ok	both	O	assignredir:O:open	
+large-subset-tests.pl	LS:187	ok	both	X	assignredir:X:E:effect	
 large-subset-tests.pl	LS:188	ok	both	-		
 large-subset-tests.pl	LS:189	ok	both	-		
 large-subset-tests.pl	LS:190	ok	both	-		
@@ -153,9 +153,9 @@ large-subset-tests.pl	LS:191	rej	both	-
 large-subset-tests.pl	LS:192	ok	both	-		
 large-subset-tests.pl	LS:193	ok	both	-		
 large-subset-tests.pl	LS:194	ok	both	-		
-large-subset-tests.pl	LS:195	rej	both	O	assignredir:O:open	
-large-subset-tests.pl	LS:196	rej	both	O	assignredir:O:open	
-large-subset-tests.pl	LS:197	rej	both	-		
+large-subset-tests.pl	LS:195	ok	both	X	assignredir:X:E:effect	
+large-subset-tests.pl	LS:196	ok	both	X	assignredir:X:E:effect	
+large-subset-tests.pl	LS:197	ok	both	-		
 large-subset-tests.pl	LS:198	ok	both	-		
 large-subset-tests.pl	LS:199	ok	both	-		
 large-subset-tests.pl	LS:200	ok	both	-		
@@ -228,9 +228,35 @@ large-subset-tests.pl	LS:266	rej	none	B	parse:B:P:-n
 large-subset-tests.pl	LS:267	rej	both	-		
 large-subset-tests.pl	LS:268	ok	both	X	jobspec:X:P:job	
 large-subset-tests.pl	LS:269	rej	both	-		
-large-subset-tests.pl	LS:270	rej	both	-		
+large-subset-tests.pl	LS:270	ok	both	-		
 large-subset-tests.pl	LS:271	ok	both	X	interactive:X:user:B2	
 large-subset-tests.pl	LS:272	rej	both	X	interactive:X:user:B2	
+large-subset-tests.pl	LS:273	ok	both	-		
+large-subset-tests.pl	LS:274	rej	both	-		
+large-subset-tests.pl	LS:275	ok	both	-		
+large-subset-tests.pl	LS:276	rej	both	-		
+large-subset-tests.pl	LS:277	rej	both	X	cdargs:X:E:error	
+large-subset-tests.pl	LS:278	ok	both	-		
+large-subset-tests.pl	LS:279	ok	both	-		
+large-subset-tests.pl	LS:280	rej	both	S	setm:S:P:setm	
+large-subset-tests.pl	LS:281	rej	both	-		
+large-subset-tests.pl	LS:282	ok	both	-		
+large-subset-tests.pl	LS:283	rej	both	-		
+large-subset-tests.pl	LS:284	rej	both	-		
+large-subset-tests.pl	LS:285	rej	both	-		
+large-subset-tests.pl	LS:286	ok	both	-		
+large-subset-tests.pl	LS:287	rej	both	-		
+large-subset-tests.pl	LS:288	ok	both	-		
+large-subset-tests.pl	LS:289	ok	both	X	jobsctx:X:E:info	
+large-subset-tests.pl	LS:290	ok	both	X	jobsctx:X:E:info	
+large-subset-tests.pl	LS:291	ok	both	-		
+large-subset-tests.pl	LS:292	ok	both	-		
+large-subset-tests.pl	LS:293	ok	both	X	cdargs:X:E:error,fdmulti:X:E:same,dotstar:X:E:harm,caret:X:E:platform,assignredir:X:E:effect	
+large-subset-tests.pl	LS:294	rej	both	B	scope:B:P:local,localnoval:S:P:local	
+large-subset-tests.pl	LS:295	rej	both	O	lineno:O:open	
+large-subset-tests.pl	LS:296	ok	both	-		
+large-subset-tests.pl	LS:297	rej	both	B	roassign:B:P:uidset	
+large-subset-tests.pl	LS:298	rej	both	-		
 shell-subset-tests.pl	OWN:1	ok	both	-		
 shell-subset-tests.pl	OWN:2	ok	both	-		
 shell-subset-tests.pl	OWN:3	ok	both	-		
@@ -330,7 +356,7 @@ shell-subset-tests.pl	OWN:96	rej	both	B	brace:B:P:brace
 shell-subset-tests.pl	OWN:97	rej	both	B	brace:B:P:brace	
 shell-subset-tests.pl	OWN:98	ok	both	-		
 shell-subset-tests.pl	OWN:99	ok	both	-		
-shell-subset-tests.pl	OWN:100	rej	both	B	caret:B:P:caret	
+shell-subset-tests.pl	OWN:100	rej	both	X	caret:X:E:platform	
 shell-subset-tests.pl	OWN:101	ok	both	-		
 shell-subset-tests.pl	OWN:102	rej	both	-		
 shell-subset-tests.pl	OWN:103	ok	both	-		
@@ -338,8 +364,8 @@ shell-subset-tests.pl	OWN:104	ok	both	-
 shell-subset-tests.pl	OWN:105	ok	both	-		
 shell-subset-tests.pl	OWN:106	rej	both	B	ampgt:B:P:ampgt	
 shell-subset-tests.pl	OWN:107	rej	bash	B	parse:B:P:-n,pipeamp:B:P:pipeamp	
-shell-subset-tests.pl	OWN:108	rej	both	B	fdmulti:B:P:fdmulti	
-shell-subset-tests.pl	OWN:109	ok	both	B	fdmulti:B:P:fdmulti	
+shell-subset-tests.pl	OWN:108	rej	both	X	fdmulti:X:E:same	
+shell-subset-tests.pl	OWN:109	ok	both	X	fdmulti:X:E:same	
 shell-subset-tests.pl	OWN:110	rej	both	B	dupfile:B:P:dupfile	
 shell-subset-tests.pl	OWN:111	ok	both	-		
 shell-subset-tests.pl	OWN:112	rej	both	-		
@@ -366,7 +392,7 @@ shell-subset-tests.pl	OWN:132	ok	both	-
 shell-subset-tests.pl	OWN:133	rej	both	B	dollarbr:B:P:dollarbr	
 shell-subset-tests.pl	OWN:134	ok	both	-		
 shell-subset-tests.pl	OWN:135	rej	both	-		
-shell-subset-tests.pl	OWN:136	rej	both	-		
+shell-subset-tests.pl	OWN:136	rej	both	X	cdargs:X:E:error	
 shell-subset-tests.pl	OWN:137	ok	both	-		
 shell-subset-tests.pl	OWN:138	ok	both	-		
 shell-subset-tests.pl	OWN:139	rej	both	-		
@@ -441,8 +467,8 @@ shell-subset-tests.pl	OWN:207	ok	both	-
 shell-subset-tests.pl	OWN:208	rej	none	B	parse:B:P:-n	
 shell-subset-tests.pl	OWN:209	rej	none	B	parse:B:P:-n	
 shell-subset-tests.pl	OWN:210	ok	both	-		
-shell-subset-tests.pl	OWN:211	rej	both	B	dotstar:B:P:dots	
-shell-subset-tests.pl	OWN:212	rej	both	B	dotstar:B:P:dots	
+shell-subset-tests.pl	OWN:211	rej	both	X	dotstar:X:E:harm	
+shell-subset-tests.pl	OWN:212	rej	both	X	dotstar:X:E:harm	
 shell-subset-tests.pl	OWN:213	ok	both	-		
 shell-subset-tests.pl	OWN:214	ok	both	-		
 shell-subset-tests.pl	OWN:215	rej	both	-		
@@ -575,7 +601,7 @@ shell-subset-corpus-tests.pl	NB:9627	ok	both	-
 shell-subset-corpus-tests.pl	SC:Checks/ShellSupport.hs:prop_checkBashisms6b:1	ok	both	X	testext:X:P:testeqeq	
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkUnnecessarilyInvertedTest3:1	ok	both	-		
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkUselessBang10:3	ok	both	-		
-shell-subset-corpus-tests.pl	NB:11515	rej	both	B	dotstar:B:P:dots	
+shell-subset-corpus-tests.pl	NB:11515	rej	both	X	dotstar:X:E:harm	
 shell-subset-corpus-tests.pl	NB:9678	ok	both	-		
 shell-subset-corpus-tests.pl	SC:Checks/ShellSupport.hs:prop_checkBashisms52:2	ok	both	-		
 shell-subset-corpus-tests.pl	NB:10916	ok	both	-		
@@ -773,7 +799,7 @@ shell-subset-corpus-tests.pl	NB:7137	ok	both	-
 shell-subset-corpus-tests.pl	NB:8569	ok	both	-		
 shell-subset-corpus-tests.pl	SC:Checks/Commands.hs:prop_checkCatastrophicRmB:1	ok	both	-		
 shell-subset-corpus-tests.pl	NB:7353	ok	both	-		
-shell-subset-corpus-tests.pl	NB:6367	rej	both	B	dotstar:B:P:dots	
+shell-subset-corpus-tests.pl	NB:6367	rej	both	X	dotstar:X:E:harm	
 shell-subset-corpus-tests.pl	TL:common/$.md:24	ok	both	-		
 shell-subset-corpus-tests.pl	TL:linux/kill.md:13	ok	both	-		
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkExtraMaskedReturns14:1	ok	both	-		
@@ -863,7 +889,7 @@ shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkCommarrays7:1	rej	bash	B	
 shell-subset-corpus-tests.pl	NB:9193	rej	both	-		
 shell-subset-corpus-tests.pl	NB:3376	ok	both	-		
 shell-subset-corpus-tests.pl	NB:2602	ok	both	-		
-shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkExpansionWithRedirection3:1	rej	both	O	assignredir:O:open	
+shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkExpansionWithRedirection3:1	rej	both	X	assignredir:X:E:effect	
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkUnassignedReferences21:1	rej	both	-		
 shell-subset-corpus-tests.pl	TL:common/zmore.md:16	rej	both	-		
 shell-subset-corpus-tests.pl	BC:ch06/strvsnum:7	rej	both	-		
@@ -935,7 +961,7 @@ shell-subset-corpus-tests.pl	BC:ch16/builtin_tty.c:46	rej	none	B	parse:B:P:-n
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkModifiedArithmeticInRedirection1:1	rej	both	B	arithop:B:P:pow	
 shell-subset-corpus-tests.pl	BC:ch12/oodiff:32	rej	both	-		
 shell-subset-corpus-tests.pl	NB:11427	rej	both	-		
-shell-subset-corpus-tests.pl	BC:ch16/func_tweak_path:105c5	rej	both	O	scope:O:open	
+shell-subset-corpus-tests.pl	BC:ch16/func_tweak_path:105c5	rej	both	B	scope:B:P:local	
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkSpacefulnessCfg32:1	rej	both	X	testext:X:P:testeqeq	
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkSpacefulnessCfg31:1	rej	both	-		
 shell-subset-corpus-tests.pl	NB:8155	rej	both	-		
@@ -955,13 +981,13 @@ shell-subset-corpus-tests.pl	TL:common/coproc.md:20	rej	both	B	dupfile:B:P:dupfi
 shell-subset-corpus-tests.pl	SC:Checks/ShellSupport.hs:prop_checkBashisms135:1	rej	both	B	dollarbr:B:P:dollarbr	
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkDollarBrackets1:1	rej	both	B	dollarbr:B:P:dollarbr	
 shell-subset-corpus-tests.pl	NB:4769	rej	both	B	dollarbr:B:P:dollarbr	
-shell-subset-corpus-tests.pl	NB:4469	rej	bash	B	parse:B:P:-n,procsub:B:P:procsub,assignredir:O:open	
+shell-subset-corpus-tests.pl	NB:4469	rej	bash	B	parse:B:P:-n,procsub:B:P:procsub,assignredir:X:E:effect	
 shell-subset-corpus-tests.pl	NB:8321	rej	bash	B	parse:B:P:-n,procsub:B:P:procsub,readopt:B:P:readn	
 shell-subset-corpus-tests.pl	TL:common/nvim.md:26	rej	none	B	parse:B:P:-n	
 shell-subset-corpus-tests.pl	TL:common/nvim.md:30	rej	none	B	parse:B:P:-n	
 shell-subset-corpus-tests.pl	TL:common/ssh.md:37	rej	none	B	parse:B:P:-n	
 shell-subset-corpus-tests.pl	TL:common/scim.md:29	rej	none	B	parse:B:P:-n	
-shell-subset-corpus-tests.pl	SC:Checks/ShellSupport.hs:prop_checkBashisms47:1-2	rej	both	B	fdmulti:B:P:fdmulti	
+shell-subset-corpus-tests.pl	SC:Checks/ShellSupport.hs:prop_checkBashisms47:1-2	rej	both	X	fdmulti:X:E:same	
 shell-subset-corpus-tests.pl	TL:common/gource.md:37	rej	none	B	parse:B:P:-n	
 shell-subset-corpus-tests.pl	NB:7294	rej	both	B	time:X:P:time,ampgt:B:P:ampgt	
 shell-subset-corpus-tests.pl	NB:11457	rej	both	B	ampgt:B:P:ampgt	
@@ -1023,7 +1049,7 @@ shell-subset-corpus-tests.pl	NB:10611	rej	both	-
 shell-subset-corpus-tests.pl	NB:9049	ok	both	-		
 shell-subset-corpus-tests.pl	TL:common/$.md:16	rej	both	-		
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkSpacefulnessCfg36:1	rej	both	-		
-shell-subset-corpus-tests.pl	BC:ch12/cdscript:17	rej	both	O	assignredir:O:open	
+shell-subset-corpus-tests.pl	BC:ch12/cdscript:17	rej	both	X	assignredir:X:E:effect	
 shell-subset-corpus-tests.pl	NB:4624	rej	both	-		
 shell-subset-corpus-tests.pl	SC:Analytics.hs:prop_checkDollarStar:1	rej	both	-		
 shell-subset-corpus-tests.pl	NB:9875	rej	both	-		

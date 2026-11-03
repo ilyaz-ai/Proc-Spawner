@@ -11,7 +11,7 @@ sub put { my %h = @_; return unless $h{text} =~ /\S/; $n{"$h{src}/$h{kind}"}++; 
 sub slurp { local (@ARGV, $/) = @_; my $s = <>; $s // '' }
 sub lineno { my ($s, $off) = @_; 1 + (substr($s, 0, $off) =~ tr/\n//) }
 
-# TL  tldr: `command` lines; {{[-a|--all]}} -> -a, {{text}} -> text. Since 2026-11-02 (doc/large-subset/large-subset-ceiling.md):
+# TL  tldr: `command` lines; {{[-a|--all]}} -> -a, {{text}} -> text. Since 2026-11-02 (doc/large-subset/large-subset-ceiling.md (in Proc-Spawner 0.03)):
 # a line of key notation only (<q>, <Ctrl c>, <ArrowLeft>|<ArrowRight>) is not a command: kept, with drop => REASON;
 # an argument or pipeline element "..." ("and so on") is dropped from the text, which then keeps the original as orig.
 my $KEYS = qr/^\s*(?:<[^<>]+>(?:\s*[|+,]?\s*|\s+))+\s*\z/;

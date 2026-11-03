@@ -35,6 +35,12 @@ L<.md.html, raw|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/l
 
 =back
 
+=head2 Historical documents
+
+The working documents of only historical interest (the investigation that started the large parser, the first
+corpus statistics, the ceiling measurements, the reports between the sessions, the marks, why Run was replaced) are
+in the Proc-Spawner 0.03 distribution on CPAN; this one no longer ships them.
+
 =head2 Which version a figure belongs to
 
 Every measured figure in these documents names the code it was measured on: I<pre-0.01> (the modules
@@ -89,14 +95,6 @@ the decisions behind them. I<Reference.>
 Perl's signal and child-process model and its defects, met while writing the event loop; candidate
 reports for Perl itself. I<Reference.>
 
-=item L<pspawn-run-shortcomings.md|https://metacpan.org/dist/Proc-Spawner/source/doc/pspawn-run-shortcomings.md>
-
-Why the earlier executor (the module C<Run>) was replaced. I<History.>
-
-=item L<pspawn-upstream-reports.md|https://metacpan.org/dist/Proc-Spawner/source/doc/pspawn-upstream-reports.md>
-
-Reports from the executor session to the parser session. I<History.>
-
 =back
 
 =head2 The base parser: Proc::ShellSubset, Proc::ShellSubset::Small (F<doc/parsers/>)
@@ -112,10 +110,6 @@ the decided rules, and the parse tree. I<Reference> (older names).
 
 Where each borrowed test comes from: the snippet IDs, the pinned sources and their licences, how the
 tests were chosen. The scripts are in F<doc/parsers/tools/>. I<Reference.>
-
-=item L<shell-subset-corpus-stats.md|https://metacpan.org/dist/Proc-Spawner/source/doc/parsers/shell-subset-corpus-stats.md>
-
-The first corpus measurements (2026-10-29/30, pre-0.01). I<History.>
 
 =back
 
@@ -137,27 +131,14 @@ figures, the work list, the open questions. I<Current> (also as F<.md.html>, see
 What the large grammar accepts beyond L<Proc::ShellSubset>, its tree additions, and the run-time rules of
 the executor. I<Current.>
 
+=item L<large-subset-logical.md|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/large-subset-logical.md>
+
+Rule E: where dash and bash differ, the plainly logical behaviour, by category, item by item. I<Current.>
+
 =item L<large-subset-dialect-features.md|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/large-subset-dialect-features.md>
 
 Every probed difference between dash and bash, blatant or subtle, with who or what decided the verdict
 (a probe, bash's manual, ShellCheck, or a judgement still open). I<Current.>
-
-=item L<large-subset-ceiling.md|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/large-subset-ceiling.md>
-
-How the corpus measurement was made honest step by step (what is left out, and why). Its yardsticks
-section is superseded by F<large-subset-state.md>. I<History>, partly I<reference>.
-
-=item L<large-subset-investigation.md|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/large-subset-investigation.md>
-
-The study that started the large parser: how much more of sh can Perl run itself. I<History.>
-
-=item L<large-subset-marks.md|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/large-subset-marks.md>
-
-A snapshot of the decisions marked on two checklist pages. I<History.>
-
-=item L<large-subset-upstream-reports.md|https://metacpan.org/dist/Proc-Spawner/source/doc/large-subset/large-subset-upstream-reports.md>
-
-Bugs the parser session found in other components, and its requests to the executor session. I<History.>
 
 =back
 

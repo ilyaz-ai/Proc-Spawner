@@ -22,7 +22,7 @@ use Proc::Spawner;
 use Proc::Spawner::Graph;
 use Scalar::Util qw(weaken);
 
-our $VERSION = '0.03';
+our $VERSION = '0.04';
 our $TRACE; *TRACE = \$Proc::Spawner::TRACE;   # undef, or a code ref given one line per fd or process operation
 our %PARSE = map +($_ => 1), qw(assign param_ops if while for case read);   # options for Proc::ShellSubset and Proc::ShellSubset::Large
 # The parser for run(STRING): run(STRING, parser => CODE), CODE->(TEXT) returning a tree or an error hash.
@@ -49,7 +49,7 @@ our $G = Proc::Spawner::Graph->new(dot => $DOT);   # our children and our own re
 # Each calls K exactly once (or ends the shell with leave), maybe later, and never waits (D2).
 our %KIND = map +($_ => "Proc::ShellSpawn::Large::x_$_"), qw(func export readonly local exec);
 our %CMD = ((map +($_ => ['Proc::ShellSpawn::builtin']), ':', qw(exit break continue read)),
-            (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]), qw(return shift set eval trap wait umask command getopts unset kill)),
+            (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]), qw(return shift set eval trap wait umask command getopts unset kill pwd)),
             '.' => ['Proc::ShellSpawn::Large::b_dot']);
 our %A4;   # builtins left to sh: A4 (status 248) when one is named at run time
 # B2 of "Shell Corpus Gaps": the tables of command names, searched in order; a module adds its own with
@@ -99,6 +99,8 @@ sub derive {    # a context with its own map, which it holds
     my $sh = $c->{sh};        # leaving it releases every context made in it
     $d->{sh} = { %$sh, main => $sh->{main} // $sh, vars => { %{$sh->{vars}} }, exp => { %{$sh->{exp}} }, args => [@{$sh->{args}}],
                  opt => { %{$sh->{opt}} }, cmd => { %{$sh->{cmd}} }, ro => { %{$sh->{ro}} }, jobl => [],
+                 ljobs => $o{jobs} ? [@{$sh->{ljobs} // []}, @{$sh->{jobl}}] : [],   # jobs listed in a pipeline or $( ) (rule E)
+                 pend => [], twait => [], tbusy => 0,   # the caught signals belong to the shell whose trap caught them (X19)
                  trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} } };   # sh: only ignored traps stay
     my $scope = [];
     $d->{loops} = []; delete @$d{qw(frame cond)}; $d->{shell} = { scope => $scope, exit => shell_exit($d, $scope, $k) } }
@@ -279,7 +281,7 @@ sub expand {
       return $k->([map {   # a pattern that matches nothing stays as it is
         my ($t, $p, undef, $g) = @$_;
         my $base = !$g || $p =~ m{^/} || $c->{sh}{cwd} eq Cwd::getcwd() ? '' : glob_quote($c->{sh}{cwd}) . '/';
-        my @m = $g && !$c->{sh}{opt}{f} ? sort { $a cmp $b } File::Glob::bsd_glob($base . $p, File::Glob::GLOB_QUOTE()) : ();
+        my @m = $g && !$c->{sh}{opt}{f} ? sort { $a cmp $b } grep !m{(?:^|/)\.\.?\z}, File::Glob::bsd_glob($base . $p, File::Glob::GLOB_QUOTE()) : ();   # never . or .. (rule E, as bash)
         s{^\Q$c->{sh}{cwd}\E/}{} for $base ? @m : ();
         @m ? @m : $t } @f]) }
     my $x = $parts[$i++]; my $next = __SUB__;
@@ -338,7 +340,7 @@ sub subst {   # $( list ): $k->(OUTPUT without trailing newlines)
   my ($r, $w) = new_pipe() or return msg($c, "pipe: $!", sub { $k->('') });
   my ($out, $st, $eof) = ('');
   my $done = sub { return unless $eof && defined $st; $c->{sh}{qsub} = $st; $k->($out =~ tr/\0//dr =~ s/\n+\z//r) };
-  my $d = derive($c, { %{$c->{map}}, 1 => $w }, shell => sub { $st = shift; $done->() }); release($w);
+  my $d = derive($c, { %{$c->{map}}, 1 => $w }, jobs => 1, shell => sub { $st = shift; $done->() }); release($w);
   on_read($r, 65536, sub {
     return $eof = 1, release($r), $done->() unless defined $_[0];
     $out .= $_[0]; on_read($r, 65536, __SUB__) });
@@ -399,8 +401,10 @@ sub after_start { release_ctx($_) for @{$_[0] // []} }
 
 sub x_list {
   my ($c, $l, $tail, $k) = @_; my $i = 0;
-  sub { my $st = shift; return defer($k, $st) if $i > $#$l;
-        x_andor($c, $l->[$i++], $i > $#$l ? $tail : undef, __SUB__) }->(0) }
+  sub { my $st = shift; my $p = $c->{sh}{pend}; my $me = __SUB__;
+        return Proc::ShellSpawn::Large::run_pending($c, sub { $c->{sh}{q} = $st; $me->($st) }) if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19
+        return defer($k, $st) if $i > $#$l;
+        x_andor($c, $l->[$i++], $i > $#$l ? $tail : undef, $me) }->(0) }
 
 sub x_andor {
   my ($c, $ao, $tail, $k) = @_;
@@ -440,7 +444,7 @@ sub x_pipeline {
     my %m = %{$c->{map}};
     $m{0} = $ends[$j - 1][0] if $j; $m{1} = $ends[$j][1] if $j < $#cmd;
     my $done = sub { $st[$j] = shift; defer($kk, $st[-1]) unless --$left };
-    $d[$j] = derive($c, \%m, shell => $done) }
+    $d[$j] = derive($c, \%m, jobs => 1, shell => $done) }
   release($_) for map @$_, @ends;           # the creator's holds: only the elements' remain
   x_cmd($d[$_], $cmd[$_], [$d[$_]], $d[$_]{shell}{exit}) for 0 .. $#cmd;
   after_start($tail) }
@@ -448,7 +452,7 @@ sub x_pipeline {
 sub x_cmd {
   my ($c, $x, $tail, $k) = @_;
   return x_simple($c, $x, $tail, $k) if $x->{argv};
-  return x_cd($c, $x, $k) if exists $x->{cd};
+  return with_redirs($c, $x->{redir}, undef, $k, sub { x_cd($_[0], $x, $_[2]) }) if exists $x->{cd};   # cd with redirections (post4-0.03)
   return x_set($c, $x, $k) if $x->{set};
   if (my ($h) = $x->{ext} // map $KIND{$_}, grep exists $x->{$_}, sort keys %KIND) { return handler($h)->($c, $x, $tail, $k) }
   with_redirs($c, $x->{redir}, $tail, $k, sub {
@@ -526,8 +530,9 @@ sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash)
 
 sub x_set {   # NAME=value ... alone, or with redirections (D2: as dash, redirect first; failed: no setting, status 2)
   my ($c, $x, $k) = @_; my @s = @{$x->{set}};
-  return redirect($c, $x->{redir}, sub { my ($m, $opened) = @_ or return defer($k, 2);
-    release($_) for @$opened; x_set($c, { set => $x->{set} }, $k) }) if $x->{redir};
+  return redirect($c, $x->{redir}, sub { my ($m, $opened) = @_ or return defer($k, 2);   # the values are expanded with
+    my $d = derive($c, $m); release($_) for @$opened;                                      # the redirections in force
+    x_set($d, { set => $x->{set} }, sub { release_ctx($d); $k->(@_) }) }) if $x->{redir};   # (rule E: category effect)
   delete $c->{sh}{qsub};
   sub { return defer($k, $c->{sh}{qsub} // 0) unless @s;
         my ($n, $w) = splice @s, 0, 2; my $next = __SUB__;
@@ -539,11 +544,14 @@ sub x_cd {
     my @f = @_; my $d = @f ? $f[0] : var($c, 'HOME');
     my $dash = @f == 1 && $d eq '-' and $d = var($c, 'OLDPWD');   # cd -: back, and print where
     return defer($k, 0) if @f == 1 && $d eq '';
+    return msg($c, "cd: too many arguments", sub { $k->(1) }) if $x->{cd_extra};   # as bash (rule E)
+    return msg($c, "cd: HOME not set", sub { $k->(1) }) if !@f && ($d // '') eq '';   # as bash (rule E; N4)
     if (@f > 1 or $d =~ /^-/ && !$dash) { return msg($c, "cd: bad argument", sub { $k->(2) }) }
     my $new = $d =~ m{^/} ? $d : "$c->{sh}{cwd}/$d";
-    my @p; for (split m{/+}, $new) { next if $_ eq '' or $_ eq '.'; $_ eq '..' ? pop @p : push @p, $_ }
-    $new = '/' . join '/', @p;
-    -d $new or return msg($c, "cd: can't cd to $d", sub { $k->(2) });
+    if ($x->{cd_p}) { $new = -d $new && Cwd::realpath($new) }   # cd -P: symbolic links resolved, '..' physical (P6)
+    else { my @p; for (split m{/+}, $new) { next if $_ eq '' or $_ eq '.'; $_ eq '..' ? pop @p : push @p, $_ }
+      $new = '/' . join '/', @p }
+    $new && -d $new or return msg($c, "cd: can't cd to $d", sub { $k->(2) });
     setvar($c, OLDPWD => $c->{sh}{cwd}) && setvar($c, PWD => $new) or return; $c->{sh}{cwd} = $new;
     $dash ? put($c, 1, "$new\n", sub { $k->(0) }) : defer($k, 0) };
   defined $x->{cd} ? expand($c, $x->{cd}, 'argv', sub { $go->(@{$_[0]}) }) : $go->() }
@@ -586,13 +594,14 @@ sub builtin {   # : exit break continue read
   if ($n eq 'read') { return read_line($c, $m, $env, \@a, $k) }
   die "Proc::ShellSpawn: builtin $n" }
 
-# read [-r] NAME...: one line from fd 0, one byte at a time (later commands get the rest), split
+# read [-r] [-p PROMPT] NAME...: one line from fd 0, one byte at a time (later commands get the rest), split
 # as sh does: IFS blanks around fields are dropped, one other IFS character ends a field, the last
 # NAME gets the rest of the line; without -r a backslash protects the next character, and a
-# backslash before the newline continues the line.  Status 1 at end of file.
+# backslash before the newline continues the line.  Status 1 at end of file.  The prompt of -p goes to fd 2,
+# and only when fd 0 is a terminal, as in both shells (P6).
 sub read_line {
-  my ($c, $m, $env, $names, $k) = @_; my @a = @$names;
-  my $raw = @a && $a[0] eq '-r' && shift @a;
+  my ($c, $m, $env, $names, $k) = @_; my @a = @$names; my ($raw, $prompt);
+  while (@a && $a[0] =~ /^-(r*)(p?)\z/ && "$1$2" ne '') { shift @a; $raw ||= $1 ne ''; $prompt = shift @a if $2 }
   my $e = $m->{0} or return defer($k, 1);
   my $ifs = $env->{IFS} // $c->{sh}{vars}{IFS} // " \t\n";
   my %ws = map +($_ => 1), grep /[ \t\n]/, split //, $ifs;
@@ -615,13 +624,14 @@ sub read_line {
       $i++ while $i < @ch && $isws->($ch[$i]);
       if ($i < @ch && $isnw->($ch[$i])) { $i++; $i++ while $i < @ch && $isws->($ch[$i]) } }
     defer($k, $eof ? 1 : 0) };
-  on_read($e, 1, sub {
+  my $go = sub { on_read($e, 1, sub {
     my $b = shift;
     return $got->(1) unless defined $b;
     if ($b eq "\n") {   # continued if the line ends in an odd number of backslashes
       return $got->(0) if $raw or ($line =~ /(\\*)\z/)[0] =~ tr/\\// % 2 == 0;
       chop $line; return on_read($e, 1, __SUB__) }
-    $line .= $b; on_read($e, 1, __SUB__) }) }
+    $line .= $b; on_read($e, 1, __SUB__) }) };
+  defined $prompt && $e->{fh} && -t $e->{fh} ? put($c, 2, $prompt, $go) : $go->() }
 
 # ------------------------------------------------------------------ entry points
 sub start_pwd {
@@ -641,7 +651,7 @@ sub run {
   return (undef, $tree) if ref $tree eq 'HASH';
   my $cwd = start_pwd();
   # dash sets OPTIND and IFS when it starts (L3)
-  my $sh = { vars => { %ENV, PWD => $cwd, OPTIND => 1, IFS => " \t\n" }, exp => { map +($_ => 1), keys %ENV, 'PWD' }, cwd => $cwd, q => 0,
+  my $sh = { vars => { %ENV, PWD => $cwd, OPTIND => 1, IFS => " \t\n", PPID => getppid() }, exp => { map +($_ => 1), keys %ENV, 'PWD' }, cwd => $cwd, q => 0,
              parse => $parse, args => [], pid => $$, opt => {}, cmd => {}, ro => {}, trap => {}, jobl => [], umask => umask,
              alias => {}, hash => {}, intext => 0, interactive => $o{interactive} // 'nop' };
   my $st;

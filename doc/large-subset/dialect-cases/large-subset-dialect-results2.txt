@@ -82,3 +82,14 @@ hashl	DASH: 0|<0>|	BASH: 0|<0>|
 execa	DASH: dash: 1: exec: -a: not found|<127>|	BASH: <0>|
 ulimitn	DASH: 0|<0>|	BASH: 0|<0>|
 pwdP	DASH: /tmp|<0>|	BASH: /tmp|<0>|
+jobspipe	DASH: 0|<0>|	BASH: 1|<0>|
+jobsppipe	DASH: 0|<0>|	BASH: 1|<0>|
+jobspsubst	DASH: []|<0>|	BASH: [set]|<0>|
+jobsptop	DASH: 1|<0>|	BASH: 1|<0>|
+cdargs	DASH: st=0 a|<0>|	BASH: bash: line 1: cd: too many arguments|st=1 tmp.dpqblRZR8z|<0>|
+cdPL	DASH: r|l|<0>|	BASH: r|l|<0>|
+redirpat	DASH: *.x|q.x|<0>|	BASH: *.x|q.x|<0>|
+trapint	DASH: c|after|<0>|	BASH: c|after|<0>|
+trapnum2	DASH: c|after|<0>|	BASH: c|after|<0>|
+trapkill	DASH: st=0|<0>|	BASH: st=0|<0>|
+setnop	DASH: st=0|<0>|	BASH: st=0|<0>|

@@ -59,7 +59,7 @@ rej -  LS:8  export() { :; }
 ok  -  LS:9  f(){ local x=1 y=$2; return 3; }
 rej -  LS:10  f(){ local x; }
 rej -  LS:11  local x=1
-rej -  LS:12  return
+ok  -  LS:12  return
 ok  -  LS:13  f(){ while :; do return 1; done; }
 rej -  LS:14  while :; do f(){ break; }; done
 ok  -  LS:15  echo $1 ${10} $# $@ "$*" $0
@@ -139,9 +139,9 @@ rej -  LS:107  command alias x
 ok  -  LS:108  getopts ab: o -b x
 rej -  LS:109  getopts ab:
 rej -  LS:110  getopts ab: PPID
-ok  -  LS:111  pwd; pwd -P; pwd -x
+rej -  LS:111  pwd; pwd -P; pwd -x
 ok  -  LS:113  cd -
-rej -  LS:114  cd -P /
+ok  -  LS:114  cd -P /
 ok  -  LS:115  . ./lib.sh; eval "echo \$((1+2))"
 rej -  LS:116  . a b
 rej -  LS:117  source x
@@ -158,7 +158,7 @@ rej -  LS:132  echo $((1=2))
 rej -  LS:133  echo $((PPID=1))
 ok  -  LS:134  echo $((x==1)) $((x<=1)) $((x!=1))
 # patterns that may match . or .. (U2), strings sh reads as options (U1)
-rej -  LS:140  ls -d .* | cat
+ok  -  LS:140  ls -d .* | cat
 ok  -  LS:141  echo .*perf.* .[!.]* ./* x/.git
 rej -  LS:142  -x foo; true
 rej -  LS:143    +x foo | cat
@@ -211,9 +211,9 @@ rej -  LS:191  echo "$(cat <<E)"@Nb@NE
 ok  -  LS:192  >f
 ok  -  LS:193  > f | grep foo
 ok  -  LS:194  x=1 y=2 >f 2>&1
-rej -  LS:195  x=$(v) 2>/dev/null
-rej -  LS:196  x=$y >f
-rej -  LS:197  x=1 <<E@Nb@NE
+ok  -  LS:195  x=$(v) 2>/dev/null
+ok  -  LS:196  x=$y >f
+ok  -  LS:197  x=1 <<E@Nb@NE
 ok  -  LS:198  echo foo\@N   bar
 ok  -  LS:199  'foo'\@N  'bar'
 ok  -  LS:200  ec\@Nho hi
@@ -292,6 +292,36 @@ rej -  LS:266  alias x=if@Nx true; then :; fi
 rej -  LS:267  alias $n=v
 ok  -  LS:268  jobs; times; hash ls; hash -r; hash; type ls cd; ulimit -n; ulimit -Hn; ulimit; bg; fg %1
 rej -  LS:269  ulimit -n 10
-rej -  LS:270  jobs -l
+ok  -  LS:270  jobs -l
 ok  -  LS:271  history; fc -l; bind -l; set -o vi; set -o emacs; set -o history
 rej interactive=reject  LS:272  history
+# P6 of "Shell Corpus Gaps" (post-0.03): forms both shells run alike
+ok  -  LS:273  read -p 'Name: ' x; read -rp q x y; read -p q -r x; read -p "$p" x
+rej -  LS:274  read -p
+ok  -  LS:275  cd -P /tmp; cd -L ..; cd -LP x; cd -PL x; cd -P; cd -P -- x
+rej -  LS:276  cd -P -
+rej -  LS:277  cd -x y
+ok  -  LS:278  echo a >*.log; cat <[ab].txt; echo b >>x?y
+ok  -  LS:279  set -o nounset; set -o errexit -o noglob; set +o noclobber; set -o allexport; set -o ignoreeof; set -o notify; set -o nolog; set -b; set +m
+rej -  LS:280  set -m
+rej -  LS:281  set -o monitor
+ok  -  LS:282  trap 'echo c' int; trap f 2 hup 15; trap - int; trap f fpe 8 9 stop usr1; trap f exit 0
+rej -  LS:283  trap f sigint
+rej -  LS:284  trap f 65
+rej -  LS:285  trap f chld
+ok  -  LS:286  pwd; pwd -L; pwd -P; pwd -LP; pwd -- x
+rej -  LS:287  pwd -x
+# post3-0.03: jobs where dash lists nothing (a pipeline, $( ), a compound command)
+ok  -  LS:288  jobs; jobs >f; jobs || echo; sleep 1 & jobs && echo
+ok  -  LS:289  jobs | wc -l
+ok  -  LS:290  x=$(jobs)
+ok  -  LS:291  echo | jobs
+ok  -  LS:292  if true; then jobs; fi
+# rule E (the user, 2026-11-03): where the shells differ, the plainly logical behaviour (doc/large-subset/large-subset-logical.md)
+ok  -  LS:293  cd a b; echo hi 10>/dev/null; case b in [^a]) echo n;; esac; echo .*; x=$(f) 2>/dev/null
+rej -  LS:294  local x
+rej -  LS:295  echo $LINENO
+# post4-0.03: more forms both shells run alike
+ok  -  LS:296  echo $PPID; export "$foo" "${bar}"; umask a+r; umask g+w,o=rx; umask =rx; cd - >/dev/null; jobs -p; jobs -lp
+rej -  LS:297  PPID=3
+rej -  LS:298  umask -S a=

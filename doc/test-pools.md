@@ -5,8 +5,8 @@ The distribution has two pools of shell strings taken from public collections ("
 | Pool | File | Made by | Size |
 |---|---|---|---|
 | A. corpus tests of the base parser | `t/parser/shell-subset-corpus-tests.pl` | `doc/parsers/tools/` | 612 tests |
-| B. corpus measurement of the large parser | not shipped (made on demand) | `doc/large-subset/tools/` | 45,501 extracted; 41,966 after leaving out duplicates and the like (`drops.tsv`; 0.03) |
-| C. the shells' verdict on every parser test | `t/parser/large-subset-shells.tsv` | `doc/large-subset/tools/large-subset-features.pl` | 1,066 lines (0.03) |
+| B. corpus measurement of the large parser | not shipped (made on demand) | `doc/large-subset/tools/` | 45,501 extracted; 41,966 after leaving out duplicates and the like (`drops.tsv`; 0.03 and post-0.03) |
+| C. the shells' verdict on every parser test | `t/parser/large-subset-shells.tsv` | `doc/large-subset/tools/large-subset-features.pl` | 1,092 lines (0.04; 0.03: 1,066) |
 
 The hand-written tests (`t/parser/shell-subset-tests.pl`, `t/parser/large-subset-tests.pl`) are not borrowed. Their IDs are `OWN:n` and `LS:n`.
 
@@ -88,7 +88,7 @@ perl $T/large-subset-yardsticks.pl -v -c sc-cache.jsonl -o samples.tsv samples.j
 - After a change of a verdict (`large-subset-verdicts.txt`) or of the detector (`large-subset-features.pl`), rerun only `large-subset-yardsticks.pl`. With `-c sc-cache.jsonl` it needs no ShellCheck (about 15 seconds).
 - `large-subset-remeasure.pl -d drops.tsv large-scan.jsonl` prints the older single ceiling, for comparison.
 
-The figures and what they mean: `doc/large-subset/large-subset-state.md`. The history of the filters: `doc/large-subset/large-subset-ceiling.md`.
+The figures and what they mean: `doc/large-subset/large-subset-state.md`. The history of the filters: `doc/large-subset/large-subset-ceiling.md` (in Proc-Spawner 0.03).
 
 ## 4. Record C: the shells' verdict on every parser test
 

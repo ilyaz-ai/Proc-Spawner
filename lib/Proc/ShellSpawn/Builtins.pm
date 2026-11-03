@@ -1,5 +1,5 @@
 package Proc::ShellSpawn::Builtins;   # builtins run by the large subset: one function per builtin (B1-B3 of "Shell Corpus Gaps")
-our $VERSION = '0.03';
+our $VERSION = '0.04';
 use strict; use warnings; use feature 'current_sub';
 use Proc::ShellSpawn;
 BEGIN { no strict 'refs'; *$_ = \&{"Proc::ShellSpawn::$_"} for qw(defer fail msg put var spawn find_cmd) }
@@ -38,9 +38,14 @@ sub b_interactive {   # nothing (the default), or as dash, which has none of the
   $c->{sh}{interactive} eq 'dash' ? spawn($c, $c->{map}, $argv, $env, $k) : defer($k, 0) }
 
 # ------------------------------------------------------------------ B3: as dash
-sub b_jobs {   # dash in sh -c: "[N] + Running" and blanks, without the command's text
-  my ($c, $argv, $env, $k) = @_; my @j = @{$c->{sh}{jobl}}; my $t = '';
-  for my $i (0 .. $#j) { next if defined $j[$i]{st}; $t .= sprintf "[%d] %s %-27s\n", $i + 1, $i == $#j ? '+' : $i == $#j - 1 ? '-' : ' ', 'Running' }
+sub b_jobs {   # dash's format in sh -c: "[N] + Running", padded to column 33, without the command's text; -l adds the
+  # process ID, -p prints it alone.  In a pipeline element or $( ) the shell's jobs are listed too, as bash does (rule E)
+  my ($c, $argv, $env, $k) = @_; my $f = join '', map /^-([lp]+)\z/ ? $1 : '', @$argv[1 .. $#$argv];
+  my @j = (@{$c->{sh}{ljobs} // []}, @{$c->{sh}{jobl}}); my $t = '';
+  for my $i (0 .. $#j) { next if defined $j[$i]{st}; my $pid = $j[$i]{first} // $j[$i]{pids}[0] // 0;
+    if ($f =~ /p/) { $t .= "$pid\n"; next }
+    my $h = sprintf "[%d] %s %s", $i + 1, $i == $#j ? '+' : $i == $#j - 1 ? '-' : ' ', $f =~ /l/ ? "$pid " : '';
+    $t .= sprintf "%s%-*s\n", $h, 33 - length $h, 'Running' }
   put($c, 1, $t, done($k, 0)) }
 sub b_bg { my ($c, $argv, $env, $k) = @_; my $j = $argv->[1];
   msg($c, defined $j ? "$argv->[0]: job $j not created under job control" : "$argv->[0]: No current job", done($k, 2)) }

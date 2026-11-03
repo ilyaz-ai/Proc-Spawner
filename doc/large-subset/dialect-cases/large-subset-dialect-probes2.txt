@@ -82,3 +82,14 @@ hashl	hash ls; echo $?
 execa	exec -a foo true; echo $?
 ulimitn	ulimit -n >/dev/null; echo $?
 pwdP	cd /tmp && pwd -P
+jobspipe	sleep 1 & jobs | wc -l
+jobsppipe	sleep 1 & jobs -p | wc -l
+jobspsubst	sleep 1 & x=$(jobs -p); echo "[${x:+set}]"
+jobsptop	sleep 1 & jobs -p >f; wc -l <f
+cdargs	mkdir a b; cd a b; echo "st=$? ${PWD##*/}"
+cdPL	mkdir r; ln -s r l; cd -P l; echo "${PWD##*/}"; cd ..; cd -L l; echo "${PWD##*/}"
+redirpat	touch q.x; echo c > *.x; ls
+trapint	trap 'echo c' int; kill -INT $$; echo after
+trapnum2	trap 'echo c' 2; kill -INT $$; echo after
+trapkill	trap 'echo c' 9; echo st=$?
+setnop	set -o ignoreeof; set -o notify; set -o nolog; set -b; set +m; echo st=$?
