@@ -1,4 +1,4 @@
-Proc-Spawner version 0.05 (EXPERIMENTAL)
+Proc-Spawner version 0.06 (EXPERIMENTAL)
 ========================================
 
 Compiles and runs shell one-liners (or portable shell scripts) from Perl
@@ -15,7 +15,7 @@ to descendants.)
   Proc::ShellSubset, Proc::ShellSubset::Small, Proc::ShellSubset::Large
                          parsers of three sizes of the shell language
 
-HOW CLOSE TO DASH AND BASH (0.05; doc/large-subset/large-subset-state.md)
+HOW CLOSE TO DASH AND BASH (0.06; doc/large-subset/large-subset-state.md)
 
 Of 41,952 shell strings from six public collections (tldr, NL2Bash,
 ShellCheck's tests, the bash Cookbook, the pure sh and bash bibles), the
@@ -51,7 +51,9 @@ program), and kill with a word that is no process ID (dash against bash and
 the program).  Section 7 has them all, with the decisions taken so far.
 
 Tested on Linux with glibc 2.39 (also built as if some or all of the
-extensions were missing: PROC_SPAWNER_WITHOUT="PIDFD_SPAWN ..." perl Makefile.PL).  Parts that flip process-wide
+extensions were missing: PROC_SPAWNER_WITHOUT="PIDFD_SPAWN ..." perl Makefile.PL),
+and with /proc hidden, as on FreeBSD (RT #182479; FreeBSD itself is not tested
+here): without /proc, t/graph.t and two batteries of t/dash.t are skipped.  Parts that flip process-wide
 state for a while (umask, signal actions) are bullet-proof only in
 non-threaded execution.
 

@@ -40,5 +40,6 @@ Every measured figure in these documents (corpus acceptance, the yardsticks, bat
 | post3-0.04 | post2-0.04 plus aliases known only when they run (P1: the rest of the text is parsed when it runs) and rule F (`[ s1 < s2 ]` compared by us); measured 2026-11-03 (`large-subset/large-subset-state.md`, section 3) |
 | post4-0.04 | post3-0.04 plus bracket expressions with quotes, expansions or `/`, `* ? [` in a `${x:-word}`, `unset NAME[…]` rejected (X26); measured 2026-11-05 (`large-subset/large-subset-state.md`, section 3) |
 | 0.05 | the release of 2026-11-05: post4-0.04 with the version number 0.05; the figures of post4-0.04 hold for it (the measured files differ only in `$VERSION`) |
+| 0.06 | the release of 2026-11-05 (later): 0.05 plus the fixes for systems without `/proc` (RT #182479, known issue X28) and the measurement of the atomic calls extended; the figures of post4-0.04 hold for it |
 
 Measured again on 2026-11-03: the corpus figures of 0.01 (`large-subset/large-subset-ceiling.md` (in Proc-Spawner 0.03), section 3) and every figure of 0.03 (in `doc/large-subset/large-subset-state.md` of the Proc-Spawner-0.03 distribution). Every figure was measured on one of the states in this table; pre-0.01 covers many states, so its figures also carry their dates.

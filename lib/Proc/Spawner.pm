@@ -57,7 +57,7 @@ use strict; use warnings;
 use POSIX ();
 use Fcntl qw(F_SETFD FD_CLOEXEC F_GETFL F_SETFL O_NONBLOCK);
 use Config;
-our $VERSION = '0.05';
+our $VERSION = '0.06';
 require XSLoader; XSLoader::load(__PACKAGE__, $VERSION);   # __posix_spawn, fpe_at_exec, chld_to_fd, chld_restore
 *spawn = \&__posix_spawn;   # the raw call; a Windows port would put its own here
 our %UNSUPPORTED = ('*' => 'fail');   # the defaults for spawn's UNSUPPORTED (EXPERIMENTAL: '*' => 'fail')
@@ -146,7 +146,7 @@ sub turn {   # one queued call, or one round of waiting (at most $timeout second
     defer($cb, $got ? $b : undef) }
   for my $id (sort { $a <=> $b } keys %WR) {
     my $w = $WR{$id}; next unless vec($wout, $w->[0], 1);
-    my $did = POSIX::write($w->[0], $w->[1], length $w->[1]);
+    my $did = POSIX::write($w->[0], $w->[1], $w->[3] && $w->[3] < length $w->[1] ? $w->[3] : length $w->[1]);
     next if !defined $did && $! == POSIX::EAGAIN();
     substr($w->[1], 0, $did // length $w->[1]) = '';   # an error (the reader is gone) ends the write
     defer((delete $WR{$id})->[2]) if $w->[1] eq '' }
@@ -159,10 +159,10 @@ sub poll {   # between waits (K3, the user's choice B, post-0.04): what is ready
 my $ID = 0;
 sub fd_of { ref $_[0] ? fileno $_[0] : $_[0] }
 sub on_read { my ($fd, $n, $cb) = @_; $RD{++$ID} = [fd_of($fd), $n, $cb]; $ID }
-sub on_write {
-  my ($fd, $bytes, $cb) = @_;
+sub on_write {   # $chunk: at most so many bytes per write (a blocking pipe: PIPE_BUF, which a writable pipe takes at once)
+  my ($fd, $bytes, $cb, $chunk) = @_;
   fcntl($fd, F_SETFL, fcntl($fd, F_GETFL, 0) | O_NONBLOCK) if ref $fd;
-  $WR{++$ID} = [fd_of($fd), $bytes, $cb]; $ID }
+  $WR{++$ID} = [fd_of($fd), $bytes, $cb, $chunk]; $ID }
 
 1;
 

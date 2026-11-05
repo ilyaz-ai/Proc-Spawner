@@ -23,7 +23,7 @@ use Proc::Spawner;
 use Proc::Spawner::Graph;
 use Scalar::Util qw(weaken);
 
-our $VERSION = '0.05';
+our $VERSION = '0.06';
 our $TRACE; *TRACE = \$Proc::Spawner::TRACE;   # undef, or a code ref given one line per fd or process operation
 our %PARSE = map +($_ => 1), qw(assign param_ops if while for case read empty);   # options for Proc::ShellSubset and Proc::ShellSubset::Large
   # (empty, post4-0.04: a string with no command, or only comments, runs as nothing, status 0, as in both shells; also eval '')
@@ -53,7 +53,9 @@ our %KIND = map +($_ => "Proc::ShellSpawn::Large::x_$_"), qw(func export readonl
 our %CMD = ((map +($_ => ['Proc::ShellSpawn::builtin']), ':', qw(exit break continue read)),
             (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]), qw(return shift set eval trap wait umask command getopts unset kill pwd)),
             '.' => ['Proc::ShellSpawn::Large::b_dot'], (map +($_ => ['Proc::ShellSpawn::Large::b_test']), '[', 'test'));
-our $ONBUILTIN;   # undef, or a code ref called (HANDLER, [ARGV], {SETTINGS}) before each builtin or function runs
+our $ONBUILTIN;   # undef, or a code ref called (HANDLER, [ARGV], {SETTINGS}) for each command where no program runs: before a
+                 # builtin or function runs (cd: x_cd; export, readonly, local: x_NAME, after), a command not found ('not found',
+                 # 'denied'), settings alone (x_set, ARGV empty, after)
 our %A4;   # builtins left to sh: A4 (status 248) when one is named at run time
 # B2 of "Shell Corpus Gaps": the tables of command names, searched in order; a module adds its own with
 # unshift @Proc::ShellSpawn::CMDS, \%MINE (Proc::ShellSpawn::Builtins does).  %A4 stays last.
@@ -73,10 +75,7 @@ sub fail {   # stop this shell with $st, after the message $text if given
 sub own_fd { $G->parent_end(shift) }
 sub is_open { my $d = POSIX::dup($_[0]) // return 0; POSIX::close($d); 1 }   # without touching its flags
 sub visible {   # open and not close-on-exec: an fd sh would have inherited (not ours, nor the caller's handles)
-  my $n = shift; is_open($n) or return 0;
-  open my $i, '<', "/proc/self/fdinfo/$n" or return 1;
-  my ($f) = map /^flags:\s*([0-7]+)/ ? oct $1 : (), <$i>;
-  !(($f // 0) & 02000000) }   # O_CLOEXEC as /proc shows it (Linux)
+  Proc::Spawner::__fd_cloexec(shift) == 0 }   # fcntl F_GETFD (until 0.05: /proc/self/fdinfo, Linux only; RT #182479)
 sub new_pipe { $G->new_pipe }
 
 sub open_end {  # an end on a file, or undef with $!
@@ -199,6 +198,7 @@ sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns
   my ($path, $st, $what) = find_cmd($c, $argv->[0], $search // $e{PATH});
   $c->{sh}{hash}{$argv->[0]} = $path if defined $path && !defined $search && $argv->[0] !~ m{/};   # remembered, as dash (hash, type)
   if (!defined $path) {
+    $ONBUILTIN->($st == 127 ? 'not found' : 'denied', $argv, {%$env}) if $ONBUILTIN;   # (measurement: no program runs)
     return msg($c, $st == 127 ? "$argv->[0]: not found" : "$argv->[0]: Permission denied", sub { $k->($st) }) }
   my @envp = map "$_=$e{$_}", sort keys %e;
   my %def = map +($_ => 1), grep !$IGN0{$_} && ($SIG{$_} // '') eq 'IGNORE' && ($c->{sh}{trap}{$_} // 1) ne '',   # trap '' SIG: stays ignored
@@ -579,10 +579,10 @@ sub x_set {   # NAME=value ... alone, or with redirections (D2: as dash, redirec
   return redirect($c, $x->{redir}, sub { my ($m, $opened) = @_ or return defer($k, 2);   # the values are expanded with
     my $d = derive($c, $m); release($_) for @$opened;                                      # the redirections in force
     x_set($d, { set => $x->{set} }, sub { release_ctx($d); $k->(@_) }) }) if $x->{redir};   # (rule E: category effect)
-  delete $c->{sh}{qsub};
-  sub { return defer($k, $c->{sh}{qsub} // 0) unless @s;
+  delete $c->{sh}{qsub}; my %log;   # the settings as made, for $ONBUILTIN (measurement)
+  sub { unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return defer($k, $c->{sh}{qsub} // 0) }
         my ($n, $w) = splice @s, 0, 2; my $next = __SUB__;
-        expand_str($c, $w, sub { setvar($c, $n, shift) or return; $next->() }) }->() }
+        expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }->() }
 
 sub x_cd {
   my ($c, $x, $k) = @_;

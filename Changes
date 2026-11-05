@@ -1,5 +1,38 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
+0.06  2026-11-05
+      - Since 0.05, the same day: the fixes for systems without /proc, and the
+        measurement of the atomic calls extended.  The figures of post4-0.04
+        hold (the measured files differ only in $VERSION); digest of the code
+        they depend on:
+        c19ac884428cba12a90ff7e8d1bfc4dba7b540e621dc72062563a5ce4ec950b1.
+      - RT #182479 (Slaven Rezic: the tests fail on FreeBSD, which has no
+        /proc and no /bin/true; thanks to Slaven for the report and for his
+        smokers).  The tests find programs through PATH, read
+        signal dispositions, masks and process groups from a Perl child
+        instead of /proc, and skip what needs Linux's /proc (t/graph.t's
+        reporter, the batteries fdbattery and sigenv, pidfd without
+        /proc/self/fdinfo).  Running the suite with /proc hidden found three
+        faults of the library itself without /proc, now fixed: (1) Perl's
+        writes into a pipe it shares with children set O_NONBLOCK on the
+        shared open file, so the children's writes failed with EAGAIN and
+        output was lost (known issue L10's fallback); a pipe of ours is now a
+        named FIFO opened once more for Perl alone, and a pipe we were given
+        takes PIPE_BUF bytes per blocking write; (2) the check whether an fd
+        is close-on-exec read /proc/self/fdinfo, and took every fd as
+        inherited without it (echo x >&5 then failed like the program, not
+        like dash): now fcntl, through the new XSUB
+        Proc::Spawner::__fd_cloexec; (3) ulimit died ("Undefined subroutine
+        Proc::ShellSpawn::Large::unsupported") without /proc/self/limits; it
+        now asks a shell, which has Perl's limits: dash, bash --posix, ksh or
+        sh, in /bin first, then on PATH (none: "not supported", status 248).
+        Known issue X28.
+      - The atomic calls where no program runs (large-subset-builtins.pl) now
+        include commands not found and settings alone ($ONBUILTIN reports
+        them too), with messages as dash's, bash's or neither; the external
+        calls of every sample in the classes of the main table
+        (large-subset-runreport.pl -x).
+
 0.05  2026-11-05
       - The release of post4-0.04, with the version number 0.05 and
         NOTES-post3-0.04.txt no longer shipped.  The figures of post4-0.04
