@@ -1,5 +1,5 @@
 package Proc::ShellSpawn::Builtins;   # builtins run by the large subset: one function per builtin (B1-B3 of "Shell Corpus Gaps")
-our $VERSION = '0.04';
+our $VERSION = '0.05';
 use strict; use warnings; use feature 'current_sub';
 use Proc::ShellSpawn;
 BEGIN { no strict 'refs'; *$_ = \&{"Proc::ShellSpawn::$_"} for qw(defer fail msg put var spawn find_cmd) }
@@ -40,13 +40,20 @@ sub b_interactive {   # nothing (the default), or as dash, which has none of the
 # ------------------------------------------------------------------ B3: as dash
 sub b_jobs {   # dash's format in sh -c: "[N] + Running", padded to column 33, without the command's text; -l adds the
   # process ID, -p prints it alone.  In a pipeline element or $( ) the shell's jobs are listed too, as bash does (rule E)
-  my ($c, $argv, $env, $k) = @_; my $f = join '', map /^-([lp]+)\z/ ? $1 : '', @$argv[1 .. $#$argv];
-  my @j = (@{$c->{sh}{ljobs} // []}, @{$c->{sh}{jobl}}); my $t = '';
-  for my $i (0 .. $#j) { next if defined $j[$i]{st}; my $pid = $j[$i]{first} // $j[$i]{pids}[0] // 0;
-    if ($f =~ /p/) { $t .= "$pid\n"; next }
+  # Operands %N, %%, %+, %- (post-0.04) list those jobs, in that order; one that does not exist: dash's message, status 2.
+  my ($c, $argv, $env, $k) = @_; my @a = @$argv[1 .. $#$argv]; my $f = '';
+  $f .= $1 while @a && $a[0] =~ /^-([lp]+)\z/ && shift @a;
+  my @j = (@{$c->{sh}{ljobs} // []}, @{$c->{sh}{jobl}}); my $st = 0;
+  my $line = sub { my $i = shift; my $pid = $j[$i]{first} // $j[$i]{pids}[0] // 0; return "$pid\n" if $f =~ /p/;
     my $h = sprintf "[%d] %s %s", $i + 1, $i == $#j ? '+' : $i == $#j - 1 ? '-' : ' ', $f =~ /l/ ? "$pid " : '';
-    $t .= sprintf "%s%-*s\n", $h, 33 - length $h, 'Running' }
-  put($c, 1, $t, done($k, 0)) }
+    sprintf "%s%-*s\n", $h, 33 - length $h, 'Running' };
+  my @out = map +[1, $line->($_)], grep !defined $j[$_]{st}, 0 .. $#j;
+  if (@a) { @out = ();
+    for (@a) { my $i = /^%([0-9]+)\z/ ? $1 - 1 : $_ eq '%-' ? $#j - 1 : $#j;
+      if ($i >= 0 && $i <= $#j && !defined $j[$i]{st}) { push @out, [1, $line->($i)] }
+      else { push @out, [2, "jobs: No such job: $_"]; $st = 2 } } }
+  sub { my $next = __SUB__; my $o = shift @out or return $k->($st);
+    $o->[0] == 1 ? put($c, 1, $o->[1], $next) : msg($c, $o->[1], $next) }->() }
 sub b_bg { my ($c, $argv, $env, $k) = @_; my $j = $argv->[1];
   msg($c, defined $j ? "$argv->[0]: job $j not created under job control" : "$argv->[0]: No current job", done($k, 2)) }
 *b_fg = \&b_bg;
