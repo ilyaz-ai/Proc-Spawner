@@ -1,5 +1,114 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
+post-0.14
+      - README.md cut back to summaries with links (7,775 words to about
+        5,400, without table rules and link targets; 50.6 KB to 33.8 KB).
+        Its full Threads text, with the table by approach and its notes,
+        is now section 9 of doc/pspawn-spawner.md; its "Counts that do not
+        match", in full, a part of section 7 of large-subset-state.md,
+        with the counts that were only in Changes (23,135 of the 23,391
+        message-only runs are not found / command not found; grep -Ril
+        ending in its example environments).  Corrected in README.md
+        against the documents and records: the 36,252 that need the
+        assumption program are of 36,443 (2+34,301+664+1,476), not 36,455;
+        values passed on split come out alike but for [^...], .* and //;
+        undecided is 3,560, of which 3,508 partially decided and 52 the
+        rest; 129 of the 3,508 got no example environment; POSIXLY_CORRECT's
+        36 are 34 (as dash) and 2 (only ShellSpawn reads \x); /proc
+        hidden: paste now alike, mv as dash, tee messages only; the 358
+        calls are those of the 1,802 different snippets in all their runs;
+        X56 was found by the runs of post-0.11; three races of chance are
+        among the 1,221; the batteries are 458 snippets in 14 files (the
+        250 lines of portable.txt are recorded outputs); the recorder runs
+        41 programs, and logs the input's size and SHA-256 only for those
+        it only logs; the 11 legalized "by environment" are one shell or
+        neither (in 3 never dash); the review of 2026-11-22 was of the 42 open
+        differences of the runs of 2026-11-17 (it said the 38 of 2026-11-22);
+        in the 88 awaiting A12 ShellSpawn does as bash, dash drops the word;
+        the runs' code is 0.14's but for $VERSION (and one comment).  A
+        reader given only README.md found 35 places it could not follow:
+        terms defined at first use, the approaches, the 13 that did not
+        end, the 8 of rule E's kinds, t/options.t in the table.  Then, after the
+        author's reading: words dropped only to save space put back (the
+        three shells, error messages), sums written with = and +, every
+        ruling linked (large-subset-environment.md: an anchor for each row
+        of the table "The rulings", my-ruling-a5 and so on), the detector
+        and the codes explained, the approaches named as the test records
+        name them, C and Perl functions written as fork(), posix_spawn().  The
+        rejected snippets: the detector, its features and the bases of
+        their verdicts (probes, the manual, ShellCheck) said, the yardsticks
+        linked to large-subset-dialect-features.md, the table one column of
+        sums, the work list's 45 = 34 candidates + 11 kept out by decisions.  The rejected
+        snippets as two steps (features found in the text; each feature
+        classified once, with links to the bases of the verdicts), the
+        groups by a snippet's worst feature, the yardsticks as their
+        borders; "Multiple runs".  Versions and dates said only where a
+        result is not of the current code (the How close heading no longer
+        carries the version: CLAUDE.md's release step follows).  The breakdown of the
+        1,802 different snippets (legalized, chance, open, the review) is a
+        part of its own after the measurements that settle it; the accepted
+        snippets' part keeps the headline counts; the codes are defined
+        where the levels are made from them.  Then: the platform "can spawn child
+        processes"; why the rejected run in dash and bash alone in a
+        footnote; the rejected snippets' part contracted (links on the
+        bases of the verdicts, the work list as a table: kept out 6 + 5,
+        candidates 9 + 25); the accepted snippets' three groups defined by
+        what ShellSpawn did in its runs; legalized and rulings defined in
+        the part that uses them; D1, K6, X56 linked; "sort" not used.  As
+        a stopgap, the headings carry the count of what each part leaves
+        open, said in its text: the 126 open = 15 that show already in the
+        one run (8 for A12, 7 for A13) + 111 only in the example
+        environments (80 and 31; computed from the match record, the class
+        of each in the base run); X71 under Windows; the 34 candidates.  Then the first half again
+        after the author's reading: the accepted snippets first, the rejected
+        in a footnote and in a part after Windows (11 in limbo, kept out by
+        decisions; 34 candidates; the multiple runs judged needed for 25 = 6
+        + 19); the one run's split where dash and bash differ as a table;
+        values passed on explained in a note (only a blatant bug of a shell
+        could make them differ); "the coreutils program" wherever the
+        program meant is one; classes listed as labels; "shown to depend
+        on the switch".  Then: the single run named
+        the base run, as the records name it; its two tables one, with the
+        split where dash and bash differ as rows; the 150 as neither by code
+        as a table; the levels' counts all as N + M, undecided as [= the
+        sum of the rows below]; the different snippets' part says what it
+        divides and how it stands to the other divisions; the review placed
+        (42 without a ruling in earlier runs, 38 left); who repeated the
+        races; the 650 calls as tables; the Windows table grouped again
+        (test setup; found on Windows, not due to bugs; due to bugs).  Then: the base run's table with
+        every row named in full and exclusive (no indented sub-rows, which
+        some viewers flatten); the 150 by code as one row; the three races
+        as 1 + 1 + 1 by what ShellSpawn did; legalized differences and
+        the rejected snippets kept out by decisions both "in limbo"; the
+        candidates "pending"; the Windows table's rows labelled "not due
+        to bugs" and "due to bugs"; then the sums and causes in the table's
+        cells again.  The base run's table, as the Windows table: group
+        rows with their sums in the cells, the parts under them as "of
+        which" rows (the text compares the 1,221 of the base run's table
+        with the result's 1,798).  large-subset-state.md, "Counts that do
+        not match": "the base run", as in README.md.  The Windows table's
+        two columns split alike: every cell is those not among the 368 that
+        Perl's bugs, (c), take at approach 4 + those among them = that
+        column's count, so that both columns add up (40,042 + 368 = 40,410); and, checked snippet
+        by snippet in the Windows collection's rows-*.tsv and cmp-*.tsv, the
+        other 40,042 are in the same row through both ways (but NB:3850,
+        which is "same" through both, against different Linux runs), in
+        README.md in one sentence with a link; the account (NB:3850, the
+        containers, the 5 runs on each side, the 131) in pspawn-shell-
+        windows.md, "The same snippets through both ways" (362 + 1 + 4 + 1 = 368;
+        40,042 + 368 = 40,410 in each column).  large-subset-state.md, section 7: the
+        150 "neither" split again from the records of 2026-11-22 (times
+        15, 33 others; was 14 and 34, carried from 2026-11-14).  Stale
+        lines brought up to date: test-pools.md (the comparison last made
+        2026-11-22), large-subset-environment.md and section 7 of
+        large-subset-state.md (the library ran under Wine, 2026-11-18/19),
+        doc/large-subset/README.md (section 7 is the run of 2026-11-22),
+        large-subset-state.md section 4 (the candidates' example
+        environments are written), TODO (part B: 25 skipped under Wine;
+        the counts part now in large-subset-state.md).  doc/docs-sync.tsv:
+        the counts part moved with its input.  Checked: every link and
+        anchor of the changed files resolves; make docs-check passes.
+
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
         the corpora: what each setup did (large-subset-env-setups.tsv,

@@ -391,13 +391,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-readme-md-how-close-part"></a>
 
 ```text
- - README.md, "How close", part "Counts that do not match" (added
-   post-0.13): go over each item and remove it once the counts are
+ - large-subset-state.md, section 7, part "Counts that do not match"
+   (README.md's until 0.14, which now names the cases only): go over each item and remove it once the counts are
    brought in line: item 3 (the six commands, 1,333 against 1,154:
    reconcile snippet by snippet from corpus-work/q and the threeway
    database); item 4 (one measure of messages in every part; with A25);
    then items 1, 2 and 5, explained, by saying in the parts themselves
-   what each count covers.  Also the 20 tests skipped under Wine at
+   what each count covers.  Also the 25 tests skipped under Wine at
    approach 1 ("Where the tests ran"): how many of each kind (not
    recorded in doc/test-results/).  The aim: a README as short as the
    distribution allows.  Readability, still open there: terms used

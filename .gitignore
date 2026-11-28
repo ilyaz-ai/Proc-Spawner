@@ -1,0 +1,14 @@
+# build output (perl Makefile.PL && make; make dist)
+/Makefile
+/Makefile.old
+/MYMETA.*
+/blib/
+/pm_to_blib
+/Spawner.c
+/Spawner.o
+/Spawner.bs
+/Proc-Spawner-*/
+/Proc-Spawner-*.zip
+/Proc-Spawner-*.tar.gz
+# the corpus analysis (make corpus-help)
+/corpus-work/

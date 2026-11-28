@@ -222,11 +222,14 @@ the `win_spawn.h` count, adding the snippets of the `win_spawn.h` row that are i
 | &nbsp;&nbsp;(e) a known bug of `Proc::ShellSpawn` | 1 | 1 |
 | All snippets | 40,410 | 40,410 |
 
+
 ¹ The one snippet shows `ProgramFiles` and `ProgramW6432`.  The Windows runs keep these two only to work around
 [X77](pspawn-known-issues.md#my-x77), a known bug of `Proc::ShellSpawn` that is easy to fix: without them every start
 of a program warns.
 
 ² The choices of [section 1](#my-section-1) of this document.
+
+<a id="my-the-same-snippets-through-both-ways"></a>**The same snippets through both ways.**  Outside the 368 of (c), the two ways do not differ, snippet by snippet, not only in counts: each of the other 40,042 snippets is in the same row through both (checked 2026-11-28 in `tables/after-s1-portablegit/rows-*.tsv` and `cmp-*.tsv` of the collection; 352 + 9 + 4 + 1 + 1 + 1 = 368 come from the rows same, paths, (a), (s3), (d), and the snippets of the first row that are the same as the Linux runs repeated where Windows ran).  One minor peculiarity, due to the names of system files, within the first row: `NB:3850`, `find /usr/* -size 0c -exec rm {} \;`, lists `/usr`, and the container that ran Windows has MinGW there (`/usr/i686-w64-mingw32`).  The base run's `posix_spawn` part (2026-11-17) was made in a container without MinGW, its `system1` part (2026-11-18) in one with MinGW.  So through `win_spawn.h` the snippet matches only the Linux runs repeated where Windows ran (counted as the same, since the difference is the machine's, not Windows'), and through `system1` the base run itself.  Of the snippets that match only those repeated runs, there are thus 15 through `win_spawn.h` and 13 = 15 - 1 - 1 through `system1` (one is in (c) there).  Variability is taken into account: every snippet that differed ran 5 times on each side, and "says nothing" holds the 131 that gave more than one result on Linux (45 of chance, 13 that never end, 73 more in repeated Linux runs); `NB:3850` gave one result in every run (`variability.tsv` of the collection: stable).
 
 The rows are disjoint: in each way, each snippet is in one row.  39,837 + 357 + 131 + 6 + 79 = 40,410 and 39,484 +
 348 + 131 + 5 + 442 = 40,410.  The counts are in [`test-results/wine-large-subset.txt`](test-results/wine-large-subset.txt);

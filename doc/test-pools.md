@@ -176,7 +176,7 @@ The parse results and what they mean: [`doc/large-subset/large-subset-state.md`]
 
 ### <a id="my-behaviour-the-three-shells-compared"></a>Behaviour: the three shells compared
 
-To compare behaviour, every accepted sample runs in dash, in `bash --posix` and in ShellSpawn. The results are in [section 7 of `doc/large-subset/large-subset-state.md`](large-subset/large-subset-state.md#my-section-7). The comparison was first made with post4-0.04, and last redone on 2026-11-17.
+To compare behaviour, every accepted sample runs in dash, in `bash --posix` and in ShellSpawn. The results are in [section 7 of `doc/large-subset/large-subset-state.md`](large-subset/large-subset-state.md#my-section-7). The comparison was first made with post4-0.04, and last redone on 2026-11-22 (post-0.13).
 
 - It takes about 55 minutes. Each run is in a mount namespace of its own, with a fresh `/tmp`, a fixed `/dev/urandom` and fixed file times (the `-env` below); without `-env`, as with post4-0.04, it took 21 minutes.
 - Run it as root (it makes the users `rc0`…`rc3` and runs the samples as them; `large-subset-threeway.pl` makes `rc9`), with no network, after `make`:

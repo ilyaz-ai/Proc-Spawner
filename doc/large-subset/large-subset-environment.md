@@ -205,7 +205,7 @@ Every level, strict included, assumes:
 - descriptors 0–2 open; no signal from outside; enough memory, processes and disk;
 - the commands ShellSpawn runs in place of builtins behave as the programs: `echo`, `printf`, `test`, `[`, `true`, `false`, `pwd` as coreutils (X21), `kill` as procps' `kill`.
 
-Since release 0.10 ShellSpawn runs these commands inside Perl by default (decision IP1; `pwd` since post-0.10; not `kill`, which runs the program), so the last assumption no longer depends on the system, apart from X21's differences and `kill`. Before IP1 it held only on a POSIX system, like `devfd` and the `path-` codes: on Windows it failed, and every sample that runs one of these programs would have to be judged again (142 of the strict ones do). Closed (the user, 2026-11-10, SP1): since IP1 these programs run the same on every platform, so strict needs no code for them. Under Wine, [`t/programs.t`](../../t/programs.t) checks the programs alone, not on these samples (running the library under Wine is in [`TODO`](../../TODO.md)).
+Since release 0.10 ShellSpawn runs these commands inside Perl by default (decision IP1; `pwd` since post-0.10; not `kill`, which runs the program), so the last assumption no longer depends on the system, apart from X21's differences and `kill`. Before IP1 it held only on a POSIX system, like `devfd` and the `path-` codes: on Windows it failed, and every sample that runs one of these programs would have to be judged again (142 of the strict ones do). Closed (the user, 2026-11-10, SP1): since IP1 these programs run the same on every platform, so strict needs no code for them. Under Wine, [`t/programs.t`](../../t/programs.t) checks the programs alone; the library ran these samples under Wine on 2026-11-18/19 ([`pspawn-shell-windows.md`](../pspawn-shell-windows.md#my-the-large-subset-under-wine)).
 
 `devnull` and `heredoc` are known to hold on Windows too, so they form the level "held": an assumption is *held* when it is checked to hold in every environment we test. The level can grow as more assumptions are checked.
 
@@ -834,15 +834,15 @@ run by 142 + 75 snippets                 358   ALL: ShellSpawn = coreutils
 
 | Ruling | What it says | Snippets |
 |---|---|---|
-| A5 | where dash and bash differ at run time, ShellSpawn may side with dash | 1,306 |
-| G16 | `~` with `HOME` unset: the home from the password file, as bash | 214 |
-| builtin-vs-coreutils | R-program (the user, 2026-11-02): ShellSpawn does the six commands as the programs, where dash and bash differ by their builtins; checked command by command (the ≠coreutil column) | 128 |
-| B2 | the interactive builtins (`history`, `fc`, `bind`, `help`, ...) do nothing here | 67 |
-| `$0` | each shell is started under its own name | 41 |
-| rule E | where dash and bash differ, the better behaviour by the categories of rule E: here `return` outside a function, `cd` without `HOME`: errors, as bash; a pattern never matches `.` or `..`; `[^...]` negates (applied only where [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) names it; the not legalized below have other snippets of the same kinds) | 15 |
-| A4 | `set`, `export` without operands list what the program's output would be: outside the subset at run time | 9 |
-| Q2 | `printf -v` stays with the program | 2 |
-| the runner | `. script` sources the runner's own stand-in for the program `script`, which logs the shell's `$0`: a difference of the test, not of the shells | 1 |
+| <a id="my-ruling-a5"></a>A5 | where dash and bash differ at run time, ShellSpawn may side with dash | 1,306 |
+| <a id="my-ruling-g16"></a>G16 | `~` with `HOME` unset: the home from the password file, as bash | 214 |
+| <a id="my-ruling-builtin-vs-coreutils"></a>builtin-vs-coreutils | R-program (the user, 2026-11-02): ShellSpawn does the six commands as the programs, where dash and bash differ by their builtins; checked command by command (the ≠coreutil column) | 128 |
+| <a id="my-ruling-b2"></a>B2 | the interactive builtins (`history`, `fc`, `bind`, `help`, ...) do nothing here | 67 |
+| <a id="my-ruling-dollar-0"></a>`$0` | each shell is started under its own name | 41 |
+| <a id="my-ruling-rule-e"></a>rule E | where dash and bash differ, the better behaviour by the categories of rule E: here `return` outside a function, `cd` without `HOME`: errors, as bash; a pattern never matches `.` or `..`; `[^...]` negates (applied only where [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) names it; the not legalized below have other snippets of the same kinds) | 15 |
+| <a id="my-ruling-a4"></a>A4 | `set`, `export` without operands list what the program's output would be: outside the subset at run time | 9 |
+| <a id="my-ruling-q2"></a>Q2 | `printf -v` stays with the program | 2 |
+| <a id="my-ruling-the-runner"></a>the runner | `. script` sources the runner's own stand-in for the program `script`, which logs the shell's `$0`: a difference of the test, not of the shells | 1 |
 
 Builtin-vs-coreutils holds in 142 snippets in every environment where ShellSpawn ≠ a shell (and in 2 more in some). In 16 of them another ruling is listed first (A5 14, Q2 2: ShellSpawn = coreutils = dash ≠ bash, and `printf -v`), and only that one is named: 142+2−16=128, the table's count. Builtin-vs-coreutils is applied before chance guessed from a snippet's codes (`pid`, `time`, ...): in 59 snippets with such codes the difference is the command's, and repeatable (`printf '%(%s)T' -1`, `echo -e "... $(date)"`). The report knows A4 by ShellSpawn's status 248 and its message. (`exec command -with -flags` had them too until post-0.13, but it was X56, a bug of ShellSpawn, so it was marked open, not A4.)
 
