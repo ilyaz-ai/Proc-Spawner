@@ -1,6 +1,8 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
 post-0.14
+      - Makefile.PL: the metadata names the repository on GitHub and its
+        Issues as the bug tracker (resources), so that MetaCPAN links them.
       - README.md cut back to summaries with links (7,775 words to about
         5,400, without table rules and link targets; 50.6 KB to 33.8 KB).
         Its full Threads text, with the table by approach and its notes,
