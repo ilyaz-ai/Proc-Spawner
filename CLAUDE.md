@@ -25,7 +25,8 @@ end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/l
 - Tags: `vN` on the commit of release N, so that GitHub's release page, and anyone who checks the tag out, gets
   exactly the code uploaded to CPAN as N.  They are made by the workflow [`.github/workflows/release-tags.yml`](.github/workflows/release-tags.yml),
   which the owner runs by hand (Actions, "Release tags", Run workflow): for each line of
-  [`.github/release-tags.tsv`](.github/release-tags.tsv) (version, commit, SHA-256 of the CPAN zip) whose tag is
+  [`.github/release-tags.tsv`](.github/release-tags.tsv) (version, commit, SHA-256 of the CPAN zip, its directory on
+  CPAN: `modules`, except 0.14, uploaded to `etext`) whose tag is
   missing, it downloads the zip from CPAN, checks the SHA-256, makes the tag and a GitHub release with that zip.
   A session cannot push tags; it adds the line, and the owner runs the workflow.
 - CPAN: `https://www.cpan.org/authors/id/I/IL/ILYAZ/modules/` (the mirror lags; ask the owner what is uploaded).
@@ -49,8 +50,8 @@ end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/l
    saying how; the 2026-11-18 ones show the form): failing TODO tests and skips per flavor, apart.
 4. `make zipdist` (CPAN releases are .zip). Give the owner the zip as a file: `SendUserFile` (`display: 'attach'`), with its
    size and SHA-256 in the caption.
-5. After the owner has uploaded the zip to CPAN: a line `N<TAB>COMMIT<TAB>SHA-256` in `.github/release-tags.tsv`
-   (the release commit, the zip's SHA-256); the owner runs the workflow (Tags, above).
+5. After the owner has uploaded the zip to CPAN: a line `N<TAB>COMMIT<TAB>SHA-256<TAB>DIR` in `.github/release-tags.tsv`
+   (the release commit, the zip's SHA-256, the directory under `authors/id/I/IL/ILYAZ/` it was uploaded to); the owner runs the workflow (Tags, above).
    Rerun only what the code's changes since the last runs can affect (the user, 2026-11-18): after changes to comments and
    `$VERSION` alone, `make disttest` (the packaging) and the flavors' record suffice; say in `Changes` what was not run again.
 

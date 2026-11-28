@@ -1,6 +1,6 @@
 # Makes the tag vN and the GitHub release of each line of .github/release-tags.tsv whose tag is missing.
 # Run by hand: Actions, "Release tags", Run workflow.  Each line: version, release commit, SHA-256 of the zip
-# uploaded to CPAN (tab-separated).  The zip is downloaded from CPAN and checked against that SHA-256.
+# uploaded to CPAN, its directory under authors/id/I/IL/ILYAZ/ on CPAN (tab-separated).  The zip is downloaded from CPAN and checked against that SHA-256.
 name: Release tags
 on: workflow_dispatch
 permissions:
@@ -18,16 +18,16 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --tags --force
-          while IFS=$'\t' read -r v c sum; do
+          while IFS=$'\t' read -r v c sum dir; do
             case "$v" in ''|'#'*) continue;; esac
             t="v$v"
             if git rev-parse -q --verify "refs/tags/$t" >/dev/null; then echo "$t: exists"; continue; fi
             git cat-file -e "$c^{commit}"
             f="Proc-Spawner-$v.zip"; ok=
             for base in https://cpan.metacpan.org https://www.cpan.org https://backpan.perl.org; do
-              if curl -fsSL -o "$f" "$base/authors/id/I/IL/ILYAZ/modules/$f" && echo "$sum  $f" | sha256sum -c --quiet; then ok=1; break; fi
+              if curl -fsSL -o "$f" "$base/authors/id/I/IL/ILYAZ/${dir:-modules}/$f" && echo "$sum  $f" | sha256sum -c --quiet; then ok=1; break; fi
             done
-            if [ -z "$ok" ]; then echo "::error::$f: no copy with SHA-256 $sum on CPAN"; exit 1; fi
+            if [ -z "$ok" ]; then echo "::error::$f: no copy with SHA-256 $sum in ${dir:-modules}/ on CPAN"; exit 1; fi
             git tag "$t" "$c"
             git push origin "refs/tags/$t"
             gh release create "$t" "$f" --verify-tag --title "Proc-Spawner $v" \
