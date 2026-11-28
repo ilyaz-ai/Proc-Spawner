@@ -1,0 +1,123 @@
+# Proc-Spawner: notes for Claude Code sessions
+
+Read at the start of every session.  Not shipped: it is not in MANIFEST.  Keep it current: edit it, do not append diaries.
+
+## What this is
+A CPAN distribution (author ILYAZ; commits as `ilyaz-ai <352449320+ilyaz-ai@users.noreply.github.com>`, GitHub's no-reply address): `Proc::Spawner` (posix_spawn with every setting, one event
+loop), `Proc::Spawner::Graph`, `Proc::ShellSpawn` (runs shell strings without /bin/sh and without fork), and the parsers
+`Proc::ShellSubset` (::Small, ::Large). Start with [`README.md`](README.md), [`doc/README.md`](doc/README.md) (map of the documents, version table at the
+end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/large-subset/large-subset-state.md) (rules, parse results, work list, behaviour in section 7),
+[`doc/pspawn-spawner.md`](doc/pspawn-spawner.md) (section 8: Windows), [`doc/pspawn-known-issues.md`](doc/pspawn-known-issues.md).
+
+## Branches, releases, tags
+- Run, the user's module, lives in repository `ilyaz-ai/run` (0.02-0.07 as released; CPAN has 0.07, the user,
+  2026-11-10).  Proc::Spawner delegates its redirections to it where there is neither posix_spawn nor fork (M2,
+  `system1`; Run 0.07 recommended in `Makefile.PL`).  Test Proc-Spawner through it with a
+  clone built beside this one: `PERL5LIB=$PWD/../run/blib/lib PROC_SPAWNER_MISSING="posix_spawn fork" prove -b t/` (absolute: tests change directory); with
+  `RUN_AS_WIN32=1` too, Run takes its Win32 code paths (FD_CLOEXEC standing in for handle inheritance): passes as well.
+  All the spawn primitive's approaches at once (the user, 2026-11-14): `PERL5LIB=$PWD/../run/blib/lib perl t/flavors.pl` (as built;
+  posix_spawn with the redirections only; fork; system1; an approach the same as the one before is skipped), on every platform.
+- `main`: one commit per CPAN release (0.01-0.06, 0.08-0.14; there was no 0.07), each holding exactly the files of
+  that release's zip as uploaded to CPAN, then the work since.  Commit ids named in older documents and records
+  (for example in `doc/large-subset/tools/large-subset-tables-used.tsv`) are those of the repository the work was
+  done in before 2026-11-28, which is not public; the SHA-256 sums of the records and of the stored runs are what
+  anyone can check.
+- Tags: `vN` on the commit of release N, so that GitHub's release page, and anyone who checks the tag out, gets
+  exactly the code uploaded to CPAN as N.  They are made by the workflow [`.github/workflows/release-tags.yml`](.github/workflows/release-tags.yml),
+  which the owner runs by hand (Actions, "Release tags", Run workflow): for each line of
+  [`.github/release-tags.tsv`](.github/release-tags.tsv) (version, commit, SHA-256 of the CPAN zip) whose tag is
+  missing, it downloads the zip from CPAN, checks the SHA-256, makes the tag and a GitHub release with that zip.
+  A session cannot push tags; it adds the line, and the owner runs the workflow.
+- CPAN: `https://www.cpan.org/authors/id/I/IL/ILYAZ/modules/` (the mirror lags; ask the owner what is uploaded).
+- Last release: 0.14 (2026-11-27).  The work after it is `post-0.14` in `Changes`.
+- Version labels: never call an unreleased tree by the next release's number: `post-0.10`, `post2-0.10`, ... in
+  `Changes` until the owner asks for a release.
+
+### Making a release N (the owner asks "make N and give me its distribution")
+1. `$VERSION = 'N'` in all 12 modules (`grep -rl "^our \$VERSION" lib`); [`README.md`](README.md)'s title (README.md names a version or a date only where a result is not of the current code); `Changes`: turn the `post-...`
+   entry into `N  DATE` with a short "Since ..." summary; a row in the table at the end of [`doc/README.md`](doc/README.md).
+2. The parse results' digest (below) changes with `$VERSION`: record it in `Changes` and in [`large-subset-state.md`](doc/large-subset/large-subset-state.md)
+   section 3 ("differs only in `$VERSION`"); regenerate [`large-subset-state.md.html`](doc/large-subset/large-subset-state.md.html) (`<meta charset="utf-8">`, the .md,
+   the last 2 lines of the old .html: Markdeep).
+3. `make docs-check` (every part of the documents in line with its records: `doc/docs-sync.tsv`); `perl Makefile.PL && make && make disttest`; also with /proc hidden (FreeBSD-like):
+   `unshare -m --propagation private sh -c 'mount -t tmpfs none /proc && make disttest'`;
+   `perl t/flavors.pl` (the spawn primitive's approaches, ~6 min; under Wine too); optionally
+   `perl t/missing-matrix.pl` (23 entries, ~30 min; under Wine 14, with the Windows files after `--`); each with
+   `-o doc/test-results/PLATFORM-flavors.txt` / `PLATFORM-missing-matrix.txt` (PLATFORM linux or wine): only what did not pass.
+   Per test (the user, 2026-11-18): `perl t/flavors-outcomes.pl LABEL FILE.tsv TESTS...` in each flavor (its environment as
+   t/flavors.pl sets it), then `perl t/flavors-compare.pl *.tsv > doc/test-results/PLATFORM-flavors-by-test.txt` (a header
+   saying how; the 2026-11-18 ones show the form): failing TODO tests and skips per flavor, apart.
+4. `make zipdist` (CPAN releases are .zip). Give the owner the zip as a file: `SendUserFile` (`display: 'attach'`), with its
+   size and SHA-256 in the caption.
+5. After the owner has uploaded the zip to CPAN: a line `N<TAB>COMMIT<TAB>SHA-256` in `.github/release-tags.tsv`
+   (the release commit, the zip's SHA-256); the owner runs the workflow (Tags, above).
+   Rerun only what the code's changes since the last runs can affect (the user, 2026-11-18): after changes to comments and
+   `$VERSION` alone, `make disttest` (the packaging) and the flavors' record suffice; say in `Changes` what was not run again.
+
+## The parse results (do not re-measure needlessly)
+With the pinned corpora and dash 0.5.12 / bash 5.2.21 (Ubuntu 24.04 here), the parse results depend only on:
+`cat lib/Proc/ShellSubset.pm lib/Proc/ShellSubset/*.pm doc/large-subset/tools/large-subset-{extract,scan,drops,features,yardsticks}.pl doc/large-subset/tools/large-subset-verdicts.txt doc/large-subset/tools/large-subset-noise.txt | sha256sum`.
+Unchanged digest (apart from `$VERSION`): the parse results hold (`make corpus-digest`; every corpus step has a target: `make corpus-help`, [`doc/test-pools.md`](doc/test-pools.md) section 0). How to rebuild everything: [`doc/test-pools.md`](doc/test-pools.md) (corpora from
+GitHub at pinned commits, ~1 min; `pip install shellcheck-py==0.11.0.1`; rescanning takes 25 min).
+Behaviour (section 7): [`large-subset-runcompare.pl`](doc/large-subset/tools/large-subset-runcompare.pl) runs samples as users `rc0..rc3`, `rc9` (made with useradd), as root,
+under `unshare -n`; `-q` logs our calls (needs [`t/try.pl`](t/try.pl) and the `$Proc::ShellSpawn::ONBUILTIN` hook). The programs the samples see: recorders for the names of
+[`large-subset-programs.txt`](doc/large-subset/tools/large-subset-programs.txt) only, installed or not (A23 (b), post-0.12; `-programs system`: every name on PATH, as before; X84, D6, post-0.13: with `-calls`, as in step 3, its races and the variants fail, output, mtime, also a stand-in for each other program a sample calls that is no builtin, for that sample's runs alone); a recorder of a program only logged reads what the sample feeds it, to 64 KB, and logs its size and SHA-256 (IN1, post-0.12; not the run's own stdin; `t/recorder.t`; not for programs that never read it, A24 (b), nor for zcat naming a file: the list in the recorder). Since post-0.09 it runs
+ShellSpawn from a copy of `lib/`, `blib/`, `t/try.pl` (BASE/dist), and `-env` changes the runs' environment (X27:
+[`large-subset-environment.md`](doc/large-subset/large-subset-environment.md), section 9; `large-subset-runreport.pl -b` compares
+with a base run). Mounting variants need `-base /runcompare`.
+X27's step 3 (post-0.11; section 12 of [`large-subset-environment.md`](doc/large-subset/large-subset-environment.md)): `large-subset-blocks.pl -p` classes the undecided
+(pass, split: almost strict now; control, affects-shell); `make corpus-step3` runs step 2 on both classes (`-env cowroot`, each run
+in a copy-on-write root; affects-shell also `samearg0,pidns`); never `-env clock` (libfaketime leaks descriptors 3 and 4);
+`make probe-values` probes the assumptions passthrough and splitglob.  Names with an expansion (`cat < "$f"`) get setups too: every value in
+the name `x1` or the run's own, the file of that name made (`large-subset-setups.pl` `-step3`; 18 from variables the text
+sets left out).  The runner waits up to 5 s for a run's background jobs (`-after`, A18); `make corpus-races`
+runs the races 20 times (`large-subset-repeat.pl`; where ShellSpawn varies: each shell repeats + one repeats, both vary = not comparable).  ShellSpawn at exit (K5, post-0.12): `PROC_SHELLSPAWN_END` (`shell` default, `all`, `none`, `:SECONDS`); the runner's `-end MODE`; `make corpus-endmodes` (the 44 samples with a background job the runner takes, each mode 5 times).  `make corpus-match` counts every snippet over all its environments: the
+base run, step 2's setups, step 3's (labels `control/s3`, `affects-shell/base`; `-setups FAMILY=FILE`); `corpus-all` runs
+it all (about 4½ hours from nothing, 2026-11-13).  The per-sample run records (`corpus-work/`, lost with a container)
+are kept in repository `ilyaz-ai/Proc-Spawner-results` (the user, 2026-11-19: "for such huge collections"):
+`proc-spawner/DATE-LABEL/corpus-work.tar.xz` with a README each; unpack into `corpus-work/` instead of running again;
+after a new `corpus-all`, add a collection there, then `make corpus-stamp LABEL=DATE-LABEL RUN=COMMIT` (which runs and code made each record: `large-subset-tables-used.tsv`, checked by `t/records.t` and `make docs-check`; the reports again from stored runs, no shell run: `make corpus-rereport`).  The levels' tables: almost strict apart from "with values passed on
+unchanged / split, not in preceding rows" (LV1).  The 93 the setups leave out: classified by Claude reading them,
+`large-subset-ai-classes.tsv` (AI- categories; `large-subset-blocks.pl -ai`); a new case is one more line.  Codes inside
+`passthrough(…)` are a pass or split sample's undecided codes: tools that read codes must look there too.  After a change of ours or of the runner, the run results are redone with `make corpus-all` (all three shells, step 3
+included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run again").
+
+## Conventions
+- Mark bugs found in others' code **❰BUG❱** (and ours too, with "ours"); a bug of ours goes into
+  [`doc/pspawn-known-issues.md`](doc/pspawn-known-issues.md) with an X number.
+- After any change: tests, `Changes` (under the `post-...` entry), commit, push (the stop hook insists).  After a record,
+  report or measuring script changed: `make docs-check`, bring the named parts in line, `make docs-synced DOC=...`; a new
+  document part that shows results gets its lines in [`doc/docs-sync.tsv`](doc/docs-sync.tsv).
+
+## Environment (Claude Code cloud container)
+Commit as `ilyaz-ai` (set `user.name`/`user.email` in each new clone first).  Particular to this project:
+- Installed when needed (a new container loses them): `apt-get update; apt-get install -y gcc-mingw-w64-x86-64 wine64`;
+  `pip install shellcheck-py==0.11.0.1` (the parse results).
+- Windows: Strawberry Perl 5.38.2.2 portable unzipped to `/tmp/claude-0/sp/sp` (the user approved running it under
+  Wine, 2026-11-05); the DLL exports `boot_Proc__Spawner` and goes to `blib/arch/auto/Proc/Spawner/` beside a copy of
+  [`lib/`](lib); `Run.pm` is copied into the test's `blib/lib`; [`t/windows.t`](t/windows.t) and [`t/loop.t`](t/loop.t) (the loop, W5: an I/O completion port, [`win_loop.h`](win_loop.h)) run through `cmd /c`.
+  The distribution also builds the Windows way (`perl Makefile.PL`, `gmake`, `gmake test TEST_FILES="t/loop.t t/windows.t
+  t/parsers.t t/programs.t t/portable.t t/win_spawn.t t/options.t"` with Strawberry's own gcc under Wine, then `perl t\flavors.pl` with those files: the
+  spawn primitive's approaches (as built; `win_posix_spawn` with the redirections only; `system1`, through Run: `Run.pm`
+  copied into `blib/lib`); `t/portable.t` is the shell layer
+  there, against outputs recorded on Linux (`perl t/portable.t --record`; [`doc/pspawn-shell-windows.md`](doc/pspawn-shell-windows.md)); the Wine topic has the batch file).
+  [`win_spawn.h`](win_spawn.h) alone: [`t/win_spawn.t`](t/win_spawn.t) builds and runs [`t/win/thooks.c`](t/win/thooks.c) (one more
+  check there: one more `ok(...)` line); on Linux run it with `PROC_SPAWNER_WINE=1 prove t/win_spawn.t` (MinGW-w64 and
+  Wine; `make test` skips it otherwise).  Batch-file `%` quoting is unverified on real Windows.
+- Perl's Windows bugs found (argv quoting, cmd.exe retry, batch files, inherited handles, ENOENT for every failure to start): drafts in
+  [`doc/perl-win32-system-bugs.md`](doc/perl-win32-system-bugs.md), not yet filed (the user files them, or asks); its
+  section 5 lists every workaround of ours and what to do when Perl is fixed: keep it current.
+- Root here lacks `CAP_SYS_RESOURCE`, has `CAP_SYS_NICE` (what M1's tests can do as root).  Unprivileged checks:
+  `useradd -M rc9`, then `runuser -u rc9` on a world-readable copy outside the scratchpad.
+- The distribution's `.md` documents name repository files by relative links, only to files in `MANIFEST`; a place
+  inside a document by our own anchors (the user, 2026-11-18): `<a id="my-section-N"></a>` in each numbered heading,
+  `my-` and the heading's words in the others, `my-table-N`, `my-xNN` in a known issue's row; links `file.md#my-...`
+  (each site's own heading anchors differ; ours are the same everywhere, and a site that drops them still opens the
+  document); files of the old Project link to their shipped successor, else to MetaCPAN's view of the last release that
+  shipped them (`https://metacpan.org/release/ILYAZ/Proc-Spawner-0.03/view/doc/...`); nothing links to the private branch
+  `project-2026-11-03` (post-0.11: what was only there and still useful is shipped again, e.g. the fuzzer, the probes).
+
+## Open
+Everything open is in [`TODO.md`](TODO.md) (shipped, linked from [`README.md`](README.md); since 2026-11-26 Markdown: each item keeps its plain text in a code block after its own anchor, `my-aN` for part A's item N, `my-part-a` to `my-part-d`, `my-b-` and the first words for the others, `my-f1`; a new item gets one too, and references to items are links `TODO.md#my-...`): first the user's pending decisions (what to read, how to
+act), then work, then what to watch, then the user's reminders (mention now and then, do not insist). Keep it current: add what is postponed, remove what is decided or done (and record
+it where it belongs: known issues, Changes, the documents).
