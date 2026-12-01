@@ -110,6 +110,28 @@ post-0.14
         the counts part now in large-subset-state.md).  doc/docs-sync.tsv:
         the counts part moved with its input.  Checked: every link and
         anchor of the changed files resolves; make docs-check passes.
+      - The open differences reviewed (large-subset-review.md, section
+        7; no shell run: the stored runs of 2026-11-22, whose code is
+        this one but for $VERSION).  The 88 awaiting A12, one by one, in
+        their 545 environments where ShellSpawn is not as both shells: no
+        bug of ShellSpawn.  In 66, ShellSpawn does as bash and POSIX with
+        HOME empty (dash drops the word) and otherwise as G16 or A5 allow;
+        the other 22 are counted as awaiting A12 by X87 (new, ours, the
+        counting program large-subset-matchreport.pl: a row does: that
+        says "as bash" was also taken where ShellSpawn did as dash or as
+        neither): 19 are A5's, 1 is B2's, 2 do as neither shell by G16
+        and A5 together.  Tried on a copy of the tool: exactly those 22
+        move (20 to legalized, 2 to not legalized), and README's 2 "as
+        dash, by rule E" become A5's; not yet in the tool, the counts as
+        they were.  Through X87, X88 (new, ours): rule E's dotstar holds
+        only for a path's last component; s/.*/ still matches s/./ and
+        s/../ (NB:11515, NB:12383 in step 3; no other run shows it).  The
+        38 of A13 checked again: as section 4 says.  The 13 that did not
+        end: X89 (new, ours, a slowness): loops of builtins 100 to 200
+        times slower than dash (BC:ch11/default_date wrote about 0.5 MB in
+        5 seconds where dash and bash wrote the 20 MB allowed); a profile
+        is in X89.  The 43 of chance: nothing of ours.  README.md (the 88
+        and the 2 of rule E), TODO (A12; part B, X87 to X89).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

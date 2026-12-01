@@ -176,8 +176,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
     (The match record, large-subset-match.tsv, has 88 snippets whose only
     open reason is this proposal: alone in 64, with A5 in 23, with B2 in 1;
     the 62 is the match as first made, Changes under 0.12, before step
-    3's environments were counted.  These 88 are not yet reviewed one by
-    one: large-subset-review.md, section 0.)
+    3's environments were counted.)  Reviewed one by one 2026-12-01
+    (large-subset-review.md, section 7): in 66 ShellSpawn does as bash in
+    every environment where it is not as both shells, and in each one
+    with HOME empty dash's calls are bash's without the empty field;
+    nothing else.  The other 22 are counted here only by X87 (a fault of
+    the counting program): 19 are covered by A5, 1 by B2, and 2 do as
+    neither shell, G16 and A5 together, which no ruling covers.
 ```
 
 <a id="my-a13"></a>
@@ -376,6 +381,21 @@ and how to go on: doc/large-subset/large-subset-review.md.
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
+
+<a id="my-b-x87-x88-x89-found-2026-12-01"></a>
+
+```text
+ - X87, X88, X89 (pspawn-known-issues.md; found 2026-12-01 reviewing the
+   88 of A12; ours).  X87, the counting program: a row does: of
+   large-subset-match-known.tsv that says "as bash" is taken only where
+   ShellSpawn did as bash (tried on a copy: 22 snippets move, 20 to
+   legalized, 2 to not legalized); then make corpus-rereport, README's
+   counts and the documents in docs-sync.tsv.  X88, ShellSpawn: a pattern
+   component before a '/' must not match . or .. either (rule E,
+   dotstar); tests; NB:11515 and NB:12383 run again.  X89, ShellSpawn:
+   loops of builtins 100 to 200 times slower than dash; build the
+   environment only for programs started, then measure again.
+```
 
 <a id="my-b-x86-the-runs-see"></a>
 
