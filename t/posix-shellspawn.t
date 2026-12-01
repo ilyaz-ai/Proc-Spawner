@@ -74,8 +74,7 @@ is_sh("read v 2>/dev/null <<E\n\$((1/0))\nE\necho no", "|2", 'item 6 (XCU 2.8.1;
 is_sh(q{set -- "$@"''; echo $#; set --; set -- "$@"""; echo $#; set --; set -- "$x""$@"; echo $#; set --; set -- "$@"; echo $#; set -- "$@""$@"; echo $#},
       "1\n1\n1\n0\n0\n|0", 'item 7 (XCU 2.5.2 @)');
 is_sh(q{for i in "$@"''; do echo "[$i]"; done; set -- $x"$@"; echo $#}, "[]\n0\n|0", 'item 7 (XCU 2.5.2 @: an unquoted empty part is no quoted null)');
-TODO: { local $TODO = "the parser reads ''\"\$@\" as \"\$@\" (a leading quoted null merged into the quoted piece)";
-  is_sh(q{set -- ''"$@"; echo $#}, "1\n|0", 'item 7 (XCU 2.5.2 @), a quoted null before') }
+is_sh(q{set -- ''"$@"; echo $#}, "1\n|0", 'item 7 (XCU 2.5.2 @), a quoted null before (the parser keeps it apart since D7)');
 
 # item 10, item 11: cd with an empty operand fails; cd -e (from an expansion: the literal form is outside the subset)
 is_sh('cd ""; echo "st=$?"; x=; cd "$x"; echo "st=$?"', "sh: cd: null directory\nst=1\nsh: cd: null directory\nst=1\n|0", 'item 10 (XCU cd OPERANDS)');

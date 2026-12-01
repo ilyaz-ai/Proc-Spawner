@@ -218,4 +218,32 @@ SKIP: { skip 'the program kill and sleep: not on Windows', 1 if $WIN;
     check("$w: LC_ALL over LC_COLLATE", "export LC_COLLATE=$loc LC_ALL=C; [ a '<' B ]; echo \$?", "1\n", 0);
     check("$w: a variable not exported does not count (the command's environment, as Programs' test sees it)", "unset LC_ALL LC_COLLATE LANG; LC_ALL=$loc; [ a '<' B ]; echo \$?", "1\n", 0) } }
 
+# 18. The parser's pass against POSIX.1-2024 (D7): forms it now accepts, run here.
+{ my $w = 'item 18, XCU break, continue "If n is greater than the number of enclosing loops, the outermost enclosing loop shall be exited"';
+  check($w, 'for i in 1 2; do for j in a b; do echo $i$j; break 5; done; done; echo st=$?', "1a\nst=0\n", 0);
+  check($w, 'for i in 1 2; do echo $i; continue 7; echo no; done; echo end', "1\n2\nend\n", 0);
+  check($w, 'b="break 9"; for i in 1 2; do $b; echo no; done; echo end', "end\n", 0);   # X99: it ended the shell
+  check("$w (a subshell: its own loops; dash: the subshell ends)", 'for i in 1; do (for j in 2; do break 2; done; echo x); echo y; done', "x\ny\n", 0);
+  $w = 'item 18, XCU 2.9.4.3 ";&": "the compound-list (if any) of each subsequent clause shall be executed"';
+  check($w, 'case a in a) echo 1;& b) echo 2;; c) echo 3;; esac; echo st=$?', "1\n2\nst=0\n", 0);
+  check($w, 'case a in a) echo 1;& b) echo 2;& c) echo 3; esac', "1\n2\n3\n", 0);
+  check($w, 'case x in a) echo 1;& x) echo 2;& c) ;; d) echo 4;; esac; echo st=$?', "2\nst=0\n", 0);
+  check("$w (the status: the last clause run)", 'case a in a) false;& esac; echo st=$?; case a in a) true;& b) false;; esac; echo st=$?', "st=1\nst=1\n", 0);
+  $w = 'item 18, XCU 2.2.4 dollar-single-quotes';
+  check($w, q{printf '%s|' $'a\tb' $'\x41\101' $'it\'s' "$'x'" x$'\\\\'y; echo},"a\tb|AA|it's|\$'x'|x\\y|\n", 0);
+  check("$w, a setting, a case pattern, a redirection target", q{v=$'a\nb'; echo "$v"; case "$v" in $'a\nb') echo m;; esac; echo z >$'f\x31'; cat f1},
+        "a\nb\nm\nz\n", 0);
+  $w = 'item 18, XCU 2.5.2 @: "these null string(s) shall still produce an empty field"';
+  check($w, q{set -- ''"$@"; echo $#; set --; set -- """$@"; echo $#; set --; set -- a; set -- ''"$@"; echo $# "[$1]"}, "1\n1\n1 [a]\n", 0);
+  $w = 'item 18, the literal forms (before: from expansions only)';
+  check("$w: XCU read -d", q{printf 'a:b' | { read -d : v; echo "[$v] $?"; read -r -d '' w; echo "[$w] $?"; }}, "[a] 0\n[b] 1\n", 0);
+  check("$w: XCU cd -P -e; XBD 12.2 G10", 'mkdir -p d; cd -P -e d && cd -L -e -- .. && echo ok', "ok\n", 0);
+  put_file('f18', "echo dot \$#\n");
+  check("$w: XCU 2.15 dot, umask, unalias, hash, type, jobs, ulimit with '--'",
+        q{. -- ./f18; umask -- 022; umask; umask -S --; alias a=b; unalias -- a; alias a; hash -- ; type -- true; jobs --; ulimit -- >/dev/null; echo st=$?},
+        "dot 0\n0022\nu=rwx,g=rx,o=rx\nalias: a not found\ntrue is a shell builtin\nst=0\n", 0);
+  check("$w: XCU umask -S MASK, chmod's symbolic mode", 'umask -S 077; umask; umask g=u,o-x; umask', "0077\n0007\n", 0);
+  check("$w: XCU 2.15 trap: a number first, one operand", q{trap 'echo t' EXIT; trap 0; trap INT; trap -- '' INT; echo end}, "end\n", 0);
+  check("$w: XCU command with a special builtin", q{set a b; command shift; echo $#; command . ./f18; command eval 'echo ev'; command exit 4}, "1\ndot 1\nev\n", 4) }
+
 done_testing;

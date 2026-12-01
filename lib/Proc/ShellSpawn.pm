@@ -604,11 +604,11 @@ sub expand {
     for my $j (0 .. $#_) { if ($j) { push @f, $cur; $cur = fresh_field() } $add->($_[$j], 0) } };
   my @parts = @$word; my $i = 0;
   # The parser keeps a string part where each quoted piece starts ('' when the piece starts with an expansion, or is empty),
-  # merged with literal text next to it: a part belongs to the double-quotes of the string part before it.  A quoted part
-  # ('' or a quoted expansion) in a piece without "$@" is a quoted null when it expands to nothing; one in the piece of the
-  # "$@" leaves the field to L1 (unspecified).  The parser merges a leading '' into the piece ('' "$@" reads as "$@"), so
-  # that case cannot be told here [XCU 2.5.2 @: other parts that expand to a quoted null; same double-quotes: unspec]
-  my (@seg, %atq); { my $s = 0; for my $j (0 .. $#parts) { my $p = $parts[$j]; $s++ unless ref $p; $seg[$j] = $s;
+  # merged with literal text next to it: a part belongs to the double-quotes of the string part before it; in a word with
+  # "$@" an empty quoted piece is a part ["'", ''] of its own, which also starts a piece.  A quoted part ('' or a quoted
+  # expansion) in a piece without "$@" is a quoted null when it expands to nothing; one in the piece of the "$@" leaves the
+  # field to L1 (unspecified) [XCU 2.5.2 @: other parts that expand to a quoted null; same double-quotes: unspec]
+  my (@seg, %atq); { my $s = 0; for my $j (0 .. $#parts) { my $p = $parts[$j]; $s++ unless ref $p && $p->[0] ne "'"; $seg[$j] = $s;
     $atq{$s} = 1 if ref $p && $p->[0] =~ /^"\$\{?\z/ && ($p->[1] // '') eq '@' } }
   loop_async(sub { my $next = shift;
     if ($i > $#parts) {
@@ -869,13 +869,15 @@ sub x_for {
       return $end->() unless @w;
       setvar($c, $x->{for}, shift @w) or return; x_list($c, $x->{do}, undef, $next) }) }) }
 
-sub x_case {
-  my ($c, $x, $tail, $k) = @_; my @in = @{$x->{in}};
+sub x_case {   # fall => [N, ...]: the items ending in ';&' (P24): the next item's list runs too [XCU 2.9.4.3]
+  my ($c, $x, $tail, $k) = @_; my @in = @{$x->{in}}; my %fall = map +($_ => 1), @{$x->{fall} // []}; my $n = -1;
   expand_str($c, $x->{case}, sub { my $s = shift;
     loop_async(sub { my $next = shift; return defer($k, 0) unless @in;   # [XCU 2.9.4.3]
-      my ($pats, $l) = splice @in, 0, 2; my @p = @$pats;
+      my ($pats, $l) = splice @in, 0, 2; $n++; my @p = @$pats;
       loop_async(sub { my $again = shift; return $next->() unless @p;
-        pattern_re($c, shift @p, sub { $s =~ $_[0] ? x_list($c, $l, $tail, $k) : $again->() }) }) }) }) }
+        pattern_re($c, shift @p, sub { return $again->() unless $s =~ $_[0];
+          my @l = $l; while ($fall{$n} && @in) { push @l, (splice @in, 0, 2)[1]; $n++ }
+          sub { my $me = __SUB__; x_list($c, shift @l, @l ? (undef, sub { $me->() }) : ($tail, $k)) }->() }) }) }) }) }
 
 sub pattern_re {   # a case (or ${N%p}) pattern as a regex anchored at both ends: quoted parts literal.  The whole
   my ($c, $w, $k) = @_;   # pattern is put together first, quoted text escaped, so that a bracket expression may span Parts [XCU 2.14.1]
@@ -1022,7 +1024,8 @@ sub b_break {   # break and continue
   return sfail($c, 2, "$n: Illegal number: $j") unless ok_num($j, 1);   # NV1: 0, -1, x1 (bash goes on after 0: dash's way); through
     # command: the shell goes on (sfail; D7) [XCU 2.8.1, note 1; A5]
   $j += 0;
-  return leave($c, 0) if $j > @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04) [XCU break unspec: rule E]
+  return leave($c, 0) unless @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04) [XCU break unspec: rule E]
+  $j = @$l if $j > @$l;   # more than the loops: the outermost (D7; before: it ended the shell, X99) [XCU break, continue]
   release_all(map $_->{scope}, @$l[$#$l - $j + 1 .. $#$l]);
   defer($l->[-$j]{$n eq 'break' ? 'brk' : 'cont'}) }
 sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($c, $c->{map}, $env, \@a, $k) }
