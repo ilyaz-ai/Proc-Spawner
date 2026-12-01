@@ -21,10 +21,10 @@
 # gave the snippet's cause, and L by why; then where a row's snippets are through the other way.
 
 row                                      posix_spawn     system1
-same                                           39822       39471
+same                                           39820       39469
 paths                                            357         348
 M                                                 15          13
-L                                                131         131
+L                                                133         133
 S1                                                 3           3
 S2                                                 1           1
 S3                                                 1           0
@@ -49,7 +49,7 @@ D:W-WINPATH                                        1           1
 G:G-FD3                                            1           0
 G:G-KILL                                          17          17
 L why:Linux runs differ                           73          73
-L why:project: chance                             45          45
+L why:project: chance                             47          47
 L why:project: never ends                         13          13
 L:C-CHANCE                                         2           1
 L:C-VARIES                                        37          38
@@ -63,7 +63,7 @@ L:P-ARGV                                           0           1
 L:T-timeout-both                                  13          14
 L:T-timeout-linux                                  1           2
 L:T-timeout-win                                    2           0
-L:same                                            61          61
+L:same                                            63          63
 L:same-paths                                       2           2
 M:C-MACHINE                                       15          13
 OS:H-ELF                                          18          16

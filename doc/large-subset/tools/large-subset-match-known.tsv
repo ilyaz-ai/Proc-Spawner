@@ -4,7 +4,7 @@
 # dep:CODE:KIND:NAME, as large-subset-env-setups.tsv writes the dependences: every sample with it; does:REGEX: every
 # setup whose description, what it did, matches); ENV (base, s1, s2, ..., or *; for does: *); RULE (a decision or rule
 # by name, with a few words; "(proposed)" at the end: not decided yet).  large-subset-environment.md, section 11.
-does:~\S*: HOME \[""\]	*	~ with HOME empty: an empty field, as bash and POSIX; dash drops it, ❰BUG❱ dash (proposed)
+does:(?:^|; )~: HOME \[""\]	*	~ with HOME empty: an empty field, as bash and POSIX; dash drops it, ❰BUG❱ dash (proposed)
 does:~\S*: HOME unset	*	G16: ~ with HOME unset, the home from the password file, as bash
 does:cd: HOME unset	*	rule E (error): cd without HOME is an error, as bash
 NB:3199	*	rule E (harm): a pattern never matches . or .., as bash

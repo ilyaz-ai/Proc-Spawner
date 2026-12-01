@@ -182,8 +182,10 @@ post-0.14
         stored archive gives every record byte for byte); the 18 records of
         corpus-all stamped with it.  The match: alike 38,594 -> 38,523, not
         as both shells 1,802 -> 1,873, timeouts 13.  Of the 72 snippets that
-        are no longer alike, 71 now meet stand-ins for programs that were
-        not found before (mostly ~ with HOME unset or empty: G16, A12), and
+        are no longer alike, 70 now pass arguments differently to programs
+        that were not found before and have stand-ins now (mostly ~ with
+        HOME unset or empty: G16, A12), in TL:linux/ttyplot.md:12 the
+        stand-in that now reads its input shows a race (chance), and
         NB:1168 names a file by the clock's seconds (chance);
         TL:linux/zenity.md:25 became alike.  X88 moved NB:11515 and NB:12383
         to as bash in one setup of step 3 each, as foreseen.

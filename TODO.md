@@ -216,9 +216,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
     merged (cd - twice as dash, legalized by A5; exec command no longer
     accepted, D1); the zenity snippet done by D3 (A17).  Run again after
     these (large-subset-rerun.sh): 38 still have no ruling; the full runs
-    of 2026-11-22 (make corpus-all) gave the same 38 not legalized.  Proposals:
-    (a) 8 are covered by decided rows of rule E (cdargs with the operands
-    in the text: NB:10012; caret: NB:5607 and two ShellCheck tests;
+    of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
+    of 2026-12-01 the same 38 and TL:common/du.md:33.  Proposals:
+    (a) 9 are covered by decided rows of rule E (cdargs with the operands
+    in the text: NB:10012; caret: NB:5607, two ShellCheck tests and, since
+    the runs of 2026-12-01, TL:common/du.md:33 (.[^.]*);
     returnout 1; fdmulti 2, NB:6724 among them; lineno 1) that
     large-subset-match-known.tsv has no line for: confirm them, then a
     line each; (b) the other 30 (cd given several operands by an

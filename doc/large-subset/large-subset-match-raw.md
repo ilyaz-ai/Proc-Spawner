@@ -6,14 +6,14 @@
 
 ## <a id="my-how-it-was-made"></a>How it was made
 
-- The runs are those of section 11: the runs of 2026-11-22 (code label post-0.13; with decision IN1: a recorded program logs what the snippet feeds it), over every environment a snippet ran in: the base run, step 2's setups, and step 3's base runs and setups.
+- The runs are those of section 11: the runs of 2026-12-01 (code label post-0.14, with X87 and X88 fixed and X89 in part; with decision IN1: a recorded program logs what the snippet feeds it; in step 3 a stand-in for every program a snippet calls that is not on the runner's list, [X84](../pspawn-known-issues.md#my-x84)), over every environment a snippet ran in: the base run, step 2's setups, and step 3's base runs and setups.
 - They are reported by [`tools/large-subset-matchreport.pl`](tools/large-subset-matchreport.pl) with `-raw`. The rulings for messages in its table of known differences, [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv), apply only with `-raw`; without it messages are not compared.
 
 ## <a id="my-why-it-is-kept"></a>Why it is kept
 
 It shows what leaving the messages out of the comparison (*compensating* them) changes. Against section 11:
 
-- 11 snippets in which all three agree only when messages are left out: 38,583 agree here, 38,594 there. Here 8 of them are legalized by the ruling "messages" (each shell's own prefix and wording in a file or a pipe; the ruling legalizes 11 here in all), 3 by A5;
+- 11 snippets in which all three agree only when messages are left out: 38,512 agree here, 38,523 there. Here 8 of them are legalized by the ruling "messages" (each shell's own prefix and wording in a file or a pipe; the ruling legalizes 11 here in all), 3 by A5;
 - 5 that are chance here, and legalized by A5 there;
 - 1 (`test 2>&1 > cow`) that is not legalized here, and legalized by A5 there.
 
@@ -25,7 +25,7 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
 - **¬coreutil**: the snippet runs none of the six commands.
 - **rest**: it runs one of the six in some environment, but not in every environment where ShellSpawn differs in the way ≠coreutil says.
 - *Legalized*: a ruling of the user allows the difference. *Chance*: a result expected to vary from run to run anyway (a race, process IDs, times, …). *Awaiting A12*: a proposed ruling, waiting for the user's decision ([`TODO`, A12](../../TODO.md#my-a12): `~` with `HOME` empty, where dash drops the word and bash gives an empty word).
-- *Timeout*: a shell ran out of the runner's time in every environment of the snippet. There is nothing to legalize, so tree 2 does not split that row; the column totals include it (142 + 1,607 + 77 = 1,826 = 13 + 1,813).
+- *Timeout*: a shell ran out of the runner's time in every environment of the snippet. There is nothing to legalize, so tree 2 does not split that row; the column totals include it (155 + 1,663 + 79 = 1,897 = 13 + 1,884).
 - The rulings (A5, G16, B2, Q2, A4, $0, rule E, builtin-vs-coreutils, the runner) are stated in section 11 of that document. Only this page has the ruling *messages*: a message in a file or a pipe, worded with each shell's own prefix, is not a difference; *A5 + messages* is one snippet's record that names both at once.
 
 ## <a id="my-tree-1"></a>Tree 1
@@ -34,20 +34,20 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
 40,409  all snippets the parser accepts; each run by dash, bash and ShellSpawn
 │
 │                                                             ≠coreutil  ¬coreutil  rest
-├── 38,583  ShellSpawn = dash = bash, in every environment¹
+├── 38,512  ShellSpawn = dash = bash, in every environment¹
 ├──     13  timeout                                                   0         11     2
-├──      4  dash = bash; ShellSpawn ≠ them                            2          2     0
-└──  1,809  dash ≠ bash, in some or all environments
-     ├── 1,257  ShellSpawn = dash                                    14      1,194    49
-     ├──   355  ShellSpawn = bash                                   117        234     4
-     ├──   141  ShellSpawn ≠ dash, ShellSpawn ≠ bash                  8        115    18
-     └──    56  depends on the environment                            1         51     4
-                ├── 39  ShellSpawn = dash in some, = bash in others         0         36     3
+├──      5  dash = bash; ShellSpawn ≠ them                            1          4     0
+└──  1,879  dash ≠ bash, in some or all environments
+     ├── 1,256  ShellSpawn = dash                                    14      1,197    45
+     ├──   412  ShellSpawn = bash                                   130        276     6
+     ├──   151  ShellSpawn ≠ dash, ShellSpawn ≠ bash                  9        124    18
+     └──    60  depends on the environment                            1         51     8
+                ├── 43  ShellSpawn = dash in some, = bash in others         0         36     7
                 ├── 11  ShellSpawn = dash in some, ≠ both in others         0         10     1
                 ├── 3  ShellSpawn = bash in some, ≠ both in others         1          2     0
                 └── 3  ShellSpawn = dash, = bash, ≠ both, by environment         0          3     0
                                                               ─────────  ─────────  ────
-                                                                    142      1,607    77
+                                                                    155      1,663    79
 ```
 
 ¹ The runner did not record which of the six commands these snippets run (it records them only for snippets where ShellSpawn differs from a shell): nothing in them needs a reason, so they have no column counts.
@@ -58,28 +58,31 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
 40,409  all snippets the parser accepts; each run by dash, bash and ShellSpawn
 │
 │                                                             ≠coreutil  ¬coreutil  rest
-├── 38,583  ShellSpawn = dash = bash, in every environment¹
+├── 38,512  ShellSpawn = dash = bash, in every environment¹
 ├──     13  timeout                                                   0         11     2
-├──      4  dash = bash; ShellSpawn ≠ them                            2          2     0
-│           ├── 3  legalized by rulings²                              2          1     0
-│           └── 1  chance                                             0          1     0
-└──  1,809  dash ≠ bash, in some or all environments
-     ├── 1,257  ShellSpawn = dash                                    14      1,194    49
-     │          ├── 1,256  legalized by the ruling A5                14      1,193    49
-     │          └──     1  chance                                     0          1     0
-     ├──   355  ShellSpawn = bash                                   117        234     4
-     │          ├── 283  legalized by rulings³                      117        166     0
-     │          ├──  64  ~ with HOME empty: awaiting A12              0         64     0
-     │          └──   8  not legalized                                0          4     4
-     ├──   141  ShellSpawn ≠ dash, ShellSpawn ≠ bash                  8        115    18
-     │          ├── 101  legalized by rulings⁴                        8         79    14
-     │          ├──  39  chance                                       0         36     3
+├──      5  dash = bash; ShellSpawn ≠ them                            1          4     0
+│           ├── 2  legalized by rulings²                              1          1     0
+│           ├── 2  chance                                             0          2     0
+│           └── 1  not legalized (1 already in TODO)                  0          1     0
+└──  1,879  dash ≠ bash, in some or all environments
+     ├── 1,256  ShellSpawn = dash                                    14      1,197    45
+     │          ├── 1,253  legalized by the ruling A5                14      1,195    44
+     │          ├──     2  chance                                     0          2     0
+     │          └──     1  not legalized (1 already in TODO)          0          0     1
+     ├──   412  ShellSpawn = bash                                   130        276     6
+     │          ├── 336  legalized by rulings³                      129        207     0
+     │          ├──  65  ~ with HOME empty: awaiting A12              1         64     0
+     │          ├──   2  chance                                       0          0     2
+     │          └──   9  not legalized                                0          5     4
+     ├──   151  ShellSpawn ≠ dash, ShellSpawn ≠ bash                  9        124    18
+     │          ├── 110  legalized by rulings⁴                        9         87    14
+     │          ├──  40  chance                                       0         37     3
      │          └──   1  not legalized                                0          0     1
-     └──    56  depends on the environment                            1         51     4
-                ├── 39  ShellSpawn = dash in some, = bash in others         0         36     3
-                │      ├──  5  legalized by rulings⁵                  0          3     2
+     └──    60  depends on the environment                            1         51     8
+                ├── 43  ShellSpawn = dash in some, = bash in others         0         36     7
+                │      ├── 10  legalized by rulings⁵                  0          3     7
                 │      ├──  2  ~ with HOME empty: awaiting A12         0          2     0
-                │      ├──  2  chance                                 0          1     1
+                │      ├──  1  chance                                 0          1     0
                 │      └── 30  not legalized                          0         30     0
                 ├── 11  ShellSpawn = dash in some, ≠ both in others         0         10     1
                 │      ├── 4  legalized by rulings⁶                   0          4     0
@@ -90,43 +93,43 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
                 └── 3  ShellSpawn = dash, = bash, ≠ both, by environment         0          3     0
                           legalized by rulings⁸
                                                               ─────────  ─────────  ────
-                                                                    142      1,607    77
+                                                                    155      1,663    79
 ```
 
 ¹ As above.
-² Q2 2, A4 1.
-³ G16 126, builtin-vs-coreutils 117, B2 31, rule E 10.
-⁴ $0 36, B2 36, A4 8, builtin-vs-coreutils 8, messages 8, A5 4, the runner 1.
-⁵ A5 4, rule E 3, builtin-vs-coreutils 2.
+² A4 1, Q2 1.
+³ G16 165, builtin-vs-coreutils 129, B2 31, rule E 12.
+⁴ $0 36, B2 36, A4 16, builtin-vs-coreutils 8, messages 8, A5 4, Q2 1, the runner 1.
+⁵ A5 9, builtin-vs-coreutils 7, rule E 3.
 ⁶ messages 3, A5 1, A5 + messages 1.
 ⁷ $0 2, builtin-vs-coreutils 1.
 ⁸ $0 3, A5 3.
 
-In each footnote a snippet counts once under every ruling its record names (a record that names "A5, and messages …" as one rule counts under "A5 + messages" only), so a footnote may add up to more than its row (³: 284 for 283 snippets).
+In each footnote a snippet counts once under every ruling its record names (a record that names "A5, and messages …" as one rule counts under "A5 + messages" only), so a footnote may add up to more than its row (³: 337 for 336 snippets).
 
 ## <a id="my-the-totals"></a>The totals
 
-ShellSpawn differs from at least one shell in 1,813 = 4 + 1,809 snippets (4 where dash = bash, 1,809 where dash ≠ bash). They fall into four groups, 1,658 + 66 + 48 + 41 = 1,813:
+ShellSpawn differs from at least one shell in 1,884 = 5 + 1,879 snippets (5 where dash = bash, 1,879 where dash ≠ bash). They fall into four groups, 1,721 + 67 + 52 + 44 = 1,884:
 
-- legalized by rulings: 1,658;
-- awaiting A12: 66;
-- chance: 48;
-- not legalized: 41 (the 40 of section 11, and `test 2>&1 > cow`).
+- legalized by rulings: 1,721;
+- awaiting A12: 67;
+- chance: 52;
+- not legalized: 44 (the 43 of section 11, and `test 2>&1 > cow`).
 
-(Counted with [X87](../pspawn-known-issues.md#my-x87) fixed, as section 11; before: 1,638, 88, 48 and 39.)
+(The runs of 2026-11-22, counted with [X87](../pspawn-known-issues.md#my-x87) fixed, as section 11: 1,813 = 1,658 + 66 + 48 + 41; before that fix: 1,638, 88, 48 and 39.)
 
-The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,658. Three count snippets outside the legalized group too: A5 1,306 = 1,247 legalized + 23 awaiting A12 + 5 chance + 31 not legalized; G16 214 = 126 + 88 awaiting A12; B2 67 = 66 + 1 awaiting A12. (On 2026-11-17 also builtin-vs-coreutils, 128 = 127 + 1 chance: `echo $(date) "0" | tee -a log.csv`, legalized now, section 11.) What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
+The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,721. Four count snippets outside the legalized group too: A5 1,310 = 1,270 legalized + 2 awaiting A12 + 5 chance + 33 not legalized; G16 232 = 165 + 67 awaiting A12; builtin-vs-coreutils 146 = 145 + 1 awaiting A12; rule E 16 = 15 + 1 not legalized. (On 2026-11-17 also builtin-vs-coreutils, 128 = 127 + 1 chance: `echo $(date) "0" | tee -a log.csv`, legalized now, section 11.) What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
 
 | Ruling | Snippets |
 |---|---|
-| A5 | 1,308 |
-| G16 | 192 |
-| builtin-vs-coreutils | 128 |
+| A5 | 1,310 |
+| G16 | 232 |
+| builtin-vs-coreutils | 146 |
 | B2 | 67 |
 | $0 | 41 |
-| rule E | 13 |
+| A4 | 17 |
+| rule E | 16 |
 | messages | 11 |
-| A4 | 9 |
 | Q2 | 2 |
 | A5 + messages | 1 |
 | the runner | 1 |
