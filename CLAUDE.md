@@ -105,6 +105,10 @@ Commit as `ilyaz-ai` (set `user.name`/`user.email` in each new clone first).  Pa
   [`win_spawn.h`](win_spawn.h) alone: [`t/win_spawn.t`](t/win_spawn.t) builds and runs [`t/win/thooks.c`](t/win/thooks.c) (one more
   check there: one more `ok(...)` line); on Linux run it with `PROC_SPAWNER_WINE=1 prove t/win_spawn.t` (MinGW-w64 and
   Wine; `make test` skips it otherwise).  Batch-file `%` quoting is unverified on real Windows.
+- The reports of dash's and bash's possible bugs, `upstream-reports-dash.md` and `-bash.md` in
+  Proc-Spawner-results, were sent to their mailing lists by the user (the version of 2026-11-27, commit `f6b8610`):
+  change them only with a dated line in their section "Changes since it was sent" (linked from their top), and tell
+  the user, who decides whether a follow-up goes to the list.
 - Perl's Windows bugs found (argv quoting, cmd.exe retry, batch files, inherited handles, ENOENT for every failure to start): drafts in
   [`doc/perl-win32-system-bugs.md`](doc/perl-win32-system-bugs.md), not yet filed (the user files them, or asks); its
   section 5 lists every workaround of ours and what to do when Perl is fixed: keep it current.
