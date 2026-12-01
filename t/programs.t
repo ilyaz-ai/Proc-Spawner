@@ -45,6 +45,116 @@ my @c = (
 # starts with an escaped character, no $' before it, so the shell reads it back wrong (❰BUG❱).  ShellSpawn's printf: gnulib's fixed rule.
 my %KNOWN = map { my ($w, $q) = @$_; map +(key(['printf', '%q\n', $w], { LC_ALL => $_ }) => [0, "$q\n", '']), 'C', 'C.UTF-8' }
   ["a'b\n", q{'a'\''b'$'\n'}], ["\x1b'\f", q{''$'\033'\'''$'\f'}];
+# D7: POSIX over coreutils (the author's decision D7: POSIX.1-2024 first where it specifies; t/posix-programs.t tests
+# each): these runs expect the results below, not coreutils' in t/programs.txt: printf %d "'ab" an error (XCU printf: an
+# operand not "completely converted"; coreutils: a warning, status 0); test a '<' b true (XCU test: "s1 < s2"; coreutils:
+# an error); %b with flags, a width, a precision (XCU printf %b, as %s; coreutils refuses them): 24 of the generated formats
+my %D7 = do { my @l = split /\n/, <<'D7'; map +($l[2 * $_] => [map unesc($_), split /\t/, $l[2 * $_ + 1], -1]), 0 .. $#l / 2 };
+LC_ALL=C	--	printf	%d\\n	'ab
+1	97\x0a	printf: '\\'ab': value not completely converted\x0a
+LC_ALL=C.UTF-8	--	printf	%d\\n	'ab
+1	97\x0a	printf: \xe2\x80\x98'ab\xe2\x80\x99: value not completely converted\x0a
+LC_ALL=C	--	test	a	<	b
+0		
+LC_ALL=C.UTF-8	--	test	a	<	b
+0		
+LC_ALL=C	--	printf	% b\\n	x
+0	x\x0a	
+LC_ALL=C.UTF-8	--	printf	% b\\n	x
+0	x\x0a	
+LC_ALL=C	--	printf	x% ux%+7b|\\n		 7
+0	x0x      7|\x0a	
+LC_ALL=C.UTF-8	--	printf	x% ux%+7b|\\n		 7
+0	x0x      7|\x0a	
+LC_ALL=C	--	printf	%-b|%6g%-0g\\n	hello world	\\x41\\x4	hello world	0x10
+1	hello world|     00\x0a0x10|     00\x0a	printf: '\\\\x41\\\\x4': expected a numeric value\x0aprintf: 'hello world': expected a numeric value\x0a
+LC_ALL=C.UTF-8	--	printf	%-b|%6g%-0g\\n	hello world	\\x41\\x4	hello world	0x10
+1	hello world|     00\x0a0x10|     00\x0a	printf: \xe2\x80\x98\\\\x41\\\\x4\xe2\x80\x99: expected a numeric value\x0aprintf: \xe2\x80\x98hello world\xe2\x80\x99: expected a numeric value\x0a
+LC_ALL=C	--	printf	x%+ 7bx%00.5e	%
+0	x      %x0.00000e+00	
+LC_ALL=C.UTF-8	--	printf	x%+ 7bx%00.5e	%
+0	x      %x0.00000e+00	
+LC_ALL=C	--	printf	%+ 2b
+0	  	
+LC_ALL=C.UTF-8	--	printf	%+ 2b
+0	  	
+LC_ALL=C	--	printf	x% b%+7.6e%+ .4G|\\n	%
+0	x%+0.000000e+00+0|\x0a	
+LC_ALL=C.UTF-8	--	printf	x% b%+7.6e%+ .4G|\\n	%
+0	x%+0.000000e+00+0|\x0a	
+LC_ALL=C	--	printf	%+bx%-01.5q	12abc	255	x	18446744073709551615
+1	12abcx	printf: %-01.5q: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	%+bx%-01.5q	12abc	255	x	18446744073709551615
+1	12abcx	printf: %-01.5q: invalid conversion specification\x0a
+LC_ALL=C	--	printf	% 10.7b%-04E%+ 9.3x	it's	\\x41\\x4	a
+1	      it's0.000000E+00      000	printf: '\\\\x41\\\\x4': expected a numeric value\x0aprintf: 'a': expected a numeric value\x0a
+LC_ALL=C.UTF-8	--	printf	% 10.7b%-04E%+ 9.3x	it's	\\x41\\x4	a
+1	      it's0.000000E+00      000	printf: \xe2\x80\x98\\\\x41\\\\x4\xe2\x80\x99: expected a numeric value\x0aprintf: \xe2\x80\x98a\xe2\x80\x99: expected a numeric value\x0a
+LC_ALL=C	--	printf	%+ 8b\\n	9223372036854775808	tab\x09here	x\\101y
+0	9223372036854775808\x0atab\x09here\x0a     xAy\x0a	
+LC_ALL=C.UTF-8	--	printf	%+ 8b\\n	9223372036854775808	tab\x09here	x\\101y
+0	9223372036854775808\x0atab\x09here\x0a     xAy\x0a	
+LC_ALL=C	--	printf	% .6bx%-.6dx%#d|\\n	\\0101	a\\tb	-inf	back\\slash
+1	Ax000000x	printf: 'a\\\\tb': expected a numeric value\x0aprintf: %#d: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	% .6bx%-.6dx%#d|\\n	\\0101	a\\tb	-inf	back\\slash
+1	Ax000000x	printf: \xe2\x80\x98a\\\\tb\xe2\x80\x99: expected a numeric value\x0aprintf: %#d: invalid conversion specification\x0a
+LC_ALL=C	--	printf	x%4.2b% sx%-011X|	a\\tb	it's	%
+1	x  a\x09it'sx0          |	printf: '%': expected a numeric value\x0a
+LC_ALL=C.UTF-8	--	printf	x%4.2b% sx%-011X|	a\\tb	it's	%
+1	x  a\x09it'sx0          |	printf: \xe2\x80\x98%\xe2\x80\x99: expected a numeric value\x0a
+LC_ALL=C	--	printf	%-bx% G	q\\cz
+0	q	
+LC_ALL=C.UTF-8	--	printf	%-bx% G	q\\cz
+0	q	
+LC_ALL=C	--	printf	%-i|% b|%+ x\\n	it's	a\\tb	1
+1	0|a\x09b|1\x0a	printf: 'it\\'s': expected a numeric value\x0a
+LC_ALL=C.UTF-8	--	printf	%-i|% b|%+ x\\n	it's	a\\tb	1
+1	0|a\x09b|1\x0a	printf: \xe2\x80\x98it's\xe2\x80\x99: expected a numeric value\x0a
+LC_ALL=C	--	printf	x%+b%0gx%#4c\\n	0.000001	inf
+1	x0.000001infx	printf: %#4c: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	x%+b%0gx%#4c\\n	0.000001	inf
+1	x0.000001infx	printf: %#4c: invalid conversion specification\x0a
+LC_ALL=C	--	printf	x%+5b\\n	\\0101	a"b	-9223372036854775809
+0	x    A\x0ax  a"b\x0ax-9223372036854775809\x0a	
+LC_ALL=C.UTF-8	--	printf	x%+5b\\n	\\0101	a"b	-9223372036854775809
+0	x    A\x0ax  a"b\x0ax-9223372036854775809\x0a	
+LC_ALL=C	--	printf	x%-.5b|\\n	inf
+0	xinf|\x0a	
+LC_ALL=C.UTF-8	--	printf	x%-.5b|\\n	inf
+0	xinf|\x0a	
+LC_ALL=C	--	printf	%+ .0b|\\n
+0	|\x0a	
+LC_ALL=C.UTF-8	--	printf	%+ .0b|\\n
+0	|\x0a	
+LC_ALL=C	--	printf	%10.4b|%+ 5i\\n
+0	          |   +0\x0a	
+LC_ALL=C.UTF-8	--	printf	%10.4b|%+ 5i\\n
+0	          |   +0\x0a	
+LC_ALL=C	--	printf	%-010gx%0d|%-7b|	18446744073709551615	9223372036854775808	it's
+1	1.84467e+19x9223372036854775807|it's   |	printf: '9223372036854775808': Numerical result out of range\x0a
+LC_ALL=C.UTF-8	--	printf	%-010gx%0d|%-7b|	18446744073709551615	9223372036854775808	it's
+1	1.84467e+19x9223372036854775807|it's   |	printf: \xe2\x80\x989223372036854775808\xe2\x80\x99: Numerical result out of range\x0a
+LC_ALL=C	--	printf	x%-.7s%+.4b%-011.2E|	back\\slash
+0	xback\\sl0.00E+00   |	
+LC_ALL=C.UTF-8	--	printf	x%-.7s%+.4b%-011.2E|	back\\slash
+0	xback\\sl0.00E+00   |	
+LC_ALL=C	--	printf	x%gx%+.0d%.1b|	-9223372036854775809	a"b
+1	x-9.22337e+18x+|	printf: 'a"b': expected a numeric value\x0a
+LC_ALL=C.UTF-8	--	printf	x%gx%+.0d%.1b|	-9223372036854775809	a"b
+1	x-9.22337e+18x+|	printf: \xe2\x80\x98a"b\xe2\x80\x99: expected a numeric value\x0a
+LC_ALL=C	--	printf	%-8b|x%-0.2f|x%-0s\\n	0.000001		hello world	-2.25
+1	0.000001|x0.00|x	printf: %-0s: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	%-8b|x%-0.2f|x%-0s\\n	0.000001		hello world	-2.25
+1	0.000001|x0.00|x	printf: %-0s: invalid conversion specification\x0a
+LC_ALL=C	--	printf	%0g% 2.1b
+0	0  	
+LC_ALL=C.UTF-8	--	printf	%0g% 2.1b
+0	0  	
+LC_ALL=C	--	printf	%+ .5b|%09d%-0s\\n	a
+1	a|000000000	printf: %-0s: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	%+ .5b|%09d%-0s\\n	a
+1	a|000000000	printf: %-0s: invalid conversion specification\x0a
+D7
 { # generated (the same generator as when the module was written, with fewer cases)
   srand 42;
   my @flags = ('', '-', '0', '+', ' ', '#', '-0', '+ ');
@@ -124,12 +234,12 @@ my (@bad, $n);
 for (@runs) {
   my ($argv, $env) = @$_;
   next if grep defined $skip{$_} && $skip{$_}, @$argv;
-  my $w = $KNOWN{key($argv, $env)} // $want{key($argv, $env)} or do { push @bad, "not recorded: " . key($argv, $env); next };
+  my $w = $KNOWN{key($argv, $env)} // $D7{key($argv, $env)} // $want{key($argv, $env)} or do { push @bad, "not recorded: " . key($argv, $env); next };
   my ($so, $se, $st) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env);
   $n++;
   push @bad, key($argv, $env) . "\n  want: " . esc(join '|', @$w) . "\n  got:  " . esc(join '|', $st, $so, $se)
     unless $st == $w->[0] && $so eq $w->[1] && $se eq $w->[2] }
-ok !@bad, "$n runs as GNU coreutils 9.4 (" . keys(%KNOWN) . " as its fixed %q)" or diag join "\n", @bad[0 .. ($#bad < 30 ? $#bad : 29)];
+ok !@bad, "$n runs as GNU coreutils 9.4 (" . keys(%KNOWN) . " as its fixed %q, " . keys(%D7) . " as POSIX: D7)" or diag join "\n", @bad[0 .. ($#bad < 30 ? $#bad : 29)];
 
 { open my $in, '<', $data_sh or die "$data_sh: $!";
   my %w; while (my $k = <$in>) { next if $k =~ /^#/; chomp $k; chomp(my $r = <$in>); $w{$k} = [map unesc($_), split /\t/, $r, -1] }
