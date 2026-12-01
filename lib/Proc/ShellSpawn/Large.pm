@@ -143,7 +143,8 @@ sub b_set {
   while (@a) {
     my $x = $a[0];
     if ($x eq '--') { shift @a; $ops = 1; last }   # [XCU 2.15 set: '--']
-    last unless $x =~ /^([-+])(.+)/; shift @a; my ($on, $f, $sg) = ($1 eq '-', $2, $1);   # [XCU 2.15 set unspec ('-' first): an operand]
+    last unless $x =~ /^([-+])(.+)/; shift @a; my ($sg, $f) = ($1, $2); my $on = $sg eq '-';
+    # [XCU 2.15 set unspec ('-' first): an operand]
     return sfail($c, 2, "set: Illegal option -o history")   # B2: as dash, when the caller asked for dash's interactive builtins
       if $f eq 'o' && ($a[0] // '') eq 'history' && $c->{sh}{interactive} eq 'dash';
       # [not POSIX: B2]
@@ -175,8 +176,9 @@ sub b_dot {
   $p = ProcSS::path_in($c, $p) if defined $p;
   open my $fh, '<', $p // '' or return sfail($c, 2, ".: cannot open $f: No such file");
   # [XCU 2.15 dot: no readable file: the shell aborts]
-  my $text = do { local $/; <$fh> };   # (X39: in list context an empty file, or a directory, gave no argument at all)
-  defined $text or return sfail($c, 2, ".: cannot read $f: $!");   # a directory (an empty file gives '') [XCU 2.8.1 note 4]
+  my $text = -d $fh ? do { $! = POSIX::EISDIR(); undef } : do { local $/; <$fh> };   # (X39: in list context an empty file,
+  # or a directory, gave no argument at all; a directory: also where read(2) would give its bytes; an empty file: '')
+  defined $text or return sfail($c, 2, ".: cannot read $f: $!");   # [XCU 2.8.1 note 4: a special built-in utility error]
   my ($sh, $fr) = ($c->{sh}, $c->{frame}); my $intext = $sh->{intext};   # its own frame: return ends the text, not the
   my $dot = { saved => $fr && $fr->{saved}, nloops => scalar @{$c->{loops}},   # shell or the function [XCU 2.15 return]
               ret => sub { $sh->{intext} = $intext; ProcSS::defer($k, shift) } };
@@ -210,8 +212,9 @@ sub b_trap {   # names in any case, or numbers (P6); KILL and STOP cannot be cau
     next if $sh->{main};   # X51: a subshell runs in this process; a signal sent to it ($$, the group) is the main shell's,
                            #   as in dash, where the subshell is another process (its trap: recorded, for 'trap' and its programs)
     my $w = $sh; weaken $w;   # (the shell, weakly: the context of 'trap' may be gone, as one in a loop is after it)
-    my $h = $sh->{tsub}{$s} = sub { return unless $w; push @{$w->{pend}}, $s; $w->{intr}->($s) if $w->{intr} };   # X51: run by the list, before its
-                           #   next command (X19): after the foreground command, as POSIX and both shells [XCU 2.12]
+    my $h = $sh->{tsub}{$s} = sub { return unless $w; push @{$w->{pend}}, $s; $w->{intr}->($s) if $w->{intr} };   # X51: run
+                           #   by the list, before its next command (X19): after the foreground command, as POSIX and both
+                           #   shells; a wait in progress returns at once (b_wait's intr) [XCU 2.12]
     next unless exists $SIGNUM{$s};   # a signal Perl does not have here (Windows: USR1, ...): only kill ... $$ sends it
     $Proc::ShellSpawn::TRAPSAVE{$s} //= $SIG{$s} // 'DEFAULT';
     $SIG{$s} = $act eq '-' ? $Proc::ShellSpawn::TRAPSAVE{$s} : $act eq '' ? 'IGNORE' : $h }   # queued: the action runs before the
@@ -279,14 +282,15 @@ sub b_umask {
   # a mask: no output, even with -S; an invalid one: dash's message, status 2, the mask unchanged [XCU umask STDOUT, EXIT STATUS]
   # (operands after the first: as both shells, ignored; bits above 0777: as dash, dropped) [XCU umask unspec: A5]
   my $new = $m =~ /^[0-9]/ ? ($m =~ /^[0-7]+\z/ ? oct(substr $m, -3) & 0777 : undef) : umask_sym($m, $u);
-  defined $new or return ProcSS::msg($c, $m =~ /^[0-9]/ ? "umask: Illegal number: $m" : "umask: Illegal mode: $m", ProcSS::done($k, 2));
+  defined $new or return ProcSS::msg($c, "umask: Illegal " . ($m =~ /^[0-9]/ ? 'number' : 'mode') . ": $m", ProcSS::done($k, 2));
   $c->{sh}{umask} = $new; ProcSS::defer($k, 0) }   # [XCU umask: octal: those bits]
 
 our $DEFPATH = '/usr/bin:/bin';   # command -p: bash's (glibc confstr _CS_PATH, in its order); dash adds /usr/sbin:/sbin
 # [XCU command -p impl-def: glibc's _CS_PATH, as bash]
 my %ASPROG = map +($_ => 1), qw(echo printf test [ true false pwd);   # run here also without PATH (IP1, P5): command -v
 # writes the path that PATH gives, else the name (as for a builtin found without PATH) [XCU command -v; 1.7 impl-def: IP1]
-my %INTRINSIC = map +($_ => 1), qw(alias bg cd command fc fg getopts hash jobs kill read type ulimit umask unalias wait);   # [XCU 1.7]
+my %INTRINSIC = map +($_ => 1),   # [XCU 1.7]
+  qw(alias bg cd command fc fg getopts hash jobs kill read type ulimit umask unalias wait);
 my %RESERVED = map +($_ => 1), qw(! { } case do done elif else esac fi for if in then until while);   # [XCU 2.4]
 sub b_pwd {   # X23 (the user's choice C, post2-0.03): the program, as '/bin/pwd -L', with PWD set to the shell's own
   # directory, so that it prints what both shells print (the directory as reached, also through symbolic links);

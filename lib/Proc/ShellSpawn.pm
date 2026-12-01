@@ -132,10 +132,12 @@ sub open_end {  # an end on a file, or undef with $!
   my $path = path_in($c, os_path($name));
   my $clob = $op eq '>' && $c->{sh}{opt}{C};   # set -C: a regular file there (a link to one too) fails; none: created with O_EXCL,
   return $! = POSIX::EEXIST(), undef if $clob && -f $path;   # so the check and the creation are one step (D7: until then -f,
-  my $mode = !$clob ? $Proc::Spawner::Graph::OPEN{$op}       # then created as > does); another file: opened, not truncated,
-    : POSIX::O_WRONLY() | (-e _ ? 0 : POSIX::O_CREAT() | POSIX::O_EXCL());   # and refused if a regular file took its place
-  my $um = umask $c->{sh}{umask};                                            # meanwhile (as dash) [XCU 2.7.2]
-  my $ok = sysopen my $fh, $path, $mode, 0666; my $err = $!; umask $um;
+  my $mode = !$clob ? $Proc::Spawner::Graph::OPEN{$op}       # then created as > does); another file (or one stat did not see,
+    : POSIX::O_WRONLY() | (-e _ ? 0 : POSIX::O_CREAT() | POSIX::O_EXCL());   # as NUL may be): opened, not created nor truncated,
+  my $um = umask $c->{sh}{umask};                            # and refused if a regular file took its place meanwhile (as dash);
+  my $ok = sysopen my $fh, $path, $mode, 0666; my $err = $!;   # a symbolic link to nothing: EEXIST [XCU 2.7.2]
+  if (!$ok && $clob && $err == POSIX::EEXIST() && $mode & POSIX::O_CREAT()) { $ok = sysopen $fh, $path, $mode = POSIX::O_WRONLY() }
+  umask $um;
   $! = $err, return unless $ok;
   close($fh), $! = POSIX::EEXIST(), return if $clob && !($mode & POSIX::O_CREAT()) && -f $fh;
   $G->file_end($fh, $op, $name) }
@@ -296,7 +298,7 @@ sub import {   # use Proc::ShellSpawn 'sh': run as sh with @ARGV, then exit (SH1
   die "Proc::ShellSpawn: only 'sh' can be imported\n" unless @w == 1 && $w[0] eq 'sh';
   exit sh_main(@ARGV) }
 my %SH_O = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a', notify => 'b',   # sh -o NAME:
-  ignoreeof => 'ignoreeof', nolog => 'nolog', vi => '', emacs => '');   # the names set -o takes (Proc::ShellSpawn::Large's b_set)
+  ignoreeof => 'ignoreeof', nolog => 'nolog', vi => '', emacs => '', history => '');   # the names set -o takes (Large's b_set)
 sub sh_main {   # sh -c TEXT [NAME [ARGS]], sh FILE [ARGS], sh [-s] [ARGS] (the text from stdin): the exit status
   my @a = @_; my ($opt_c, $opt_s, $text, $name, %opt);
   my $bad = sub { print STDERR "sh: $_[0]\n"; 2 };
@@ -934,7 +936,7 @@ sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
     else {   # (Windows: the drive or the //server/share stays in front)
       my ($pre, $rest) = $WIN && $new =~ m{^([A-Za-z]:|[/\\]{2}[^/\\]+[/\\][^/\\]+)(.*)}s ? ($1 =~ tr{\\}{/}r, $2) : ('', $new);
       my @p; for (split $SEP, $rest) { next if $_ eq '' or $_ eq '.';   # dot-dot: the component before it must be a directory
-        if ($_ ne '..') { push @p, $_; next }                              # (D7; dash, bash --posix: no check) [XCU cd 8.b.i]
+        if ($_ ne '..') { push @p, $_; next }                              # (D7; dash: no check; bash --posix: 1) [XCU cd 8.b.i]
         @p or next; -d($pre . '/' . join('/', @p)) or return msg($c, "cd: can't cd to $d", done($k, 2)); pop @p }
       $new = $pre . '/' . join '/', @p }
     $new && -d $new && ($WIN || -x _) or return msg($c, "cd: can't cd to $d", done($k, 2));   # X44: and searchable, as both shells [XCU cd 10]
@@ -954,11 +956,11 @@ sub x_simple {
   delete $c->{sh}{qsub};
   my $settings = sub {   # NAME=value before the command, left to right, each seeing the ones before [XCU 2.9.1.2 unspec: as both]
     my ($next, $m, $opened) = @_;   # after the redirections: expanded with them in force (as dash), and their ends $opened
-    my $b = !$m ? $c : { %$c, map => $m,   # released if an expansion ends the shell [XCU 2.8.1]
+    my $base = !$m ? $c : { %$c, map => $m,   # released if an expansion ends the shell [XCU 2.8.1]
       shell => { %{$c->{shell}}, exit => sub { release($_) for @$opened; $c->{shell}{exit}->(@_) } } };
     loop_async(sub { my $again = shift; return $next->() unless @env;
           my ($n, $w) = splice @env, 0, 2;
-          my $v = { %$b, sh => { %{$c->{sh}}, vars => { %{$c->{sh}{vars}}, %env } } };
+          my $v = { %$base, sh => { %{$c->{sh}}, vars => { %{$c->{sh}{vars}}, %env } } };
           expand_str($v, $w, sub { $env{$n} = shift;
             $c->{sh}{qsub} = $v->{sh}{qsub} if exists $v->{sh}{qsub}; $again->() }) }) };
   my $run = sub {   # the command, once its words, redirections and settings are expanded
@@ -1029,9 +1031,9 @@ sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($
 # and only when fd 0 is a terminal, as in both shells (P6). [-p: not POSIX: as both]
 sub read_line {
   my ($c, $m, $env, $names, $k) = @_; my @a = @$names; my ($raw, $prompt, $delim) = (0, undef, "\n");
-  # Options (the parser takes -r and -p, each alone; the rest come from expansions): grouped, an option-argument in the same
+  # Options (the parser takes -r and -p PROMPT; the rest come from expansions): grouped, an option-argument in the same
   # word or the next one, -- ends them; -d DELIM (D7; dash has no -d): the line ends at DELIM's byte, at NUL if DELIM is
-  # empty; one of more bytes: A4.  Errors with dash's messages, status 2 (A5) [XCU read OPTIONS; XBD 12.2; -d unspec: A4]
+  # empty; a DELIM of more than one byte: A4.  Errors with dash's messages, status 2 (A5) [XCU read OPTIONS; XBD 12.2; -d unspec: A4]
   while (@a && $a[0] =~ /^-(.+)\z/s) {
     my $o = $1; shift @a; last if $o eq '-';
     while (length $o) { my $l = substr $o, 0, 1, '';
