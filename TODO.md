@@ -418,13 +418,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    trailing non-blank delimiter (X61); redir_strict and
    PROC_SHELLSPAWN_BIN (options, not the default); ''"$@" read as "$@"
    (a TODO test in t/posix-shellspawn.t); a job killed by a signal shown
-   by jobs as Done(143) rather than by the signal's name.  Then the
-   parser pass: annotate lib/Proc/ShellSubset* with POSIX references, as
-   the executor is, and let the large parser accept the forms the
-   executor now handles (cd -e written out, read -d, read --, unalias --
-   and the like, trap with one word, . -- file, umask -- -w), and tell
-   ''"$@" from "$@".  The corpus runs wait for make corpus-all, as in the
-   item above (lib/ changed).
+   by jobs as Done(143) rather than by the signal's name.  The parser
+   pass is done (X100, X99); its parse results wait for make corpus-parse,
+   and the corpus runs for make corpus-all, on this branch (lib/ changed).
 ```
 
 <a id="my-b-x86-the-runs-see"></a>

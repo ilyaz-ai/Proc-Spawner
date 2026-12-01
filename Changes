@@ -206,6 +206,20 @@ post-0.14
         return in a dot script; set, trap, wait, umask, command -v, getopts,
         unset, ., kill.  The list with the XCU sections: X98 in
         pspawn-known-issues.md.
+        The parsers (lib/Proc/ShellSubset.pm, ShellSubset/Large.pm,
+        Small.pm) cite POSIX at each choice too ([subset: refused] where
+        POSIX specifies what the grammar leaves to sh), and X100: the large
+        grammar takes POSIX.1-2024's $'...' and ';&' (dash 0.5.12 lacks
+        both; the case node's new key fall), keeps an empty quoted piece
+        next to "$@" apart (''"$@": one empty field), and takes the literal
+        forms the executor already ran from expansions (read -d, cd -e, --
+        for ., unalias, hash, type, jobs, ulimit, umask, trap; trap with a
+        number first or one operand; umask -S MASK and chmod's whole
+        symbolic grammar; command before a special built-in); for NAME,
+        newline, ';' is refused (a syntax error).  X99 (ours): break or
+        continue N beyond the loops ended the shell; now the outermost
+        loop, and the parsers take the literal form.  The parse results
+        change (the digest of CLAUDE.md): make corpus-parse again.
         Bugs of ours found on the way and fixed (pspawn-known-issues.md):
         X90, a return in a trap action run for a real signal inside a
         function stopped the run ("Proc::Spawner: nothing left to wait for",

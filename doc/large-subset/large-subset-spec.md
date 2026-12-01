@@ -192,11 +192,19 @@ Command  = { func => NAME, body => Command }                 # body: a group, su
          | { argv => [], redir => [Redir, ...] }               # redirections alone (D2)
          | { set => [...], redir => [Redir, ...] }           # settings with redirections (D2): redirect, then set
          | { argv => [Word, ...], ... }                       # argv->[0] may now be a Word with expansions
+         | { case => Word, in => [...], fall => [N, ...] }    # the items (from 0) that end in ';&' (D7)
 Redir    = [ fd, '<<', Word ]                                 # a here-document: the Word is the whole body
 Part     = [ '$', N ], [ '"$', N ]                            # N may also be 0-9 (10... when braced), # @ * $
          | [ '${', N, OP, Word ], [ '"${', ... ]              # OP also = := ? :? % %% # ##
          | [ "'", 'text' ]                                    # quoted text in the Word of an unquoted ${N:-w}
+         | [ "'", '' ]                                        # in a Word with "$@": an empty quoted piece (D7)
 ```
+
+- D7 (post-0.14, POSIX.1-2024 first; [X100](../pspawn-known-issues.md#my-x100)): `$'...'` (XCU 2.2.4) is quoted text, with its escapes
+  done, in the Word; it makes no Part of its own. `;&` (XCU 2.9.4.3) ends a `case` item whose list is followed by the next
+  item's list, without its patterns: such items are listed in `fall`. Both are refused by `Proc::ShellSubset` (dash 0.5.12
+  lacks them). In a Word with `"$@"` (or `"${@...}"`), an empty quoted piece (`''`, `""`) is the Part `["'", '']`, so that
+  `''"$@"` with no parameters gives one empty field (XCU 2.5.2), not none as `"$@"` does.
 
 - In a `%` or `#` Word, `['*', '…']` Parts are pattern text; Parts that are plain Perl strings are literal.
 - In the Word of an unquoted `${N:-w}`, Parts that are plain Perl strings are unquoted text (split with the rest of the expansion) and `["'", …]` Parts are quoted text (not split). `""` there gives `["'", '']`.
