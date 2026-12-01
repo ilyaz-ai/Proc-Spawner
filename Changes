@@ -161,6 +161,20 @@ post-0.14
         stamped (runs proc-spawner/2026-11-22-post-0.13, run f781213, tools
         f320171): the commit before this one failed t/records.t with the
         new record unstamped.
+      - The counts of X87's fix in the documents: README.md (How close:
+        legalized 1,653 = 1,267 + 283 + 89 + 11 + 3; open 106 = 66 + 40, of
+        them 7 already in the base run and 99 = 66 + 33 only in example
+        environments; the runs are said to be of the code before the fixes
+        of X88 and X89), large-subset-environment.md sections 11 and 12
+        (step 3's affects-shell: 336 + 66 + 10 + 36 = 448),
+        large-subset-match-raw.md (1,658 + 66 + 48 + 41 = 1,813),
+        large-subset-review.md (P7, P8 done), TODO A12, A13 and part B.
+        The Wine regrouping (pspawn-shell-windows.md) and the counts that do
+        not match (large-subset-state.md) read only the match's chance and
+        timeout snippets, the same before and after: unchanged.  The parts
+        that depend on lib/ alone (sections 9 and 10, section 7 of
+        large-subset-state.md, README's run table) wait for make corpus-all.
+        make test passed (18 files, 346 tests) on the code of these fixes.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

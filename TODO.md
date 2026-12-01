@@ -173,16 +173,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
     quoted; bash and ShellSpawn give an empty field.  The rule table marks ShellSpawn's
     way "proposed" (62 samples).  Act: confirm (then
     also report it to dash, if wanted), or decide otherwise.
-    (The match record, large-subset-match.tsv, has 88 snippets whose only
-    open reason is this proposal: alone in 64, with A5 in 23, with B2 in 1;
-    the 62 is the match as first made, Changes under 0.12, before step
-    3's environments were counted.)  Reviewed one by one 2026-12-01
-    (large-subset-review.md, section 7): in 66 ShellSpawn does as bash in
-    every environment where it is not as both shells, and in each one
-    with HOME empty dash's calls are bash's without the empty field;
-    nothing else.  The other 22 are counted here only by X87 (a fault of
-    the counting program): 19 are covered by A5, 1 by B2, and 2 do as
-    neither shell, G16 and A5 together, which no ruling covers.
+    (The match record, large-subset-match.tsv, has 66 snippets whose only
+    open reason is this proposal; the 62 is the match as first made,
+    Changes under 0.12, before step 3's environments were counted.)
+    Reviewed one by one 2026-12-01 (large-subset-review.md, section 7):
+    in each of the 66 ShellSpawn does as bash in every environment where
+    it is not as both shells, and in each one with HOME empty dash's
+    calls are bash's without the empty field; nothing else.  (Until X87,
+    a fault of the counting program, was fixed post-0.14, the record had
+    22 more here: 19 covered by A5, 1 by B2, and 2 now in item 13.)
 ```
 
 <a id="my-a13"></a>
@@ -197,7 +196,10 @@ and how to go on: doc/large-subset/large-subset-review.md.
     in step 3 also 30 samples where a program's answer gives cd its
     operands, cd $(find . -name config): bash and ShellSpawn, since X54, "too
     many arguments", status 1); [^...] also in step 3 (mv
-    /mnt/usbdisk/[^l]* ...);
+    /mnt/usbdisk/[^l]* ...); with HOME unset, NB:4365 and
+    TL:common/nix.md:11 (> ~/file): ~ as bash (G16), the failed
+    redirection's status 2 as dash (A5), so neither shell (counted
+    under item 12 until X87 was fixed, post-0.14);
     races between the elements of a pipeline: ls -a | tee output.file,
     and since the runs of post-0.11 cat lol | sed ... > lol (sed's
     redirection empties lol before or after cat reads it) and NB:12523,
@@ -385,16 +387,16 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
 ```text
- - X87, X88, X89 (pspawn-known-issues.md; found 2026-12-01 reviewing the
-   88 of A12; ours).  X87, the counting program: a row does: of
-   large-subset-match-known.tsv that says "as bash" is taken only where
-   ShellSpawn did as bash (tried on a copy: 22 snippets move, 20 to
-   legalized, 2 to open without a ruling); then make corpus-rereport, README's
-   counts and the documents in docs-sync.tsv.  X88, ShellSpawn: a pattern
-   component before a '/' must not match . or .. either (rule E,
-   dotstar); tests; NB:11515 and NB:12383 run again.  X89, ShellSpawn:
-   loops of builtins 100 to 200 times slower than dash; build the
-   environment only for programs started, then measure again.
+ - After the fixes of X88 and X89 (post-0.14; X87 is fixed too, and its
+   counts made again from the stored runs): make corpus-all, as after any
+   change of lib/ (about 4 1/2 hours); X88 changes NB:11515 and NB:12383
+   in one setup of step 3 each, X89 should change nothing but the time.
+   Then the collection in Proc-Spawner-results, make corpus-stamp, and
+   the parts of the documents that make docs-check names (sections 9, 10
+   and 12 of large-subset-environment.md, section 7 of
+   large-subset-state.md, README's run table; until then they show the
+   runs of the code before the fixes, as README says).  X89's rest (the
+   interpreter's own work per command) waits for the user's decision.
 ```
 
 <a id="my-b-x86-the-runs-see"></a>
