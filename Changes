@@ -121,7 +121,7 @@ post-0.14
         says "as bash" was also taken where ShellSpawn did as dash or as
         neither): 19 are A5's, 1 is B2's, 2 do as neither shell by G16
         and A5 together.  Tried on a copy of the tool: exactly those 22
-        move (20 to legalized, 2 to not legalized), and README's 2 "as
+        move (20 to legalized, 2 to open without a ruling), and README's 2 "as
         dash, by rule E" become A5's; not yet in the tool, the counts as
         they were.  Through X87, X88 (new, ours): rule E's dotstar holds
         only for a path's last component; s/.*/ still matches s/./ and

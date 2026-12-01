@@ -389,7 +389,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    88 of A12; ours).  X87, the counting program: a row does: of
    large-subset-match-known.tsv that says "as bash" is taken only where
    ShellSpawn did as bash (tried on a copy: 22 snippets move, 20 to
-   legalized, 2 to not legalized); then make corpus-rereport, README's
+   legalized, 2 to open without a ruling); then make corpus-rereport, README's
    counts and the documents in docs-sync.tsv.  X88, ShellSpawn: a pattern
    component before a '/' must not match . or .. either (rule E,
    dotstar); tests; NB:11515 and NB:12383 run again.  X89, ShellSpawn:
