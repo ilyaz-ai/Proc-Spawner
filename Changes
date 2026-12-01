@@ -200,9 +200,26 @@ post-0.14
         TL:common/progress.md:20, command & progress -m -p $! (X2: a job
         that starts no process leaves $! empty; the races step ran it 20
         times in each of its 4 environments, the same each time, so not
-        chance).  The reports made again from the stored runs with them.
+        chance).  And the row of A12 (does: HOME empty) narrowed to a bare
+        ~, the only form in which dash drops the field: it also took
+        NB:1087 (-f ~/.ssh/id_rsa, which both shells make /.ssh/id_rsa;
+        its difference is echo -e, R-program), so A12 counted 67.  The
+        reports made again from the stored runs with them: legalized 1,717,
+        awaiting A12 66, chance 47, not legalized 43, 2 of them open in TODO.
         TODO: the X84 item done (its counts are in these runs); the X87-X89
-        item keeps X89's rest only.
+        item keeps X89's rest only; A13 names TL:common/du.md:33 (rule E's
+        caret), a 9th of the snippets that decided rows of rule E cover.
+      - The documents brought in line with the runs of 2026-12-01: README
+        (How close: the result, the base run's table, the switches flipped,
+        the differences), large-subset-environment.md sections 2 (CALLS), 9,
+        10, 11 and 12, large-subset-match-raw.md, large-subset-state.md
+        section 7 (the base run, the calls, K5, the counts that do not
+        match), large-subset-review.md (section 0, table 7: the snippets
+        newly open), pspawn-shell-windows.md section 2 and its record
+        doc/test-results/wine-large-subset.txt (chance 45 -> 47, from the
+        new match), the known issues X84 and X88.  Sections 1 and 3 of
+        large-subset-environment.md (the levels) unchanged: levels.txt is
+        the same.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
