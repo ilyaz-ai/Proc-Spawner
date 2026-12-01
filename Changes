@@ -175,6 +175,32 @@ post-0.14
         that depend on lib/ alone (sections 9 and 10, section 7 of
         large-subset-state.md, README's run table) wait for make corpus-all.
         make test passed (18 files, 346 tests) on the code of these fixes.
+      - The corpus runs of 2026-12-01: make corpus-all at 299deb6 (X87 and
+        X88 fixed, X89 in part), the first full run with D6's stand-ins for
+        every program a snippet calls.  Stored in Proc-Spawner-results as
+        proc-spawner/2026-12-01-post-0.14 (make corpus-rereport from the
+        stored archive gives every record byte for byte); the 18 records of
+        corpus-all stamped with it.  The match: alike 38,594 -> 38,523, not
+        as both shells 1,802 -> 1,873, timeouts 13.  Of the 72 snippets that
+        are no longer alike, 71 now meet stand-ins for programs that were
+        not found before (mostly ~ with HOME unset or empty: G16, A12), and
+        NB:1168 names a file by the clock's seconds (chance);
+        TL:linux/zenity.md:25 became alike.  X88 moved NB:11515 and NB:12383
+        to as bash in one setup of step 3 each, as foreseen.
+      - large-subset-match-known.tsv, three lines from reading the new runs:
+        SC:Analytics.hs:prop_checkRedirectToSame2 is chance (sed's
+        redirection truncates the file cat reads; 200 runs by hand: every
+        shell gives both results); open: SC:Analytics.hs:
+        prop_checkUnquotedParameterExpansionPattern2, echo "${var%%$(x)}"
+        (ShellSpawn expands the word whatever var's state, as POSIX.1-2024
+        says, XCU 2.6.2; dash skips it when var is unset, bash when unset
+        or null: a possible bug of both, TODO part B), and
+        TL:common/progress.md:20, command & progress -m -p $! (X2: a job
+        that starts no process leaves $! empty; the races step ran it 20
+        times in each of its 4 environments, the same each time, so not
+        chance).  The reports made again from the stored runs with them.
+        TODO: the X84 item done (its counts are in these runs); the X87-X89
+        item keeps X89's rest only.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

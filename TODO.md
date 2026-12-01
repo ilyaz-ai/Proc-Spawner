@@ -387,16 +387,29 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
 ```text
- - After the fixes of X88 and X89 (post-0.14; X87 is fixed too, and its
-   counts made again from the stored runs): make corpus-all, as after any
-   change of lib/ (about 4 1/2 hours); X88 changes NB:11515 and NB:12383
-   in one setup of step 3 each, X89 should change nothing but the time.
-   Then the collection in Proc-Spawner-results, make corpus-stamp, and
-   the parts of the documents that make docs-check names (sections 9, 10
-   and 12 of large-subset-environment.md, section 7 of
-   large-subset-state.md, README's run table; until then they show the
-   runs of the code before the fixes, as README says).  X89's rest (the
-   interpreter's own work per command) waits for the user's decision.
+ - X89's rest (pspawn-known-issues.md; the interpreter's own work per
+   command): waits for the user's decision (the decision page of
+   2026-12-01, item F3, step 2).  X87 and X88 are fixed and run: make
+   corpus-all of 2026-12-01 (Proc-Spawner-results, collection
+   2026-12-01-post-0.14); X88 moved NB:11515 and NB:12383 in one setup
+   of step 3 each, as foreseen.
+```
+
+<a id="my-b-parameter-word-unset-or-null"></a>
+
+```text
+ - ${parameter%word}, %%, # and ## with parameter unset or null (found
+   2026-12-01 in the corpus runs: SC:Analytics.hs:
+   prop_checkUnquotedParameterExpansionPattern2, echo "${var%%$(x)}"):
+   ShellSpawn always expands the word, so a command substitution in it
+   runs, as POSIX.1-2024 says (XCU 2.6.2: a word that is not needed is
+   not expanded, and for these four forms "the word shall be expanded to
+   produce a pattern", whatever the state of parameter); dash does not
+   expand it when parameter is unset, bash when it is unset or null.
+   BUG of dash and of bash: to check in their latest releases, then a
+   case for the reports in Proc-Spawner-results.  On main the match
+   counts the snippet open (large-subset-match-known.tsv); under D7
+   (branch posix-first) a ruling legalizes it.
 ```
 
 <a id="my-b-x86-the-runs-see"></a>
@@ -428,17 +441,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
    the codes a program gives the snippets; the row "no such command" of
    the one run's table; what ignoring SIGINT and SIGQUIT means on
    Windows (Threads).
-```
-
-<a id="my-b-x84-pspawn-known-issues-md-fixed-in"></a>
-
-```text
- - X84 (pspawn-known-issues.md; fixed in the runner post-0.13, decided
-   2026-11-23 (D6)): the runs of 2026-11-22 are not made again, so
-   step 3's counts (large-subset-environment.md, section 12; README's
-   "How close") still take 31 control snippets as alike, and the
-   variants fail and output did not vary 58 and 59 snippets; the next
-   make corpus-all runs them with the stand-ins (-calls).
 ```
 
 <a id="my-b-the-large-subset-under"></a>
