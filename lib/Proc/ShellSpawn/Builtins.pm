@@ -4,9 +4,11 @@ use strict; use warnings; use feature 'current_sub';
 use Proc::ShellSpawn;
 # JU3 (post-0.12, the user, 2026-11-15): the shell layer's functions are called through the alias ProcSS (Proc::ShellSpawn
 # sets it), not imported; lines longer than 132 columns because of it stay unwrapped (the user's word, an exception to JQ1)
+# POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 
 # A builtin counts as implemented when its entry is here; Proc::ShellSpawn looks command names up in
 # @Proc::ShellSpawn::CMDS, where this table comes first.  Each handler: NAME->(CONTEXT, ARGV, ENV, K), calls K once.
+# alias unalias jobs fg bg hash type ulimit: [XCU 1.7] intrinsic, found without PATH; times: [XCU 2.15] special
 our %CMD = ((map +($_ => [__PACKAGE__ . "::b_$_"]), qw(alias unalias jobs fg bg hash type times ulimit)),
             (map +($_ => [__PACKAGE__ . '::b_interactive']), qw(history fc bind help compopt logout)));
 unshift @Proc::ShellSpawn::CMDS, \%CMD;
@@ -20,20 +22,23 @@ sub sq { my $v = shift; my $o = '';   # as dash quotes values in listings: 'a'"'
 sub b_alias {
   my ($c, $argv, $env, $k) = @_; my $al = $c->{sh}{alias}; my @a = @$argv[1 .. $#$argv];
   return Proc::ShellSpawn::Large::unsupported($c, "'alias' in the text of eval or '.'") if $c->{sh}{intext};
+  # [XCU alias STDOUT] "%s=%s\n", quoted for reinput; the order: unspec, B1 sorts
   return ProcSS::put($c, 1, join('', map "$_=" . sq($al->{$_}) . "\n", sort keys %$al), ProcSS::done($k, 0)) unless @a;   # dash: hash order
   my ($out, $err) = ('', '');
   for (@a) { if (/^([^=]+)=(.*)\z/s) { $al->{$1} = $2 } elsif (exists $al->{$_}) { $out .= "$_=" . sq($al->{$_}) . "\n" }
-             else { $err .= "alias: $_ not found\n" } }
+             else { $err .= "alias: $_ not found\n" } }   # [≠POSIX XCU 1.4] a first "--" too (OPTIONS None); [XCU alias] >0
   ProcSS::put($c, 1, $out, sub { ProcSS::put($c, 2, $err, ProcSS::done($k, $err ne '' ? 1 : 0)) }) }
 sub b_unalias {
   my ($c, $argv, $env, $k) = @_; my $al = $c->{sh}{alias}; my @a = @$argv[1 .. $#$argv];
   return Proc::ShellSpawn::Large::unsupported($c, "'unalias' in the text of eval or '.'") if $c->{sh}{intext};
-  if ($a[0] eq '-a') { %$al = (); return ProcSS::defer($k, 0) }
-  my $err = ''; for (@a) { exists $al->{$_} ? delete $al->{$_} : ($err .= "unalias: $_ not found\n") }
+  if ($a[0] eq '-a') { %$al = (); return ProcSS::defer($k, 0) }   # [XCU unalias -a]; "--" (XBD 12.2 G10): the parser refuses it
+  my $err = ''; for (@a) { exists $al->{$_} ? delete $al->{$_} : ($err .= "unalias: $_ not found\n") }   # [XCU unalias] >0
   ProcSS::put($c, 2, $err, ProcSS::done($k, $err ne '' ? 1 : 0)) }
 
 # ------------------------------------------------------------------ B2: interactive-only builtins
 sub b_interactive {   # nothing (the default), or as dash, which has none of them: a program by that name, or not found
+  # history bind help logout: [XCU 2.9.1.4 unspec: B2]; compopt: [XCU 1.7 impl-def: B2]
+  # fc: [XCU fc unspec (no history in sh -c): B2]; 'dash': [≠POSIX XCU 1.7] fc looked up in PATH
   my ($c, $argv, $env, $k) = @_;
   $c->{sh}{interactive} eq 'dash' ? ProcSS::spawn($c, $c->{map}, $argv, $env, $k) : ProcSS::defer($k, 0) }
 
@@ -41,60 +46,66 @@ sub b_interactive {   # nothing (the default), or as dash, which has none of the
 sub b_jobs {   # dash's format in sh -c: "[N] + Running", padded to column 33, without the command's text; -l adds the
   # process ID, -p prints it alone.  In a pipeline element or $( ) the shell's jobs are listed too, as bash does (rule E)
   # Operands %N, %%, %+, %- (post-0.04) list those jobs, in that order; one that does not exist: dash's message, status 2.
+  # [XCU jobs STDOUT] "[%d] %c %s %s\n"; [≠POSIX XCU jobs] <command> left out (B3: dash in sh -c)
   my ($c, $argv, $env, $k) = @_; my @a = @$argv[1 .. $#$argv]; my $f = '';
-  $f .= $1 while @a && $a[0] =~ /^-([lp]+)\z/ && shift @a;
+  $f .= $1 while @a && $a[0] =~ /^-([lp]+)\z/ && shift @a;   # [XCU jobs] -l -p, grouped (XBD 12.2 G5); "--": the parser refuses it
   my @j = (@{$c->{sh}{ljobs} // []}, @{$c->{sh}{jobl}}); my $st = 0;
   my $line = sub { my $i = shift; my $pid = $j[$i]{first} // $j[$i]{pids}[0] // 0; return "$pid\n" if $f =~ /p/;
     my $h = sprintf "[%d] %s %s", $i + 1, $i == $#j ? '+' : $i == $#j - 1 ? '-' : ' ', $f =~ /l/ ? "$pid " : '';
-    sprintf "%s%-*s\n", $h, 33 - length $h, 'Running' };
-  my @out = map +[1, $line->($_)], grep !defined $j[$_]{st}, 0 .. $#j;
+    sprintf "%s%-*s\n", $h, 33 - length $h, 'Running' };   # [XCU jobs] <current> + -; <state>
+  my @out = map +[1, $line->($_)], grep !defined $j[$_]{st}, 0 .. $#j;   # [≠POSIX XCU jobs] ended, unreported jobs left out
   if (@a) { @out = ();
-    for (@a) { my $i = /^%([0-9]+)\z/ ? $1 - 1 : $_ eq '%-' ? $#j - 1 : $#j;
+    for (@a) { my $i = /^%([0-9]+)\z/ ? $1 - 1 : $_ eq '%-' ? $#j - 1 : $#j;   # [XCU jobs] job_id (XBD 3.182): %N %% %+ %-
       if ($i >= 0 && $i <= $#j && !defined $j[$i]{st}) { push @out, [1, $line->($i)] }
-      else { push @out, [2, "jobs: No such job: $_"]; $st = 2 } } }
+      else { push @out, [2, "jobs: No such job: $_"]; $st = 2 } } }   # [XCU jobs] >0 (B3: 2)
   ProcSS::loop_async(sub { my $next = shift; my $o = shift @out or return $k->($st);
     $o->[0] == 1 ? ProcSS::put($c, 1, $o->[1], $next) : ProcSS::msg($c, $o->[1], $next) }) }
-sub b_bg { my ($c, $argv, $env, $k) = @_; my $j = $argv->[1];
+sub b_bg { my ($c, $argv, $env, $k) = @_; my $j = $argv->[1];   # [XCU bg fg] no job control: error; [≠POSIX XCU 1.4] "--" kept
   ProcSS::msg($c, defined $j ? "$argv->[0]: job $j not created under job control" : "$argv->[0]: No current job", ProcSS::done($k, 2)) }
 *b_fg = \&b_bg;
 
 my %DASHBI = map +($_ => 1), qw(. : [ alias bg break cd chdir command continue echo eval exec exit export false fg getopts hash
   jobs kill local printf pwd read readonly return set shift test times trap true type ulimit umask unalias unset wait);
 my %DASHKW = map +($_ => 1), qw(! { } case do done elif else esac fi for if in then until while);
-sub b_hash {
+sub b_hash {   # [XCU hash]; "--" (XBD 12.2 G10): the parser refuses it
   my ($c, $argv, $env, $k) = @_; my $h = $c->{sh}{hash}; my @a = @$argv[1 .. $#$argv];
+  # [XCU hash STDOUT] format unspec: B3; [≠POSIX XCU hash] list kept when PATH changes
   return ProcSS::put($c, 1, join('', map "$h->{$_}\n", sort keys %$h), ProcSS::done($k, 0)) unless @a;
-  if ($a[0] eq '-r') { %$h = (); return ProcSS::defer($k, 0) }
+  if ($a[0] eq '-r') { %$h = (); return ProcSS::defer($k, 0) }   # [XCU hash -r]
   my @bad;
+  # [XCU hash] built-ins and functions not reported; a name with '/': [XCU hash unspec: A5]
   for (@a) { next if $DASHBI{$_} || $c->{sh}{cmd}{$_}; my ($p, undef, undef, $e) = ProcSS::find_cmd($c, $_, ProcSS::var($c, 'PATH'));
     if (defined $p) { $h->{$_} = $p unless ProcSS::has_dir($_) } else { push @bad, "$_: " . ProcSS::not_found($e) } }   # (X72)
-  my $st = @bad ? 1 : 0;   # one message per name not found, each after the one before
+  my $st = @bad ? 1 : 0;   # one message per name not found, each after the one before; [XCU hash unspec: A5] an error
   ProcSS::loop_async(sub { my $next = shift; @bad ? ProcSS::msg($c, "hash: " . shift(@bad), $next) : $k->($st) }) }
 sub b_type {
-  my ($c, $argv, $env, $k) = @_; my $sh = $c->{sh}; my ($t, $st) = ('', 0);
+  my ($c, $argv, $env, $k) = @_; my $sh = $c->{sh}; my ($t, $st) = ('', 0);   # [XCU type]; "--" (XCU 1.4): the parser refuses it
   for my $n (@$argv[1 .. $#$argv]) {
-    if ($DASHKW{$n}) { $t .= "$n is a shell keyword\n" }
+    if ($DASHKW{$n}) { $t .= "$n is a shell keyword\n" }   # [XCU type STDOUT] format unspec: B3
     elsif (exists $sh->{alias}{$n}) { $t .= "$n is an alias for $sh->{alias}{$n}\n" }
     elsif ($sh->{cmd}{$n}) { $t .= "$n is a shell function\n" }
     elsif ($Proc::ShellSpawn::SPECIAL{$n}) { $t .= "$n is a special shell builtin\n" }
-    elsif ($DASHBI{$n}) { $t .= "$n is a shell builtin\n" }
+    elsif ($DASHBI{$n}) { $t .= "$n is a shell builtin\n" }   # [≠POSIX XCU type] B2's names: "not found", yet they run
+    # [≠POSIX XCU type] the path kept after PATH changed (XCU hash: the list is cleared)
     elsif (!ProcSS::has_dir($n) && $sh->{hash}{$n}) { $t .= "$n is a tracked alias for $sh->{hash}{$n}\n" }
     else { my ($p) = ProcSS::has_dir($n) ? (-x ProcSS::path_in($c, $n) && !-d _ ? $n : undef)
         : ProcSS::find_cmd($c, $n, ProcSS::var($c, 'PATH'));
-      if (defined $p) { $t .= "$n is $p\n" } else { $t .= "$n: not found\n"; $st = 127 } } }
+      if (defined $p) { $t .= "$n is $p\n" } else { $t .= "$n: not found\n"; $st = 127 } } }   # [≠POSIX XCU 1.4] message on stdout
   ProcSS::put($c, 1, $t, ProcSS::done($k, $st)) }
-sub b_times {   # the shell's own and its children's user and system time
+sub b_times {   # the shell's own and its children's user and system time; [XCU times]
   my ($c, $argv, $env, $k) = @_; my @t = times;
-  my $f = sub { my $s = shift; sprintf '%dm%.6fs', int($s / 60), $s - 60 * int($s / 60) };
+  my $f = sub { my $s = shift; sprintf '%dm%.6fs', int($s / 60), $s - 60 * int($s / 60) };   # [XCU times] "%dm%fs"
   ProcSS::put($c, 1, join(' ', map $f->($_), @t[0, 1]) . "\n" . join(' ', map $f->($_), @t[2, 3]) . "\n", ProcSS::done($k, 0)) }
 
 # ulimit, reading only: dash's letters and units; the limits of this Perl process, from getrlimit (Proc::Spawner's
 # XSUB; post-0.08: before, /proc/self/limits or a shell's ulimit).  POSIX units: blocks of 512 bytes for -f and -c,
 # KiB for -s -d -m -l -v.
+# [XCU ulimit] -f, -S by default; units; "%1d\n", "unlimited\n"; -m -l: [not POSIX: dash]; -t: XSI
 my %UL = (t => ['CPU', 1], f => ['FSIZE', 512], d => ['DATA', 1024], s => ['STACK', 1024], c => ['CORE', 512],
           m => ['RSS', 1024], l => ['MEMLOCK', 1024], n => ['NOFILE', 1], v => ['AS', 1024]);
 sub b_ulimit {
   my ($c, $argv, $env, $k) = @_; my ($hard, $r) = (0, 'f');
+  # -H and -S both: [XCU ulimit unspec: A5], but -H wins here (dash: the last); -a, setting, "--": parser refuses
   for (@$argv[1 .. $#$argv]) { $hard = 1 if /H[a-zA-Z]*\z/ && !/S[^H]*\z/; $r = $1 if /([nsctvlmdf])/ }
   my ($name, $div) = @{$UL{$r}};
   my %res = defined &Proc::Spawner::__rlimits ? Proc::Spawner::__rlimits() : ();   # (none on Windows)
@@ -102,7 +113,7 @@ sub b_ulimit {
   require Proc::ShellSpawn::Large;   # (unsupported lives there; this module may run without it)
   return Proc::ShellSpawn::Large::unsupported($c, "'ulimit -$r'") unless @v;
   my $v = $v[$hard ? 1 : 0];
-  ProcSS::put($c, 1, ($v eq 'unlimited' ? $v : int($v / $div)) . "\n", ProcSS::done($k, 0)) }
+  ProcSS::put($c, 1, ($v eq 'unlimited' ? $v : int($v / $div)) . "\n", ProcSS::done($k, 0)) }   # [XCU ulimit STDOUT]
 
 1;
 __END__

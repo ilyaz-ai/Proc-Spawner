@@ -11,6 +11,7 @@ package Proc::ShellSpawn::Programs;
 # Differences known (doc/pspawn-known-issues.md, X21): --help and --version print a short text; printf's floating
 # conversions use Perl's double (coreutils: long double); %q follows gnulib's fixed rule (decision IP2).
 # Integers go through Perl's own sprintf, so a perl with 64-bit integers is assumed (ivsize 8: Strawberry, Linux).
+# POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 use strict; use warnings;
 use POSIX (); use File::Spec (); use Math::BigInt ();
 our $VERSION = '0.14';
@@ -44,39 +45,42 @@ sub q_ { my ($env, $s) = @_;   # coreutils' quote(): 'x' in the C locale, curly 
 #   coreutils (the default): coreutils 9.4's; POSIXLY_CORRECT in ENV changes it (escapes always, options only a first -n)
 #   dash: dash 0.5.12's builtin: escapes always (not \x), options only a first -n; POSIXLY_CORRECT changes nothing
 #   bash: bash 5.2's builtin (xpg_echo off, as bash --posix starts): options -n -e -E, escapes with -e (also \E, \u, \U)
+# [XCU echo impl-def: R-program, EC1] a first -n -e -E, backslashes; XSI's rules: not the default
 our @ECHO = qw(coreutils dash bash);
 sub echo {
   my ($argv, $env, $opt) = @_; $env //= {}; my $style = ($opt && $opt->{echo}) || 'coreutils';
   my @a = @$argv[1 .. $#$argv];
   my ($nl, $esc, $mode) = (1, 0, $style eq 'coreutils' ? 'echo' : $style);
-  if ($style eq 'dash') { $esc = 1; if (@a && $a[0] eq '-n') { shift @a; $nl = 0 } }
-  elsif ($style eq 'bash') { while (@a && $a[0] =~ /^-([eEn]+)\z/) { shift @a;
+  if ($style eq 'dash') { $esc = 1; if (@a && $a[0] eq '-n') { shift @a; $nl = 0 } }   # [XCU echo impl-def: EC1]
+  elsif ($style eq 'bash') { while (@a && $a[0] =~ /^-([eEn]+)\z/) { shift @a;   # [XCU echo impl-def: EC1]
     for (split //, $1) { $_ eq 'n' ? ($nl = 0) : ($esc = $_ eq 'e') } } }
   elsif ($style eq 'coreutils') {
-    my $posix = defined $env->{POSIXLY_CORRECT};
+    my $posix = defined $env->{POSIXLY_CORRECT};   # [XCU 1.4 unspec (no POSIX variable): R-program]
     $esc = $posix;   # POSIXLY_CORRECT: escapes always, options only for a first -n
     if (!$posix || (@a && $a[0] eq '-n')) {
-      if (my @i = info('echo', @a)) { return @i }
-      while (@a && $a[0] =~ /^-([eEn]+)\z/) { shift @a;
+      if (my @i = info('echo', @a)) { return @i }   # [≠POSIX XCU echo] "shall not support any options"
+      while (@a && $a[0] =~ /^-([eEn]+)\z/) { shift @a;   # [XCU echo impl-def: R-program] a first -[eEn]+
         for (split //, $1) { $_ eq 'n' ? ($nl = 0) : ($esc = $_ eq 'e' || $posix) } } } }
   else { die "PROC_SHELLSPAWN_ECHO: '$style' is none of @ECHO\n" }
-  my $out = join ' ', @a;
+  my $out = join ' ', @a;   # [XCU echo STDOUT] single spaces, a newline; "--" a string
   if ($esc) { ($out, my $stop) = esc($out, $mode, $env); return ($out, '', 0) if $stop }   # \c: nothing more, not the newline
   ($out . ($nl ? "\n" : ''), '', 0) }
 
 # The backslash escapes of echo -e and printf's %b (MODE 'echo' or 'b'), or of printf's format ('fmt'); of dash's and
 # bash's builtin echo (MODE 'dash', 'bash').  Returns (TEXT, STOP, ERROR): STOP after \c, ERROR for printf's "missing
 # hexadecimal number" and "invalid universal character name".  ENV: the command's environment, for \u and \U (the locale).
+# [XCU printf] format: XBD 5's escapes, \ddd; %b: those, \0ddd, \c; else [XCU printf unspec: R-program]
+# echo: XSI's list [XCU echo impl-def: R-program]; \e \E \x \u \U: [not POSIX: coreutils, bash]
 my %SIMPLE = (a => "\a", b => "\b", e => "\e", f => "\f", n => "\n", r => "\r", t => "\t", v => "\013", '\\' => '\\');
 sub esc {
   my ($s, $mode, $env) = @_; my $o = ''; my $printf = $mode eq 'b' || $mode eq 'fmt';
   my $oct = $mode eq 'fmt' ? qr/([0-7]{1,3})/ : $mode eq 'bash' ? qr/0([0-7]{0,3})/   # bash: \1 stays as it is
-          : qr/0([0-7]{0,3})|([1-7][0-7]{0,2})/;   # echo, dash and %b: \0NNN or \NNN
+          : qr/0([0-7]{0,3})|([1-7][0-7]{0,2})/;   # echo, dash and %b: \0NNN or \NNN; \NNN: [XCU printf unspec: R-program]
   while ($s =~ /\G(?:([^\\]+)|\\)/gc) {
     if (defined $1) { $o .= $1; next }
     if ($s =~ /\G$oct/gc) { $o .= chr(oct('0' . ($1 // $2)) & 255) }
     elsif ($s =~ /\G([abefnrtv\\])/gc) { $o .= $SIMPLE{$1} }
-    elsif ($s =~ /\Gc/gc) { return ($o, 1) }
+    elsif ($s =~ /\Gc/gc) { return ($o, 1) }   # \c: [XCU printf %b], [XCU echo] XSI
     elsif ($mode eq 'bash' && $s =~ /\GE/gc) { $o .= "\e" }
     elsif ($mode ne 'dash' && $s =~ /\Gx([0-9A-Fa-f]{1,2})/gc) { $o .= chr hex $1 }
     elsif ($mode eq 'bash' && $s =~ /\G(?:u([0-9A-Fa-f]{1,4})|U([0-9A-Fa-f]{1,8}))/gc) { $o .= bash_unichar(hex($1 // $2), $env) }
@@ -86,7 +90,7 @@ sub esc {
       $o .= unichar($v, $env) }
     elsif ($printf && $s =~ /\G[xuU]/gc) { return ($o, 0, 'missing hexadecimal number in escape') }
     elsif ($mode eq 'fmt' && $s =~ /\G"/gc) { $o .= '"' }
-    else { $o .= '\\' }   # anything else (and a final backslash): the backslash as it is
+    else { $o .= '\\' }   # anything else (and a final backslash): the backslash as it is; [XCU printf unspec: R-program]
   }
   ($o, 0) }
 
@@ -109,12 +113,13 @@ sub unichar {   # gnulib's print_unicode_char, as coreutils 9.4's printf uses it
 # ------------------------------------------------------------------ printf
 # coreutils' printf.c: the flags each conversion takes (' and I not with a A c e E o s x X, # not with c d i s u, 0 not
 # with c s, a precision not with c); %b and %q take nothing between % and the letter.
+# [XCU printf] OPTIONS None: a first "--" discarded; --help, --version: [not POSIX: coreutils] (XCU 1.4)
 my %NOT = ("'" => 'aAceEosxX', I => 'aAceEosxX', '#' => 'cdisu', 0 => 'cs');
 sub printf {
   my ($argv, $env) = @_; $env //= {};
   my ($name, @a) = @$argv;
-  if (my @i = info('printf', @a)) { return @i }
-  shift @a if @a && $a[0] eq '--';
+  if (my @i = info('printf', @a)) { return @i }   # [not POSIX: coreutils]
+  shift @a if @a && $a[0] eq '--';   # [XCU 1.4] "--" discarded; -v: the format (Q2)
   return ('', "$name: missing operand\nTry '$name --help' for more information.\n", 1) unless @a;
   my $fmt = shift @a;
   my ($out, $err, $bad, $flushed, @seq) = ('', '', 0, 0);
@@ -124,12 +129,15 @@ sub printf {
   my $num = sub {   # an argument as a number, with coreutils' messages; KIND i (intmax_t), u (uintmax_t), f (double)
     my ($s, $kind) = @_;
     return 0 if !defined $s || $s eq '';
+    # [XCU printf] 'c: the character's value; [≠POSIX XCU printf] its first byte, also in UTF-8
+    # [≠POSIX XCU 1.4 STDERR] a warning for more, with status 0 (coreutils)
     if ($s =~ /^\s*['"](.)(.*)/s) {   # 'c: the character's code (a warning for more, the status kept)
       $msg->("warning: $2: character(s) following character constant have been ignored") if length $2; return ord $1 }
-    if ($kind eq 'f') {
+    if ($kind eq 'f') {   # [XCU printf] as if by strtod()
       my ($v, $left) = POSIX::strtod($s); $left //= length $s;
       $warn->($s, $left == length $s ? 'expected a numeric value' : 'value not completely converted') if $left;
       return $left == length $s ? 0 : $v }
+    # [XCU printf] C integer constants, a sign; blanks before: [not POSIX: coreutils]
     my ($sign, $body, $rest) = $s =~ /^\s*([-+]?)(0[xX][0-9A-Fa-f]+|0[0-7]*|[1-9][0-9]*)(.*)\z/s
       or do { $warn->($s, 'expected a numeric value'); return 0 };
     my $from = $body =~ /^0[xX]/ ? 'from_hex' : $body =~ /^0./ ? 'from_oct' : 'new';
@@ -137,14 +145,14 @@ sub printf {
     $v->bneg if $sign eq '-';
     my ($lo, $hi) = $kind eq 'u' ? (-$UMAX, $UMAX) : ($IMIN, $IMAX);   # (strtoumax: -N is 2**64 - N)
     if ($v < $lo || $v > $hi) { $warn->($s, 'Numerical result out of range'); $v = $kind eq 'u' || $v > 0 ? $hi : $lo }
-    elsif (length $rest) { $warn->($s, 'value not completely converted') }
+    elsif (length $rest) { $warn->($s, 'value not completely converted') }   # [XCU printf] a message, >0, the value so far
     $v += $UMAX + 1 if $v < 0 && $kind eq 'u';
     "$v" };
   my $used;
   while (1) {
     my $took = 0;
     while ($fmt =~ /\G(?:([^%\\]+)|\\(0?[0-7]{1,3}|x[0-9A-Fa-f]{0,2}|u[0-9A-Fa-f]{0,4}|U[0-9A-Fa-f]{0,8}|.?)|%(%)|%([bq])
-                       |%([-+ #0'I]*)(\*|[0-9]*)(?:\.(\*|[0-9]*))?[lLhjtz]*(.?))/gcsx) {
+                       |%([-+ #0'I]*)(\*|[0-9]*)(?:\.(\*|[0-9]*))?[lLhjtz]*(.?))/gcsx) {   # [≠POSIX XCU printf] no %n$
       my ($text, $e, $pct, $bq, $fl, $w, $p, $cv, $from) = ($1, $2, $3, $4, $5, $6, $7, $8, $-[0]);
       if (defined $text) { $out .= $text; next }
       if (defined $pct) { $out .= '%'; next }
@@ -152,33 +160,36 @@ sub printf {
         my ($t, $stop, $error) = esc("\\$e", 'fmt', $env); $out .= $t;
         if ($error) { $msg->($error); return $done->(1) }
         return $done->() if $stop; next }
-      $cv = $bq, $fl = $w = '' if defined $bq;
+      $cv = $bq, $fl = $w = '' if defined $bq;   # [≠POSIX XCU printf] %5b, %.2b: refused
       if (!defined $bq && ($cv !~ /^[aAcdeEfFgGiosuxX]\z/ || grep(index($NOT{$_} // "", $cv) >= 0, split //, $fl)
-          || defined $p && $cv eq 'c')) {
+          || defined $p && $cv eq 'c')) {   # invalid: [XCU printf unspec: R-program]
         $msg->(substr($fmt, $from, pos($fmt) - $from) . ": invalid conversion specification"); return $done->(1) }   # (as written)
       $used = 1;
       if ($w eq '*') { $w = 0 + $num->(shift(@a), 'i'); $took++; $fl .= '-', $w = -$w if $w < 0 }
       if (defined $p && $p eq '*') { $p = 0 + $num->(shift(@a), 'i'); $took++; undef $p if $p < 0 }
-      my $arg = shift @a; $took++ if defined $arg;
-      $fl =~ tr/'I//d;   # (grouping, the locale's digits: none in the C locale)
+      my $arg = shift @a; $took++ if defined $arg;   # [XCU printf] none: "" or 0
+      $fl =~ tr/'I//d;   # (grouping, the locale's digits: none in the C locale); I: [not POSIX: coreutils]
       my $spec = "%$fl$w" . (defined $p ? ".$p" : '');
-      if ($cv eq 'q') { $out .= shell_quote($arg, $env) if defined $arg }   # (no argument: nothing)
+      if ($cv eq 'q') { $out .= shell_quote($arg, $env) if defined $arg }   # (no argument: nothing); [not POSIX: coreutils]
       elsif ($cv eq 'b') {
         my ($t, $stop, $error) = esc($arg // '', 'b', $env);
         if ($error) { $out .= $t; $msg->($error); return $done->(1) }   # what came before the bad escape, as coreutils
-        $out .= sprintf "${spec}s", $t; return $done->() if $stop }
+        $out .= sprintf "${spec}s", $t; return $done->() if $stop }   # [XCU printf %b] \c ends all
       elsif ($cv eq 's') { $out .= sprintf "${spec}s", $arg // '' }
+      # [XCU printf %c] the first byte; for "": [XCU printf unspec: R-program] (a NUL)
       elsif ($cv eq 'c') { my $c = substr $arg // '', 0, 1; $out .= sprintf "${spec}s", length $c ? $c : "\0" }   # (none: a NUL)
-      elsif ($cv =~ /[di]/) { $out .= sprintf "${spec}d", $num->($arg, 'i') }
+      elsif ($cv =~ /[di]/) { $out .= sprintf "${spec}d", $num->($arg, 'i') }   # [XCU printf]
       elsif ($cv =~ /[ouxX]/) { $out .= sprintf "$spec$cv", $num->($arg, 'u') }
       else { $out .= float($spec, $fl, $w, $p, $cv, $num->($arg, 'f'), $arg) } }
-    last unless @a && $took;
+    last unless @a && $took;   # [XCU printf] the format reused
     pos $fmt = 0 }
+  # no conversion took an operand, operands left: [XCU printf unspec: R-program]
   $msg->("warning: ignoring excess arguments, starting with " . q_($env, $a[0])) if @a && !$used;
   $done->() }
 
 sub float {   # a floating conversion: Perl's sprintf, but inf and nan as glibc writes them, and an integer below 2**64
   my ($spec, $fl, $w, $p, $cv, $v, $arg) = @_;   # under %f exact, as coreutils' long double has it (a double rounds)
+  # [≠POSIX XCU printf] LC_NUMERIC not heeded (radix '.'); a A e E f F g G need not be: [XCU printf]
   my $sign = $fl =~ /\+/ ? '+' : $fl =~ / / ? ' ' : '';
   if ($v != $v || abs $v == 9**9**9) {
     my $t = ($v < 0 ? '-' : $sign) . ($v != $v ? 'nan' : 'inf');
@@ -194,6 +205,7 @@ sub pad { my ($fl, $w, $t) = @_;   # a number's text in WIDTH, by the flags - an
 # %q: gnulib's quotearg in shell_escape_quoting_style, as coreutils' printf, with gnulib's later fix (decision IP2): a
 # word needing no quotes as it is; else in '...', a ' as '\'', what must be escaped (controls; what the locale cannot
 # print, byte by byte in octal) in $'...' runs; a word whose only trouble is a ' (and spaces, #, ~ in front) in "...".
+# %q: [not POSIX: coreutils]
 my %QESC = (%CESC, "\0" => '0');
 sub shell_quote {
   my ($w, $env) = @_; my $u = is_utf8($env // {}, 'LC_CTYPE');
@@ -211,39 +223,41 @@ sub shell_quote {
 # coreutils' grammar: with 1 to 4 arguments the POSIX rules, else (and inside them where they say so) the expression
 # -o, -a, !, ( ), -l STRING as an integer.  The words are consumed from @W; for [, the ] stays in $BEYOND, past the
 # end, where coreutils' messages still see it ("')' expected, found ']'").
+# [XCU test] 0 to 4 arguments by their number; where it says unspecified, and >4: [XCU test unspec: R-program]
+# -G -k -N -O: [XCU test impl-def: R-program] (of the form -operator)
 my %UNARY = map +($_ => 1), qw(-b -c -d -e -f -g -G -h -k -L -N -O -p -r -s -S -t -u -w -x -z -n);
-my %BINARY = map +($_ => 1), qw(= == != -eq -ne -lt -le -gt -ge -nt -ot -ef);
+my %BINARY = map +($_ => 1), qw(= == != -eq -ne -lt -le -gt -ge -nt -ot -ef);   # ==: [not POSIX: coreutils]; [≠POSIX XCU test] < >
 our (@W, $LAST, $BEYOND, $CMDENV, $OPT);
 sub test {
   my ($argv, $env, $opt) = @_;
-  my ($name, @a) = @$argv; my $br = $name =~ m{(?:^|/)\[\z};
+  my ($name, @a) = @$argv; my $br = $name =~ m{(?:^|/)\[\z};   # [XCU test] [ by its name
   if ($br) {
-    if (my @i = info('[', @a)) { return @i }
-    return ('', "$name: missing " . q_($env // {}, ']') . "\n", 2) unless @a && pop(@a) eq ']' }
+    if (my @i = info('[', @a)) { return @i }   # [not POSIX: coreutils] (no ])
+    return ('', "$name: missing " . q_($env // {}, ']') . "\n", 2) unless @a && pop(@a) eq ']' }   # [XCU test] >1
   local (@W, $LAST, $BEYOND, $CMDENV, $OPT) = (@a); ($LAST, $BEYOND, $CMDENV, $OPT) = ($a[-1], $br ? ']' : undef, $env // {}, $opt // {});
   my $r = eval { my $v = @W ? posix(scalar @W) : 0; die "extra argument " . q_($CMDENV, $W[0]) . "\n" if @W; $v ? 1 : 0 };
-  defined $r ? ('', '', $r ? 0 : 1) : ('', "$name: " . $@, 2) }
+  defined $r ? ('', '', $r ? 0 : 1) : ('', "$name: " . $@, 2) }   # [XCU test] 0 true, 1 false, >1 error
 
 sub beyond { die "missing argument after " . q_($CMDENV, $LAST) . "\n" }
 sub next_word { shift @W; beyond() unless @W; 1 }   # coreutils' advance(true)
 sub dash1 { defined $_[0] && $_[0] =~ /^-.\z/s }
 sub posix {
   my $n = shift;
-  if ($n == 1) { return length shift @W }
+  if ($n == 1) { return length shift @W }   # [XCU test] 1 argument
   if ($n == 2) {
-    return !posix(1) if $W[0] eq '!' && shift @W;
-    return unary_op() if $UNARY{$W[0]};
-    dash1($W[0]) ? die q_($CMDENV, $W[0]) . ": unary operator expected\n" : beyond() }
+    return !posix(1) if $W[0] eq '!' && shift @W;   # [XCU test] 2: !
+    return unary_op() if $UNARY{$W[0]};   # [XCU test] 2: a unary primary
+    dash1($W[0]) ? die q_($CMDENV, $W[0]) . ": unary operator expected\n" : beyond() }   # [XCU test unspec: R-program]
   if ($n == 3) {
-    return binary_op(0) if $BINARY{$W[1]};
-    return next_word() && !posix(2) if $W[0] eq '!';
-    return (shift @W, posix(1), shift @W)[1] if $W[0] eq '(' && $W[2] eq ')';
-    return expr() if $W[1] =~ /^-[ao]\z/;
-    die q_($CMDENV, $W[1]) . ": binary operator expected\n" }
+    return binary_op(0) if $BINARY{$W[1]};   # [XCU test] 3: a binary primary first
+    return next_word() && !posix(2) if $W[0] eq '!';   # [XCU test] 3: !
+    return (shift @W, posix(1), shift @W)[1] if $W[0] eq '(' && $W[2] eq ')';   # [XCU test unspec: R-program]
+    return expr() if $W[1] =~ /^-[ao]\z/;   # -a -o: gone in 2024: [XCU test unspec: R-program]
+    die q_($CMDENV, $W[1]) . ": binary operator expected\n" }   # [XCU test unspec: R-program]
   if ($n == 4) {
-    return next_word() && !posix(3) if $W[0] eq '!';
-    return (shift @W, posix(2), shift @W)[1] if $W[0] eq '(' && $W[3] eq ')' }
-  expr() }
+    return next_word() && !posix(3) if $W[0] eq '!';   # [XCU test] 4: !
+    return (shift @W, posix(2), shift @W)[1] if $W[0] eq '(' && $W[3] eq ')' }   # [XCU test unspec: R-program]
+  expr() }   # >4: [XCU test unspec: R-program]
 sub expr { beyond() unless @W; my $v = and_(); while (@W && $W[0] eq '-o') { shift @W; my $r = and_(); $v ||= $r } $v }
 sub and_ { my $v = term(); while (@W && $W[0] eq '-a') { shift @W; my $r = term(); $v &&= $r } $v }   # (every term evaluated)
 sub term {
@@ -258,7 +272,7 @@ sub term {
     my $at = @W ? $W[0] : $BEYOND;
     die q_($CMDENV, ')') . " expected" . (defined $at ? ", found " . q_($CMDENV, $at) : '') . "\n" unless defined $at && $at eq ')';
     shift @W }
-  elsif (@W >= 4 && $W[0] eq '-l' && $BINARY{$W[2]}) { shift @W; $v = binary_op(1) }
+  elsif (@W >= 4 && $W[0] eq '-l' && $BINARY{$W[2]}) { shift @W; $v = binary_op(1) }   # -l: [not POSIX: coreutils]
   elsif (@W >= 3 && $BINARY{$W[1]}) { $v = binary_op(0) }
   elsif (dash1($W[0])) { die q_($CMDENV, $W[0]) . ": unary operator expected\n" unless $UNARY{$W[0]}; $v = unary_op() }
   else { $v = length shift @W }
@@ -271,7 +285,7 @@ sub binary_op {   # L: -l STRING before (already taken); -l STRING after counts 
   if ($op =~ /^-(?:eq|ne|lt|le|gt|ge)\z/) { $x = length $x if $l; $y = length $r if defined $r }
   binary($x, $op, $y) }
 
-sub int_of { my $s = shift;   # an integer of test: blanks around, a sign, digits (any length)
+sub int_of { my $s = shift;   # an integer of test: blanks around, a sign, digits (any length); else [XCU test unspec: R-program]
   $s =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ ? Math::BigInt->new($1) : die "invalid integer " . q_($CMDENV, $s) . "\n" }
 sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
 sub mtime { my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s = stat $_[0] unless @s; @s ? $s[9] : undef }
@@ -279,39 +293,42 @@ my %CMP = (eq => sub { $_[0] == 0 }, ne => sub { $_[0] != 0 }, lt => sub { $_[0]
            gt => sub { $_[0] > 0 }, ge => sub { $_[0] >= 0 });
 sub binary {
   my ($x, $op, $y) = @_;
-  return $x eq $y if $op eq '=' || $op eq '==';
-  return $x ne $y if $op eq '!=';
-  return $CMP{$1}->(int_of($x) <=> int_of($y)) if $op =~ /^-(eq|ne|lt|le|gt|ge)\z/;
+  return $x eq $y if $op eq '=' || $op eq '==';   # [XCU test] =; ==: [not POSIX: coreutils]
+  return $x ne $y if $op eq '!=';   # [XCU test] !=
+  return $CMP{$1}->(int_of($x) <=> int_of($y)) if $op =~ /^-(eq|ne|lt|le|gt|ge)\z/;   # [XCU test]
   ($x, $y) = (path($x), path($y));
-  return files_eq($x, $y) if $op eq '-ef';
+  return files_eq($x, $y) if $op eq '-ef';   # [XCU test -ef]
   my ($new, $old) = map mtime($_), $op eq '-nt' ? ($x, $y) : ($y, $x);
-  defined $new && (!defined $old || $new > $old) }
+  defined $new && (!defined $old || $new > $old) }   # [XCU test -nt -ot]
 sub unary {
   my ($op, $f) = @_;
-  return !length $f if $op eq '-z';
-  return length $f if $op eq '-n';
+  return !length $f if $op eq '-z';   # [XCU test -z]
+  return length $f if $op eq '-n';   # [XCU test -n]
+  # [≠POSIX XCU test -t] 'abc': an error (2); POSIX: false, if it is "not a valid file descriptor number"
   if ($op eq '-t') { my $d = int_of($f); return $d >= 0 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
   $f = path($f);
-  return -l $f if $op eq '-h' || $op eq '-L';
-  my @s = stat $f or return 0;
+  return -l $f if $op eq '-h' || $op eq '-L';   # [XCU test -h -L] not followed
+  my @s = stat $f or return 0;   # [XCU test] links followed; none: false
   return { -e => 1, -f => -f _, -d => -d _, -b => -b _, -c => -c _, -p => -p _, -S => -S _, -u => -u _, -g => -g _,
            -k => -k _, -s => $s[7] > 0, -O => $s[4] == $>, -G => $s[5] == (split ' ', $))[0], -N => $s[9] > $s[8],
-           -r => -r $f, -w => -w $f, -x => -x $f }->{$op} }
+           -r => -r $f, -w => -w $f, -x => -x $f }->{$op} }   # [XCU test] (Perl's -r -w -x: mode bits)
 
 # ------------------------------------------------------------------ pwd
 # As coreutils 9.4: -L, -P, --logical, --physical (abbreviated too), the last counts; options also after operands,
 # unless POSIXLY_CORRECT (which also makes -L the default); operands only draw a warning.  -L prints PWD from ENV if
 # it is absolute, has no . or .. component and is the directory (same device and inode); else, and for -P, the
 # directory with symbolic links resolved.  OPT: { cwd => DIR }, the directory (default: Perl's).
+# [XCU pwd] -L, -P, the last counts; long options, options after operands: [not POSIX: coreutils]
 my @PWDLONG = qw(logical physical help version);   # (coreutils' order, for its messages)
 my %PWDLONG = (logical => 'L', physical => 'P', help => 'help', version => 'version');
 sub pwd {
   my ($argv, $env, $opt) = @_; $env //= {}; $opt //= {};
   my ($name, @a) = @$argv; my $posix = defined $env->{POSIXLY_CORRECT};
+  # [≠POSIX XCU pwd] -P by default unless POSIXLY_CORRECT (b_pwd passes -L; 'exec pwd' does not)
   my ($logical, @ops, $err) = ($posix); my $try = "Try '$name --help' for more information.\n";
   while (@a) {
     my $w = shift @a;
-    if ($w eq '--') { push @ops, @a; last }
+    if ($w eq '--') { push @ops, @a; last }   # [XBD 12.2] G10
     if ($w =~ /^--([^=]*)(=?)/) {
       my $arg = $2; my @m = grep /^\Q$1\E/, @PWDLONG;
       return ('', "$name: option '$w' is ambiguous; possibilities:" . join('', map " '--$_'", @m) . "\n$try", 1) if @m > 1;
@@ -323,25 +340,25 @@ sub pwd {
     if ($w =~ /^-(.+)/s) {
       for my $l (split //, $1) {
         $l =~ /^[LP]\z/ or return ('', "$name: invalid option -- '$l'\n$try", 1);
-        $logical = $l eq 'L' } next }
+        $logical = $l eq 'L' } next }   # [XCU pwd] the last counts
     push @ops, $w; if ($posix) { push @ops, @a; last } }
-  $err = "$name: ignoring non-option arguments\n" if @ops;
+  $err = "$name: ignoring non-option arguments\n" if @ops;   # [XCU pwd unspec (OPERANDS None): R-program]
   my $dir = $opt->{cwd} // '.';
   my $wd = $env->{PWD};
-  my $ok = $logical && defined $wd && File::Spec->file_name_is_absolute($wd)
+  my $ok = $logical && defined $wd && File::Spec->file_name_is_absolute($wd)   # [XCU pwd -L]
     && ($^O eq 'MSWin32' ? $wd =~ s{^[/\\]{2}[^/\\]+}{}r : $wd) !~ m{[/\\]\.\.?(?:[/\\]|\z)}   # (a UNC server, as '.',
       # is no . or ..)
     && files_eq($wd, $dir);
   require Cwd;
-  (($ok ? $wd : Cwd::abs_path($dir)) . "\n", $err // '', 0) }
+  (($ok ? $wd : Cwd::abs_path($dir)) . "\n", $err // '', 0) }   # [≠POSIX XCU pwd] no such directory: "\n" or a stale path, 0
 
-sub info {   # NAME's result when --help or --version is its only argument: (TEXT, '', 0); else nothing
+sub info {   # NAME's result when --help or --version is its only argument: (TEXT, '', 0); else nothing; [not POSIX: coreutils]
   my ($n, @a) = @_; @a == 1 && $a[0] =~ /^--(help|version)\z/ or return;
   ($1 eq 'help' ? help($n) : version($n), '', 0) }
 sub help { my $n = shift; "Usage: $n ...\n(in the Perl process: Proc::ShellSpawn::Programs, after GNU coreutils 9.4's $n)\n" }
 sub version { my $n = shift; "$n (Proc::ShellSpawn::Programs $VERSION, after GNU coreutils 9.4)\n" }
-sub true { ('', '', 0) }
-sub false { ('', '', 1) }
+sub true { ('', '', 0) }   # [XCU true]
+sub false { ('', '', 1) }   # [XCU false] 1 to 125
 
 1;
 

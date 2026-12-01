@@ -10,6 +10,7 @@ BEGIN { *ProcSS:: = \*Proc::ShellSpawn:: }   # JU3 (post-0.12, the user, 2026-11
 # Aim: what dash and bash do alike (the parsers reject what they do differently); where the two differ only at
 # run time, as dash does (rule A5, doc/large-subset/large-subset-spec.md).  Every program started is a child of this
 # Perl process, never a grandchild.
+# POSIX.1-2024 marks (D7): [XCU 2.9.1.4] specified, done; [XCU x unspec: RULE], [... impl-def: RULE] open, RULE decides; [not POSIX: who] extension; [≠POSIX x] departs.
 #
 # Process-wide state flipped for a while, so bullet-proof only in non-threaded execution: Perl's umask,
 # set to the shell's while a redirection's file is opened (open_end); SIGINT, SIGQUIT and SIGPIPE,
@@ -28,7 +29,7 @@ our $VERSION = '0.14';
 our $TRACE; *TRACE = \$Proc::Spawner::TRACE;   # undef, or a code ref given one line per fd or process operation
 our %PARSE = map +($_ => 1), qw(assign param_ops if while for case read empty);   # options for Proc::ShellSubset and
                                                                                   # Proc::ShellSubset::Large
-  # (empty, post4-0.04: a string with no command, or only comments, runs as nothing, status 0, as in both shells; also eval '')
+  # (empty, post4-0.04: a string with no command, or only comments, runs as nothing, status 0, as in both shells; also eval '') [XCU sh EXIT STATUS 0]
 # The parser for run(STRING): run(STRING, parser => CODE), CODE->(TEXT) returning a tree or an error hash.
 # Default (EXPERIMENTAL, awaiting approval):
 # the largest of Proc::ShellSubset::Large, Proc::ShellSubset, Proc::ShellSubset::Small that the
@@ -57,11 +58,11 @@ our %CMD = (':' => ['Proc::ShellSpawn::b_colon'], exit => ['Proc::ShellSpawn::b_
             (map +($_ => ['Proc::ShellSpawn::b_break']), qw(break continue)),   # (JU2, post-0.12: a function each)
             (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]),
               qw(return shift set eval trap wait umask command getopts unset kill pwd)),
-            '.' => ['Proc::ShellSpawn::Large::b_dot'], (map +($_ => ['Proc::ShellSpawn::Large::b_test']), '[', 'test'));
+            '.' => ['Proc::ShellSpawn::Large::b_dot'], (map +($_ => ['Proc::ShellSpawn::Large::b_test']), '[', 'test'));   # [XCU 1.7: pwd, test, [ intrinsic: impl-def, IP1]
 our $ONBUILTIN;   # undef, or a code ref called (HANDLER, [ARGV], {SETTINGS}) for each command where no program runs: before a
                  # builtin or function runs (cd: x_cd; export, readonly, local: x_NAME, after), a command not found ('not found',
                  # 'denied'), settings alone (x_set, ARGV empty, after)
-our %A4;   # builtins left to sh: A4 (status 248) when one is named at run time
+our %A4;   # builtins left to sh: A4 (status 248) when one is named at run time [XCU 2.9.1.4 1.b unspec: A4]
 # B2 of "Shell Corpus Gaps": the tables of command names, searched in order; a module adds its own with
 # unshift @Proc::ShellSpawn::CMDS, \%MINE (Proc::ShellSpawn::Builtins does).  %A4 stays last.
 our @CMDS = (\%CMD, \%A4);
@@ -69,10 +70,10 @@ sub cmd_of { my $n = shift; for (@CMDS) { return $_->{$n} if exists $_->{$n} } u
 sub a4 { $A4{$_} //= ['Proc::ShellSpawn::Large::b_unsupported'] for keys %Proc::ShellSubset::BI }
 our $SIGNALLED;   # after run(): the signal of 'kill ... $$' that ended the string, if any
 our %TRAPSAVE;   # signals the trap builtin changed during run(), with their old settings
-our %SPECIAL = map +($_ => 1), qw(: break continue . eval exec exit export readonly return set shift times trap unset);
+our %SPECIAL = map +($_ => 1), qw(: break continue . eval exec exit export readonly return set shift times trap unset);   # [XCU 2.15]
 BEGIN { *handler = \&Proc::Spawner::Graph::handler }
 sub done { my ($k, $st) = @_; sub { $k->($st) } }   # "then finish with status $st": for a call that takes what to do next
-sub fail {   # stop this shell with $st, after the message $text if given
+sub fail {   # stop this shell with $st, after the message $text if given [XCU 2.8.1]
   my ($c, $st, $text) = @_; defined $text ? msg($c, $text, sub { leave($c, $st) }) : defer(\&leave, $c, $st); return }
 
 # ------------------------------------------------------------------ ends
@@ -99,7 +100,7 @@ sub path_in {   # PATH from the shell's directory
   return ($c->{sh}{cwd} =~ m{^([A-Za-z]:|[/\\]{2}[^/\\]+[/\\][^/\\]+)} ? $1 : '') . $p if $WIN && $p =~ m{^[/\\]};   # (the drive,
     # or the UNC share)
   "$c->{sh}{cwd}/$p" }
-sub path_list { Proc::Spawner::path_split(@_) }   # a PATH value's directories (an empty one: the current directory, POSIX)
+sub path_list { Proc::Spawner::path_split(@_) }   # a PATH value's directories (an empty one: the current directory, POSIX) [XBD 8.3 PATH]
 sub win_home {   # ~user on Windows (post-0.10, the user's follow-up (b) to WS1): one's own name is %USERPROFILE%; another
   # is its sibling of that name, if that is a directory (profiles are usually siblings; not always: the registry's
   # ProfileList has the real ones, a domain profile may be user.DOMAIN); else undef (~user stays as written)
@@ -129,7 +130,7 @@ sub paths_eq {   # the same path once symbolic links, '.' and '..' are resolved 
 sub open_end {  # an end on a file, or undef with $!
   my ($c, $name, $op) = @_;
   my $path = path_in($c, os_path($name));
-  return $! = POSIX::EEXIST(), undef if $op eq '>' && $c->{sh}{opt}{C} && -f $path;   # set -C
+  return $! = POSIX::EEXIST(), undef if $op eq '>' && $c->{sh}{opt}{C} && -f $path;   # set -C [≠POSIX XCU 2.7.2: not atomic (no O_EXCL)]
   my $um = umask $c->{sh}{umask};
   my $ok = sysopen my $fh, $path, $Proc::Spawner::Graph::OPEN{$op}, 0666; my $err = $!; umask $um;
   $! = $err, return unless $ok;
@@ -147,12 +148,12 @@ sub derive {    # a context with its own map, which it holds
   my ($c, $map, %o) = @_;
   my $d = { %$c, map => $map, held => 1, released => 0, root => !!$o{shell}, late => 0 };
   if (my $k = $o{shell}) {   # a new shell: copies of the state; exit and loops start afresh;
-    my $sh = $c->{sh};        # leaving it releases every context made in it
+    my $sh = $c->{sh};        # leaving it releases every context made in it [XCU 2.13]
     $d->{sh} = { %$sh, main => $sh->{main} // $sh, vars => { %{$sh->{vars}} }, exp => { %{$sh->{exp}} }, args => [@{$sh->{args}}],
                  opt => { %{$sh->{opt}} }, cmd => { %{$sh->{cmd}} }, ro => { %{$sh->{ro}} }, jobl => [],
                  ljobs => $o{jobs} ? [@{$sh->{ljobs} // []}, @{$sh->{jobl}}] : [],   # jobs listed in a pipeline or $( ) (rule E)
                  pend => [], twait => [], tbusy => 0,   # the caught signals belong to the shell whose trap caught them (X19)
-                 trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} } };   # sh: only ignored traps stay
+                 trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} } };   # sh: only ignored traps stay [XCU 2.13; trap]
     my $scope = [];
     $d->{loops} = []; delete @$d{qw(frame cond)}; $d->{shell} = { scope => $scope, exit => shell_exit($d, $scope, $k) };
     weaken($LIVE{$d} = $d) }   # (for the wait at exit, K5)
@@ -160,7 +161,7 @@ sub derive {    # a context with its own map, which it holds
   push @{ @{$d->{loops}} ? $d->{loops}[-1]{scope} : $d->{shell}{scope} }, $d;
   $d }
 sub leave { my ($c, $st) = @_; release_all(map $_->{scope}, @{$c->{loops}}); $c->{shell}{exit}->($st) }   # exit
-sub shell_exit {   # the end of a shell: its EXIT trap first (once; an exit inside the trap ends it there)
+sub shell_exit {   # the end of a shell: its EXIT trap first (once; an exit inside the trap ends it there) [XCU exit; new EXIT trap: unspec, as both]
   my ($c, $scope, $k) = @_; my $id = "$c"; weaken($c); my $state = 0;
   sub { my $st = shift;
     return if $state == 2;
@@ -172,7 +173,7 @@ sub shell_exit {   # the end of a shell: its EXIT trap first (once; an exit insi
 sub late { my $c = shift; release_ctx($c) if $c && $c->{late} }   # the release a trap postponed (the trap is gone by now)
 sub release_ctx {
   my $c = shift; return if !$c->{held} or $c->{released};
-  return $c->{late} = 1 if $c->{root} && ($c->{sh}{trap}{EXIT} // '') ne '';   # its EXIT trap still needs them (L5)
+  return $c->{late} = 1 if $c->{root} && ($c->{sh}{trap}{EXIT} // '') ne '';   # its EXIT trap still needs them (L5) [XCU trap: EXIT's environment]
   $c->{released} = 1; release($_) for values %{$c->{map}} }
 sub release_all { for my $s (@_) { release_ctx($_) for @$s; @$s = () } }   # also breaks the cycles through the scopes
 
@@ -188,12 +189,12 @@ sub on_write { my ($e, $bytes, $cb) = @_; $G->perl_write($e, $bytes, $cb) }   # 
 
 sub status_of {   # a wait status as sh's $?
   my $w = shift;
-  $w & 127 ? 128 + ($w & 127) : $w >> 8 }   # (by hand: Windows' POSIX has no WIFSIGNALED; Perl's $? is the same there)
+  $w & 127 ? 128 + ($w & 127) : $w >> 8 }   # (by hand: Windows' POSIX has no WIFSIGNALED; Perl's $? is the same there) [XCU 2.8.2 impl-def: as both]
 
 # Background jobs left running when run() returns go on between calls too (idle, below); at exit we finish them.
 my %JOBS;
 # As Perl's system: SIGINT and SIGQUIT are ignored here while commands run (a foreground child gets
-# them back by sigdefault; a background child keeps them ignored, as POSIX asks of an asynchronous list).
+# them back by sigdefault; a background child keeps them ignored, as POSIX asks of an asynchronous list). [XCU 2.12]
 sub ignoring_int { local @SIG{qw(INT QUIT PIPE)} = ('IGNORE') x 3; $_[0]->() }   # PIPE: a here-document's reader may go away
 sub wait_all { idle(0); ignoring_int(sub { loop_until(sub { !%JOBS }) }) if %JOBS }
 # At exit (post-0.12, K5, the user, 2026-11-15: "as shell"): the shells leave their background jobs running.  ShellSpawn
@@ -237,7 +238,7 @@ sub idle {   # 1: install the handler (if jobs remain), 0: put the previous one 
   elsif (!$on && $IDLE_ON) { POSIX::sigaction(POSIX::SIGCHLD(), $IDLE_OLD); $IDLE_ON = 0 } }
 
 # ------------------------------------------------------------------ spawning
-# Signals ignored when we were loaded stay ignored in children, as sh keeps the ones ignored on entry.
+# Signals ignored when we were loaded stay ignored in children, as sh keeps the ones ignored on entry. [XCU 2.12]
 # SIGFPE as Perl's own exec would pass it: Perl may ignore it for itself at startup, and puts back
 # the disposition it found then (PERL_FPU_PRE_EXEC, PL_sigfpe_saved; fpe_at_exec() reads it).
 my $FPE = Proc::Spawner::fpe_at_exec();
@@ -248,7 +249,7 @@ sub put {   # Perl writes $t to the context's fd $fd, then $then->(); never wait
   my ($c, $fd, $t, $then) = @_; $then //= sub {};
   my $e = $c->{map}{$fd};
   $e ? do { hold($e); on_write($e, $t, sub { release($e); $then->() }) } : defer($then); return }
-sub msg { my ($c, $text, $then) = @_; put($c, 2, "$NAME: $text\n", $then) }   # an error message, to fd 2
+sub msg { my ($c, $text, $then) = @_; put($c, 2, "$NAME: $text\n", $then) }   # an error message, to fd 2 [XCU 2.8.1]
 sub write_fd {   # as put, then $k->(ERRNO or undef): EBADF when the fd is closed (and there is something to write)
   my ($c, $fd, $t, $k) = @_; my $e = $c->{map}{$fd};
   return defer($k, undef) if $t eq ''; return defer($k, POSIX::EBADF()) unless $e;
@@ -259,12 +260,12 @@ sub write_fd {   # as put, then $k->(ERRNO or undef): EBADF when the fd is close
 # printf test [ true false, and since post-0.10 pwd (b_pwd runs it as 'pwd -L', X23), on every platform;
 # PROC_SHELLSPAWN_INPROC changes the default (none: the programs; names:
 # only these; all), and %INPROC can be changed at run time.  A name with a '/' is always a program.
-our @INPROC = qw(echo printf test [ true false pwd);
+our @INPROC = qw(echo printf test [ true false pwd);   # [XCU 1.7 impl-def: IP1, R-program]
 our %INPROC = map +($_ => 1), map $_ eq 'all' ? @INPROC : $_ eq 'none' ? () : $_,
   split ' ', $ENV{PROC_SHELLSPAWN_INPROC} // 'all';
 # Whose echo the in-process echo is (decision EC1, the user, 2026-11-09): coreutils (the default; it heeds POSIXLY_CORRECT),
 # dash or bash (their builtins, which do not); $ECHO can be changed at run time.  The program echo (not in %INPROC) is not
-# affected.
+# affected. [XCU echo impl-def: R-program, EC1]
 our $ECHO = $ENV{PROC_SHELLSPAWN_ECHO} || 'coreutils';
 die "PROC_SHELLSPAWN_ECHO: '$ECHO' is none of coreutils, dash, bash\n" unless $ECHO =~ /\A(?:coreutils|dash|bash)\z/;
 
@@ -293,12 +294,12 @@ sub sh_main {   # sh -c TEXT [NAME [ARGS]], sh FILE [ARGS], sh [-s] [ARGS] (the 
   my $bad = sub { print STDERR "sh: $_[0]\n"; 2 };
   while (@a && $a[0] =~ /\A-(.+)\z/s) {
     shift @a; last if $1 eq '-';
-    for my $l (split //, $1) {   # -c, -s; other letters as set takes them (-e, -u, -x, ...)
+    for my $l (split //, $1) {   # -c, -s; other letters as set takes them (-e, -u, -x, ...) [≠POSIX XCU sh OPTIONS: no -o, no +x]
       $l eq 'c' ? ($opt_c = 1) : $l eq 's' ? ($opt_s = 1) : $l =~ /\A[a-zA-Z]\z/ && $l ne 'o' && $l ne 'i' ? ($opt{$l} = 1)
         : return $bad->("-$l: option not supported here (SH1)") } }
   if ($opt_c) { @a or return $bad->('-c requires an argument'); $text = shift @a; $name = shift @a }
   elsif (!$opt_s && @a) {
-    $name = shift @a; open my $f, '<', $name or return $bad->("0: cannot open $name: $!"); binmode $f; local $/; $text = <$f> }
+    $name = shift @a; open my $f, '<', $name or return $bad->("0: cannot open $name: $!"); binmode $f; local $/; $text = <$f> }   # [≠POSIX XCU sh EXIT STATUS 127: A5]
   else { binmode STDIN; local $/; $text = <STDIN> // '' }
   local $NAME = $name // 'sh';
   my ($st, $err) = run($text, args => \@a, arg0 => $NAME, opt => \%opt);
@@ -331,36 +332,36 @@ sub win_clash { my ($name, $p) = @_; my $r = $ENV{SystemRoot} // return 0;
 sub find_cmd {   # the path to run for $name, or undef and the status (127, 126); Windows: PATHEXT's extensions first.  With
   my ($c, $name, $path) = @_;   # 127 a fourth value: the error the search met, as dash keeps it (X72), or undef: not found
   my @ext = ($WIN ? (grep length, split /;/, $c->{sh}{vars}{PATHEXT} // '.COM;.EXE;.BAT;.CMD') : (), '');
-  if (has_dir($name)) { -f path_in($c, "$name$_") and return "$name$_" for @ext; return $name }
+  if (has_dir($name)) { -f path_in($c, "$name$_") and return "$name$_" for @ext; return $name }   # [XCU 2.9.1.4 2]
   my ($denied, $err);
-  for my $d (@BIN, path_list($path)) { for my $e (@ext) {   # (@BIN: BIN1, a temporary workaround)
+  for my $d (@BIN, path_list($path)) { for my $e (@ext) {   # (@BIN: BIN1, a temporary workaround) [≠POSIX XBD 8.3 if set: BIN1]
     my $p = ($d eq '' ? '.' : $d) . ($WIN && $d =~ /\\/ && $d !~ m{/} ? '\\' : '/') . "$name$e";   # (Windows: as PATH writes it)
     unless (-f path_in($c, $p)) {   # dash: a name that cannot be looked at (a directory of PATH that may not be searched),
       my $e = $! + 0;               # or is no regular file ($! taken before -e _, which sets it)
       $err = -e _ ? POSIX::EACCES() : $e == POSIX::ENOENT() || $e == POSIX::ENOTDIR() ? $err : $e unless $WIN;
       next }
     next if $WIN && win_clash($name, $p);
-    return $p if -x _;
-    $denied //= $p } }
+    return $p if -x _;   # [XBD 8.3 PATH]
+    $denied //= $p } }   # [≠POSIX XCU 2.9.1.4 1.e.ii, XBD 8.3: 126]
   defined $denied ? (undef, 126, $denied) : (undef, 127, undef, $err) }
 sub not_found { my $e = shift; $e ? do { local $! = $e; "$!" } : 'not found' }   # X72: the message for find_cmd's fourth value
 
 sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns its process node or undef
   my ($c, $map, $argv, $env, $k, $search, $pre) = @_;   # $search: the PATH to look in, if not the command's own (command -p);
                                                         # $pre: 'exec: ' before the message of exec's command that does not start
-  if ($INPROC{$argv->[0]}) { tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env; return inproc($c, $map, $argv, \%v, $k) }   # (X89)
+  if ($INPROC{$argv->[0]}) { tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env; return inproc($c, $map, $argv, \%v, $k) }   # (X89) [XCU 1.7 impl-def: IP1]
   my %e = (%{$c->{sh}{vars}}{grep $c->{sh}{exp}{$_} && /^[A-Za-z_][A-Za-z_0-9]*\z/, keys %{$c->{sh}{vars}}}, %$env);   # as dash:
-    # names only
+    # names only [XCU 2.9.1.6 1.a unspec: A5]
   my $look = $search // (exists $env->{PATH} ? $env->{PATH} : $c->{sh}{vars}{PATH});   # X73: the shell's PATH, exported or not (or
-  if (my $a = sh_argv($c, $argv, $look)) { $argv = $a; undef $search }   # sh as Perl (SH1)       #  the command's own PATH=...)
+  if (my $a = sh_argv($c, $argv, $look)) { $argv = $a; undef $search }   # sh as Perl (SH1)       #  the command's own PATH=...) [XCU 2.5.3 PATH]
   my ($path, $st, $what, $serr) = find_cmd($c, $argv->[0], $look);
   $c->{sh}{hash}{$argv->[0]} = $path if defined $path && !defined $search && !has_dir($argv->[0]);   # remembered, as dash
-    # (hash, type)
+    # (hash, type) [XCU 2.9.1.4 1.e.i: may]
   my $no = sub {   # the command does not start: its message and the status, 127 (not found) or 126 ($why); with $log the
     my ($st, $why, $log) = @_;   # measuring hook is told too (no program runs)
     $ONBUILTIN->($st == 127 ? 'not found' : 'denied', $argv, {%$env}) if $log && $ONBUILTIN;
     cmd_msg($c, $map, ($pre // '') . "$argv->[0]: " . ($st == 127 ? not_found($serr) : $why), done($k, $st)) };
-  return $no->(126, not_found($serr), 1)   # exec, and the search met an error: 126, as dash (the plain command: 127)
+  return $no->(126, not_found($serr), 1)   # exec, and the search met an error: 126, as dash (the plain command: 127) [≠POSIX XCU 2.9.1.6 1.b: A5]
     if !defined $path && $pre && $serr && $serr != POSIX::ELOOP() && $serr != POSIX::ENAMETOOLONG();
   return $no->($st, 'Permission denied', 1) if !defined $path;
   return $no->(126, 'Permission denied', 1)   # Windows runs neither: as sh says it (CreateProcess: not found,
@@ -368,27 +369,27 @@ sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns
     if $WIN && -e path_in($c, $path) && (-d _ || !-x _);
   my @envp = map "$_=$e{$_}", sort keys %e;
   my %def = map +($_ => 1), grep !$IGN0{$_} && ($SIG{$_} // '') eq 'IGNORE' && ($c->{sh}{trap}{$_} // 1) ne '',   # trap '' SIG:
-    # stays ignored
+    # stays ignored [XCU 2.13]
     keys %SIG, $FPE ? () : 'FPE';
-  delete @def{qw(INT QUIT)} if $c->{sh}{job};   # in the background: left ignored
+  delete @def{qw(INT QUIT)} if $c->{sh}{job};   # in the background: left ignored [XCU 2.12]
   my @o = (sigdefault => [sort keys %def],
            $WIN ? () : (umask => $c->{sh}{umask}), on_exit => ['Proc::ShellSpawn::resume', $k],   # (Windows: no umask)
            $c->{sh}{cwd} ne Cwd::getcwd() ? (chdir => $c->{sh}{cwd}) : ());
   my $node = $G->start($path, $argv, \@envp, $map, @o);
-  if (!$node && !$WIN && $! == POSIX::ENOEXEC()) {   # a script without #!: sh runs it with sh
+  if (!$node && !$WIN && $! == POSIX::ENOEXEC()) {   # a script without #!: sh runs it with sh [XCU 2.9.1.6 1.a, 2.a]
     $node = $G->start('/bin/sh', ['sh', $path, @$argv[1 .. $#$argv]], \@envp, $map, @o) }
   return $node if $node;
   my $err = "$!";   # an fd of ours that is not open: the first one the child should have got
   my ($bad) = grep !is_open($_), map $map->{$_} ? $map->{$_}{fd} : (), sort { $a <=> $b } keys %$map;
-  $st = $! == POSIX::ENOENT() ? 127 : 126;
+  $st = $! == POSIX::ENOENT() ? 127 : 126;   # [XCU 2.8.2; 2.9.1.6 2.b]
   return msg($c, "$bad: Bad file descriptor", done($k, $st)) if defined $bad;   # (a redirection failed: the shell's own fd 2)
   $no->($st, $err) }
-sub cmd_msg {   # X47: a command that does not start: its message to the command's own fd 2 (2>log, 2>&1 | ...), as both shells
+sub cmd_msg {   # X47: a command that does not start: its message to the command's own fd 2 (2>log, 2>&1 | ...), as both shells [XCU 2.9.1.1: redirections first]
   my ($c, $map, $text, $k) = @_; my @e = grep defined, values %$map; hold($_) for @e;
   msg({ %$c, map => $map }, $text, sub { release($_) for @e; $k->() }) }
 sub inproc {   # a program of %INPROC, run here: its output and messages in the program's order, then $k->(STATUS).  A
   # write error on stdout, as coreutils: death by SIGPIPE (EPIPE, unless the shell ignores SIGPIPE for its children), else
-  # no more output, the message "NAME: write error: ..." at the end and status 1.  Undef, as spawn for no process started.
+  # no more output, the message "NAME: write error: ..." at the end and status 1.  Undef, as spawn for no process started. [XCU 1.6 impl-def: R-program]
   my ($c, $map, $argv, $env, $k) = @_;
   require Proc::ShellSpawn::Programs;
   my $d = { %$c, map => $map }; hold($_) for values %$map;   # (the caller releases its holds when spawn returns)
@@ -398,7 +399,7 @@ sub inproc {   # a program of %INPROC, run here: its output and messages in the 
   my ($out, $err, $st, $seq) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env, \%opt);
   my @seq = grep length $_->[1], @{$seq // [[2, $err], [1, $out]]};
   my $pipe_dfl = !$IGN0{PIPE} && ($c->{sh}{trap}{PIPE} // 1) ne '';   # (Windows: as POSIX, though it has no SIGPIPE)
-  my $pipe_dies = $pipe_dfl && !defined $c->{sh}{trap}{PIPE};   # D3: no trap of this shell's own either
+  my $pipe_dies = $pipe_dfl && !defined $c->{sh}{trap}{PIPE};   # D3: no trap of this shell's own either [XCU 1.6 impl-def: D3]
   my $werr;
   loop_async(sub {
     my $next = shift;
@@ -424,7 +425,7 @@ sub sigpipe {   # D3 (decided 2026-11-22; TODO A17): a command that dash and bas
   # kill -PIPE $$ would (b_kill), and the caller may die by the signal too ($SIGNALLED).  Only where SIGPIPE is neither
   # ignored nor trapped in this shell (inproc's $pipe_dies); otherwise the command fails alone, as the shells' builtin.
   my $c = shift; my $sh = $c->{sh};
-  $sh->{trap}{EXIT} = '' if exists $sh->{trap}{EXIT};
+  $sh->{trap}{EXIT} = '' if exists $sh->{trap}{EXIT};   # [XCU trap: EXIT may run: D3]
   return leave($c, 128 + 13) if $sh->{main};
   $SIGNALLED = 'PIPE'; $sh->{die}->(128 + 13); return }
 sub resume { my ($g, $node, $w, $k) = @_; $k->(defined $w ? status_of($w) : 1) }   # on_exit of our children
@@ -434,45 +435,45 @@ sub resume { my ($g, $node, $w, $k) = @_; $k->(defined $w ? status_of($w) : 1) }
 sub redirect {
   my ($c, $redirs, $k) = @_;
   my %m = %{$c->{map}}; my @opened;
-  my $fail = sub { msg({ map => \%m }, shift, sub { release($_) for @opened; $k->() }) };   # through the redirections so far
+  my $fail = sub { msg({ map => \%m }, shift, sub { release($_) for @opened; $k->() }) };   # through the redirections so far [XCU 2.8.1]
   my $i = 0;
   loop_async(sub { my $next = shift;
     return $k->(\%m, \@opened) if $i > $#$redirs;
-    my ($fd, $op, $w) = @{$redirs->[$i++]};
-    if ($op eq '<<') {   # a here-document: Perl writes the expanded body into a pipe the command reads
+    my ($fd, $op, $w) = @{$redirs->[$i++]};   # [XCU 2.7: beginning to end]
+    if ($op eq '<<') {   # a here-document: Perl writes the expanded body into a pipe the command reads [XCU 2.7.4 unspec: pipe, A5]
       # X50: expanded with the redirections so far (messages, $( )), and an error that would end the shell (set -u,
       # ${x:?}, arithmetic) fails the redirection instead, as dash: the command does not run, status 2, the shell goes
-      # on (a special builtin's failed redirection still ends it)
+      # on (a special builtin's failed redirection still ends it) [≠POSIX XCU 2.8.1, 2.6.2: A5]
       my $hc = { %$c, map => \%m, held => 0, loops => [],
         shell => { %{$c->{shell}}, exit => sub { release($_) for @opened; $k->() } } };
       return expand_str($hc, $w, sub { my $body = shift;
         my ($r, $wr) = new_pipe() or return $fail->("pipe: $!");
         push @opened, $m{$fd} = $r; on_write($wr, $body, sub { release($wr) }); $next->() }) }
     if ($op eq '<&' or $op eq '>&') {
-      if ($w eq '-') { $m{$fd} = undef }
+      if ($w eq '-') { $m{$fd} = undef }   # [XCU 2.7.5: close]
       elsif (exists $m{$w}) { defined $m{$w} ? ($m{$fd} = $m{$w}) : return $fail->("$w: Bad file descriptor") }
       elsif (visible($w)) { $m{$fd} = own_fd($w) }
-      else { return $fail->("$w: Bad file descriptor") }
+      else { return $fail->("$w: Bad file descriptor") }   # [XCU 2.7.5: redirection error]
       return $next->() }
     my $open = sub {
       my $name = shift // return $fail->('ambiguous redirect');   # (X4, below)
       my $e = $name ne '' && open_end($c, $name, $op);
-      if (!$e) {   # dash's wording
+      if (!$e) {   # dash's wording [XCU 2.7]
         my $err = $name eq '' || $!{ENOENT} ? ($op eq '<' ? 'No such file' : 'Directory nonexistent') : "$!";
         return $fail->(($op eq '<' ? 'cannot open' : 'cannot create') . " $name: $err") }
       push @opened, $m{$fd} = $e; $next->() };
-    $c->{sh}{redir_strict} && ref $w ? strict_name($c, $w, $open) : expand_str($c, $w, $open) }) }
+    $c->{sh}{redir_strict} && ref $w ? strict_name($c, $w, $open) : expand_str($c, $w, $open) }) }   # [XCU 2.7: no split, no glob]
 sub strict_name {   # X4 (Q1, run's option redir_strict): a redirection's file name, $k->(NAME); $k->(undef) when an unquoted
   my ($c, $w, $k) = @_; my ($name, $bad, $unq) = ('', 0, 0);   # expansion in it gives a character of IFS (a blank, by default)
   my $ifs = $c->{sh}{vars}{IFS} // " \t\n";   # or a pattern character, or when it has one and the name comes out empty: where
   each_async($w, sub { my ($p, $more) = @_;   # bash outside POSIX mode says "ambiguous redirect" (but bash takes a pattern that
-    return $name .= $p, $more->() unless ref $p;   # matches one file)
+    return $name .= $p, $more->() unless ref $p;   # matches one file) [≠POSIX XCU 2.7 if redir_strict: bash]
     expand_str($c, [$p], sub { my $v = shift;
       if ($p->[0] =~ /^(?:\$|ext\z)/) { $unq = 1; $bad ||= active($v) || length $ifs && $v =~ /[\Q$ifs\E]/ }
       $name .= $v; $more->() }) },
     sub { $k->($bad || $unq && $name eq '' ? undef : $name) }) }
 
-sub keep_map {   # exec's redirections: the map $m (made by redirect, with the ends @$opened) is the context's own from now on
+sub keep_map {   # exec's redirections: the map $m (made by redirect, with the ends @$opened) is the context's own from now on [XCU exec]
   my ($c, $m, $opened) = @_;
   hold($_) for grep defined, values %$m; release($_) for @$opened;
   my $old = $c->{held} && !$c->{released} ? $c->{map} : {};
@@ -480,7 +481,7 @@ sub keep_map {   # exec's redirections: the map $m (made by redirect, with the e
   push @{$c->{shell}{scope}}, $c unless $c->{held};   # released when the shell ends
   @$c{qw(held released)} = (1, 0) }
 
-# Runs $body->(CONTEXT, K2) with @$redirs applied, then $k->(STATUS); status 2 if they fail.
+# Runs $body->(CONTEXT, K2) with @$redirs applied, then $k->(STATUS); status 2 if they fail. [XCU 2.8.1, 2.9.4]
 sub with_redirs {
   my ($c, $redirs, $tail, $k, $body) = @_;
   return $body->($c, $tail, $k) unless $redirs && @$redirs;
@@ -490,19 +491,19 @@ sub with_redirs {
     $body->($d, [$d, @{$tail // []}], sub { release_ctx($d); $k->(@_) }) }) }
 
 # ------------------------------------------------------------------ expansion
-sub var {   # also $0-$9 ${10}..., $#, $$, $@ and $* (joined by the first character of IFS)
+sub var {   # also $0-$9 ${10}..., $#, $$, $@ and $* (joined by the first character of IFS) [XCU 2.5.2]
   my ($c, $n) = @_; my $sh = $c->{sh};
   return $n ? $sh->{args}[$n - 1] // '' : $sh->{arg0} // 'sh' if $n =~ /^[0-9]+\z/;
-  $n eq '?' ? $sh->{q} : $n eq '!' ? ($sh->{bang} // {})->{first} // '' : $n eq '#' ? scalar @{$sh->{args}}
+  $n eq '?' ? $sh->{q} : $n eq '!' ? ($sh->{bang} // {})->{first} // '' : $n eq '#' ? scalar @{$sh->{args}}   # [≠POSIX XCU 2.5.2 !: empty if no process]
     : $n eq '$' ? $sh->{pid} : $n eq '@' || $n eq '*' ? join(ifs1($c), @{$sh->{args}}) : $sh->{vars}{$n} // '' }
-sub ifs1 { my $i = $_[0]{sh}{vars}{IFS}; defined $i ? substr($i, 0, 1) : ' ' }
+sub ifs1 { my $i = $_[0]{sh}{vars}{IFS}; defined $i ? substr($i, 0, 1) : ' ' }   # [XCU 2.5.2 *]
 sub isset {
   my ($c, $n) = @_; my $sh = $c->{sh};
   $n =~ /^[1-9][0-9]*\z/ ? $n <= @{$sh->{args}} : $n =~ /^[@*]\z/ ? !!@{$sh->{args}}
     : $n eq '!' ? defined $sh->{bang} : $n =~ /^[?#\$0]\z/ || defined $sh->{vars}{$n} }
 sub getvar {   # a value for $NAME, or undef after ending the shell (set -u)
   my ($c, $n) = @_;
-  return fail($c, 2, "$n: parameter not set") if $c->{sh}{opt}{u} && $n !~ /^[@*!]\z/ && !isset($c, $n);
+  return fail($c, 2, "$n: parameter not set") if $c->{sh}{opt}{u} && $n !~ /^[@*!]\z/ && !isset($c, $n);   # [≠POSIX XCU set -u: $! exempted]
   var($c, $n) }
 
 sub active { $_[0] =~ /(?:^|[^\\])(?:\\\\)*[*?\[]/ }   # X52: an expansion's text has a pattern character no backslash escapes
@@ -513,14 +514,14 @@ sub dot_match {   # X88: the match $m of the pattern $p has a component . or .. 
   for my $i (0 .. $#m) { next unless $m[$i] eq '.' || $m[$i] eq '..'; (my $w = $p[$i]) =~ s/\\(.)/$1/gs; return 1 if $w ne $m[$i] }
   0 }
 sub glob_quote { (my $s = shift) =~ s/([\\*?\[\]{}~!^-])/\\$1/g; $s }   # also ! ^ -: literal inside [...]
-sub slash_brackets {   # for bsd_glob: a bracket expression with a '/' is none, its '[' literal (both shells); [^...] as [!...]
+sub slash_brackets {   # for bsd_glob: a bracket expression with a '/' is none, its '[' literal (both shells); [^...] as [!...] [XCU 2.14.3]
   my $p = shift; my $o = '';
   while ($p =~ /\G(?:(\\.)|(\[)|(.))/gcs) {
     if (!defined $2) { $o .= $+; next }
     my $s = pos $p;
     if ($p =~ /\G([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]/gcs) { my ($n, $b) = ($1, $2);
       if ("$n$b" =~ m{/}) { $o .= '\\['; pos($p) = $s }
-      else { $b =~ s/\[:([a-z]+):\]/class_chars($1)/ge; $o .= ($n ? '[!' : '[') . "$b]" } }   # [^...]: [!...] (rule E)
+      else { $b =~ s/\[:([a-z]+):\]/class_chars($1)/ge; $o .= ($n ? '[!' : '[') . "$b]" } }   # [^...]: [!...] (rule E) [XCU 2.14.1 unspec: rule E]
     else { $o .= '['; pos($p) = $s } }
   $o }
 my %CLASS = (   # X40: the classes in the C locale, as ranges [FROM, TO] and single characters
@@ -530,7 +531,7 @@ my %CLASS = (   # X40: the classes in the C locale, as ranges [FROM, TO] and sin
   print => [["\x20", "\x7e"]], graph => [["\x21", "\x7e"]],
   punct => [grep $_ ne "/" && /[[:punct:]]/, map chr, 33 .. 126]);   # (no / in a name)
 sub class_chars {   # X40: bsd_glob has no character classes: [:digit:] as its characters, in the C locale (as dash there;
-  my $n = shift; my $m = $CLASS{$n} or return "[:$n:]";   # in a UTF-8 locale other letters belong too, not here)
+  my $n = shift; my $m = $CLASS{$n} or return "[:$n:]";   # in a UTF-8 locale other letters belong too, not here) [≠POSIX XCU 2.5.3 LC_CTYPE: A5]
   join '', map { ref $_ ? quote_bracket($_->[0]) . '-' . quote_bracket($_->[1]) : quote_bracket($_) } @$m }
 sub quote_bracket { my $c = shift; $c =~ /[A-Za-z0-9]/ ? $c : "\\$c" }   # a member of a bracket expression, for bsd_glob
 
@@ -556,7 +557,7 @@ sub brace_words {   # X3: the words that brace expansion makes of a word, in bas
 sub expand {
   my ($c, $word, $how, $k) = @_;
   return $k->([$word]) unless ref $word;
-  if (grep ref && $_->[0] =~ /^\{/, @$word) {   # X3: brace expansion comes first; each word it makes is then expanded as usual
+  if (grep ref && $_->[0] =~ /^\{/, @$word) {   # X3: brace expansion comes first; each word it makes is then expanded as usual [XCU 2.6 impl-def: bash]
     my @all;
     return each_async([brace_words($word)],
       sub { my ($w, $more) = @_; expand($c, $w, $how, sub { push @all, @{$_[0]}; $more->() }) },
@@ -565,18 +566,18 @@ sub expand {
   my $add = sub {   # text; $pat: its glob characters are active; $split: an unquoted expansion
     my ($t, $pat, $split) = @_;
     my $ifs = $c->{sh}{vars}{IFS} // " \t\n";
-    if ($split && $how eq 'argv' && $ifs ne '') {   # split at IFS characters (L2); the pieces may glob
-      my ($ws, $nw) = map quotemeta, join('', $ifs =~ /[ \t\n]/g), join('', $ifs =~ /[^ \t\n]/g);
+    if ($split && $how eq 'argv' && $ifs ne '') {   # split at IFS characters (L2); the pieces may glob [XCU 2.6.5]
+      my ($ws, $nw) = map quotemeta, join('', $ifs =~ /[ \t\n]/g), join('', $ifs =~ /[^ \t\n]/g);   # [XCU 2.6.5 impl-def: as both]
       my $d = $nw eq '' ? qr/[$ws]+/ : $ws eq '' ? qr/[$nw]/ : qr/[$ws]*[$nw][$ws]*|[$ws]+/;
       my @p = split /($d)/, $t, -1;
       for my $j (0 .. $#p) {
         if ($j % 2) {   # a delimiter: one with a non-blank IFS character ends a field even if it is empty
           push @f, $cur if length $cur->{text} or $cur->{keep} or $nw ne '' && $p[$j] =~ /[$nw]/; $cur = fresh_field(); next }
         $cur->{text} .= $p[$j]; $cur->{pat} .= $p[$j]; $cur->{glob} ||= active($p[$j]) } }
-    elsif ($split && $how eq 'argv') { $cur->{text} .= $t; $cur->{pat} .= $t; $cur->{glob} ||= active($t) }   # IFS empty: no splitting
+    elsif ($split && $how eq 'argv') { $cur->{text} .= $t; $cur->{pat} .= $t; $cur->{glob} ||= active($t) }   # IFS empty: no splitting [XCU 2.6.5]
     else { $cur->{text} .= $t; $cur->{pat} .= $pat ? $t : glob_quote($t); $cur->{glob} ||= $pat && $t =~ /[*?\[]/;
            $cur->{keep} = 1 unless $pat } };
-  my $params = sub {   # "$@" and "${@#p}": one field per parameter; none: the field goes, quotes or not (L1)
+  my $params = sub {   # "$@" and "${@#p}": one field per parameter; none: the field goes, quotes or not (L1) [≠POSIX XCU 2.5.2 @: ''"$@"]
     $cur->{gone} = 1 unless @_;
     for my $j (0 .. $#_) { if ($j) { push @f, $cur; $cur = fresh_field() } $add->($_[$j], 0) } };
   my @parts = @$word; my $i = 0;
@@ -584,12 +585,12 @@ sub expand {
     if ($i > $#parts) {
       push @f, $cur if length $cur->{text} or $cur->{keep} && !$cur->{gone} or $how ne 'argv';
       return $k->([map $_->{text}, @f]) if $how ne 'argv';
-      return $k->([map {   # a pattern that matches nothing stays as it is
+      return $k->([map {   # a pattern that matches nothing stays as it is [XCU 2.14.3]
         my ($t, $p, $g) = @$_{qw(text pat glob)};
         my $base = !$g || is_abs($p) || $c->{sh}{cwd} eq Cwd::getcwd() ? '' : glob_quote($c->{sh}{cwd}) . '/';
-        my @m = $g && !$c->{sh}{opt}{f} ? File::Glob::bsd_glob($base . slash_brackets($p), File::Glob::GLOB_QUOTE()) : ();
+        my @m = $g && !$c->{sh}{opt}{f} ? File::Glob::bsd_glob($base . slash_brackets($p), File::Glob::GLOB_QUOTE()) : ();   # [XCU 2.6.6; set -f]
         s{^\Q$c->{sh}{cwd}\E/}{} for $base ? @m : ();
-        @m = sort { $a cmp $b } grep !dot_match($p, $_), @m;   # never . or .., in any component (rule E, as bash; X88)
+        @m = sort { $a cmp $b } grep !dot_match($p, $_), @m;   # never . or .., in any component (rule E, as bash; X88) [≠POSIX XCU 2.14.3: byte order; . ..: may]
         @m ? @m : $t } @f]) }
     my $x = $parts[$i++];
     return $add->($x, 0), $next->() unless ref $x;
@@ -598,11 +599,11 @@ sub expand {
     elsif ($kind eq '~')   { $add->($a[0] ne '' ? ($WIN ? win_home($a[0]) : (getpwnam $a[0])[7]) // "~$a[0]"   # ~ without HOME:
                                     #   from the password
                                     : exists $c->{sh}{vars}{HOME} ? var($c, 'HOME')   #   file (G16); Windows: no user database,
-                                    : ($WIN ? $ENV{USERPROFILE} : (getpwuid $<)[7]) // '~', 0) }   #   USERPROFILE
+                                    : ($WIN ? $ENV{USERPROFILE} : (getpwuid $<)[7]) // '~', 0) }   #   USERPROFILE [XCU 2.6.1; HOME unset: unspec, G16]
     elsif ($kind eq '"$' && $a[0] eq '@' && $how eq 'argv') { $params->(@{$c->{sh}{args}}) }   # "$@"
     elsif ($q eq '$')      { my $v = getvar($c, $a[0]) // return; $add->($v, 0, $split) }
-    elsif ($q eq '${#')    { my $v = getvar($c, $a[0]) // return; $add->(length $v, 0, $split) }
-    elsif ($q eq '${')     {   # the word is expanded only if it is used, as in sh
+    elsif ($q eq '${#')    { my $v = getvar($c, $a[0]) // return; $add->(length $v, 0, $split) }   # [≠POSIX XCU 2.6.2: bytes, not chars: A5]
+    elsif ($q eq '${')     {   # the word is expanded only if it is used, as in sh [XCU 2.6.2]
       my ($n, $op, $w) = @a; my $v = var($c, $n);
       my $set = isset($c, $n) && ($op !~ /:/ || $v ne '');
       if ($op =~ /^[%#]/) {   # remove the smallest or largest matching suffix or prefix
@@ -613,7 +614,7 @@ sub expand {
                                : (substr($v, 0, $i), substr($v, $i));
                              return $keep if $cut =~ $re }
             $v };
-          if ($n eq '@' || $n eq '*') {   # G4 (rule E, as bash): from each parameter, then as $@ or $* would be
+          if ($n eq '@' || $n eq '*') {   # G4 (rule E, as bash): from each parameter, then as $@ or $* would be [XCU 2.6.2 unspec: rule E]
             my @t = map $trim->($_), @{$c->{sh}{args}};
             if ($kind eq '"${' && $n eq '@' && $how eq 'argv') { $params->(@t) }   # "${@#p}": as "$@"
             else { $add->(join(ifs1($c), @t), 0, $split) } }
@@ -623,7 +624,7 @@ sub expand {
       unless ($word) { $add->($op =~ /[-=?]/ ? $v : '', 0, $split); return $next->() }
       return expand($c, $w, 'str', sub { my $t = $_[0][0];
         return fail($c, 2, "$n: " . ($t ne '' ? $t : $op =~ /:/ ? 'parameter not set or null' : 'parameter not set'))
-          if $op =~ /\?/;
+          if $op =~ /\?/;   # [XCU 2.6.2 ?: the shell exits]
         if ($op =~ /=/) { setvar($c, $n, $t) or return }
         $add->($t, 0, $split); $next->() }) if !$split || $op =~ /[=?]/;
       return each_async(ref $w ? $w : [$w], sub { my ($p, $more) = @_;   # unquoted: strings are split, ["'", text] is not
@@ -652,21 +653,21 @@ sub expand_list {   # several words, one after another (each may see the effect 
   my ($c, $ws, $how, $k) = @_; my @out;
   each_async($ws, sub { my ($w, $next) = @_; expand($c, $w, $how, sub { push @out, @{$_[0]}; $next->() }) }, sub { $k->(\@out) }) }
 
-sub subst {   # $( list ): $k->(OUTPUT without trailing newlines)
+sub subst {   # $( list ): $k->(OUTPUT without trailing newlines) [XCU 2.6.3]
   my ($c, $list, $k) = @_;
   my ($r, $w) = new_pipe() or return msg($c, "pipe: $!", sub { $k->('') });
   my ($out, $st, $eof) = ('');
-  my $done = sub { return unless $eof && defined $st; $c->{sh}{qsub} = $st; $k->($out =~ tr/\0//dr =~ s/\n+\z//r) };
+  my $done = sub { return unless $eof && defined $st; $c->{sh}{qsub} = $st; $k->($out =~ tr/\0//dr =~ s/\n+\z//r) };   # [XCU 2.6.3 NUL: unspec, as both; 2.9.1.3]
   my $d = derive($c, { %{$c->{map}}, 1 => $w }, jobs => 1, shell => sub { $st = shift; $done->() }); release($w);
   on_read($r, 65536, sub {
     return $eof = 1, release($r), $done->() unless defined $_[0];
     $out .= $_[0]; on_read($r, 65536, __SUB__) });
   x_list($d, $list, [$d], $d->{shell}{exit}) }
 
-# $(( )): sh's integer arithmetic.  undef (after a message, and leaving the shell) on error.
+# $(( )): sh's integer arithmetic.  undef (after a message, and leaving the shell) on error. [XCU 2.6.4, 2.8.1]
 sub arith {
   my ($c, $e) = @_; my $src = $e;
-  my $unset; $e =~ s/\$\{?([A-Za-z_][A-Za-z_0-9]*|[0-9]+|[?!#\$])\}?/getvar($c, $1) \/\/ ($unset = '0')/ge;
+  my $unset; $e =~ s/\$\{?([A-Za-z_][A-Za-z_0-9]*|[0-9]+|[?!#\$])\}?/getvar($c, $1) \/\/ ($unset = '0')/ge;   # [XCU 2.6.4: parameters first]
   return if $unset;
   my @t = $e =~
     /\G\s*(0[xX][0-9a-fA-F]+|[0-9]+|[A-Za-z_][A-Za-z_0-9]*|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[-+*\/%&^|]=|[-+*\/%<>&^|!~?:()=])/gc;
@@ -688,9 +689,9 @@ sub arith {
     return -arith_unary() if $x eq '-'; return +arith_unary() if $x eq '+';
     return !arith_unary() ? 1 : 0 if $x eq '!'; return ~arith_unary() if $x eq '~';
     if ($x eq '(') { my $v = arith_expr(0); ($AT[$AP++] // '') eq ')' or $ABAD //= 'syntax error'; return $v }
-    return do { no warnings 'portable'; $x =~ /^0[xX]/ ? hex $x : $x =~ /^0/ ? oct $x : $x } if $x =~ /^[0-9]/;   # 64-bit, as dash
-    if ($x =~ /^[A-Za-z_]/) { my $v = var($AC, $x); $v = 0 if $v =~ /^\s*\z/;
-      unless ($v =~ /^\s*[-+]?[0-9]+\s*\z/) { $ABAD //= "$x: not a number" unless $ASKIP; return 0 }   # (X42: no Perl warning)
+    return do { no warnings 'portable'; $x =~ /^0[xX]/ ? hex $x : $x =~ /^0/ ? oct $x : $x } if $x =~ /^[0-9]/;   # 64-bit, as dash [XCU 2.6.4]
+    if ($x =~ /^[A-Za-z_]/) { my $v = var($AC, $x); $v = 0 if $v =~ /^\s*\z/;   # [≠POSIX XCU set -u: unset x passes: A5]
+      unless ($v =~ /^\s*[-+]?[0-9]+\s*\z/) { $ABAD //= "$x: not a number" unless $ASKIP; return 0 }   # (X42: no Perl warning) [≠POSIX XCU 2.6.4: x=0x10, x=010]
       return $v + 0 }
     $ABAD //= 'syntax error'; 0 }
   sub arith_expr {
@@ -723,7 +724,7 @@ sub x_list {
   my ($c, $l, $tail, $k) = @_; my $i = 0;
   sub { my $st = shift; my $p = $c->{sh}{pend}; my $me = __SUB__;
         return Proc::ShellSpawn::Large::run_pending($c, sub { $c->{sh}{q} = $st; $me->($st) })
-          if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19
+          if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19 [XCU 2.12; trap: $? kept]
         return defer($k, $st) if $i > $#$l;
         x_andor($c, $l->[$i++], $i > $#$l ? $tail : undef, $me) }->(0) }
 
@@ -732,15 +733,15 @@ sub x_andor {
   return x_bg($c, [@$ao[0 .. $#$ao - 1]], $k) if $ao->[-1] eq '&';
   my ($i, $ran) = (0, -1); my $cc = cond($c);
   sub { my $st = shift;
-    $i += 2 while $i > 0 && $i <= $#$ao && ($ao->[$i - 1] eq '&&') != ($st == 0);
-    if ($i > $#$ao) {   # set -e: the last pipeline failed, not negated, not in a condition
+    $i += 2 while $i > 0 && $i <= $#$ao && ($ao->[$i - 1] eq '&&') != ($st == 0);   # [XCU 2.9.3]
+    if ($i > $#$ao) {   # set -e: the last pipeline failed, not negated, not in a condition [≠POSIX XCU set -e: compound]
       return leave($c, $st) if $st && $c->{sh}{opt}{e} && !$c->{cond} && $ran == $#$ao && ref $ao->[-1][0];
       return defer($k, $st) }
     my $p = $ao->[$ran = $i]; $i += 2;
     x_pipeline($i > $#$ao ? $c : $cc, $p, $i > $#$ao ? $tail : undef, __SUB__) }->(0) }
-sub cond { +{ %{$_[0]}, cond => 1, held => 0 } }   # a context whose commands do not trigger set -e
+sub cond { +{ %{$_[0]}, cond => 1, held => 0 } }   # a context whose commands do not trigger set -e [XCU set -e]
 
-sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null
+sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null [XCU 2.9.3.1]
   my ($c, $ao, $k) = @_;
   my $null = open_end($c, '/dev/null', '<') or return msg($c, "/dev/null: $!", done($k, 2));
   my $job = { pids => [] }; $JOBS{$job} = $job; push @{$c->{sh}{jobl}}, $job;
@@ -751,20 +752,20 @@ sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null
   release($null);
   $d->{sh}{job} = $job;         # shared by the job's shells: its first process becomes $!
   x_andor($d, $ao, [$d], $d->{shell}{exit});
-  $c->{sh}{bang} = $job;
-  $c->{sh}{q} = 0; defer($k, 0) }
+  $c->{sh}{bang} = $job;   # [XCU 2.5.2 !: pipeline's first; both: last]
+  $c->{sh}{q} = 0; defer($k, 0) }   # [XCU 2.9.3.1]
 
 sub x_pipeline {
   my ($c, $p, $tail, $k) = @_;
   my @cmd = @$p; my $neg = !ref $cmd[0] && shift @cmd; $c = cond($c) if $neg;
-  my $kk = sub { my $st = $neg ? ($_[0] ? 0 : 1) : $_[0]; $c->{sh}{q} = $st; $k->($st) };
+  my $kk = sub { my $st = $neg ? ($_[0] ? 0 : 1) : $_[0]; $c->{sh}{q} = $st; $k->($st) };   # [XCU 2.9.2 (pipefail: parser refuses)]
   return x_cmd($c, $cmd[0], $tail, $kk) if @cmd == 1;
   my (@ends, @d, @st); my $left = @cmd;
   for (1 .. $#cmd) { push @ends, [new_pipe()]; @{$ends[-1]} or return msg($c, "pipe: $!", sub { $kk->(2) }) }
-  for my $j (0 .. $#cmd) {   # each element: a shell of its own, fds 0 and 1 on the pipes
+  for my $j (0 .. $#cmd) {   # each element: a shell of its own, fds 0 and 1 on the pipes [XCU 2.13; 2.9.2]
     my %m = %{$c->{map}};
     $m{0} = $ends[$j - 1][0] if $j; $m{1} = $ends[$j][1] if $j < $#cmd;
-    my $done = sub { $st[$j] = shift; defer($kk, $st[-1]) unless --$left };
+    my $done = sub { $st[$j] = shift; defer($kk, $st[-1]) unless --$left };   # [XCU 2.9.2: may wait for all]
     $d[$j] = derive($c, \%m, jobs => 1, shell => $done) }
   release($_) for map @$_, @ends;           # the creator's holds: only the elements' remain
   x_cmd($d[$_], $cmd[$_], [$d[$_]], $d[$_]{shell}{exit}) for 0 .. $#cmd;
@@ -772,18 +773,18 @@ sub x_pipeline {
 
 sub x_cmd {
   my ($c, $x, $tail, $k) = @_;
-  $c->{sh}{vars}{LINENO} = $x->{line} if $x->{line};   # G8 (rule E, as bash): the line where the command starts
+  $c->{sh}{vars}{LINENO} = $x->{line} if $x->{line};   # G8 (rule E, as bash): the line where the command starts [XCU 2.5.3 LINENO unspec: G8]
   return x_simple($c, $x, $tail, $k) if $x->{argv};
   return with_redirs($c, $x->{redir}, undef, $k, sub { x_cd($_[0], $x, $_[2]) }) if exists $x->{cd};   # cd with redirections
     # (post4-0.03)
   return with_redirs($c, $x->{redir}, undef, $k, sub { x_set($_[0], $x, $_[2]) }) if $x->{set};   # (D2: as dash, redirect
-    # first; failed: no setting, status 2; the values are expanded with the redirections in force; JH2, post-0.12)
+    # first; failed: no setting, status 2; the values are expanded with the redirections in force; JH2, post-0.12) [XCU 2.9.1.1: may swap 3, 4]
   return handler('Proc::ShellSpawn::Large::x_rest')->($c, $x, $tail, $k) if exists $x->{rest};   # P1
   if (my ($h) = $x->{ext} // map $KIND{$_}, grep exists $x->{$_}, sort keys %KIND) { return handler($h)->($c, $x, $tail, $k) }
   with_redirs($c, $x->{redir}, $tail, $k, sub {
     my ($c, $tail, $k) = @_;
     if (my $l = $x->{group}) { return x_list($c, $l, $tail, $k) }
-    if (my $l = $x->{sub}) {
+    if (my $l = $x->{sub}) {   # [XCU 2.9.4.1]
       my $d = derive($c, { %{$c->{map}} }, shell => $k);
       return x_list($d, $l, [$d, @{$tail // []}], $d->{shell}{exit}) }
     return x_if($c, $x->{if}, $tail, $k) if $x->{if};
@@ -795,12 +796,12 @@ sub x_cmd {
 sub x_if {
   my ($c, $arms, $tail, $k) = @_; my $i = 0;
   loop_async(sub { my $next = shift;
-    return defer($k, 0) if $i > $#$arms;
+    return defer($k, 0) if $i > $#$arms;   # [XCU 2.9.4.4]
     return x_list($c, $arms->[$i], $tail, $k) if $i == $#$arms;       # else
     my $then = $arms->[$i + 1]; $i += 2;
     x_list(cond($c), $arms->[$i - 2], undef, sub { $_[0] ? $next->() : x_list($c, $then, $tail, $k) }) }) }
 
-sub loop {   # runs $iter->(CONTEXT, NEXT, END) per iteration, with break and continue
+sub loop {   # runs $iter->(CONTEXT, NEXT, END) per iteration, with break and continue [XCU 2.9.4.5]
   my ($c, $k, $iter) = @_; my $st = 0;
   my $rec = { scope => [] };
   my $lc = { %$c, loops => [@{$c->{loops}}, $rec] };
@@ -809,7 +810,7 @@ sub loop {   # runs $iter->(CONTEXT, NEXT, END) per iteration, with break and co
   sub { my $next = __SUB__; release_all($rec->{scope}); $rec->{scope} = [];
         $rec->{cont} = sub { $st = 0; $next->() }; $iter->($lc, sub { $st = shift; defer($next) }, $end) }->() }
 
-sub x_while {
+sub x_while {   # [XCU 2.9.4.5, 2.9.4.6]
   my ($c, $x, $k) = @_; my $until = exists $x->{until};
   loop($c, $k, sub { my ($c, $next, $end) = @_;
     x_list(cond($c), $x->{while} // $x->{until}, undef, sub {
@@ -817,7 +818,7 @@ sub x_while {
 
 sub x_for {
   my ($c, $x, $k) = @_;
-  expand_list($c, $x->{in} // [[['"$', '@']]], 'argv', sub {
+  expand_list($c, $x->{in} // [[['"$', '@']]], 'argv', sub {   # [XCU 2.9.4.2]
     my @w = @{$_[0]};
     loop($c, $k, sub { my ($c, $next, $end) = @_;
       return $end->() unless @w;
@@ -826,13 +827,13 @@ sub x_for {
 sub x_case {
   my ($c, $x, $tail, $k) = @_; my @in = @{$x->{in}};
   expand_str($c, $x->{case}, sub { my $s = shift;
-    loop_async(sub { my $next = shift; return defer($k, 0) unless @in;
+    loop_async(sub { my $next = shift; return defer($k, 0) unless @in;   # [XCU 2.9.4.3]
       my ($pats, $l) = splice @in, 0, 2; my @p = @$pats;
       loop_async(sub { my $again = shift; return $next->() unless @p;
         pattern_re($c, shift @p, sub { $s =~ $_[0] ? x_list($c, $l, $tail, $k) : $again->() }) }) }) }) }
 
 sub pattern_re {   # a case (or ${N%p}) pattern as a regex anchored at both ends: quoted parts literal.  The whole
-  my ($c, $w, $k) = @_;   # pattern is put together first, quoted text escaped, so that a bracket expression may span Parts
+  my ($c, $w, $k) = @_;   # pattern is put together first, quoted text escaped, so that a bracket expression may span Parts [XCU 2.14.1]
   my @parts = ref $w ? @$w : ($w); my $g = ''; my $i = 0;
   loop_async(sub { my $next = shift;
     return $k->(eval { my $re = glob_re($g); qr/\A$re\z/s } // do { (my $t = $g) =~ s/\\(.)/$1/gs; qr/\A\Q$t\E\z/s })
@@ -841,85 +842,85 @@ sub pattern_re {   # a case (or ${N%p}) pattern as a regex anchored at both ends
     return $g .= glob_quote($x), $next->() unless ref $x;
     if ($x->[0] eq '*') { $g .= $x->[1]; return $next->() }
     expand($c, [$x], 'str', sub { $g .= $x->[0] =~ /^"/ ? glob_quote($_[0][0]) : $_[0][0]; $next->() }) }) }
-sub glob_re {   # a glob pattern (quoted characters escaped with '\') as a regex
+sub glob_re {   # a glob pattern (quoted characters escaped with '\') as a regex [≠POSIX XCU 2.14.1: ? is a byte: A5]
   my $g = shift; my $re = '';
   while ($g =~ /\G(?:(\*)|(\?)|\[([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]|\\(.)|(.))/gcs) {
     $re .= defined $1 ? '.*' : defined $2 ? '.' : defined $4 ? bracket_re($3, $4) : quotemeta($5 // $6) }
   $re }
-sub bracket_re {   # the members of a bracket expression: classes and ranges kept, every other character literal
+sub bracket_re {   # the members of a bracket expression: classes and ranges kept, every other character literal [XCU 2.14.1; \ inside: unspec, as both]
   my ($neg, $b) = @_; my $o = '';
   while ($b =~ /\G(?:(\[:[a-z]+:\])|\\(.)|(-)|(.))/gcs) { $o .= defined $1 ? $1 : defined $3 ? '-' : quotemeta($2 // $4) }
   '[' . ($neg ? '^' : '') . $o . ']' }
 
-sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash)
+sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash) [XCU 2.8.1]
   my ($c, $n, $v) = @_; my $sh = $c->{sh};
   return do { fail($c, 2, "$n: is read only"); 0 } if $sh->{ro}{$n};
-  $sh->{exp}{$n} = 1 if $sh->{opt}{a}; $sh->{vars}{$n} = $v; 1 }
+  $sh->{exp}{$n} = 1 if $sh->{opt}{a}; $sh->{vars}{$n} = $v; 1 }   # [XCU set -a]
 
-sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in x_cmd; rule E: category effect)
+sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in x_cmd; rule E: category effect) [XCU 2.9.1.2]
   my ($c, $x, $k) = @_; my @s = @{$x->{set}};
   delete $c->{sh}{qsub}; my %log;   # the settings as made, for $ONBUILTIN (measurement)
   loop_async(sub { my $next = shift;
-        unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return defer($k, $c->{sh}{qsub} // 0) }
+        unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return defer($k, $c->{sh}{qsub} // 0) }   # [XCU 2.9.1.3]
         my ($n, $w) = splice @s, 0, 2;
         expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
 
-sub x_cd {
+sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
   my ($c, $x, $k) = @_;
   my $go = sub {
     my @f = @_; $ONBUILTIN->('x_cd', ['cd', ($x->{cd_p} ? '-P' : ()), @f], {}) if $ONBUILTIN;   # (measurement)
     my $phys = $x->{cd_p};
     unless ($x->{cd_dd}) {   # X80: options made by an expansion are read from the fields, as both shells read them: -L, -P
-      while (@f && $f[0] =~ /^-./) {   # (the last counts), --; any other is an error, status 2, as both (bash's own -e, -@: as dash, A5)
+      while (@f && $f[0] =~ /^-./) {   # (the last counts), --; any other is an error, status 2, as both (bash's own -e, -@: as dash, A5) [≠POSIX XCU cd OPTIONS -e: A5]
         my $o = shift @f; last if $o eq '--';
         return msg($c, "cd: Illegal option -$1", done($k, 2)) if $o =~ /^-[LP]*([^LP])/;
         $phys = substr($o, -1) eq 'P' } }
-    my $d = @f ? $f[0] : var($c, 'HOME');
-    my $dash = @f == 1 && $d eq '-' and $d = var($c, 'OLDPWD');   # cd -: back, and print where
+    my $d = @f ? $f[0] : var($c, 'HOME');   # [XCU cd 2]
+    my $dash = @f == 1 && $d eq '-' and $d = var($c, 'OLDPWD');   # cd -: back, and print where [XCU cd OPERANDS -]
     $d = '.' if @f == 1 && $d eq '';   # X74: an empty operand is '.', so OLDPWD becomes this directory, as both shells; so is
-      # cd - with OLDPWD empty or unset, which then prints the directory, as dash (A5; bash: "OLDPWD not set", status 1)
+      # cd - with OLDPWD empty or unset, which then prints the directory, as dash (A5; bash: "OLDPWD not set", status 1) [≠POSIX XCU cd OPERANDS: ''; OLDPWD: unspec, A5]
     return msg($c, "cd: too many arguments", done($k, 1)) if @f > 1;   # as bash (rule E), also when an expansion gives the
-      # extra fields at run time (X54); counted after the expansion of every operand word and the options (X80)
-    return msg($c, "cd: HOME not set", done($k, 1)) if !@f && !isset($c, 'HOME');   # as bash (rule E; N4)
-    $d = '.' if !@f && $d eq '';   # HOME empty: stays, as both shells (X45), and OLDPWD becomes this directory (X74)
-    my $new = path_in($c, $d);   # (an operand starting with - is a directory's name here: after --, as both shells)
-    if ($phys) { $new = -d $new && Cwd::realpath($new) }   # cd -P: symbolic links resolved, '..' physical (P6)
+      # extra fields at run time (X54); counted after the expansion of every operand word and the options (X80) [XCU cd unspec: rule E]
+    return msg($c, "cd: HOME not set", done($k, 1)) if !@f && !isset($c, 'HOME');   # as bash (rule E; N4) [XCU cd 1 impl-def: rule E]
+    $d = '.' if !@f && $d eq '';   # HOME empty: stays, as both shells (X45), and OLDPWD becomes this directory (X74) [XCU cd 1 impl-def: as both]
+    my $new = path_in($c, $d);   # (an operand starting with - is a directory's name here: after --, as both shells) [XCU cd 3, 6, 7]
+    if ($phys) { $new = -d $new && Cwd::realpath($new) }   # cd -P: symbolic links resolved, '..' physical (P6) [XCU cd 10]
     else {   # (Windows: the drive or the //server/share stays in front)
       my ($pre, $rest) = $WIN && $new =~ m{^([A-Za-z]:|[/\\]{2}[^/\\]+[/\\][^/\\]+)(.*)}s ? ($1 =~ tr{\\}{/}r, $2) : ('', $new);
-      my @p; for (split $SEP, $rest) { next if $_ eq '' or $_ eq '.'; $_ eq '..' ? pop @p : push @p, $_ }
+      my @p; for (split $SEP, $rest) { next if $_ eq '' or $_ eq '.'; $_ eq '..' ? pop @p : push @p, $_ }   # [≠POSIX XCU cd 8.b.i: no check]
       $new = $pre . '/' . join '/', @p }
-    $new && -d $new && ($WIN || -x _) or return msg($c, "cd: can't cd to $d", done($k, 2));   # X44: and searchable, as both shells
-    setvar($c, OLDPWD => $c->{sh}{cwd}) && setvar($c, PWD => $new) or return; $c->{sh}{cwd} = $new;
-    $dash ? put($c, 1, "$new\n", done($k, 0)) : defer($k, 0) };
+    $new && -d $new && ($WIN || -x _) or return msg($c, "cd: can't cd to $d", done($k, 2));   # X44: and searchable, as both shells [XCU cd 10]
+    setvar($c, OLDPWD => $c->{sh}{cwd}) && setvar($c, PWD => $new) or return; $c->{sh}{cwd} = $new;   # [≠POSIX XCU 2.8.1, XBD 8.1: readonly ends sh]
+    $dash ? put($c, 1, "$new\n", done($k, 0)) : defer($k, 0) };   # [XCU cd STDOUT]
   defined $x->{cd} ? expand_list($c, [$x->{cd}, @{$x->{cd_more} // []}], 'argv', sub { $go->(@{$_[0]}) }) : $go->() }   # X80
 
 sub x_simple {
   my ($c, $x, $tail, $k) = @_;
-  my $k0 = $k; $k = sub { leave($c, shift) } if $x->{exec};   # exec cmd: then the shell ends
+  my $k0 = $k; $k = sub { leave($c, shift) } if $x->{exec};   # exec cmd: then the shell ends [XCU exec]
   my @env = @{$x->{env} // []}; my %env;
   delete $c->{sh}{qsub};
-  my $settings = sub {   # NAME=value before the command, left to right, each seeing the ones before
+  my $settings = sub {   # NAME=value before the command, left to right, each seeing the ones before [XCU 2.9.1.2 unspec: as both]
     my $next = shift;
     loop_async(sub { my $again = shift; return $next->() unless @env;
           my ($n, $w) = splice @env, 0, 2;
           my $v = { %$c, sh => { %{$c->{sh}}, vars => { %{$c->{sh}{vars}}, %env } } };
-          expand_str($v, $w, sub { $env{$n} = shift;
+          expand_str($v, $w, sub { $env{$n} = shift;   # [≠POSIX XCU 2.9.1.2: readonly unchecked]
             $c->{sh}{qsub} = $v->{sh}{qsub} if exists $v->{sh}{qsub}; $again->() }) }) };
-  $settings->(sub { expand_list($c, $x->{argv}, 'argv', sub {
+  $settings->(sub { expand_list($c, $x->{argv}, 'argv', sub {   # [≠POSIX XCU 2.9.1.1: step 4 first]
     my @argv = @{$_[0]};
-    redirect($c, $x->{redir} // [], sub {   # (JH2: one call; every word expanded to nothing, the redirections are still done)
+    redirect($c, $x->{redir} // [], sub {   # (JH2: one call; every word expanded to nothing, the redirections are still done) [XCU 2.9.1.3]
       my ($m, $opened) = @_;
-      if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : defer($k, 2) }
+      if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : defer($k, 2) }   # [XCU 2.8.1]
       if ($x->{exec} && !@argv) {   # X75: exec, and its words expanded to nothing: as exec alone; the redirections and
-        setvar($c, $_, $env{$_}) or return for sort keys %env;   # the settings stay, the shell goes on (both shells)
+        setvar($c, $_, $env{$_}) or return for sort keys %env;   # the settings stay, the shell goes on (both shells) [XCU exec]
         keep_map($c, $m, $opened); return defer($k0, 0) }
-      unless (@argv) { release($_) for @$opened; return defer($k, $c->{sh}{qsub} // 0) }
+      unless (@argv) { release($_) for @$opened; return defer($k, $c->{sh}{qsub} // 0) }   # [XCU 2.9.1.3]
       if (my $e = !$x->{exec} && ($c->{sh}{cmd}{$argv[0]}   # a function or a builtin, in this process; not after exec, which
                                   // ($x->{fn} ? ['Proc::ShellSpawn::Large::b_late'] : cmd_of($argv[0])))) {   # runs only a
-        # program, as both shells (X56)
+        # program, as both shells (X56) [XCU 2.9.1.4 1.c, 1.d; exec]
         my $d = derive($c, $m); release($_) for @$opened;          # a context holds its fds until it is done
         $ONBUILTIN->($e->[0], \@argv, {%env}) if $ONBUILTIN;   # (measurement: doc/large-subset/tools/large-subset-builtins.pl)
-        if ($SPECIAL{$argv[0]}) { setvar($c, $_, $env{$_}) or return for sort keys %env; %env = () }   # these settings stay
+        if ($SPECIAL{$argv[0]}) { setvar($c, $_, $env{$_}) or return for sort keys %env; %env = () }   # these settings stay [XCU 2.9.1.2]
         return handler($e->[0])->($d, \@argv, \%env, sub { release_ctx($d); $k->(@_) }, $e->[1]) }
       @argv = printf_zero(@argv) if $argv[0] eq 'printf';
       my $node = spawn($c, $m, \@argv, \%env, $k, undef, $x->{exec} && 'exec: ');
@@ -928,7 +929,7 @@ sub x_simple {
 
 sub printf_zero {   # the 0 flag of %s, %c, %b dropped from printf's format, as both shells (glibc's printf(3) ignores it; the
   my @a = @_;       # flag is undefined for them in C and POSIX); the program printf (coreutils) refuses it
-                    # (decision Z0, 2026-11-05)
+                    # (decision Z0, 2026-11-05) [XCU printf: XBD 5, not at hand: Z0]
   my $i = ($a[1] // '') eq '--' ? 2 : 1;
   return @a unless defined $a[$i] && $a[$i] !~ /^-/;   # printf -v ...: the program's, as decided (Q2)
   $a[$i] =~ s{%(%|([-+ #0']*)(\*|[0-9]*)((?:\.(?:\*|[0-9]*))?)([a-zA-Z]))}{
@@ -936,20 +937,20 @@ sub printf_zero {   # the 0 flag of %s, %c, %b dropped from printf's format, as 
     defined $cv && $cv =~ /^[scb]\z/ ? '%' . ($fl =~ tr/0//dr) . $w . $p . $cv : "%$all" }ge;
   @a }
 sub ok_num {   # NV1 (the user, 2026-11-10; X42): an operand of exit, return, break, continue known only at run time is a
-  # number as dash takes it: digits, maybe after +, at most 2^31-1, at least $min; else an error, status 2, as the shells
+  # number as dash takes it: digits, maybe after +, at most 2^31-1, at least $min; else an error, status 2, as the shells [XCU exit, break: unspec: NV1]
   my ($v, $min) = @_; defined $v && $v =~ /^\+?[0-9]+\z/ && $v <= 2147483647 && $v >= $min }
-sub b_colon { my ($c, $argv, $env, $k) = @_; defer($k, 0) }   # :
+sub b_colon { my ($c, $argv, $env, $k) = @_; defer($k, 0) }   # : [XCU colon]
 sub b_exit {
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
-  return leave($c, $c->{sh}{q}) unless @a;
-  return fail($c, 2, "exit: Illegal number: $a[0]") unless ok_num($a[0], 0);   # NV1 (X42): known only at run time, as the shells
-  leave($c, $a[0] % 256) }   # exit 1000: 232, as both shells (parser item P4)
+  return leave($c, $c->{sh}{q}) unless @a;   # [≠POSIX XCU exit: in a trap, $? before it]
+  return fail($c, 2, "exit: Illegal number: $a[0]") unless ok_num($a[0], 0);   # NV1 (X42): known only at run time, as the shells [XCU 2.8.1]
+  leave($c, $a[0] % 256) }   # exit 1000: 232, as both shells (parser item P4) [XCU exit unspec: as both]
 sub b_break {   # break and continue
   my ($c, $argv, $env, $k) = @_; my ($n, @a) = @$argv;
   my $l = $c->{loops}; my $j = @a ? $a[0] : 1;
-  return fail($c, 2, "$n: Illegal number: $j") unless ok_num($j, 1);   # NV1: 0, -1, x1 (bash goes on after 0: dash's way)
+  return fail($c, 2, "$n: Illegal number: $j") unless ok_num($j, 1);   # NV1: 0, -1, x1 (bash goes on after 0: dash's way) [XCU 2.8.1; A5]
   $j += 0;
-  return leave($c, 0) if $j > @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04)
+  return leave($c, 0) if $j > @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04) [XCU break unspec: rule E]
   release_all(map $_->{scope}, @$l[$#$l - $j + 1 .. $#$l]);
   defer($l->[-$j]{$n eq 'break' ? 'brk' : 'cont'}) }
 sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($c, $c->{map}, $env, \@a, $k) }
@@ -958,18 +959,18 @@ sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($
 # as sh does: IFS blanks around fields are dropped, one other IFS character ends a field, the last
 # NAME gets the rest of the line; without -r a backslash protects the next character, and a
 # backslash before the newline continues the line.  Status 1 at end of file.  The prompt of -p goes to fd 2,
-# and only when fd 0 is a terminal, as in both shells (P6).
+# and only when fd 0 is a terminal, as in both shells (P6). [-p: not POSIX: as both]
 sub read_line {
   my ($c, $m, $env, $names, $k) = @_; my @a = @$names; my ($raw, $prompt);
-  while (@a && $a[0] =~ /^-(r*)(p?)\z/ && "$1$2" ne '') { shift @a; $raw ||= $1 ne ''; $prompt = shift @a if $2 }
+  while (@a && $a[0] =~ /^-(r*)(p?)\z/ && "$1$2" ne '') { shift @a; $raw ||= $1 ne ''; $prompt = shift @a if $2 }   # [≠POSIX XCU read OPTIONS: -d, --]
   # names may come from expansions (post-0.04): checked here, with dash's messages and status 2 (A5)
   return msg($c, "read: arg count", done($k, 2)) unless @a;
   for (@a) { return msg($c, "read: $_: bad variable name", done($k, 2)) unless /^[A-Za-z_][A-Za-z0-9_]*\z/;
              return handler("Proc::ShellSpawn::Large::unsupported")->($c, "the name '$_' in 'read'")
                unless Proc::ShellSubset::settable($_);
-             return msg($c, "read: $_: is read only", done($k, 2)) if $c->{sh}{ro}{$_} }
-  my $e = $m->{0} or return defer($k, 1);
-  my $ifs = $env->{IFS} // $c->{sh}{vars}{IFS} // " \t\n";
+             return msg($c, "read: $_: is read only", done($k, 2)) if $c->{sh}{ro}{$_} }   # [≠POSIX XCU read: earlier vars unset]
+  my $e = $m->{0} or return defer($k, 1);   # [XCU 2.9.1.5: fd 0 closed]
+  my $ifs = $env->{IFS} // $c->{sh}{vars}{IFS} // " \t\n";   # [XCU read; 2.5.3 IFS]
   # JC1 (post-0.12): the line is split by regular expressions (before: a character array walked by an index).  $ws: the
   # IFS blanks, $nws: the other IFS characters, both for a bracket expression (without -r never a backslash: none is left
   # unprotected), and either may be empty, so each expression is built for the case (a class that cannot match, under
@@ -987,14 +988,14 @@ sub read_line {
     $line =~ s/(?<!\\)((?:\\\\)*)\\\z/$1/ unless $raw;   # a lone backslash at the end of the input goes
     $line =~ s/^$W//;
     for my $name (@a[0 .. $#a - 1]) { $line =~ s/^($field)$sep//; setvar($c, $name, $val->($1)) }
-    # the last name: the rest without its final blanks; a single trailing delimiter after the only field is dropped, as in dash
+    # the last name: the rest without its final blanks; a single trailing delimiter after the only field is dropped, as in dash [≠POSIX XCU read: A5]
     $line =~ /^($field)$end/ or $line =~ /^((?:$unit)*?)$W\z/;
     setvar($c, $a[-1], $val->($1));
-    defer($k, $eof ? 1 : 0) };
+    defer($k, $eof ? 1 : 0) };   # [XCU read EXIT STATUS]
   my $go = sub { on_read($e, 1, sub {
     my $b = shift;
     return $got->(1) unless defined $b;
-    if ($b eq "\n") {   # continued if the line ends in an odd number of backslashes
+    if ($b eq "\n") {   # continued if the line ends in an odd number of backslashes [XCU read]
       return $got->(0) if $raw or ($line =~ /(\\*)\z/)[0] =~ tr/\\// % 2 == 0;
       chop $line; return on_read($e, 1, __SUB__) }
     $line .= $b; on_read($e, 1, __SUB__) }) };
@@ -1004,7 +1005,7 @@ sub read_line {
 sub start_pwd {
   my $phys = Cwd::getcwd();
   my $p = $ENV{PWD};
-  return $p if defined $p && is_abs($p) && files_eq($p, '.');   # PWD from the environment, if it names where we are
+  return $p if defined $p && is_abs($p) && files_eq($p, '.');   # PWD from the environment, if it names where we are [≠POSIX XCU 2.5.3 PWD: . or .. in it]
   $phys }
 
 # run(STRING or TREE, parser => CODE, interactive => 'nop' or 'dash', args => [$1 ...], arg0 => $0, opt => {e => 1, ...}):
@@ -1027,17 +1028,17 @@ sub env_vars {
   my %name = map +(uc($_) => $_), Proc::Spawner::__win_env_names(); $name{PATH} = 'PATH';
   map +(($name{uc $_} // $_) => $ENV{$_}), keys %ENV }
 our $PATH0 = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';   # X6: the shell's PATH when the environment has
-                           # none: dash's own default (bash's as Debian and Ubuntu build it).  $PATH itself is then outside the subset (V8)
+                           # none: dash's own default (bash's as Debian and Ubuntu build it).  $PATH itself is then outside the subset (V8) [XBD 8.3 impl-def: as both]
 sub run {
   my ($s, %o) = @_; my $parse = $o{parser} // default_parser(); a4();
   my $tree = ref $s ? $s : $parse->($s);
   return (undef, $tree) if ref $tree eq 'HASH';
   my $cwd = start_pwd();
-  # dash sets OPTIND and IFS when it starts (L3)
+  # dash sets OPTIND and IFS when it starts (L3) [XCU 2.5.3 IFS; getopts]
   my %env = env_vars();
   my $sh = { vars => { %env, PWD => $cwd, OPTIND => 1, IFS => " \t\n",
-                       PPID => $Proc::Spawner::WIN ? Proc::Spawner::__win_ppid() : getppid() },
-             exp => { map +($_ => 1), keys %env, 'PWD' }, cwd => $cwd, q => 0,
+                       PPID => $Proc::Spawner::WIN ? Proc::Spawner::__win_ppid() : getppid() },   # [XCU 2.5.3 PPID]
+             exp => { map +($_ => 1), keys %env, 'PWD' }, cwd => $cwd, q => 0,   # [XCU 2.5.3; 2.5.2 ?]
              parse => $parse, args => [@{$o{args} // []}], arg0 => $o{arg0}, pid => $$, opt => {%{$o{opt} // {}}},
              cmd => {}, ro => {}, trap => {}, jobl => [], umask => umask,
              alias => {}, hash => {}, intext => 0, interactive => $o{interactive} // 'nop', redir_strict => $o{redir_strict} };
