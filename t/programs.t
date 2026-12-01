@@ -259,6 +259,15 @@ SKIP: { skip 'no * in a file name on Windows', 4 if $WIN;
     my ($s, $out) = @$_; my $f = "$dir/x80-cmd"; open my $h, '>', $f or die; print $h "cd x80; $s"; close $h;
     local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "cd's operands after the expansion (X80): $s" } }
 
+# X88: a pattern never matches . or .. (rule E, dotstar, as bash) in any component of a path, not only in the last one;
+# a component written . or .. stays (dash matches . and .. with .* and .? wherever they stand)
+{ mkdir "$dir/x88"; mkdir "$dir/x88/s"; mkdir "$dir/x88/s/.m"; { open my $h, '>', "$dir/x88/f" or die }
+  for (['echo s/.*/', "s/.m/\n"], ['echo s/.*/f', "s/.*/f\n"], ['echo */.*/f', "*/.*/f\n"], ['echo s/.*', "s/.m\n"],
+       ['echo s/.?/', "s/.m/\n"], ['echo s/"."*/', "s/.m/\n"], ['echo s/../*', "s/../f s/../s\n"], ['echo ./*', "./f ./s\n"],
+       ['cd s; echo ../*', "../f ../s\n"]) {
+    my ($s, $out) = @$_; my $f = "$dir/x88-cmd"; open my $h, '>', $f or die; print $h "cd x88; $s"; close $h;
+    local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "no . or .. from a pattern, in any component (X88): $s" } }
+
 # D3 (TODO A17): a command run inside Perl that dash and bash run as a builtin (echo, printf) and that writes into a pipe whose
 # reader has gone ends the shell running it, as SIGPIPE ends it in the shells: the pipeline element (nothing more of it
 # runs, no EXIT trap), or the main shell; with SIGPIPE ignored the write fails alone and the element goes on

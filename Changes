@@ -132,6 +132,27 @@ post-0.14
         5 seconds where dash and bash wrote the 20 MB allowed); a profile
         is in X89.  The 43 of chance: nothing of ours.  README.md (the 88
         and the 2 of rule E), TODO (A12; part B, X87 to X89).
+      - Fixed X87 (large-subset-matchreport.pl): a row does: of
+        large-subset-match-known.tsv that says "as bash" is taken only where
+        ShellSpawn did as bash.  make corpus-rereport over the stored runs
+        of 2026-11-22: only large-subset-match.tsv changed, exactly as the
+        trial on a copy said (the other records byte for byte the same):
+        legalized 1,653 (was 1,633), awaiting A12 66 (88), not legalized
+        40 (38), chance 43, timeouts 13; the 2 counted under rule E as dash
+        now A5's.
+      - Fixed X88 (ShellSpawn): a pattern never matches . or .. in any
+        component of a path, not only in the last (rule E, dotstar, as
+        bash): s/.*/ gives s/.m/, not also s/./ and s/../; a component
+        written . or .. stays (../*).  t/programs.t: 9 tests, each as bash.
+      - X89 in part (ShellSpawn): a command run inside Perl (echo, printf,
+        test, [, pwd, true, false) gets its environment as a view that looks
+        each name up when read (Proc::ShellSpawn::CmdEnv); the whole is
+        built only for a program that is started.  Best of 3 runs of 5,000
+        loop passes: with 184 variables a pass with printf 535 -> 370 us, with
+        [ alone 372 -> 315 us; with 2 variables no change beyond noise.  The
+        rest (the interpreter's continuations and event-loop turns) stays
+        open.  Tests run before the push: t/programs.t, t/dash.t,
+        t/options.t, t/portable.t (PORTABLE_TESTING=1).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

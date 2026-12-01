@@ -348,9 +348,9 @@ sub not_found { my $e = shift; $e ? do { local $! = $e; "$!" } : 'not found' }  
 sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns its process node or undef
   my ($c, $map, $argv, $env, $k, $search, $pre) = @_;   # $search: the PATH to look in, if not the command's own (command -p);
                                                         # $pre: 'exec: ' before the message of exec's command that does not start
+  if ($INPROC{$argv->[0]}) { tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env; return inproc($c, $map, $argv, \%v, $k) }   # (X89)
   my %e = (%{$c->{sh}{vars}}{grep $c->{sh}{exp}{$_} && /^[A-Za-z_][A-Za-z_0-9]*\z/, keys %{$c->{sh}{vars}}}, %$env);   # as dash:
     # names only
-  return inproc($c, $map, $argv, \%e, $k) if $INPROC{$argv->[0]};
   my $look = $search // (exists $env->{PATH} ? $env->{PATH} : $c->{sh}{vars}{PATH});   # X73: the shell's PATH, exported or not (or
   if (my $a = sh_argv($c, $argv, $look)) { $argv = $a; undef $search }   # sh as Perl (SH1)       #  the command's own PATH=...)
   my ($path, $st, $what, $serr) = find_cmd($c, $argv->[0], $look);
@@ -507,6 +507,11 @@ sub getvar {   # a value for $NAME, or undef after ending the shell (set -u)
 
 sub active { $_[0] =~ /(?:^|[^\\])(?:\\\\)*[*?\[]/ }   # X52: an expansion's text has a pattern character no backslash escapes
                                                      #   (else no pathname expansion: x\* stays x\*, as both shells)
+sub dot_match {   # X88: the match $m of the pattern $p has a component . or .. that a pattern matched, not the name written
+  my ($p, $m) = @_; my @p = split m{/+}, $p, -1; my @m = split m{/+}, $m, -1;   # (rule E, dotstar: never, as bash)
+  return $m =~ m{(?:^|/)\.\.?/*\z} if @p != @m;   # (components not aligned: the last one alone, as before)
+  for my $i (0 .. $#m) { next unless $m[$i] eq '.' || $m[$i] eq '..'; (my $w = $p[$i]) =~ s/\\(.)/$1/gs; return 1 if $w ne $m[$i] }
+  0 }
 sub glob_quote { (my $s = shift) =~ s/([\\*?\[\]{}~!^-])/\\$1/g; $s }   # also ! ^ -: literal inside [...]
 sub slash_brackets {   # for bsd_glob: a bracket expression with a '/' is none, its '[' literal (both shells); [^...] as [!...]
   my $p = shift; my $o = '';
@@ -582,9 +587,9 @@ sub expand {
       return $k->([map {   # a pattern that matches nothing stays as it is
         my ($t, $p, $g) = @$_{qw(text pat glob)};
         my $base = !$g || is_abs($p) || $c->{sh}{cwd} eq Cwd::getcwd() ? '' : glob_quote($c->{sh}{cwd}) . '/';
-        my @m = $g && !$c->{sh}{opt}{f} ? sort { $a cmp $b } grep !m{(?:^|/)\.\.?\z},
-          File::Glob::bsd_glob($base . slash_brackets($p), File::Glob::GLOB_QUOTE()) : ();   # never . or .. (rule E, as bash)
+        my @m = $g && !$c->{sh}{opt}{f} ? File::Glob::bsd_glob($base . slash_brackets($p), File::Glob::GLOB_QUOTE()) : ();
         s{^\Q$c->{sh}{cwd}\E/}{} for $base ? @m : ();
+        @m = sort { $a cmp $b } grep !dot_match($p, $_), @m;   # never . or .., in any component (rule E, as bash; X88)
         @m ? @m : $t } @f]) }
     my $x = $parts[$i++];
     return $add->($x, 0), $next->() unless ref $x;
@@ -1048,5 +1053,23 @@ sub run {
   %$c = ();
   idle(1); idle_pass();   # K3 (B): background jobs move on between calls too
   $st }
+
+package Proc::ShellSpawn::CmdEnv;   # X89: the environment of a command that ShellSpawn runs inside Perl, as spawn builds it
+# for a program (the exported shell variables with a name, then the command's own assignments), each name looked up when it
+# is read, from the shell's variables as they are then; the whole only when it is listed or changed.  A builtin reads a few
+# names (POSIXLY_CORRECT, the locale's, PWD); building every one for each call was a quarter of a loop's time.
+sub TIEHASH { my ($cl, $c, $env) = @_; bless { c => $c, env => $env }, $cl }
+sub name_ok { my ($s, $n) = @_; my $sh = $s->{c}{sh}; $sh->{exp}{$n} && $n =~ /^[A-Za-z_][A-Za-z_0-9]*\z/ && exists $sh->{vars}{$n} }
+sub full { my $s = shift; $s->{full} //= do { my $sh = $s->{c}{sh};
+  +{ %{$sh->{vars}}{grep $sh->{exp}{$_} && /^[A-Za-z_][A-Za-z_0-9]*\z/, keys %{$sh->{vars}}}, %{$s->{env}} } } }
+sub FETCH { my ($s, $n) = @_; return $s->{full}{$n} if $s->{full}; return $s->{env}{$n} if exists $s->{env}{$n};
+  $s->name_ok($n) ? $s->{c}{sh}{vars}{$n} : undef }
+sub EXISTS { my ($s, $n) = @_; return exists $s->{full}{$n} if $s->{full}; exists $s->{env}{$n} || $s->name_ok($n) ? 1 : '' }
+sub FIRSTKEY { my $h = $_[0]->full; my $n = keys %$h; each %$h }
+sub NEXTKEY { each %{$_[0]->full} }
+sub SCALAR { scalar %{$_[0]->full} }
+sub STORE { $_[0]->full->{$_[1]} = $_[2] }
+sub DELETE { delete $_[0]->full->{$_[1]} }
+sub CLEAR { %{$_[0]->full} = () }
 
 1;

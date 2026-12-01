@@ -97,13 +97,14 @@ my (%KN, @KDOES);   # "WHO\tENV" => rule; WHO a sample id, or dep:CODE or dep:CO
   # name ends in "(proposed)" makes why proposed (a rule not decided yet).
 if ($KNOWN) { open my $in, '<:utf8', $KNOWN or die "$KNOWN: $!"; while (<$in>) { next if /^#/ || !/\S/; chomp; my ($who, $env, $rule) = split /\t/;
     if ($who =~ /^does:(.*)/s) { push @KDOES, [qr/$1/, $rule] } else { $KN{"$who\t$env"} = $rule } } }
-sub known { my ($id, $env) = @_;   # the rule for this sample in this environment, if KNOWN has one
+sub known { my ($id, $env, $cls) = @_;   # the rule for this sample in this environment, if KNOWN has one; a row
+  # does: that says "as bash" only where ShellSpawn did as bash ($cls '=bash'; X87, post-0.14)
   my ($fam, $lab) = $env =~ m{^([\w-]+)/(.+)\z} ? ($1, $2) : ('', $env);
   for my $w ($id, @{$DEP{$id} // []}) { for my $e (grep(defined, $env, $fam ne '' ? $lab : undef), '*') { my $r = $KN{"$w\t$e"}; 
       next if defined $r && !$RAW && $r =~ /^(?:A5, and )?messages/;   # rules for messages: only for -raw (else compensated)
       return $r if defined $r } }
   my ($k) = $lab =~ /^s(\d+)\z/ or return undef; my $d = $DOES{$fam}{$id} && $DOES{$fam}{$id}[$k - 1] // return undef;
-  for (@KDOES) { return $_->[1] if $d =~ $_->[0] } undef }
+  for (@KDOES) { next if defined $cls && $_->[1] =~ /\bas bash\b/ && $cls ne '=bash'; return $_->[1] if $d =~ $_->[0] } undef }
 my (%C, %TXT, %MSGOUT, %A4);   # (%A4: id => label => ShellSpawn ended as A4 decides) id => label => class; id => text; id => label => the class with messages off stdout, if other
 for my $r (@RUNS) { my ($label, $dir) = $r =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or die "-run $r: LABEL=DIR\n";
   my @f = glob "$dir/run-*.jsonl" or die "-run $r: no run-*.jsonl\n";
@@ -157,7 +158,7 @@ for my $id (sort keys %C) { my $lv = $LV{$id} or next; my $c = $C{$id}; next unl
   for my $i (@nt) { my $k = $cl[$i]; next unless $k =~ /^(?:SHELLSPAWN|=dash|=bash|neither)\z/;
     my $bvc = coreutils($id, $env[$i], $k);   # checked wherever ShellSpawn is not as both shells, whatever other rule applies
     my $mo = $MSGOUT{$id}{$env[$i]};   # the difference is (also) in messages on standard output, each shell's own prefix
-    my $r = known($id, $env[$i]) // ($A4{$id}{$env[$i]} ? 'A4: outside the subset at run time (status 248)' : $k eq '=dash' ? 'A5' : defined $mo && $mo =~ /^(?:same|msg)/ ? 'messages on standard output'
+    my $r = known($id, $env[$i], $k) // ($A4{$id}{$env[$i]} ? 'A4: outside the subset at run time (status 248)' : $k eq '=dash' ? 'A5' : defined $mo && $mo =~ /^(?:same|msg)/ ? 'messages on standard output'
       : defined $mo && $mo eq '=dash' ? 'A5' : code_or_bvc($id, $bvc));
     if (!defined $r) { $none = 1; $rules{'none'} = 1 } else { $rules{$r} = 1; $prop = 1 if $r =~ /\(proposed\)\z/;
       $chance = 1 if $r =~ /^chance:/; $open = 1 if $r =~ /^open:/ } }
