@@ -182,6 +182,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
     calls are bash's without the empty field; nothing else.  (Until X87,
     a fault of the counting program, was fixed post-0.14, the record had
     22 more here: 19 covered by A5, 1 by B2, and 2 now in item 13.)
+    Decided by D7 (POSIX first, 2026-12-01; on the branch posix-first):
+    POSIX.1-2024 2.6.1, "If the word being expanded consists
+    of only the <tilde> character and HOME is set to the null string, this
+    produces an empty field (as opposed to zero fields)".  Left: the row of
+    large-subset-match-known.tsv without "(proposed)", with this branch's
+    corpus run (item D7 in part B).
 ```
 
 <a id="my-a13"></a>
@@ -439,8 +445,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (40,465 accepted, 56 more).  The corpus runs wait for make corpus-all
    on this branch (lib/ changed): until then the documents' run counts
    are those of main's runs of 2026-12-01, before D7; then also a ruling
-   D7 in large-subset-match-known.tsv for what POSIX decides (first:
-   ${parameter%word}, part B above).
+   D7 in large-subset-match-known.tsv for what POSIX decides:
+   ${parameter%word} (2.6.2, part B above), ~ with HOME empty (2.6.1,
+   A12: the row loses "(proposed)"), a descriptor of two digits, 42>
+   (2.7: n is "one or more digit", item 13's fdmulti, 2 snippets).
+   POSIX leaves the rest of item 13 open (XBD 12.1 for cd's extra
+   operands; 2.14.1 for [^; return outside a function; LINENO in sh -c):
+   there rule E's rows decide.
 ```
 
 <a id="my-b-x86-the-runs-see"></a>
