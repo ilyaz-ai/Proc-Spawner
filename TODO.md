@@ -408,8 +408,10 @@ and how to go on: doc/large-subset/large-subset-review.md.
    not expanded, and for these four forms "the word shall be expanded to
    produce a pattern", whatever the state of parameter); dash does not
    expand it when parameter is unset, bash when it is unset or null.
-   BUG of dash and of bash: to check in their latest releases, then a
-   case for the reports in Proc-Spawner-results.  On main the match
+   BUG of dash and of bash, still in dash 0.5.13.6, bash 5.3.20 and
+   5.4-devel (built from source, 2026-12-01): in the reports of
+   Proc-Spawner-results (dash section 12, bash section 6), for the user
+   to file.  On main the match
    counts the snippet open (large-subset-match-known.tsv); under D7
    (branch posix-first) a ruling legalizes it.
 ```

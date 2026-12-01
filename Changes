@@ -209,6 +209,12 @@ post-0.14
         TODO: the X84 item done (its counts are in these runs); the X87-X89
         item keeps X89's rest only; A13 names TL:common/du.md:33 (rule E's
         caret), a 9th of the snippets that decided rows of rule E cover.
+      - The finding ${var%%$(x)} checked in the latest dash (0.5.13.6) and
+        bash (5.3.20, and 5.4-devel), built from source: both still skip the
+        word (dash when the parameter is unset, bash when unset or empty),
+        for all four forms % %% # ##, also for an assignment ${y=1} in the
+        word.  Added to the reports in Proc-Spawner-results
+        (upstream-reports-dash.md section 12, -bash.md section 6).
       - The documents brought in line with the runs of 2026-12-01: README
         (How close: the result, the base run's table, the switches flipped,
         the differences), large-subset-environment.md sections 2 (CALLS), 9,
