@@ -4,7 +4,7 @@
 # dep:CODE:KIND:NAME, as large-subset-env-setups.tsv writes the dependences: every sample with it; does:REGEX: every
 # setup whose description, what it did, matches); ENV (base, s1, s2, ..., or *; for does: *); RULE (a decision or rule
 # by name, with a few words; "(proposed)" at the end: not decided yet).  large-subset-environment.md, section 11.
-does:~\S*: HOME \[""\]	*	~ with HOME empty: an empty field, as bash and POSIX; dash drops it, ❰BUG❱ dash (proposed)
+does:(?:^|; )~: HOME \[""\]	*	~ with HOME empty: an empty field, as bash and POSIX; dash drops it, ❰BUG❱ dash (proposed)
 does:~\S*: HOME unset	*	G16: ~ with HOME unset, the home from the password file, as bash
 does:cd: HOME unset	*	rule E (error): cd without HOME is an error, as bash
 NB:3199	*	rule E (harm): a pattern never matches . or .., as bash
@@ -50,3 +50,6 @@ NB:5776	base	chance: tee truncates bar while cat reads it; how much is copied de
 NB:6259	base	chance: xargs -P4 runs four echo at once; the order of their lines depends on timing (20 runs each: 17, 16 and 20 different orders; large-subset-env-races.tsv)
 NB:4904	*	chance: file times (xargs ls -lhrt) of files the run writes meanwhile, which the assumption program does not cover (the sample changes so between two base runs too: large-subset-env-variants.tsv, sigpipe, noisy; post-0.12, 2026-11-16)
 NB:6406	*	chance: cat reads the files tee -a appends to; how much it reads depends on timing (by hand, 20 runs each in one directory: dash read some in 6, bash in 1, ShellSpawn in none of 40; large-subset-environment.md, section 10)
+SC:Analytics.hs:prop_checkRedirectToSame2	*	chance: sed's redirection truncates lol while cat reads it; which comes first depends on timing (by hand, 200 runs each, 2026-12-01: with lol absent dash and ShellSpawn give both results, bash one; with lol of 8 bytes all three give both sizes)
+SC:Analytics.hs:prop_checkUnquotedParameterExpansionPattern2	*	open: ${parameter%%word} with parameter unset or null: ShellSpawn expands the word, so $(x) in it runs, as POSIX.1-2024 says (XCU 2.6.2); dash skips it when parameter is unset, bash when unset or null (TODO, part B)
+TL:common/progress.md:20	*	open: X2, $! of a background job that starts no process: command & runs as a builtin, $! is empty (20 runs in each of its 4 environments: every time; TODO A5)

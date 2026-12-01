@@ -1,6 +1,7 @@
 id	class	parts	verdict	text
 BC:ch15/using_phases	neither	out	-	# cookbook filename: using_phases # Main loop until [ "$phase" = "Finished." ]; do case $phase in phase0 ) ThisPhase=0 N
 BC:ch17/ff-sessions	neither	out	X	#!/usr/bin/env bash # cookbook filename: ff-sessions # Save/Restore FF sessions # Run from cron like: # 45 03,15 * * * o
+NB:1168	chance	rec+files	-	touch filename_`/bin/date +%Y%m%d%H%M%S`.txt
 NB:11817	msg-own		X	bind -l | grep /
 NB:11872	neither	status+out	X	bind -P
 NB:11884	msg-own		X	bind -P | grep '\\e\\C-k'
@@ -40,6 +41,7 @@ NB:552	neither	rec	-	pstree --show-parents -p $$ | head -n 1 | sed 's/\(.*\)+.*/
 NB:557	msg-own		-	kill -0 1
 NB:562	msg-own		-	[ $(find your/dir -prune -empty) = your/dir ]
 NB:571	neither	rec	-	pstree --show-parents -p $$ | head -n 1 | sed 's/\(.*\)+.*/\1/' | grep screen | wc -l
+NB:5776	chance	files	-	{ echo foo; cat bar; } | tee bar > /dev/null
 NB:5939	neither	out	-	seq 2000 65000 | sort -R | head -n 1
 NB:6081	neither	rec	-	ps -ef | grep $$ | grep -v grep
 NB:6082	neither	rec	-	ps -p $$
@@ -58,7 +60,6 @@ NB:6758	neither	rec	-	$(dirname $0)
 NB:6759	neither	rec	-	`dirname $0`
 NB:6765	neither	rec	-	echo "dirname: `dirname "$0"`"
 NB:6766	neither	rec	-	echo "dirname: `dirname $0`"
-NB:6795	chance	out+files	-	ls -a | tee output.file
 NB:6799	neither	out	-	ls -l -- "$dir/$file"
 NB:6800	neither	out+rec	-	ls -l ${0}
 NB:6818	neither	out+files	-	ls -lR / | tee -a output.file
