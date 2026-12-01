@@ -28,7 +28,7 @@ user's words "The remaining issues (including `pwd`) are fine") and asked for fi
 |---|---|---|
 | a path | absolute if it begins with `/` | absolute with a drive or as a UNC name; `/x` is at the root of the shell's drive or share; `\` separates as `/` does ([Paths](#my-paths), below) |
 | finding a command | `PATH` split at `$Config{path_sep}` (`:`) | `PATH` split at `$Config{path_sep}` (`;`; a `"quoted;entry"` is one entry, an unclosed quote runs to the end, as Perl itself and [`win_spawn.h`](../win_spawn.h) read it); in each directory the extensions of `PATHEXT` first, then the name as it is; a name with a directory gets `PATHEXT`'s extensions too |
-| a file that cannot run | `Permission denied`, 126 (from `exec`) | the same text and status for a directory or a file whose extension is not one Perl takes as executable (`.exe`, `.com`, `.bat`, `.cmd`); `CreateProcess` would say "not found" or "Exec format error" |
+| a file that cannot run | `Permission denied`, 126 (from `exec`; one that the `PATH` search finds, not executable or a directory: not found, 127, since post-0.14, D7: XCU 2.9.1.4) | the same text and status for a directory or a file whose extension is not one Perl takes as executable (`.exe`, `.com`, `.bat`, `.cmd`); `CreateProcess` would say "not found" or "Exec format error" |
 | `/dev/null` in a redirection | itself | `NUL` |
 | a script without `#!` | run by `/bin/sh` | `Permission denied`, 126, as in the row above, with `#!` or without: Windows runs no script but `.bat` and `.cmd`, and there is no `sh` |
 | `umask` | set in the child | not set (Windows has none); the `umask` builtin still keeps the shell's value, which starts at Perl's (0) |

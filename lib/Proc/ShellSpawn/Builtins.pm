@@ -86,20 +86,23 @@ sub b_bg { my ($c, $argv, $env, $k) = @_; my @a = @$argv[1 .. $#$argv];   # [XCU
 my %DASHBI = map +($_ => 1), qw(. : [ alias bg break cd chdir command continue echo eval exec exit export false fg getopts hash
   jobs kill local printf pwd read readonly return set shift test times trap true type ulimit umask unalias unset wait);
 my %DASHKW = map +($_ => 1), qw(! { } case do done elif else esac fi for if in then until while);
+my %B2 = map +($_ => 1), @B2;
 sub b_hash {   # [XCU hash]
   my ($c, $argv, $env, $k) = @_; my $h = $c->{sh}{hash}; my @a = @$argv[1 .. $#$argv];
   if (@a && $a[0] eq '-r') { %$h = (); return ProcSS::defer($k, 0) }   # [XCU hash -r] (the operands after it: ignored, as dash)
   shift @a if @a && $a[0] eq '--';   # [XBD 12.2 G10] "--" ends the options (the parser refuses it); none left: the listing
-  # [XCU hash STDOUT] format unspec: B3; [≠POSIX XCU hash] list kept when PATH changes
-  return ProcSS::put($c, 1, join('', map "$h->{$_}\n", sort keys %$h), ProcSS::done($k, 0)) unless @a;
+  # [XCU hash STDOUT] format unspec: B3; [XCU hash] the list emptied when PATH changes (Proc::ShellSpawn's path_hash);
+  # [XCU hash] built-ins never reported, also one that ran as a program and was remembered (pwd, test outside %INPROC)
+  my $dash = $c->{sh}{interactive} eq 'dash'; my $bi = sub { $DASHBI{$_[0]} || $B2{$_[0]} && !$dash };   # as type names them
+  return ProcSS::put($c, 1, join('', map $bi->($_) ? () : "$h->{$_}\n", sort keys %$h), ProcSS::done($k, 0)) unless @a;
   my @bad;
-  # [XCU hash] built-ins and functions not reported; a name with '/': [XCU hash unspec: A5]
-  # [≠POSIX XCU hash] B2's names (built-ins here) looked up in PATH; 'dash': fc too ([XCU 1.7] intrinsic)
-  for (@a) { next if $DASHBI{$_} || $c->{sh}{cmd}{$_}; my ($p, undef, undef, $e) = ProcSS::find_cmd($c, $_, ProcSS::var($c, 'PATH'));
+  # [XCU hash] built-ins (B2's names too, unless 'dash': as type says) and functions neither recorded nor reported; a name
+  # with '/': [XCU hash unspec: A5]; 'dash': fc not found, never looked up in PATH ([XCU 1.7] intrinsic, as type and b_interactive)
+  for (@a) { next if $bi->($_) || $c->{sh}{cmd}{$_}; push(@bad, "$_: not found"), next if $_ eq 'fc' && $dash;
+    my ($p, undef, undef, $e) = ProcSS::find_cmd($c, $_, ProcSS::var($c, 'PATH'));
     if (defined $p) { $h->{$_} = $p unless ProcSS::has_dir($_) } else { push @bad, "$_: " . ProcSS::not_found($e) } }   # (X72)
   my $st = @bad ? 1 : 0;   # one message per name not found, each after the one before; [XCU hash unspec: A5] an error
   ProcSS::loop_async(sub { my $next = shift; @bad ? ProcSS::msg($c, "hash: " . shift(@bad), $next) : $k->($st) }) }
-my %B2 = map +($_ => 1), @B2;
 sub b_type {   # [XCU type]; the lines in the operands' order, a name not found as a message on fd 2 between them
   my ($c, $argv, $env, $k) = @_; my $sh = $c->{sh}; my @a = @$argv[1 .. $#$argv]; my ($st, @out) = 0;
   shift @a if @a && $a[0] eq '--';   # [XCU 1.4] a first "--" discarded (OPTIONS None; the parser refuses it)
@@ -113,7 +116,7 @@ sub b_type {   # [XCU type]; the lines in the operands' order, a name not found 
     elsif ($Proc::ShellSpawn::SPECIAL{$n}) { $out->("$n is a special shell builtin\n") }
     elsif ($DASHBI{$n} || $B2{$n} && !$dash) { $out->("$n is a shell builtin\n") }   # [XCU type] B2's names: built-ins, as they run
     elsif ($n eq 'fc' && $dash) { $nf->($n) }   # 'dash': [XCU 1.7] fc intrinsic: no PATH search; dash has none (b_interactive)
-    # [≠POSIX XCU type] the path kept after PATH changed (XCU hash: the list is cleared)
+    # [XCU type; hash] a remembered path: the list is emptied when PATH changes (Proc::ShellSpawn's path_hash)
     elsif (!ProcSS::has_dir($n) && $sh->{hash}{$n}) { $out->("$n is a tracked alias for $sh->{hash}{$n}\n") }
     else { my ($p) = ProcSS::has_dir($n) ? (-x ProcSS::path_in($c, $n) && !-d _ ? $n : undef)
         : ProcSS::find_cmd($c, $n, ProcSS::var($c, 'PATH'));

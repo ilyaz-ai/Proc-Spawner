@@ -175,6 +175,107 @@ post-0.14
         that depend on lib/ alone (sections 9 and 10, section 7 of
         large-subset-state.md, README's run table) wait for make corpus-all.
         make test passed (18 files, 346 tests) on the code of these fixes.
+      - D7 (the author, decided 2026-12-01): POSIX.1-2024 comes first.
+        Where POSIX specifies a behaviour, ShellSpawn follows it, whatever
+        dash, bash or an older ruling says; the older rulings (A5: as dash,
+        R-program, B2, rule E, ...) decide only what POSIX leaves
+        unspecified or implementation-defined.  lib/Proc/ShellSpawn.pm,
+        ShellSpawn/Large.pm, Builtins.pm and Programs.pm cite POSIX at each
+        choice ([XCU ...] in a comment; [XCU s unspec: RULE] where a ruling
+        decides, [≠POSIX ...] where they still depart) and follow it where
+        they did not: cd (-e accepted, X80; cd '' an error, X74; dot-dot
+        after a component that is no directory; read-only OLDPWD or PWD a
+        regular built-in's error, X76 fixed); command search (a file on PATH
+        that is not executable, or a directory: not found, 127, also after
+        exec, X72); a simple command's words, then its redirections, then
+        its assignments; a read-only prefix assignment ends the shell;
+        set -e and compound commands; set -u ($!, names in $(( ))); $((x))
+        with x a hexadecimal or octal constant; an expansion error in a
+        here-document ends the shell (X50); "$@" with a quoted null beside
+        it; read (grouped options, --, -d DELIM, a read-only name);
+        exit and return ending a trap action ($? from before it); PWD from
+        the environment without . or ..; set -C with O_EXCL; sh (as Perl:
+        set's options with + and -o, a command file not found 127); hash
+        (emptied whenever PATH changes); -- after alias, bg, fg, unalias,
+        hash, type, jobs, ulimit; type's "not found" to standard error, B2's
+        names built-ins; jobs reports a job that ended once (Done, Done(N));
+        ulimit -H -S (the last counts); fc intrinsic; echo without options;
+        printf ('c in the locale, %n$, %b width and precision, an incomplete
+        conversion: a diagnostic and status 1, LC_NUMERIC); test (< > by
+        LC_COLLATE, -t); pwd (-L by default, a removed directory an error);
+        return in a dot script; set, trap, wait, umask, command -v, getopts,
+        unset, ., kill.  The list with the XCU sections: X98 in
+        pspawn-known-issues.md.
+        Bugs of ours found on the way and fixed (pspawn-known-issues.md):
+        X90, a return in a trap action run for a real signal inside a
+        function stopped the run ("Proc::Spawner: nothing left to wait for",
+        status 11); X91, a trap set inside a loop lost its handler when the
+        loop ended; X92, a return out of eval text inside a function left
+        the shell "in eval text", so a later top-level return ended the
+        shell silently; X93, set -ex (from an expansion) gave a Perl warning
+        and a message without the sign; X94, umask g=u or u+r-w (from an
+        expansion) set 0777 silently, with Perl warnings; X95, the
+        assignments of a command with no name (x=1 $(true)) were lost; X96,
+        under set -u, $(($x+1)) with x unset ran the command on (a
+        $unset = '0' slip); X97, a constant 08 or 09 reached at run time
+        gave 0 with a Perl warning.
+        Brought in line with these fixes: exit, break and continue use
+        Large's sfail, so that command exit x or command break 0 (from
+        expansions) says its error and goes on, as the other special
+        built-ins under command (XCU 2.8.1 note 1); hash neither records nor
+        reports built-ins (B2's names too, unless interactive => 'dash',
+        where fc is not found, never looked up in PATH), nor lists one that
+        ran as a program and was remembered (pwd, test outside %INPROC); its
+        marks and type's that said the list outlived a change of PATH are
+        plain references now (path_hash empties it); the shell's own
+        [ a "<" b ] and test (b_test, rule F) compare with Programs.pm's
+        collate and the command's environment, as Programs' test does (XCU
+        test: "collates before ... in the current locale"; until now by
+        bytes).
+        Still departing from POSIX (X98, TODO part B): $! for a job that
+        starts no process (X2); characters counted as bytes in UTF-8 locales
+        (${#x}, ? and [[:alpha:]] in patterns, the order of a pattern's
+        matches); read's trailing non-blank delimiter (X61); the options
+        redir_strict and PROC_SHELLSPAWN_BIN (not the default); ''"$@",
+        which the parser reads as "$@" (a TODO test); a job killed by a
+        signal shown as Done(143); pwd, test, echo, printf, true and false
+        run in-process even when PATH lacks them, as every shell does (XCU
+        2.9.1.4 would give 127: TODO A28, for the author).
+        Tests: t/posix-shellspawn.t, t/posix-large.t, t/posix-builtins.t,
+        t/posix-programs.t (new, in MANIFEST; each test names its item and
+        the POSIX section; for the changes above: item 19 of
+        t/posix-shellspawn.t, exit, break, continue under command, 7 tests;
+        item 17 of t/posix-large.t, < and >, 7; item 8 of
+        t/posix-builtins.t, hash, 4); t/programs.t: the X50 cases now end
+        the shell, x="-e d"; cd $x goes to d (two cases more: -Pe, -eq);
+        t/dash-known.txt: four lines of largebattery.txt where ShellSpawn
+        now follows POSIX, not dash (command -v of a PATH utility: its
+        absolute pathname; . of a directory ends the shell; cd "" an error;
+        (exec dir-on-PATH): 127); t/batteries/portable.txt: line 57
+        re-recorded (type's message, now on standard error, carries the
+        prefix 'sh: '; perl t/portable.t --record changed no other line).
+        Documents: pspawn-known-issues.md (X90-X98; X76 fixed, moved to the
+        fixed ones; X2, X50, X61, X72, X74, X80 updated); TODO A28 (new) and
+        part B (the departures left and the parser's POSIX pass; X76's item
+        gone); large-subset-state.md (rule F: < and > by the locale's
+        collation; its .html made again, make docs-synced),
+        large-subset-spec.md (test's row, command -v),
+        pspawn-shell-windows.md (a file on PATH that cannot run: 127).  The
+        parts that make docs-check names, all counts of the corpus runs
+        (large-subset-environment.md sections 9 to 11,
+        large-subset-match-raw.md, large-subset-state.md section 7 and its
+        K5 part, large-subset-review.md, README's two How close parts), wait
+        for make corpus-all.
+        Run: perl -c of the four modules; t/posix-shellspawn.t (78, one
+        TODO: ''"$@"), t/posix-large.t (85), t/posix-builtins.t (48),
+        t/posix-programs.t (70), t/programs.t (93), t/dash.t (15),
+        t/portable.t with PORTABLE_TESTING=1 (250 lines), t/at-exit.t,
+        t/between.t, t/options.t, t/records.t: all pass.  No locale here
+        collates a before B: t/posix-large.t item 17 and t/posix-programs.t
+        items 6 and 10 skip that part, and pass with en_US.UTF-8 and
+        de_DE.UTF-8 built by localedef under LOCPATH.  make docs-check
+        (docs-sync.pl check, t/records.t): only the 9 parts above.
+        make test not run here.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

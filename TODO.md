@@ -382,6 +382,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
     in one environment only; nothing is proposed for them.
 ```
 
+<a id="my-a28"></a>
+
+```text
+28. D7 (POSIX first, decided 2026-12-01): pwd, test, echo, printf, true,
+    false run in-process even when PATH lacks them; POSIX (XCU 2.9.1.4)
+    would give 127, as no shell does: decide (pspawn-known-issues.md,
+    X98; IP1 runs them so).
+```
+
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
@@ -397,6 +406,25 @@ and how to go on: doc/large-subset/large-subset-review.md.
    large-subset-state.md, README's run table; until then they show the
    runs of the code before the fixes, as README says).  X89's rest (the
    interpreter's own work per command) waits for the user's decision.
+```
+
+<a id="my-b-d7-posix-first-the"></a>
+
+```text
+ - D7 (POSIX first, post-0.14): the departures left in the executor
+   (pspawn-known-issues.md, X98): $! for a job that starts no process
+   (X2, A5); characters counted as bytes in UTF-8 locales (${#x}, ? and
+   [[:alpha:]] in patterns, the order of a pattern's matches); read's
+   trailing non-blank delimiter (X61); redir_strict and
+   PROC_SHELLSPAWN_BIN (options, not the default); ''"$@" read as "$@"
+   (a TODO test in t/posix-shellspawn.t); a job killed by a signal shown
+   by jobs as Done(143) rather than by the signal's name.  Then the
+   parser pass: annotate lib/Proc/ShellSubset* with POSIX references, as
+   the executor is, and let the large parser accept the forms the
+   executor now handles (cd -e written out, read -d, read --, unalias --
+   and the like, trap with one word, . -- file, umask -- -w), and tell
+   ''"$@" from "$@".  The corpus runs wait for make corpus-all, as in the
+   item above (lib/ changed).
 ```
 
 <a id="my-b-x86-the-runs-see"></a>
@@ -612,12 +640,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
 ```text
  - The parser's work list (large-subset-state.md, section 4, 44 samples):
    the real gaps alias :=, export ${foo?}, command -, unset -f ls /bin/ls.
-```
-
-<a id="my-b-x76-cd-with-oldpwd"></a>
-
-```text
- - X76: cd with OLDPWD or PWD read-only ends the shell (both shells go on).
 ```
 
 <a id="my-b-x1-s-rest-k5-post-0-12"></a>

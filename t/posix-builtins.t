@@ -168,4 +168,20 @@ SKIP: { skip 'the fixtures are shell scripts', 3 if $WIN;
   is_deeply sh_run(q{history; echo "st=$?"}, interactive => 'dash'), ["program history \nst=0\n", '', 0],
     'item 7: history is no intrinsic utility (XCU 2.9.1.4 1.b: unspecified): with \'dash\' still the program, as dash' }
 
+# ------------------------------------------------------------------ item 8: hash and built-ins
+# XCU hash, DESCRIPTION: "Utilities provided as built-ins to the shell and functions shall not be reported by hash."  Built-ins
+# here: what type calls one (B2's names too, unless interactive => 'dash'); none is looked up in PATH or remembered, and the
+# listing leaves out one that ran as a program (pwd and test outside %INPROC) and was remembered then.
+SKIP: { skip 'the fixtures are shell scripts', 4 if $WIN;
+  local $ENV{PATH} = "$dir/bin:$ENV{PATH}";
+  is_deeply sh_run(q{f() { :; }; hash history fc cd echo f prog_x; echo "st=$?"; hash}), ["st=0\n$dir/bin/prog_x\n", '', 0],
+    'item 8, XCU hash ("built-ins ... and functions shall not be reported"): B2\'s names, cd, echo, a function: not recorded';
+  is_deeply sh_run(q{hash DDASH history; hash DDASH}, tree => 1), ['', '', 0], 'item 8, XCU hash: as a tree, after "--"';
+  is_deeply sh_run(q{hash history fc; echo "st=$?"; hash}, interactive => 'dash'),
+    ["st=1\n$dir/bin/history\n", "sh: hash: fc: not found\n", 0],
+    'item 8, XCU hash: interactive => \'dash\': history a program (recorded), fc intrinsic (XCU 1.7: no PATH search)';
+  local $ENV{PROC_SHELLSPAWN_INPROC} = 'none';
+  is_deeply sh_run(q{pwd >/dev/null; [ a = a ]; test a = a; prog_x >/dev/null; hash}), ["$dir/bin/prog_x\n", '', 0],
+    'item 8, XCU hash: pwd, [ and test run as programs (PROC_SHELLSPAWN_INPROC=none): built-ins all the same, not reported' }
+
 chdir $top; done_testing;

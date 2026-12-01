@@ -195,4 +195,27 @@ SKIP: { skip 'the program kill and sleep: not on Windows', 1 if $WIN;
   check('item 16, XCU 1.7 kill "not subject to a PATH search"', 'sleep 5 & p=$!; PATH=/nonexistent; kill $p; echo st=$?; wait $p; echo w=$?',
         "st=0\nw=" . (128 + $SIGNUM{TERM}) . "\n", 0) }
 
+# 17. XCU test, OPERANDS: "s1 < s2 True if s1 collates before s2 in the current locale"; "s1 > s2 True if s1 collates after s2
+#     in the current locale"; ENVIRONMENT VARIABLES: "LC_COLLATE Determine the locale for the behavior of the > and < string
+#     comparison operators".  The shell's own [ and test (rule F: the 3-argument forms) compare as the in-process test of
+#     Proc::ShellSpawn::Programs does (its 5-argument forms, here with -a), with the command's environment
+{ my $w = 'item 17, XCU test "s1 collates before s2 in the current locale"';
+  check("$w: the C locale, bytes", 'export LC_ALL=C; [ a "<" B ]; echo $?; [ B "<" a ]; echo $?; test a ">" B; echo $?; [ ! a "<" B ]; echo $?',
+        "1\n0\n0\n0\n", 0);
+  check("$w: the C locale, the same as the 5-argument forms", 'o="<"; export LC_ALL=C; [ a "$o" B -a x ]; echo $?; [ B "$o" a -a x ]; echo $?',
+        "1\n0\n", 0);
+  check("$w: C.UTF-8 (code points)", qq{LC_ALL=C.UTF-8 [ "\xc3\xa9" ">" z ]; echo \$?; LC_ALL=C.UTF-8 [ "\xc3\xa9" "<" "\xe2\x82\xac" ]; echo \$?},
+        "0\n0\n", 0);
+  SKIP: {   # a locale whose order is not the bytes' (a before B), as t/posix-programs.t finds one (LOCPATH is heeded)
+    require POSIX; my $old = POSIX::setlocale(POSIX::LC_COLLATE());
+    my ($loc) = grep { defined POSIX::setlocale(POSIX::LC_COLLATE(), $_) && POSIX::strcoll('a', 'B') < 0 }
+      qw(en_US.UTF-8 en_US.utf8 de_DE.UTF-8 de_DE.utf8 fr_FR.UTF-8 en_GB.UTF-8);
+    POSIX::setlocale(POSIX::LC_COLLATE(), $old) if defined $old;
+    skip 'no locale here collates a before B', 4 unless $loc;
+    check("$w: LC_ALL=$loc on the command", "LC_ALL=$loc [ a '<' B ]; echo \$?; LC_ALL=$loc test B '>' a; echo \$?", "0\n0\n", 0);
+    check("$w: LC_COLLATE=$loc exported, the same as the 5-argument forms",
+          "o='<'; unset LC_ALL; LC_COLLATE=$loc; export LC_COLLATE; [ a \"\$o\" B ]; echo \$?; [ a \"\$o\" B -a x ]; echo \$?", "0\n0\n", 0);
+    check("$w: LC_ALL over LC_COLLATE", "export LC_COLLATE=$loc LC_ALL=C; [ a '<' B ]; echo \$?", "1\n", 0);
+    check("$w: a variable not exported does not count (the command's environment, as Programs' test sees it)", "unset LC_ALL LC_COLLATE LANG; LC_ALL=$loc; [ a '<' B ]; echo \$?", "1\n", 0) } }
+
 done_testing;

@@ -300,14 +300,16 @@ sub b_pwd {   # X23 (the user's choice C, post2-0.03): the program, as '/bin/pwd
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my @o;
   while (@a && $a[0] =~ /^-/) { my $o = shift @a; last if $o eq '--'; push @o, $o }
   ProcSS::spawn($c, $c->{map}, ['pwd', '-L', @o], { %$env, PWD => $c->{sh}{cwd} }, $k) }   # [XCU pwd -L]
-sub b_test {   # rule F (post3-0.04): 's1 < s2', 's1 > s2' (also after '!'), which the program refuses, compared here by
-  # bytes, as both shells (POSIX 2024: "collates before/after ... in the current locale"; the same in the C locale);
-  # every other form: the program, as before (P5) [≠POSIX XCU test: bytes, not LC_COLLATE]
+sub b_test {   # rule F (post3-0.04): 's1 < s2', 's1 > s2' (also after '!'), which the program refuses, compared here by the
+  # collation of the command's locale (LC_ALL, LC_COLLATE, LANG of its environment, as the in-process test of Programs.pm
+  # sees them), with the same function, so that both agree (D7; until then by bytes, as both shells; the same in the C
+  # locale); every other form: the program, as before (P5) [XCU test: "s1 collates before s2 in the current locale"]
   my ($c, $argv, $env, $k) = @_; my ($n, @a) = @$argv;
   if ($n eq '[') { return ProcSS::spawn($c, $c->{map}, $argv, $env, $k) unless @a && $a[-1] eq ']'; pop @a }
   my $not = @a == 4 && $a[0] eq '!' and shift @a;   # [XCU test: 4 arguments]
   return ProcSS::spawn($c, $c->{map}, $argv, $env, $k) unless @a == 3 && $a[1] =~ /^[<>]\z/;   # [XCU test: 3 arguments]
-  my $r = $a[1] eq '<' ? $a[0] lt $a[2] : $a[0] gt $a[2]; $r = !$r if $not;
+  require Proc::ShellSpawn::Programs; tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env;   # (as spawn gives it to inproc)
+  my $r = Proc::ShellSpawn::Programs::collate($a[0], $a[2], \%v) * ($a[1] eq '<' ? -1 : 1) > 0; $r = !$r if $not;
   ProcSS::defer($k, $r ? 0 : 1) }   # [XCU test EXIT STATUS]
 sub b_command {   # [XCU command]
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;

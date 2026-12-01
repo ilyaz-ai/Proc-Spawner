@@ -139,4 +139,16 @@ SKIP: { skip 'no ls on PATH', 4 unless grep -x "$_/ls", split /:/, $ENV{PATH} //
   is_sh('hash ls; unset PATH; hash; echo "[end]"', "[end]\n|0", 'H (XCU hash: unset)');
   is_sh('hash ls; p=$(hash); (unset PATH; hash; echo "[in]"); [ "$(hash)" = "$p" ] && echo kept', "[in]\nkept\n|0", 'H (XCU hash: a subshell its own)') }
 
+# item 19: exit, break and continue run by command: their errors do not end the shell (XCU 2.8.1, note 1: "If it is executed via
+# the command utility, the shell shall not exit"); run directly, they still do (the table: "Special built-in utility error")
+is_sh('c=exit; command $c x; echo "after $?"', "sh: exit: Illegal number: x\nafter 2\n|0", 'item 19 (XCU 2.8.1 note 1), exit');
+is_sh('c=break; for i in 1 2; do command $c 0; echo "in $i $?"; done; echo after', "sh: break: Illegal number: 0\nin 1 2\nsh: break: Illegal number: 0\nin 2 2\nafter\n|0",
+      'item 19 (XCU 2.8.1 note 1), break');
+is_sh('c=continue; for i in 1; do command $c x; echo "in $?"; done; echo after', "sh: continue: Illegal number: x\nin 2\nafter\n|0",
+      'item 19 (XCU 2.8.1 note 1), continue');
+is_sh('c=exit; command $c 3; echo no', "|3", 'item 19 (XCU 2.8.1 note 1: no error, exit runs)');
+is_sh('c=break; for i in 1 2; do echo "i$i"; command $c; done; echo "after $?"', "i1\nafter 0\n|0", 'item 19 (XCU 2.8.1 note 1: no error, break runs)');
+is_sh('c=exit; $c x; echo no', "sh: exit: Illegal number: x\n|2", 'item 19 (XCU 2.8.1: run directly, the shell exits), exit');
+is_sh('c=break; for i in 1; do $c 0; echo no; done; echo no', "sh: break: Illegal number: 0\n|2", 'item 19 (XCU 2.8.1: run directly, the shell exits), break');
+
 done_testing;

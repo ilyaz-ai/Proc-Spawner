@@ -1008,16 +1008,19 @@ sub ok_num {   # NV1 (the user, 2026-11-10; X42): an operand of exit, return, br
   # number as dash takes it: digits, maybe after +, at most 2^31-1, at least $min; else an error, status 2, as the shells [XCU exit, break: unspec: NV1]
   my ($v, $min) = @_; defined $v && $v =~ /^\+?[0-9]+\z/ && $v <= 2147483647 && $v >= $min }
 sub b_colon { my ($c, $argv, $env, $k) = @_; defer($k, 0) }   # : [XCU colon]
+sub sfail { handler('Proc::ShellSpawn::Large::sfail')->(@_) }   # a special builtin's error: ends the shell, unless run by command
 sub b_exit {
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
   return leave($c, $c->{trapq} // $c->{sh}{q}) unless @a;   # ending a trap action: $? before the action (D7; trapq: run_trap,
     # shell_exit) [XCU exit]
-  return fail($c, 2, "exit: Illegal number: $a[0]") unless ok_num($a[0], 0);   # NV1 (X42): known only at run time, as the shells [XCU 2.8.1]
+  return sfail($c, 2, "exit: Illegal number: $a[0]") unless ok_num($a[0], 0);   # NV1 (X42): known only at run time, as the shells;
+    # through command: the message and status 2, the shell goes on (sfail; D7) [XCU 2.8.1, note 1]
   leave($c, $a[0] % 256) }   # exit 1000: 232, as both shells (parser item P4) [XCU exit unspec: as both]
 sub b_break {   # break and continue
   my ($c, $argv, $env, $k) = @_; my ($n, @a) = @$argv;
   my $l = $c->{loops}; my $j = @a ? $a[0] : 1;
-  return fail($c, 2, "$n: Illegal number: $j") unless ok_num($j, 1);   # NV1: 0, -1, x1 (bash goes on after 0: dash's way) [XCU 2.8.1; A5]
+  return sfail($c, 2, "$n: Illegal number: $j") unless ok_num($j, 1);   # NV1: 0, -1, x1 (bash goes on after 0: dash's way); through
+    # command: the shell goes on (sfail; D7) [XCU 2.8.1, note 1; A5]
   $j += 0;
   return leave($c, 0) if $j > @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04) [XCU break unspec: rule E]
   release_all(map $_->{scope}, @$l[$#$l - $j + 1 .. $#$l]);

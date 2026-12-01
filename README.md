@@ -228,6 +228,7 @@ The main ones:
 | [`t/portable.t`](t/portable.t) | the shell layer on any platform, Windows included: the 250 battery snippets that need no program but perl, against their outputs recorded on Linux ([`portable.txt`](t/batteries/portable.txt)) |
 | [`t/options.t`](t/options.t) | two options of the caller that bring in bash's ways (brace expansion, …) |
 | [`t/programs.t`](t/programs.t) | `echo`, `printf`, `test`, `[` run inside Perl, against what GNU coreutils did |
+| [`t/posix-shellspawn.t`](t/posix-shellspawn.t), [`t/posix-large.t`](t/posix-large.t), [`t/posix-builtins.t`](t/posix-builtins.t), [`t/posix-programs.t`](t/posix-programs.t) | the shell layer where POSIX.1-2024 decides (decision D7 in [`Changes`](Changes)), one file per module: each case as the standard says, quoting its section |
 | [`t/loop.t`](t/loop.t), [`t/windows.t`](t/windows.t), [`t/win_spawn.t`](t/win_spawn.t) | the event loop on POSIX and Windows; starting a child on Windows; [`win_spawn.h`](win_spawn.h) on its own |
 
 The *batteries* ([`t/batteries/`](t/batteries)): 458 shell snippets we wrote by hand, one per line, in 14 files by topic (fds, signals and the environment, `echo`, the large subset's features, …). To run one snippet by hand: `perl t/try.pl 'SNIPPET'` ([`t/try.pl`](t/try.pl)).

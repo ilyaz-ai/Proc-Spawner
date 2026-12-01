@@ -309,18 +309,20 @@ SKIP: { skip 'no SIGINT to ignore on Windows', 2 if $WIN;
     my $got = do { local $/; <$p> } // ''; close $p;
     is $got, $out, "SIGINT ignored on entry (X49): $s" } }
 
-# X50: an expansion error inside a here-document (set -u, ${x:?}, arithmetic) fails that redirection, as dash: the
-# command does not run, status 2, the shell goes on; the message and a $( ) in it go through the redirections so far;
-# with a special builtin (:) the shell ends (found by large-subset-difffuzz.pl)
+# X50: an expansion error inside a here-document (set -u, ${x:?}, arithmetic): the command does not run, and the message
+# and a $( ) in it go through the redirections so far (found by large-subset-difffuzz.pl).  Since D7 (POSIX first) the
+# shell exits, status 2, as for an expansion error anywhere else (XCU 2.8.1: "Expansion error ... shall exit"; XCU 2.6.2
+# ${x:?}: "the shell exits with a non-zero exit status"); dash fails that redirection alone and goes on (bash too, for a
+# program), as this test had it before
 { my $m = "sh: x: parameter not set\n";
-  for (["set -u; cat <<E\n\$x\nE\necho after:\$?", "${m}after:2\n", 0], ["set -u; f() { echo ran; }; f <<E\n\$x\nE\necho after:\$?", "${m}after:2\n", 0],
-       ["set -u; cat 2>/dev/null <<E\n\$x\nE\necho after:\$?", "after:2\n", 0], ["cat 2>/dev/null <<E\n\$((1/0))\nE\necho after:\$?", "after:2\n", 0],
-       ["cat <<E 2>/dev/null\n\${x:?boom}\nE\necho after:\$?", "sh: x: boom\nafter:2\n", 0], ["set -u; : <<E\n\$x\nE\necho after", $m, 2],
+  for (["set -u; cat <<E\n\$x\nE\necho after:\$?", $m, 2], ["set -u; f() { echo ran; }; f <<E\n\$x\nE\necho after:\$?", $m, 2],
+       ["set -u; cat 2>/dev/null <<E\n\$x\nE\necho after:\$?", "", 2], ["cat 2>/dev/null <<E\n\$((1/0))\nE\necho after:\$?", "", 2],
+       ["cat <<E 2>/dev/null\n\${x:?boom}\nE\necho after:\$?", "sh: x: boom\n", 2], ["set -u; : <<E\n\$x\nE\necho after", $m, 2],
        ["x=1; cat <<E\na \$x\nE\necho after:\$?", "a 1\nafter:0\n", 0]) {
     my ($s, $out, $st) = @$_; my $f = "$dir/x50-cmd"; open my $h, '>:raw', $f or die; print $h $s; close $h;
     SKIP: { skip 'the program cat runs (none on Windows)', 1 if $WIN && $s =~ /^x=1; cat/;
     local $ENV{TRY_FILE} = $f; my $got = `"$^X" "$try" 2>&1`;
-    is "$got|" . ($? >> 8), "$out|$st", "expansion error in a here-document, as dash (X50): " . ($s =~ s/\n/|/gr) } } }
+    is "$got|" . ($? >> 8), "$out|$st", "expansion error in a here-document: the shell exits (X50; D7, XCU 2.8.1): " . ($s =~ s/\n/|/gr) } } }
 
 # X51: a trapped signal's action runs after the foreground command, also when the command runs in this process (a
 # pipeline of builtins); a trap set in a subshell does not replace the main shell's (both shells: another process)
@@ -356,12 +358,14 @@ SKIP: { skip 'no * in a file name on Windows', 4 if $WIN;
     local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "cd with more operands from an expansion (X54): $s" } }
 
 # X80: cd's operands taken apart only after every word is expanded: options from an expansion read as both shells read them
-# (an unknown one, and bash's own -e, refused as dash does), a word expanding to nothing not counted, the words after the
-# first expanded with their effects, then more than one operand an error (as bash, X54)
+# (an unknown one refused as dash does; -e accepted since D7, POSIX first: XCU cd, OPTIONS, "-e  If the -P option is in
+# effect, ..."; dash refuses it), a word expanding to nothing not counted, the words after the first expanded with their
+# effects, then more than one operand an error (as bash, X54)
 { mkdir "$dir/x80"; mkdir "$dir/x80/d";
   for (['x="-n d"; cd $x; echo "st=$?"', "sh: cd: Illegal option -n\nst=2\n"],
        ['x="-P d"; cd $x; echo "st=$? ${PWD##*/}"', "st=0 d\n"], ['x=-P; HOME=$PWD/d; cd $x; echo "st=$? ${PWD##*/}"', "st=0 d\n"],
-       ['x="-- d"; cd $x; echo "st=$? ${PWD##*/}"', "st=0 d\n"], ['x="-e d"; cd $x; echo "st=$?"', "sh: cd: Illegal option -e\nst=2\n"],
+       ['x="-- d"; cd $x; echo "st=$? ${PWD##*/}"', "st=0 d\n"], ['x="-e d"; cd $x; echo "st=$? ${PWD##*/}"', "st=0 d\n"],
+       ['x="-Pe d"; cd $x; echo "st=$? ${PWD##*/}"', "st=0 d\n"], ['x="-eq d"; cd $x; echo "st=$?"', "sh: cd: Illegal option -q\nst=2\n"],
        ['cd $x d; echo "st=$? ${PWD##*/}"', "st=0 d\n"], ['set --; cd d "$@"; echo "st=$? ${PWD##*/}"', "st=0 d\n"],
        ['cd d $(echo SUBST >&2); echo "st=$?"', "SUBST\nst=0\n"], ['cd d ${u?unset-err}; echo after', "sh: u: unset-err\n"],
        ['cd d; x="-P -"; cd $x >/dev/null; echo "st=$? ${PWD##*/}"', "st=0 x80\n"], ['x="-- -x"; cd $x; echo "st=$?"', "sh: cd: can't cd to -x\nst=2\n"],
