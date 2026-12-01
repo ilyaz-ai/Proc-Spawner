@@ -24,7 +24,7 @@ my $TABLE = 'doc/large-subset/tools/large-subset-tables-used.tsv';
 
 my $row = eval { main::read_table() };
 ok($row && %$row, "$TABLE: readable, one row per record") or do { diag $@ || "$TABLE: missing or empty: make corpus-stamp"; done_testing; exit };
-sub stamp_cmd { my $r = shift; my ($l) = ($r->{runs} // '') =~ m{^proc-spawner/(.*)}; "make corpus-stamp LABEL=" . ($l // 'LABEL') . ' RUN=' . substr($r->{run} // 'COMMIT', 0, 7) }
+sub stamp_cmd { my $r = shift; my ($l) = ($r->{runs} // '') =~ m{^proc-spawner/(.*)}; "make corpus-stamp LABEL=" . ($l // 'LABEL') . ' RUN=' . ($r->{run} // 'COMMIT') }   # (in full: the runs' commit may be one this clone lacks)
 
 # the form of each row
 my @bad;

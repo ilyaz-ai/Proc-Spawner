@@ -153,6 +153,14 @@ post-0.14
         rest (the interpreter's continuations and event-loop turns) stays
         open.  Tests run before the push: t/programs.t, t/dash.t,
         t/options.t, t/portable.t (PORTABLE_TESTING=1).
+      - large-subset-stamp.pl (make corpus-stamp) takes a commit that the
+        clone lacks when it is given in full, with a warning: every stored
+        run was made in the repository the work was done in before
+        2026-11-28, so the check "no such commit here" refused every RUN.
+        t/records.t's hint names RUN in full.  large-subset-match.tsv
+        stamped (runs proc-spawner/2026-11-22-post-0.13, run f781213, tools
+        f320171): the commit before this one failed t/records.t with the
+        new record unstamped.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
