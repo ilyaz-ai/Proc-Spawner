@@ -219,7 +219,9 @@ post-0.14
         newline, ';' is refused (a syntax error).  X99 (ours): break or
         continue N beyond the loops ended the shell; now the outermost
         loop, and the parsers take the literal form.  The parse results
-        change (the digest of CLAUDE.md): make corpus-parse again.
+        (large-subset-state.md, section 3), from the stored scan: 56 more
+        samples accepted (40,465), none fewer, every other tree the same;
+        digest 40699830f6c2bb60feb782ceb3ef35cc717f752cf23d05ec86bfd3fa5fea4485.
         Bugs of ours found on the way and fixed (pspawn-known-issues.md):
         X90, a return in a trap action run for a real signal inside a
         function stopped the run ("Proc::Spawner: nothing left to wait for",
