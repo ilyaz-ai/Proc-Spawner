@@ -58,7 +58,7 @@ all three differ	1	history '-r'	127 |/usr/bin/dash: 1: history: not found\n	1 |	
 all three differ	1	history '-r' ''	127 |/usr/bin/dash: 1: history: not found\n	1 |	0 |	NB:7016
 all three differ	1	history '-r' '.cwdhist'	127 |/usr/bin/dash: 1: history: not found\n	1 |	0 |	NB:119
 all three differ	1	logout 'exit_code'	127 |/usr/bin/dash: 1: logout: not found\n	1 |/usr/bin/bash: line 1: logout: not login shell: use `exit'\n	0 |	TL:common/logout.md:12
-all three differ	1	times	0 0m0.000000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	0 0m0.001s 0m0.000s\n0m0.000s 0m0.000s\n|	0 0m0.030000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	TL:common/times.md:10
+all three differ	1	times	0 0m0.000000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	0 0m0.001s 0m0.000s\n0m0.000s 0m0.000s\n|	0 0m0.050000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	TL:common/times.md:10
 all three differ	2	history '-w'	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	NB:9582,TL:common/history.md:24
 all three differ	3	bind '-P'	127 |/usr/bin/dash: 1: bind: not found\n	0 \nabort can be found on "\C-g", "\C-x\C-g", "\M-\C-g".\naccept-line 	0 |	NB:11864,NB:11872,NB:11884
 all three differ	3	bind '-p'	127 |/usr/bin/dash: 1: bind: not found\n	0 \n"\C-g": abort\n"\C-x\C-g": abort\n"\M-\C-g": abort\n"\C-j": accept	0 |	NB:11875,TL:common/bind.md:8,NB:10721
@@ -156,8 +156,8 @@ dash=ShellSpawn, bash differs	1	fg '2'	2 |/usr/bin/dash: 1: fg: No such job: 2\n
 dash=ShellSpawn, bash differs	1	time 'command'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.000s\nuser	0m0.000s\nsys	0m0.000s\n	127 |sh: time: not found\n	TL:common/time.md:10
 dash=ShellSpawn, bash differs	1	time 'find' '.' '-type' 'f' '-exec' 'stat' '{}' '+'	127 |/usr/bin/dash: 1: time: not found\n	0   File: ./.hidden\n  Size: 2         	Blocks: 8          IO Block: 4	127 |sh: time: not found\n	NB:1578
 dash=ShellSpawn, bash differs	1	time 'find' '/'	127 |/usr/bin/dash: 1: time: not found\n	1 /\n/etc\n/etc/rc2.d\n/etc/rc2.d/S01redis-server\n/etc/rc2.d/S01dbus\	127 |sh: time: not found\n	NB:7296
-dash=ShellSpawn, bash differs	1	time 'find' '/usr/src' '-name' '*.html' '-exec' 'grep' '-H' 'foo' '{}'...	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.001s\nuser	0m0.001s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:5505
-dash=ShellSpawn, bash differs	1	time 'ls' '-l'	127 |/usr/bin/dash: 1: time: not found\n	0 total 24\n-rw-r--r-- 1 rc9 rc9   11 Nov 22 03:26 a.txt\n-rw-r--r-- 1	127 |sh: time: not found\n	NB:5485
+dash=ShellSpawn, bash differs	1	time 'find' '/usr/src' '-name' '*.html' '-exec' 'grep' '-H' 'foo' '{}'...	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.002s\nuser	0m0.002s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:5505
+dash=ShellSpawn, bash differs	1	time 'ls' '-l'	127 |/usr/bin/dash: 1: time: not found\n	0 total 24\n-rw-r--r-- 1 rc9 rc9   11 Dec  1 13:28 a.txt\n-rw-r--r-- 1	127 |sh: time: not found\n	NB:5485
 dash=ShellSpawn, bash differs	1	time 'read'	127 |/usr/bin/dash: 1: time: not found\n	1 |\nreal	0m0.000s\nuser	0m0.000s\nsys	0m0.000s\n	127 |sh: time: not found\n	TL:common/time.md:14
 dash=ShellSpawn, bash differs	1	time 'sleep' '10'	127 |/usr/bin/dash: 1: time: not found\n	124 |	127 |sh: time: not found\n	SC:Checks/Commands.hs:prop_checkTimeParameters2
 dash=ShellSpawn, bash differs	2	alias '-p'	1 |alias: -p not found\n	0 |	1 |alias: -p not found\n	NB:6225,SC:Checks/Commands.hs:prop_checkAliasesExpandEarly2
@@ -170,12 +170,12 @@ dash=ShellSpawn, bash differs	2	cd 'c.log'	2 |/usr/bin/dash: 1: cd: can't cd to 
 dash=ShellSpawn, bash differs	2	cd 'empty'	2 |/usr/bin/dash: 1: cd: can't cd to empty\n	1 |/usr/bin/bash: line 1: cd: empty: Not a directory\n	2 |sh: cd: can't cd to empty\n	SC:Analytics.hs:prop_checkCdAndBack1,SC:Analytics.hs:prop_checkCdAndBack2
 dash=ShellSpawn, bash differs	2	cd 'file.txt'	2 |/usr/bin/dash: 1: cd: can't cd to file.txt\n	1 |/usr/bin/bash: line 1: cd: file.txt: Not a directory\n	2 |sh: cd: can't cd to file.txt\n	SC:Analytics.hs:prop_checkCdAndBack1,SC:Analytics.hs:prop_checkCdAndBack2
 dash=ShellSpawn, bash differs	2	cd '~'	2 |/usr/bin/dash: 1: cd: can't cd to ~\n	1 |/usr/bin/bash: line 1: cd: ~: No such file or directory\n	2 |sh: cd: can't cd to ~\n	NB:4739,NB:4740
-dash=ShellSpawn, bash differs	2	time 'find' '/usr/src' '-name' '*.html'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.001s\nuser	0m0.001s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:5506,NB:980
+dash=ShellSpawn, bash differs	2	time 'find' '/usr/src' '-name' '*.html'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.002s\nuser	0m0.000s\nsys	0m0.002s\n	127 |sh: time: not found\n	NB:5506,NB:980
 dash=ShellSpawn, bash differs	3	cd '-'	0 /var/tmp/runcompare/builtins/run\n|	1 |/usr/bin/bash: line 1: cd: OLDPWD not set\n	0 /var/tmp/runcompare/builtins/run\n|	NB:4727,TL:common/cd.md:24,SC:Analytics.hs:prop_checkCdAndBack4
 dash=ShellSpawn, bash differs	3	time 'false'	127 |/usr/bin/dash: 1: time: not found\n	1 |\nreal	0m0.000s\nuser	0m0.000s\nsys	0m0.000s\n	127 |sh: time: not found\n	SC:Analytics.hs:prop_checkExtraMaskedReturns36,SC:Analytics.hs:prop_checkExtraMaskedReturns37,SC:Analytics.hs:prop_checkExtraMaskedReturns38
-dash=ShellSpawn, bash differs	3	time 'ls'	127 |/usr/bin/dash: 1: time: not found\n	0 a.txt\nb.txt\nc.log\ndir\nempty\nfile.txt\nhome\n|\nreal	0m0.001s\nu	127 |sh: time: not found\n	NB:8214,NB:8207,NB:8208
+dash=ShellSpawn, bash differs	3	time 'ls'	127 |/usr/bin/dash: 1: time: not found\n	0 a.txt\nb.txt\nc.log\ndir\nempty\nfile.txt\nhome\n|\nreal	0m0.002s\nu	127 |sh: time: not found\n	NB:8214,NB:8207,NB:8208
 dash=ShellSpawn, bash differs	4	fg	2 |/usr/bin/dash: 1: fg: No current job\n	1 |/usr/bin/bash: line 1: fg: no job control\n	2 |sh: fg: No current job\n	NB:9020,TL:common/fg.md:9,NB:4696
 dash=ShellSpawn, bash differs	4	time	127 |/usr/bin/dash: 1: time: not found\n	0 |user	0m0.00s\nsys	0m0.00s\n	127 |sh: time: not found\n	SC:Analytics.hs:prop_checkExtraMaskedReturns37,TL:linux/btrfs-filesystem.md:32,TL:linux/lsns.md:20
 dash=ShellSpawn, bash differs	5	cd 'foo'	2 |/usr/bin/dash: 1: cd: can't cd to foo\n	1 |/usr/bin/bash: line 1: cd: foo: No such file or directory\n	2 |sh: cd: can't cd to foo\n	SC:Analytics.hs:prop_checkUncheckedCd7,SC:Analytics.hs:prop_checkUncheckedCd4,SC:Analytics.hs:prop_checkUncheckedCd8
-dash=ShellSpawn, bash differs	5	time 'sleep' '1'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m1.001s\nuser	0m0.001s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:7890,NB:4440,NB:7891
+dash=ShellSpawn, bash differs	5	time 'sleep' '1'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m1.005s\nuser	0m0.000s\nsys	0m0.001s\n	127 |sh: time: not found\n	NB:7890,NB:4440,NB:7891
 dash=ShellSpawn, bash differs	6	shift	2 |/usr/bin/dash: 1: shift: can't shift that many\n	1 |/usr/bin/bash: line 1: shift: shift count out of range\n	2 |sh: shift: can't shift that many\n	TL:common/ppmfade.md:16,TL:common/ppmfade.md:20,TL:common/ppmfade.md:8

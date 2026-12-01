@@ -874,7 +874,7 @@ NB:6136	one	unchanged	same	same	same same same	vars:read:FILE
 NB:6157	one	unchanged	same	same	same same same	files:glob:*.txt
 NB:6158	one	unchanged	same	same	same same same	vars:read:string
 NB:6183	one	unchanged	same	same	same same same	files:glob:*/
-NB:6197	several	changed	same	same	same same msg-own same same same same same same	vars:read:filename vars:read:linenum
+NB:6197	several	changed	same	same	same same msg=bash same same same same same same	vars:read:filename vars:read:linenum
 NB:6207	one	unchanged	same	same	same same same	files:glob:*.log
 NB:622	one	unchanged	same	same	same same same	vars:read:file
 NB:6238	one	unchanged	same	same	same same same	vars:read:filename
@@ -911,7 +911,7 @@ NB:6398	several	unchanged	same	same	same same same same same same same same same
 NB:6399	one	unchanged	same	same	same same same	vars:read:file
 NB:6400	one	unchanged	same	same	same same same	files:glob:*.ogv
 NB:6405	one	unchanged	same	same	same same same	vars:read:FILE
-NB:6406	several	changed	same	same	same msg-own same same same same same same same	vars:read:SPOOL_FILE vars:read:LOG_FILE
+NB:6406	several	changed	same	same	same msg=bash same same same same same same same	vars:read:SPOOL_FILE vars:read:LOG_FILE
 NB:6419	one	changed	same	same	same same =bash	tilde:tilde:~/.ssh/config
 NB:643	one	unchanged	same	same	same same same	files:glob:*cache.html
 NB:6474	one	unchanged	same	same	same same same	files:glob:*
@@ -919,7 +919,7 @@ NB:6491	one	unchanged	same	same	same same same	vars:read:line
 NB:6514	one	unchanged	same	same	same same same	vars:read:NAME
 NB:6520	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:username
 NB:6521	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:USER_NAME
-NB:6538	several	changed	same	same	same msg=bash same same same same same same same	vars:read:file1 vars:read:file2
+NB:6538	several	unchanged	same	same	same same same same same same same same same	vars:read:file1 vars:read:file2
 NB:656	one	unchanged	same	same	same same same	files:glob:*
 NB:6578	one	changed	same	same	same =bash =bash	tilde:tilde:~
 NB:6593	one	unchanged	same	same	same same same	files:glob:*
@@ -958,7 +958,7 @@ NB:6838	one	unchanged	same	same	same same same	files:glob:[pid
 NB:6845	one	unchanged	same	same	same same same	vars:read:ID
 NB:6851	one	unchanged	same	same	same same same	vars:read:PID
 NB:6852	one	unchanged	same	same	same same same	vars:read:WIDTH
-NB:6856	one	changed	msg=dash	msg=dash	msg-own msg=dash msg=dash	args:arg:2
+NB:6856	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	args:arg:2
 NB:6866	one	unchanged	same	same	same same same	vars:read:numl
 NB:688	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./ittp-update.sh
 NB:691	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./MyScript.sh
@@ -1478,7 +1478,7 @@ SC:Analytics.hs:prop_checkPipeToNowhere22	one	unchanged	same	same	same same same
 SC:Analytics.hs:prop_checkPrefixAssign1	one	unchanged	same	same	same same same	vars:read:var
 SC:Analytics.hs:prop_checkPrefixAssign2	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:var
 SC:Analytics.hs:prop_checkRedirectToSame	one	changed	same	same	same =dash =dash	files:>:foo
-SC:Analytics.hs:prop_checkRedirectToSame2	one	changed	same	same	same =dash =dash	files:>:lol
+SC:Analytics.hs:prop_checkRedirectToSame2	one	changed	same	msg=dash	=bash =dash =dash	files:>:lol
 SC:Analytics.hs:prop_checkRedirectToSame5	one	changed	neither	neither	neither =dash =dash	files:>:bar
 SC:Analytics.hs:prop_checkRedirectToSame6	one	changed	same	same	same =dash =dash	files:>:foo
 SC:Analytics.hs:prop_checkRedirectedNowhere1	one	changed	same	same	same =dash =dash	files:>:file
