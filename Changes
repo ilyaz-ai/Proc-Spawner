@@ -332,6 +332,13 @@ post-0.14
         for all four forms % %% # ##, also for an assignment ${y=1} in the
         word.  Added to the reports in Proc-Spawner-results
         (upstream-reports-dash.md section 12, -bash.md section 6).
+      - D7 applied to the open verdicts (TODO A12, A13): POSIX.1-2024
+        decides A12 (2.6.1: ~ with HOME empty gives one empty field, as
+        ShellSpawn and bash) and the descriptor of two digits (2.7: n is
+        one or more digits); it leaves open cd's extra operands (XBD 12.1:
+        the synopsis binds the application), [^ (2.14.1), return outside a
+        function and LINENO in sh -c, which rule E's rows decide.  The rows
+        of large-subset-match-known.tsv follow with this branch's corpus run.
       - The documents brought in line with the runs of 2026-12-01: README
         (How close: the result, the base run's table, the switches flipped,
         the differences), large-subset-environment.md sections 2 (CALLS), 9,
