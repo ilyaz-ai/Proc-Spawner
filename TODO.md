@@ -404,12 +404,22 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
 ```text
- - X89's rest (pspawn-known-issues.md; the interpreter's own work per
-   command): waits for the user's decision (the decision page of
-   2026-12-01, item F3, step 2).  X87 and X88 are fixed and run: make
-   corpus-all of 2026-12-01 (Proc-Spawner-results, collection
-   2026-12-01-post-0.14); X88 moved NB:11515 and NB:12383 in one setup
-   of step 3 each, as foreseen.
+ - X89's rest (pspawn-known-issues.md): step 2 (F3) is done, as far as
+   it goes (post-0.14, 2026-12-02: a loop round of builtins 12 to 29 us,
+   was 15 to 143; dash about 1).  What remains is the interpreter's own
+   work: a closure or two and a sub call per level of the tree for each
+   command, a turn of the event loop for each round, the general path
+   of each command (lookup, context, the in-process program's own
+   checks); going further would take another evaluator for loops of
+   builtins (e.g. a loop body compiled once into one Perl routine),
+   for the user to decide.  read still reads one byte at a time (88 us
+   for a line of 14 bytes): on a regular file a block read and a seek
+   back, as bash does, would be faster.  The writes and reads at once
+   are POSIX only (Windows: the loop, as before).  The branch's make
+   corpus-all (pending for D7) will also cover X89 step 2, X101, X102.
+   X87 and X88 are fixed and run: make corpus-all of 2026-12-01
+   (Proc-Spawner-results, collection 2026-12-01-post-0.14); X88 moved
+   NB:11515 and NB:12383 in one setup of step 3 each, as foreseen.
 ```
 
 <a id="my-b-parameter-word-unset-or-null"></a>

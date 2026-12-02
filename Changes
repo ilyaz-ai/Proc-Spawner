@@ -351,16 +351,32 @@ post-0.14
         large-subset-environment.md (the levels) unchanged: levels.txt is
         the same.
       - X89 step 2 (ShellSpawn; the user's decision F3, step 2): loops
-        of builtins faster, as far as it goes.  (1) A command run inside
-        Perl (echo, printf, test, [, pwd, true, false): no copy of the
-        context, and its descriptors held only when its output goes on
-        after the call; what a descriptor takes at once is written at once
-        (Proc::Spawner::Graph's perl_write_now, as the loop's turn would
-        write it: a pipe through a non-blocking file of our own, which an
-        end of ours now keeps until its last release; another file when
-        select says it is writable), the rest, and everything while an
-        earlier write of ours is still queued, through the loop as before,
-        so the order of output stays.  POSIX only (Windows: the loop).
+        of builtins faster, as far as it goes.  The benchmark (x89-bench.sh:
+        microseconds a round of for x in 1 .. 3000, best of 3, in this
+        container with 182 environment variables; before at de94706 ->
+        after; dash takes about 1):
+          :                       39.2 -> 12.3
+          y=1                     14.8 -> 10.7
+          y=$x                    39.8 -> 12.1
+          y=$((x+1))              55.0 -> 13.1
+          [ $x ]                  85.7 -> 22.0
+          [ $x -lt 5000 ]        114.9 -> 29.2
+          echo $x                113.6 -> 22.7
+          printf "%s\n" $x       142.9 -> 26.6
+          while [ $i -lt 3000 ]; do i=$((i+1)); done: 202.4 -> 42.5
+        (the code before, run again at the end: 39.8, 20.1, 38.2, 53.4,
+        84.6, 105.7, 110.7, 139.0, 207.9).  X89's own loop of 20,000 passes
+        3.8 -> 0.9 s, with a printf in it 7.8 -> 1.5 s.  The changes:
+        (1) A command run inside Perl (echo, printf, test, [, pwd, true,
+        false): no copy of the context, and its descriptors held only when
+        its output goes on after the call; what a descriptor takes at once
+        is written at once (Proc::Spawner::Graph's perl_write_now, as the
+        loop's turn would write it: a pipe through a non-blocking file of
+        our own, which an end of ours now keeps until its last release;
+        another file when select says it is writable), the rest, and
+        everything while an earlier write of ours is still queued, through
+        the loop as before, so the order of output stays.  POSIX only
+        (Windows: the loop).
         (2) A step that ended at once calls its continuation at once (until
         then nearly every step ended with a turn of the event loop): the
         lists, and-or lists and case items go on in a plain loop
@@ -423,7 +439,14 @@ post-0.14
         reused, invalid and large numbers; the order of echo a; /bin/echo
         b; echo c into the terminal's stand-in, a pipe and a file; break
         and continue out of nested loops), as dash and bash where they
-        agree, and the same with the code before.
+        agree, and the same with the code before.  Run: make test (22
+        files, 658 tests), t/stress.t, t/memory.t and t/long-lists.t with
+        RELEASE_TESTING=1, t/portable.t with PORTABLE_TESTING=1, perl
+        t/flavors.pl with Run 0.07 (4 of 4 flavors, 674 tests each), and
+        t/programs.t, t/long-lists.t, t/posix-shellspawn.t, t/posix-large.t,
+        t/dash.t with /proc hidden: all pass.  Not run: make corpus-all
+        (the branch's run waits anyway, D7), the Windows tests under Wine
+        (the writes and reads at once are POSIX only).
       - Fixed X101 (ShellSpawn; ours, found 2026-12-02 while making $(( ))
         faster): the bitwise operators ~ & | ^ of $(( )) worked on a
         decimal constant's or a variable's text as a string of bytes:

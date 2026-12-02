@@ -23,6 +23,8 @@ our $VERSION = '0.14';
 #   on_exit                HANDLER->(GRAPH, PROC, WAIT STATUS or undef, DATA...)
 #   perl_read, perl_write  HANDLER->(GRAPH, BYTES or undef at end of file, DATA...), HANDLER->(GRAPH, DATA...) with $! the
 #                          write's error (EPIPE, ...: the rest is dropped), or 0
+# perl_read_now and perl_write_now (X89, post-0.14) do what perl_read and perl_write would do, at once, as far as it can
+# be done without waiting, and are no nodes: (BYTES) or (undef) or nothing; the bytes written, or undef with $!.
 # No strong reference cycles: the graph holds its processes, a process its ends and its HANDLER (with
 # its DATA); ends refer back only weakly.  So DATA must not hold the graph: a handler gets it as an argument.
 use strict; use warnings; use feature 'current_sub';

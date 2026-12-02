@@ -105,7 +105,10 @@ open file. Each process node holds what to do when the process ends.
   used, end), its pid and its state: `pending`, running, `exited N`, `signal N`, `lost` (its status was taken by other code), `never` (it was not started).
 - **Perl's own reads and writes.** `$g->perl_read(END, N, HANDLER)` and `$g->perl_write(END, BYTES, HANDLER)` are
   nodes too (drawn as the process "Perl"), so the graph knows which ends the parent itself still uses, including ends
-  the caller never sees.
+  the caller never sees. `$g->perl_read_now(END, N)` and `$g->perl_write_now(END, BYTES)` (post-0.14, for
+  [X89](pspawn-known-issues.md#my-x89)) read or write at once what the end has or takes now, as the loop's turn would,
+  and are no nodes: nothing while a read (or write) of Perl's own is still queued, so that nothing overtakes it; on
+  POSIX only.
 - **Handlers.** A handler is a code ref, or `[NAME, DATA…]` with NAME a fully qualified sub name, whose module is
   loaded at first use (the user's choice for parse trees, 2026-11-01 16:08, applied here too). When the process ends,
   `NAME->(GRAPH, NODE, WAIT_STATUS, DATA…)` runs from the queue. It may start new processes (each with its own
