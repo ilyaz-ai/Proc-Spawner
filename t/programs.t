@@ -396,6 +396,37 @@ SKIP: { skip 'no SIGPIPE on Windows', 5 if $WIN;
   local $ENV{TRY_FILE} = $f; my $err = "$dir/d3-err"; system qq{"$^X" "$try" 2>"$err" | true};
   is do { open my $e, '<', $err or die; local $/; <$e> }, '', 'SIGPIPE ends the main shell (D3)' }
 
+# X89 (post-0.14): the shortcuts of loops of builtins give what the general way gives, at their edges: words expanded at
+# once (an unquoted value with a blank, a pattern character, empty, other IFS; an unquoted $(( )) when IFS has a digit or
+# '-'; set -u), $(( )) of NAME op NAME at once, printf's common case by one sprintf (and %b, \c, a format reused, invalid
+# and large numbers the general way), output written at once in the order of the commands, also with a program between
+# (into the terminal's stand-in, a pipe, a file), break and continue out of nested loops.  Checked against dash 0.5.12 and
+# bash 5.2.21 (where they agree; the messages are ours), in the fixtures' directory (empty and exe match e*)
+{ mkdir "$dir/x89" or die "$dir/x89: $!";
+  for (['x=\'a b\'; printf \'[%s]\' $x "$x" a$x "a$x" ${x}; echo', "[a][b][a b][aa][b][aa b][a][b]\n"],
+       ['x=\'e*\'; printf \'[%s]\' $x "$x" ${x}; echo', "[empty][exe][e*][empty][exe]\n"],
+       ['x=; printf \'[%s]\' $x "$x" a$x $x$x; echo; unset x; printf \'[%s]\' $x "$x"; echo', "[][a]\n[]\n"],
+       ['IFS=:; x=\'a:b c\'; printf \'[%s]\' $x "$x"; echo; IFS=; printf \'[%s]\' $x; echo', "[a][b c][a:b c]\n[a:b c]\n"],
+       ['IFS=1; printf \'[%s]\' $((10+1)) "$((10+1))"; IFS=-; printf \'[%s]\' $((0-5)) $((2*3)); echo', "[][][11][][5][6]\n"],
+       ['set -u; x=1; printf \'[%s]\' $x; printf \'%s\' $nosuch; echo after', "[1]sh: nosuch: parameter not set\n"],
+       ['set -u; y=$((x+1)); echo after', "sh: x: parameter not set\n"],
+       ['x=abc; echo $((x+1)); echo after', "sh: arithmetic expression: x: not a number: \"x+1\"\n"],
+       ['x=010; y=-5; echo $((x+1)) $((y*2)) $((x+y)) $((999999999999999999*10))', "9 -10 3 -8446744073709551626\n"],
+       ['printf \'%b|\' \'a\tb\' \'c\cd\' e; echo; printf \'%s-%s\n\' 1 2 3', "a\tb|c\n1-2\n3-\n"],
+       ['printf \'%d\n\' 3x; echo "st=$?"; printf \'%d|%i\n\' 010 0x1f', "printf: '3x': value not completely converted\n3\nst=1\n8|31\n"],
+       ['printf \'%5s|%-3d|%+d|%.2s|%%\n\' a 7 -2 xyz; printf \'%d\n\' 99999999999999999999; echo "st=$?"',
+        "    a|7  |-2|xy|%\nprintf: '99999999999999999999': Numerical result out of range\n9223372036854775807\nst=1\n"],
+       ['echo a; /bin/echo b; echo c; { echo d; /bin/echo e; echo f; } | cat', "a\nb\nc\nd\ne\nf\n"],
+       ['cd x89; echo a > o; /bin/echo b >> o; echo c >> o; cat o', "a\nb\nc\n"],
+       ['for i in 1 2 3; do for j in a b c; do [ $j = b ] && continue 2; [ $i = 3 ] && break 2; echo $i$j; done; done; echo end',
+        "1a\n2a\nend\n"],
+       ['i=0; while :; do i=$((i+1)); for j in x y; do [ $i = 2 ] && continue 2; [ $i = 4 ] && break 2; echo $i$j; done; done; echo "end $i"',
+        "1x\n1y\n3x\n3y\nend 4\n"]) {
+    my ($s, $out) = @$_;
+    SKIP: { skip 'no /bin/echo', 1 if $s =~ m{/bin/echo} && ($WIN || !-x '/bin/echo');
+      my $f = "$dir/x89-cmd"; open my $h, '>', $f or die; print $h $s; close $h;
+      local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "X89: $s" } } }
+
 # The shell layer: the same strings with the programs (PROC_SHELLSPAWN_INPROC=none) and with these (all, the default), where
 # the programs exist
 SKIP: {

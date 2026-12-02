@@ -417,6 +417,13 @@ post-0.14
         is readable; none while a read of ours is queued), still one at a
         time, and only waits through the loop when nothing is there: a
         while read loop over a file of 14-byte lines 217 -> 88 us a line.
+        Tests of the shortcuts' edges: t/programs.t, 16 strings (an
+        unquoted $x with a blank, with *, empty; other IFS; $(( )) unquoted
+        with IFS of digits or '-'; set -u; printf's %b, \c, a format
+        reused, invalid and large numbers; the order of echo a; /bin/echo
+        b; echo c into the terminal's stand-in, a pipe and a file; break
+        and continue out of nested loops), as dash and bash where they
+        agree, and the same with the code before.
       - Fixed X101 (ShellSpawn; ours, found 2026-12-02 while making $(( ))
         faster): the bitwise operators ~ & | ^ of $(( )) worked on a
         decimal constant's or a variable's text as a string of bytes:
