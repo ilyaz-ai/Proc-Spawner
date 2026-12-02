@@ -501,6 +501,13 @@ post-0.14
         two digits (2.7, fdmulti: NB:6724, prop_checkBashisms47); NB:9680
         chance; NB:5776's evidence (X89 step 2 (2) moved ShellSpawn's side
         of its race).  TODO's D7, A12 and part B items say so.
+      - Fixed X103 (ShellSpawn): read died ("Undefined subroutine
+        &Proc::ShellSubset::settable") with the default parser, that is
+        with Proc::ShellSubset::Large not loaded: the check of read's names
+        called a function only ::Large defines.  It is now made only where
+        ::Large is loaded (only its grammar takes a name from an expansion).
+        Test: t/programs.t (t/try.pl with PARSER=base).  The corpus runs
+        load ::Large: no result changes.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

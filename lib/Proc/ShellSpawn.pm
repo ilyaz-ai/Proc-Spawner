@@ -1143,11 +1143,13 @@ sub read_line {
       return handler("Proc::ShellSpawn::Large::unsupported")->($c, "'read -d' with a delimiter of more than one byte")
         if length $v > 1;
       $delim = length $v ? $v : "\0" } }
-  # names may come from expansions (post-0.04): checked here, with dash's messages and status 2 (A5)
+  # names may come from expansions (post-0.04): checked here, with dash's messages and status 2 (A5).  X103: only the
+  # large grammar lets a name come from an expansion, and only it defines settable; with another parser (Proc::ShellSubset,
+  # the default when ::Large is not loaded) the names are literal and its parser checked them already
   return msg($c, "read: arg count", done($k, 2)) unless @a;
   for (@a) { return msg($c, "read: $_: bad variable name", done($k, 2)) unless /^[A-Za-z_][A-Za-z0-9_]*\z/;
              return handler("Proc::ShellSpawn::Large::unsupported")->($c, "the name '$_' in 'read'")
-               unless Proc::ShellSubset::settable($_) }
+               if defined &Proc::ShellSubset::settable && !Proc::ShellSubset::settable($_) }
   my $set = sub {   # a readonly name: the line is read, the names before it are set, then the error; status 2, the names
     my ($n, $v) = @_;   # after it are left as they were, as dash [XCU read: earlier names set; later: unspec, A5]
     return setvar($c, $n, $v) unless $c->{sh}{ro}{$n};
