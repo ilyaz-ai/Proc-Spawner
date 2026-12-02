@@ -13,11 +13,15 @@ package Proc::ShellSpawn::Programs;
 # Integers go through Perl's own sprintf, so a perl with 64-bit integers is assumed (ivsize 8: Strawberry, Linux).
 # POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 use strict; use warnings;
-use POSIX (); use File::Spec (); use Math::BigInt ();
+use POSIX (); use File::Spec ();   # (Math::BigInt: loaded when a number needs it, X89; big)
 our $VERSION = '0.14';
 
-my $IMAX = Math::BigInt->new('9223372036854775807'); my $IMIN = -$IMAX - 1;
-my $UMAX = Math::BigInt->new('18446744073709551615');
+my ($IMAX, $IMIN, $UMAX);   # intmax_t's and uintmax_t's limits, as Math::BigInt (big)
+sub big {   # Math::BigInt->new(@_), with the module and the limits above loaded at first use (X89, post-0.14: loading them
+  # took 20 ms of the first command run inside Perl, also when no number needed them)
+  unless ($UMAX) { require Math::BigInt; $IMAX = Math::BigInt->new('9223372036854775807'); $IMIN = -$IMAX - 1;
+                   $UMAX = Math::BigInt->new('18446744073709551615') }
+  @_ ? Math::BigInt->new(@_) : undef }
 my %CESC = ("\a" => 'a', "\b" => 'b', "\f" => 'f', "\n" => 'n', "\r" => 'r', "\t" => 't', "\013" => 'v');
 my $UTF8 = qr/[\xc2-\xdf][\x80-\xbf]|\xe0[\xa0-\xbf][\x80-\xbf]|[\xe1-\xec\xee\xef][\x80-\xbf]{2}|\xed[\x80-\x9f][\x80-\xbf]
              |\xf0[\x90-\xbf][\x80-\xbf]{2}|[\xf1-\xf3][\x80-\xbf]{3}|\xf4[\x80-\x8f][\x80-\xbf]{2}/x;   # one valid character
@@ -146,7 +150,7 @@ sub printf {
       no warnings 'portable'; my $v = $body =~ /^0[xX]/ ? hex $body : $body =~ /^0./ ? oct $body : 0 + $body; $v = 0 - $v if $sign eq '-';
       unless ($kind eq 'u' && $v < 0) { $warn->($s, 'value not completely converted') if length $rest; return "$v" } }
     my $from = $body =~ /^0[xX]/ ? 'from_hex' : $body =~ /^0./ ? 'from_oct' : 'new';
-    my $v = Math::BigInt->$from($body);
+    big(); my $v = Math::BigInt->$from($body);
     $v->bneg if $sign eq '-';
     my ($lo, $hi) = $kind eq 'u' ? (-$UMAX, $UMAX) : ($IMIN, $IMAX);   # (strtoumax: -N is 2**64 - N)
     if ($v < $lo || $v > $hi) { $warn->($s, 'Numerical result out of range'); $v = $kind eq 'u' || $v > 0 ? $hi : $lo }
@@ -244,7 +248,7 @@ sub float {   # a floating conversion: Perl's sprintf, but inf and nan as glibc 
   if ($v != $v || abs $v == 9**9**9) {
     my $t = ($v < 0 ? '-' : $sign) . ($v != $v ? 'nan' : 'inf');
     return pad($fl =~ tr/0//dr, $w, $cv =~ /[EFGA]/ ? uc $t : $t) }
-  if ($cv =~ /[fF]/ && defined $arg && $arg =~ /^\s*([-+]?)0*([0-9]{16,20})\s*\z/ && Math::BigInt->new($2) <= $UMAX) {
+  if ($cv =~ /[fF]/ && defined $arg && $arg =~ /^\s*([-+]?)0*([0-9]{16,20})\s*\z/ && do { my $b = big($2); $b <= $UMAX }) {
     my $prec = $p // 6; $prec ||= 0;
     return pad($fl, $w, ($1 eq '-' ? '-' : $sign) . $2 . ($prec || $fl =~ /#/ ? '.' . '0' x $prec : '')) }
   sprintf "$spec$cv", $v }
@@ -338,7 +342,7 @@ sub binary_op {   # L: -l STRING before (already taken); -l STRING after counts 
 sub int_of { my $s = shift;   # an integer of test: blanks around, a sign, digits (any length); else [XCU test unspec: R-program]
   # (X89, post-0.14: Perl's own integer where it holds the value, up to 18 digits; a Math::BigInt beyond)
   $s =~ /^[ \t]*([-+]?)0*([0-9]+)[ \t]*\z/ or die "invalid integer " . q_($CMDENV, $s) . "\n";
-  length $2 <= 18 ? ($1 eq '-' ? 0 - $2 : 0 + $2) : Math::BigInt->new("$1$2") }
+  length $2 <= 18 ? ($1 eq '-' ? 0 - $2 : 0 + $2) : big("$1$2") }
 sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
 sub mtime { my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s = stat $_[0] unless @s; @s ? $s[9] : undef }
 sub collate {   # S1 against S2 by ENV's LC_COLLATE (strcoll: <0, 0, >0); an unknown locale: C (bytes) [XCU test < >]
@@ -363,7 +367,7 @@ sub unary {
   return !length $f if $op eq '-z';   # [XCU test -z]
   return length $f if $op eq '-n';   # [XCU test -n]
   # [XCU test -t] "False if file_descriptor is not a valid file descriptor number" (abc, -1, beyond an int: false)
-  if ($op eq '-t') { my ($d) = $f =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ or return 0; $d = Math::BigInt->new($d);
+  if ($op eq '-t') { my ($d) = $f =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ or return 0; $d = $d =~ /^[-+]?0*[0-9]{1,18}\z/ ? 0 + $d : big($d);
     return $d >= 0 && $d <= 2147483647 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
   $f = path($f);
   return -l $f if $op eq '-h' || $op eq '-L';   # [XCU test -h -L] not followed

@@ -400,6 +400,9 @@ post-0.14
         pieces in a plain loop while their descriptors take them; the type
         of the parent's fd 0, 1 or 2 is read through Perl's STDIN, STDOUT,
         STDERR when they are on it (POSIX::fstat takes five times as long).
+        (7) Proc::ShellSpawn::Programs loads Math::BigInt only when a number
+        needs it (it took 20 ms of the first command run inside Perl); test
+        -t's descriptor number a native integer too.
       - Fixed X101 (ShellSpawn; ours, found 2026-12-02 while making $(( ))
         faster): the bitwise operators ~ & | ^ of $(( )) worked on a
         decimal constant's or a variable's text as a string of bytes:
