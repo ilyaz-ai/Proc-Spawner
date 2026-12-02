@@ -88,7 +88,7 @@ sub b_return {
     # while): status 2, the shell goes on; else the shell ends, status 2: both as bash --posix (rule E)
     # [XCU 2.15 return unspec (outside a function): returnout]
   my $l = $c->{loops};   # the loops inside the function or dot script end with it
-  ProcSS::release_ctx($c); ProcSS::release_all(map $_->{scope}, @$l[($fr->{nloops} // 0) .. $#$l]); $fr->{ret}->($st) }   # [XCU 2.9.5]
+  ProcSS::release_ctx($c); ProcSS::drop_loops(@$l[($fr->{nloops} // 0) .. $#$l]); $fr->{ret}->($st) }   # [XCU 2.9.5]
 
 # ------------------------------------------------------------------ declarations
 sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(NAME) after the value is set
@@ -236,7 +236,7 @@ sub run_trap {   # a trap's action; $? is kept [XCU 2.15 trap: $? kept; as eval]
   if (my $fr = $c->{frame}) {   # return in the action ends it and the function or dot script it interrupted, with that
     my $l = $c->{loops};        # one's loops [XCU 2.15 return; 2.9.5]
     $tc->{frame} = { saved => $fr->{saved}, nloops => 0, trapq => $q, ret => sub {
-      $abandon->() if $abandon; ProcSS::release_all(map $_->{scope}, @$l[($fr->{nloops} // 0) .. $#$l]); $fr->{ret}->(@_) } } }
+      $abandon->() if $abandon; ProcSS::drop_loops(@$l[($fr->{nloops} // 0) .. $#$l]); $fr->{ret}->(@_) } } }
   run_text($tc, $a, "the action of 'trap'", sub { $sh->{q} = $q; $k->(0) if $k }) }
 
 sub b_wait {   # [XCU wait]

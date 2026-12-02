@@ -168,7 +168,10 @@ sub derive {    # a context with its own map, which it holds
   hold($_) for values %$map;
   push @{ @{$d->{loops}} ? $d->{loops}[-1]{scope} : $d->{shell}{scope} }, $d;
   $d }
-sub leave { my ($c, $st) = @_; release_all(map $_->{scope}, @{$c->{loops}}); $c->{shell}{exit}->($st) }   # exit
+sub leave { my ($c, $st) = @_; drop_loops(@{$c->{loops}}); $c->{shell}{exit}->($st) }   # exit
+sub drop_loops {   # loops left for good without their end (exit, return, break N or continue N from inside them): their
+  # contexts released, and the cycles through their break and continue broken (X102: else each stayed in memory)
+  for my $r (@_) { release_all($r->{scope}); delete @$r{qw(brk cont)} } }
 sub shell_exit {   # the end of a shell: its EXIT trap first (once; an exit inside the trap ends it there) [XCU exit; new EXIT trap: unspec, as both]
   my ($c, $scope, $k) = @_; my $id = "$c"; weaken($c); my $state = 0;
   sub { my $st = shift;
@@ -1115,7 +1118,7 @@ sub b_break {   # break and continue
   $j += 0;
   return leave($c, 0) unless @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04) [XCU break unspec: rule E]
   $j = @$l if $j > @$l;   # more than the loops: the outermost (D7; before: it ended the shell, X99) [XCU break, continue]
-  release_all(map $_->{scope}, @$l[$#$l - $j + 1 .. $#$l]);
+  drop_loops(@$l[$#$l - $j + 2 .. $#$l]); release_all($l->[-$j]{scope});   # (the loops inside the one it ends or goes on with: X102)
   defer($l->[-$j]{$n eq 'break' ? 'brk' : 'cont'}) }
 sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($c, $c->{map}, $env, \@a, $k) }
 
