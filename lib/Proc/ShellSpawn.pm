@@ -739,6 +739,7 @@ sub arith {
   my ($c, $e) = @_; my $src = $e;
   my $unset; $e =~ s/\$\{?([A-Za-z_][A-Za-z_0-9]*|[0-9]+|[?!#\$])\}?/getvar($c, $1) \/\/ ($unset = '0')/ge;   # [XCU 2.6.4: parameters first]
   return if defined $unset;   # (set -u: the shell is ending; until D7 the expansion went on, as $unset is '0')
+  if (defined(my $v = arith_now($c, $e))) { return $v }   # (X89)
   my @t = $e =~
     /\G\s*(0[xX][0-9a-fA-F]+|[0-9]+|[A-Za-z_][A-Za-z_0-9]*|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[-+*\/%&^|]=|[-+*\/%<>&^|!~?:()=])/gc;
   my $err = sub { fail($c, 2, "arithmetic expression: $_[0]: \"$src\""); undef };
@@ -772,6 +773,15 @@ sub arith {
       $ABAD //= 'syntax error'; return 0 }
     return arith_var($x) if $x =~ /^[A-Za-z_]/;
     $ABAD //= 'syntax error'; 0 }
+  sub arith_now {   # X89 (post-0.14): NAME or a decimal constant, + - or *, NAME or a decimal constant, each value a decimal
+    # of at most 18 digits without leading zeros (a NAME's maybe after '-', or empty or unset: 0): at once, as below; else
+    # undef, with nothing done (a NAME unset under set -u, another value: as below, for the message)
+    my ($c, $e) = @_;
+    $e =~ /^\s*([A-Za-z_][A-Za-z_0-9]*|0|[1-9][0-9]{0,17})\s*([-+*])\s*([A-Za-z_][A-Za-z_0-9]*|0|[1-9][0-9]{0,17})\s*\z/ or return;
+    my ($o, @v) = ($2, $1, $3);
+    for (@v) { next if /^[0-9]/; return if $c->{sh}{opt}{u} && !isset($c, $_);
+               my $v = var($c, $_); $v =~ /^-?(?:0|[1-9][0-9]{0,17})\z/ ? ($_ = $v) : $v eq '' ? ($_ = 0) : return }
+    $op{$o}->(@v) }
   sub arith_const { my $x = shift; no warnings 'portable'; $x =~ /^0[xX]/ ? hex $x : $x =~ /^0/ ? oct $x : $x }   # 64-bit, as dash
   sub arith_var {   # a variable's value in $(( )): what the expression would make of its text, a constant with a sign (D7;
     # x=0x10, x=010: until D7 "not a number"), so $((x)) and $(($x)) agree [XCU 2.6.4]
@@ -885,7 +895,7 @@ sub x_cmd {
   return x_simple($c, $x, $tail, $k) if $x->{argv};
   return with_redirs($c, $x->{redir}, undef, $k, sub { x_cd($_[0], $x, $_[2]) }) if exists $x->{cd};   # cd with redirections
     # (post4-0.03)
-  return with_redirs($c, $x->{redir}, undef, $k, sub { x_set($_[0], $x, $_[2]) }) if $x->{set};   # (D2: as dash, redirect
+  return $x->{redir} ? with_redirs($c, $x->{redir}, undef, $k, sub { x_set($_[0], $x, $_[2]) }) : x_set($c, $x, $k) if $x->{set};   # (D2: as dash, redirect
     # first; failed: no setting, status 2; the values are expanded with the redirections in force; JH2, post-0.12) [XCU 2.9.1.1: may swap 3, 4]
   return handler('Proc::ShellSpawn::Large::x_rest')->($c, $x, $tail, $k) if exists $x->{rest};   # P1
   if (my ($h) = $x->{ext} // map $KIND{$_}, grep exists $x->{$_}, sort keys %KIND) { return handler($h)->($c, $x, $tail, $k) }
@@ -972,11 +982,13 @@ sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash) [
 sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in x_cmd; rule E: category effect) [XCU 2.9.1.2]
   my ($c, $x, $k) = @_; my @s = @{$x->{set}};
   delete $c->{sh}{qsub}; my %log;   # the settings as made, for $ONBUILTIN (measurement)
+  my $now = sub {   # X89: the values expand_now takes, at once; true when all are set
+    while (@s) { my $f = ref $s[1] ? expand_now($c, $s[1], 'str') : [$s[1]]; defined $f or return 0; $f or return;
+                 my $n = shift @s; shift @s; setvar($c, $n, $log{$n} = $f->[0]) or return }
+    $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; 1 };
+  my $all = $now->() // return; return $k->($c->{sh}{qsub} // 0) if $all;   # [XCU 2.9.1.3]
   loop_async(sub { my $next = shift;
-        while (@s) {   # X89: the values expand_now takes, at once
-          my $f = ref $s[1] ? expand_now($c, $s[1], 'str') : [$s[1]]; defined $f or last; $f or return;
-          my $n = shift @s; shift @s; setvar($c, $n, $log{$n} = $f->[0]) or return }
-        unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return $k->($c->{sh}{qsub} // 0) }   # [XCU 2.9.1.3]
+        my $all = $now->() // return; return $k->($c->{sh}{qsub} // 0) if $all;
         my ($n, $w) = splice @s, 0, 2;
         expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
 
@@ -1045,6 +1057,8 @@ sub x_simple {
     redirect($c, $redirs, sub { my ($m, $opened) = @_;
       $m ? $settings->(sub { $run->($argv, $m, $opened) }, $m, $opened) : $run->($argv) }) }) }
 
+our %SAMECTX = map +($_ => 1),   # X89: builtins that neither change nor release their context, nor keep it (simple_run)
+  qw(Proc::ShellSpawn::b_colon Proc::ShellSpawn::b_break Proc::ShellSpawn::b_read Proc::ShellSpawn::Large::b_test);
 sub simple_run {   # the command, once its words, redirections and settings are expanded (x_simple)
   my ($c, $x, $tail, $k, $k0, $env, $names, $argv, $m, $opened) = @_; my @argv = @$argv; my %env = %$env; my @names = @$names;
   if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : $k->(2) }   # [XCU 2.8.1]
@@ -1062,8 +1076,9 @@ sub simple_run {   # the command, once its words, redirections and settings are 
                               // ($x->{fn} ? ['Proc::ShellSpawn::Large::b_late'] : cmd_of($argv[0])))) {   # runs only a
     # program, as both shells (X56) [XCU 2.9.1.4 1.c, 1.d; exec]
     # a context holds its fds until it is done; in the context's own map (X89, x_simple's shortcut) a copy that holds
-    # nothing: the context's holds outlast the command
-    my $own = $m == $c->{map}; my $d = $own ? { %$c, held => 0 } : derive($c, $m); release($_) for @$opened;
+    # nothing: the context's holds outlast the command; the context itself for the builtins of %SAMECTX
+    my $own = $m == $c->{map}; my $d = !$own ? derive($c, $m) : $SAMECTX{$e->[0]} ? $c : { %$c, held => 0 };
+    release($_) for @$opened;
     $ONBUILTIN->($e->[0], \@argv, {%env}) if $ONBUILTIN;   # (measurement: doc/large-subset/tools/large-subset-builtins.pl)
     if ($SPECIAL{$argv[0]}) { setvar($c, $_, $env{$_}) or return for sort keys %env; %env = () }   # these settings stay [XCU 2.9.1.2]
     return handler($e->[0])->($d, \@argv, \%env, $own ? $k : sub { release_ctx($d); $k->(@_) }, $e->[1]) }

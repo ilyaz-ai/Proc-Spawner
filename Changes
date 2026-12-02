@@ -403,6 +403,14 @@ post-0.14
         (7) Proc::ShellSpawn::Programs loads Math::BigInt only when a number
         needs it (it took 20 ms of the first command run inside Perl); test
         -t's descriptor number a native integer too.
+        (8) $(( )) of NAME or a decimal constant, + - or *, NAME or a
+        decimal constant (each value a plain decimal of at most 18 digits)
+        computed at once (arith_now; anything else, and an unset NAME under
+        set -u, the general way): 5.7 -> 1.5 us for x+1; 82 expressions
+        compared with the code before, the same.  Assignments alone
+        without redirections set what expand_now takes without a loop;
+        :, [, test, break, continue and read get their context itself, no
+        copy (%SAMECTX: builtins that neither change, release nor keep it).
       - Fixed X101 (ShellSpawn; ours, found 2026-12-02 while making $(( ))
         faster): the bitwise operators ~ & | ^ of $(( )) worked on a
         decimal constant's or a variable's text as a string of bytes:
