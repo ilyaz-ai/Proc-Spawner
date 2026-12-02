@@ -962,11 +962,13 @@ sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($
 sub read_line {
   my ($c, $m, $env, $names, $k) = @_; my @a = @$names; my ($raw, $prompt);
   while (@a && $a[0] =~ /^-(r*)(p?)\z/ && "$1$2" ne '') { shift @a; $raw ||= $1 ne ''; $prompt = shift @a if $2 }
-  # names may come from expansions (post-0.04): checked here, with dash's messages and status 2 (A5)
+  # names may come from expansions (post-0.04): checked here, with dash's messages and status 2 (A5).  X103: only the
+  # large grammar lets a name come from an expansion, and only it defines settable; with another parser (Proc::ShellSubset,
+  # the default when ::Large is not loaded) the names are literal and its parser checked them already
   return msg($c, "read: arg count", done($k, 2)) unless @a;
   for (@a) { return msg($c, "read: $_: bad variable name", done($k, 2)) unless /^[A-Za-z_][A-Za-z0-9_]*\z/;
              return handler("Proc::ShellSpawn::Large::unsupported")->($c, "the name '$_' in 'read'")
-               unless Proc::ShellSubset::settable($_);
+               if defined &Proc::ShellSubset::settable && !Proc::ShellSubset::settable($_);
              return msg($c, "read: $_: is read only", done($k, 2)) if $c->{sh}{ro}{$_} }
   my $e = $m->{0} or return defer($k, 1);
   my $ifs = $env->{IFS} // $c->{sh}{vars}{IFS} // " \t\n";

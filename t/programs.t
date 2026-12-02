@@ -354,4 +354,8 @@ SKIP: { # JH4, part c (way A, provisionally; X63): kill's options are read once;
   ok !@bad, 'kill: 14 forms that are no signal for the shell itself leave it running (X63)' or diag join "\n", @bad;
   local $ENV{CMD} = 'kill -TERM $$; echo after'; my $r = `$^X $try "\$CMD" 2>&1`;
   ok $r !~ /after/ && (($? >> 8) == 143 || ($? & 127) == 15), 'kill -TERM $$: the shell dies by the signal' or diag "$r ($?)" }
+{ # X103: read with the default parser (Proc::ShellSubset; ::Large not loaded, so no Proc::ShellSubset::settable) died
+  # in the check of its names; t/try.pl with PARSER=base loads only Proc::ShellSubset
+  local $ENV{PARSER} = 'base'; local $ENV{CMD} = 'echo a b | { read x y; echo "got $x/$y $?"; }; read -r z </dev/null; echo "end $?"';
+  is scalar(`$^X $try "\$CMD" 2>&1`), "got a/b 0\nend 1\n", 'read with the default parser, ::Large not loaded (X103)' }
 done_testing;
