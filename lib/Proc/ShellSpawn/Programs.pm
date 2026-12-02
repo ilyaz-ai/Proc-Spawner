@@ -121,6 +121,7 @@ sub printf {
   shift @a if @a && $a[0] eq '--';   # [XCU 1.4] "--" discarded; -v: the format (Q2)
   return ('', "$name: missing operand\nTry '$name --help' for more information.\n", 1) unless @a;
   my $fmt = shift @a;
+  if (defined(my $o = printf_now($fmt, \@a))) { return ($o, '', 0) }   # (X89)
   my ($out, $err, $bad, $flushed, @seq) = ('', '', 0, 0);
   my $msg = sub { push @seq, [1, substr $out, $flushed], [2, "$name: $_[0]\n"]; $flushed = length $out; $err .= "$name: $_[0]\n" };
   my $warn = sub { $msg->(q_($env, $_[0]) . ": $_[1]"); $bad = 1 };
@@ -141,6 +142,9 @@ sub printf {
     # [XCU printf] C integer constants, a sign; blanks before: [not POSIX: coreutils]
     my ($sign, $body, $rest) = $s =~ /^\s*([-+]?)(0[xX][0-9A-Fa-f]+|0[0-7]*|[1-9][0-9]*)(.*)\z/s
       or do { $warn->($s, 'expected a numeric value'); return 0 };
+    if (length $body <= ($body =~ /^0[xX]/ ? 17 : 18)) {   # X89 (post-0.14): Perl's own integer where it holds the value
+      no warnings 'portable'; my $v = $body =~ /^0[xX]/ ? hex $body : $body =~ /^0./ ? oct $body : 0 + $body; $v = 0 - $v if $sign eq '-';
+      unless ($kind eq 'u' && $v < 0) { $warn->($s, 'value not completely converted') if length $rest; return "$v" } }
     my $from = $body =~ /^0[xX]/ ? 'from_hex' : $body =~ /^0./ ? 'from_oct' : 'new';
     my $v = Math::BigInt->$from($body);
     $v->bneg if $sign eq '-';
@@ -199,6 +203,31 @@ sub printf {
   # no conversion took an operand, operands left: [XCU printf unspec: R-program]
   $msg->("warning: ignoring excess arguments, starting with " . q_($env, $a[$i])) if $i < @a && !$used;
   $done->() }
+
+# X89 (post-0.14): the common case at once, by one call of Perl's sprintf, which gives what the code above gives for it: a
+# format of text, the escapes \\ \a \b \f \n \r \t \v \", %%, and %s (flag -), %d and %i (flags - + space 0) with a width and
+# a precision in digits, used once (no more operands than conversions), each operand of %d or %i a decimal integer of at
+# most 18 digits (or empty: 0).  The output, or undef: the general way (another conversion or escape, %n$ or *, a
+# format reused, a number with blanks, octal, hexadecimal, 'c, invalid or larger).  Each format is read once.
+my %NOW; my $NOWN = 0;   # format => [Perl's format, the conversions' kinds], or 0: not this case
+sub printf_now {
+  my ($fmt, $a) = @_;
+  my $f = $NOW{$fmt} // do {
+    %NOW = (), $NOWN = 0 if ++$NOWN > 500;   # (formats made at run time: a bounded cache)
+    my ($pf, @k) = ('');
+    while ($fmt =~ /\G(?:([^%\\]+)|\\([abfnrtv\\"])|(%%)|%([-+ 0]*)([0-9]*)((?:\.[0-9]*)?)([sdi]))/gc) {
+      if (defined $1) { $pf .= $1 } elsif (defined $2) { $pf .= $2 eq '"' ? '"' : $SIMPLE{$2} } elsif (defined $3) { $pf .= '%%' }
+      else { my ($fl, $cv) = ($4, $7); if ($cv eq 's' && $fl =~ /[^-]/) { undef $pf; last }
+             $pf .= "%$fl$5$6" . ($cv eq 's' ? 's' : 'd'); push @k, $cv eq 's' ? 's' : 'd' } }
+    $NOW{$fmt} = defined $pf && (pos($fmt) // 0) == length $fmt ? [$pf, \@k] : 0 };   # (all of it read)
+  $f or return;
+  my $k = $f->[1]; return if @$a > @$k || !@$k && @$a;
+  my @v;
+  for my $i (0 .. $#$k) {
+    my $v = $a->[$i];
+    if ($k->[$i] eq 'd') { $v = 0 if !defined $v || $v eq ''; $v =~ /^[-+]?(?:0|[1-9][0-9]{0,17})\z/ or return; $v += 0 }
+    push @v, $v // '' }
+  sprintf $f->[0], @v }
 
 sub numeric {   # CODE's results, run with LC_NUMERIC set to ENV's locale (POSIX::strtod heeds it) and given its radix
   # character (Perl's own sprintf writes '.'); an unknown locale: C.  In the C locale nothing changes.
@@ -307,7 +336,9 @@ sub binary_op {   # L: -l STRING before (already taken); -l STRING after counts 
   binary($x, $op, $y) }
 
 sub int_of { my $s = shift;   # an integer of test: blanks around, a sign, digits (any length); else [XCU test unspec: R-program]
-  $s =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ ? Math::BigInt->new($1) : die "invalid integer " . q_($CMDENV, $s) . "\n" }
+  # (X89, post-0.14: Perl's own integer where it holds the value, up to 18 digits; a Math::BigInt beyond)
+  $s =~ /^[ \t]*([-+]?)0*([0-9]+)[ \t]*\z/ or die "invalid integer " . q_($CMDENV, $s) . "\n";
+  length $2 <= 18 ? ($1 eq '-' ? 0 - $2 : 0 + $2) : Math::BigInt->new("$1$2") }
 sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
 sub mtime { my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s = stat $_[0] unless @s; @s ? $s[9] : undef }
 sub collate {   # S1 against S2 by ENV's LC_COLLATE (strcoll: <0, 0, >0); an unknown locale: C (bytes) [XCU test < >]

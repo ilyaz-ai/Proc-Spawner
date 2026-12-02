@@ -380,6 +380,20 @@ post-0.14
         exec runs in its context's own map: no closures for the steps it
         does not need, and a builtin gets a copy of the context that holds
         nothing (the context's holds outlast it).
+        (4) Numbers: test's -eq, -lt and the others, and printf's integer
+        conversions, take Perl's own integers where they hold the value (up
+        to 18 decimal digits; Math::BigInt beyond, as before); $(( ))
+        applies its binary operators through a table of functions under use
+        integer (until then each through a string eval, a third of a $(( ))
+        with one operator).  (5) printf: the common case through one call
+        of Perl's sprintf (Programs::printf_now): a format of text, the
+        escapes \\ \a \b \f \n \r \t \v \", %%, and %s, %d, %i with flags,
+        a width and a precision, used once, each number a decimal of at
+        most 18 digits; everything else (%b, \c, %n$, *, a format reused,
+        an invalid number with its message and status 1, ...) the general
+        way.  Compared with the code before: printf 990 formats and
+        operands, its integer conversions 754, test's six comparisons 4,374,
+        $(( )) 61 expressions: the same.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

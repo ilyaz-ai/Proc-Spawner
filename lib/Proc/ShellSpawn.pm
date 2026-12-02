@@ -750,6 +750,12 @@ sub arith {
 { use integer;
   my %bin = ('*' => 9, '/' => 9, '%' => 9, '+' => 8, '-' => 8, '<<' => 7, '>>' => 7, '<' => 6, '<=' => 6,
              '>' => 6, '>=' => 6, '==' => 5, '!=' => 5, '&' => 4, '^' => 3, '|' => 2, '&&' => 1, '||' => 0);
+  my %op = ('*' => sub { $_[0] * $_[1] }, '/' => sub { $_[0] / $_[1] }, '%' => sub { $_[0] % $_[1] },   # X89 (post-0.14): the
+    '+' => sub { $_[0] + $_[1] }, '-' => sub { $_[0] - $_[1] }, '<<' => sub { $_[0] << $_[1] },     # binary operators, here
+    '>>' => sub { $_[0] >> $_[1] }, '&' => sub { $_[0] & $_[1] }, '^' => sub { $_[0] ^ $_[1] },     # (until then each by a
+    '|' => sub { $_[0] | $_[1] }, '<' => sub { $_[0] < $_[1] ? 1 : 0 }, '<=' => sub { $_[0] <= $_[1] ? 1 : 0 },   # string
+    '>' => sub { $_[0] > $_[1] ? 1 : 0 }, '>=' => sub { $_[0] >= $_[1] ? 1 : 0 },                   # eval: a third of a
+    '==' => sub { $_[0] == $_[1] ? 1 : 0 }, '!=' => sub { $_[0] != $_[1] ? 1 : 0 });                # $(( )) with one)
   our ($AC, @AT, $AP, $ABAD, $ADEAD, $ASKIP);
   sub arith_unary {
     my $x = $AT[$AP++] // return +($ABAD //= 'syntax error') && 0;
@@ -775,7 +781,7 @@ sub arith {
       # right to left
       my ($n, $op) = @AT[$AP, $AP + 1]; $AP += 2; my $r = arith_expr(0); $op =~ s/=\z//;
       my $o = $op ne '' ? arith_var($n) : 0;   # (x op= reads x: set -u, a constant as above; until D7 the text as it was)
-      ($op =~ m{^[/%]\z} && !$r) ? ($ABAD //= 'division by zero') : $op ne '' and $r = eval "\$o $op \$r";
+      $r = $op =~ m{^[/%]\z} && !$r ? do { $ABAD //= 'division by zero'; undef } : $op{$op}->($o, $r) if $op ne '';
       $ASKIP or $ADEAD or setvar($AC, $n, $r) or $ADEAD = 1; return $r }
     my $l = arith_unary();
     while (defined(my $op = $AT[$AP])) {
@@ -787,7 +793,7 @@ sub arith {
       my $r = do { local $ASKIP = $ASKIP || ($op eq '&&' ? !$l : $op eq '||' ? $l : 0); arith_expr($pr + 1) };
       if    ($op eq '&&') { $l = $l && $r ? 1 : 0 } elsif ($op eq '||') { $l = $l || $r ? 1 : 0 }
       elsif ($op =~ m{^[/%]\z} && !$r) { $ABAD //= 'division by zero' unless $ASKIP; $l = 0 }
-      else { $l = eval "\$l $op \$r" ; $l = $l ? 1 : 0 if $op =~ /^[<>=!]=?\z|^[<>]\z/ } }
+      else { $l = $op{$op}->($l, $r) } }
     $l } }
 
 # ------------------------------------------------------------------ the tree
