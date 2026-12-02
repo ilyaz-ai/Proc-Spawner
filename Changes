@@ -411,6 +411,12 @@ post-0.14
         without redirections set what expand_now takes without a loop;
         :, [, test, break, continue and read get their context itself, no
         copy (%SAMECTX: builtins that neither change, release nor keep it).
+        (9) read takes the bytes that are there at once
+        (Proc::Spawner::Graph's perl_read_now, as the loop's turn would
+        read them: a regular file always, another file when select says it
+        is readable; none while a read of ours is queued), still one at a
+        time, and only waits through the loop when nothing is there: a
+        while read loop over a file of 14-byte lines 217 -> 88 us a line.
       - Fixed X101 (ShellSpawn; ours, found 2026-12-02 while making $(( ))
         faster): the bitwise operators ~ & | ^ of $(( )) worked on a
         decimal constant's or a variable's text as a string of bytes:

@@ -135,6 +135,17 @@ sub perl_write {   # to a pipe or FIFO through an open file of our own, made non
   $id = Proc::Spawner::on_write($to, $bytes, sub { my $err = shift;
     undef $nb; delete $g->{io}{$id}; local $! = $err // 0; call($h, $g) }, $chunk);
   $g->{io}{$id} = [$e, '>']; $id }
+sub perl_read_now {   # X89 (post-0.14): as perl_read's turn of the loop would read end $e, but at once and only if
+  # there is something to read now (a regular file: always; another file: when select says it is readable): (BYTES), or
+  # (undef) at end of file or on an error; () when there is nothing yet, while a read of ours is queued (so that nothing
+  # overtakes it), and on Windows: then perl_read
+  my ($g, $e, $len) = @_;
+  return if $Proc::Spawner::WIN || grep $_->[1] eq '<', values %{$g->{io}};
+  my $fd = $e->{fd}; my $mode = $e->{fh} ? $e->{ftype} //= ftype($fd) : ftype($fd);
+  unless (S_ISREG($mode)) { my $r = ''; vec($r, $fd, 1) = 1; (select($r, undef, undef, 0) // 0) > 0 or return }
+  my $got = POSIX::read($fd, my $bytes, $len);
+  return if !defined $got && ($! == POSIX::EAGAIN() || $! == POSIX::EINTR());
+  defined $got && $got + 0 ? $bytes : undef }   # ("0 but true": end of file)
 sub ftype {   # the file type bits of fd N (stat's mode); for Perl's STDOUT, STDERR or STDIN on N through its handle (a
   my $fd = shift;   # fifth of the time of POSIX::fstat)
   for my $h (\*STDOUT, \*STDERR, \*STDIN) { my $n = fileno $h; return +(stat $h)[2] // 0 if defined $n && $n == $fd }

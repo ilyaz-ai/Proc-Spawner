@@ -1172,13 +1172,16 @@ sub read_line {
     $line =~ /^($field)$end/ or $line =~ /^((?:$unit)*?)$W\z/;
     $set->($a[-1], $val->($1)) or return;
     $k->($eof ? 1 : 0) };   # [XCU read EXIT STATUS]
-  my $go = sub { on_read($e, 1, sub {
+  my $byte = sub {   # one byte (undef: the end): true while the line goes on
     my $b = shift;
-    return $got->(1) unless defined $b;
+    do { $got->(1); return 0 } unless defined $b;
     my $esc = !$raw && ($line =~ /(\\*)\z/)[0] =~ tr/\\// % 2;   # after an odd number of backslashes
-    if ($b eq "\n" && $esc) { chop $line; return on_read($e, 1, __SUB__) }   # continued [XCU read]
-    return $got->(0) if $b eq $delim && !$esc;   # (-d: a protected DELIM stays in the line, as bash) [XCU read unspec: newline or DELIM]
-    $line .= $b; on_read($e, 1, __SUB__) }) };
+    if ($b eq "\n" && $esc) { chop $line; return 1 }   # continued [XCU read]
+    do { $got->(0); return 0 } if $b eq $delim && !$esc;   # (-d: a protected DELIM stays in the line, as bash) [XCU read unspec: newline or DELIM]
+    $line .= $b; 1 };
+  my $go = sub { my $more = __SUB__;   # X89 (post-0.14): the bytes there now, read at once; then one through the loop
+    while (my @b = $G->perl_read_now($e, 1)) { $byte->($b[0]) or return }
+    on_read($e, 1, sub { $byte->($_[0]) and $more->() }) };
   defined $prompt && $e->{fh} && -t $e->{fh} ? put($c, 2, $prompt, $go) : $go->() }
 
 # ------------------------------------------------------------------ entry points
