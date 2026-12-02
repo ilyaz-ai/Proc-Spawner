@@ -708,6 +708,7 @@ NB:4607	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:dom
 NB:4608	several	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash	files:glob:google.* vars:read:dig
 NB:4610	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	args:arg:1
 NB:4611	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:IP
+NB:4618	one	unchanged	=bash	=bash	=bash =bash =bash	vars:read:data
 NB:4621	one	unchanged	same	same	same same same	vars:read:path
 NB:4631	one	unchanged	same	same	same same same	vars:read:SEARCH_PATH
 NB:4635	one	unchanged	same	same	same same same	args:arg:1
@@ -874,7 +875,7 @@ NB:6136	one	unchanged	same	same	same same same	vars:read:FILE
 NB:6157	one	unchanged	same	same	same same same	files:glob:*.txt
 NB:6158	one	unchanged	same	same	same same same	vars:read:string
 NB:6183	one	unchanged	same	same	same same same	files:glob:*/
-NB:6197	several	changed	same	same	same same msg=bash same same same same same same	vars:read:filename vars:read:linenum
+NB:6197	several	changed	same	same	same same same same same same same same msg=bash	vars:read:filename vars:read:linenum
 NB:6207	one	unchanged	same	same	same same same	files:glob:*.log
 NB:622	one	unchanged	same	same	same same same	vars:read:file
 NB:6238	one	unchanged	same	same	same same same	vars:read:filename
@@ -911,7 +912,7 @@ NB:6398	several	unchanged	same	same	same same same same same same same same same
 NB:6399	one	unchanged	same	same	same same same	vars:read:file
 NB:6400	one	unchanged	same	same	same same same	files:glob:*.ogv
 NB:6405	one	unchanged	same	same	same same same	vars:read:FILE
-NB:6406	several	changed	same	same	same msg=bash same same same same same same same	vars:read:SPOOL_FILE vars:read:LOG_FILE
+NB:6406	several	changed	same	same	same same =dash same same same same same same	vars:read:SPOOL_FILE vars:read:LOG_FILE
 NB:6419	one	changed	same	same	same same =bash	tilde:tilde:~/.ssh/config
 NB:643	one	unchanged	same	same	same same same	files:glob:*cache.html
 NB:6474	one	unchanged	same	same	same same same	files:glob:*
@@ -954,6 +955,7 @@ NB:6824	one	unchanged	same	same	same same same	files:glob:*.py
 NB:6827	one	unchanged	same	same	same same same	vars:read:file
 NB:6828	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./script.sh
 NB:6829	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./yourscript.ksh
+NB:6830	one	unchanged	=bash	=bash	=bash =bash =bash =bash =bash =bash =bash =bash =bash	vars:read:COMMANDS vars:read:ALIASES
 NB:6838	one	unchanged	same	same	same same same	files:glob:[pid
 NB:6845	one	unchanged	same	same	same same same	vars:read:ID
 NB:6851	one	unchanged	same	same	same same same	vars:read:PID
@@ -975,6 +977,7 @@ NB:6948	one	unchanged	same	same	same same same	input:stdin:
 NB:6950	one	unchanged	same	same	same same same	input:stdin:
 NB:6951	one	unchanged	same	same	same same same	input:stdin:
 NB:6952	one	unchanged	same	same	same same same	input:stdin:
+NB:6953	one	unchanged	same	same	same same same	input:stdin:
 NB:6954	one	unchanged	same	same	same same same	input:stdin:
 NB:6955	one	unchanged	same	same	same same same same same same same same same	input:stdin: vars:read:cr
 NB:6958	one	unchanged	same	same	same same same	input:stdin:
@@ -991,6 +994,7 @@ NB:6972	one	unchanged	same	same	same same same	input:stdin:
 NB:6974	one	unchanged	same	same	same same same	input:stdin:
 NB:6977	one	unchanged	same	same	same same same	input:stdin:
 NB:6996	one	unchanged	same	same	same same same	input:stdin:
+NB:7009	one	unchanged	=bash	=bash	=bash =bash =bash	input:stdin:
 NB:7034	one	unchanged	same	same	same same same	files:glob:*
 NB:7037	one	unchanged	same	same	same same same	vars:read:TMP
 NB:7045	one	unchanged	same	same	same same same same same same same same same	vars:read:JBOSS_AS_USER vars:read:JBOSS_AS_DIR
@@ -1143,6 +1147,7 @@ NB:8043	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:SSH
 NB:8045	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash	vars:read:MASTERSOCK args:arg:@
 NB:8046	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash msg=dash	tilde:tilde:~/.ssh/gitkey_rsa args:arg:@
 NB:806	one	changed	same	same	same same =bash same same same same =bash =bash	tilde:tilde:~/ files:glob:*.png
+NB:8106	one	unchanged	=bash	=bash	=bash =bash =bash	input:stdin:
 NB:8127	one	changed	msg=dash	msg=dash	msg=dash msg=dash =bash	tilde:tilde:~/.bashrc
 NB:8145	one	unchanged	same	same	same same same	vars:read:j
 NB:8159	one	changed	same	same	same =dash =dash	files:>:names.txt
@@ -1390,6 +1395,7 @@ SC:Analytics.hs:prop_checkAndEq6	several	changed	msg-own	msg-own	msg-own same ms
 SC:Analytics.hs:prop_checkAndEq7	several	changed	msg-own	msg-own	msg-own same msg-own	vars:read:a vars:read:a
 SC:Analytics.hs:prop_checkAndEq9	several	unchanged	msg-own	msg-own	msg-own msg-own msg-own msg-own msg-own msg-own msg-own msg-own msg-own	vars:read:FOO vars:read:BAR
 SC:Analytics.hs:prop_checkArithmeticDeref	one	changed	=dash	=dash	=dash same =dash	vars:read:foo
+SC:Analytics.hs:prop_checkArrayWithoutIndex11	one	unchanged	same	same	same same same	input:stdin:
 SC:Analytics.hs:prop_checkAssignAteCommand2	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:foo
 SC:Analytics.hs:prop_checkAssignToSelf1	one	unchanged	same	same	same same same	vars:read:x
 SC:Analytics.hs:prop_checkAssignToSelf2	one	unchanged	same	same	same same same	vars:read:x
@@ -1478,7 +1484,7 @@ SC:Analytics.hs:prop_checkPipeToNowhere22	one	unchanged	same	same	same same same
 SC:Analytics.hs:prop_checkPrefixAssign1	one	unchanged	same	same	same same same	vars:read:var
 SC:Analytics.hs:prop_checkPrefixAssign2	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	vars:read:var
 SC:Analytics.hs:prop_checkRedirectToSame	one	changed	same	same	same =dash =dash	files:>:foo
-SC:Analytics.hs:prop_checkRedirectToSame2	one	changed	same	msg=dash	=bash =dash =dash	files:>:lol
+SC:Analytics.hs:prop_checkRedirectToSame2	one	changed	same	same	same =dash =dash	files:>:lol
 SC:Analytics.hs:prop_checkRedirectToSame5	one	changed	neither	neither	neither =dash =dash	files:>:bar
 SC:Analytics.hs:prop_checkRedirectToSame6	one	changed	same	same	same =dash =dash	files:>:foo
 SC:Analytics.hs:prop_checkRedirectedNowhere1	one	changed	same	same	same =dash =dash	files:>:file
@@ -1631,6 +1637,7 @@ SC:Checks/Commands.hs:prop_checkPrintfVar4	one	changed	same	same	same msg-own =b
 SC:Checks/Commands.hs:prop_checkPrintfVar9	one	unchanged	same	same	same same same	files:glob:*.png
 SC:Checks/Commands.hs:prop_checkReadExpansions1	one	changed	=dash	=dash	=dash same =dash same =dash =dash =dash =dash same	input:stdin: vars:read:var
 SC:Checks/Commands.hs:prop_checkReadExpansions2	one	changed	=dash	=dash	=dash same =dash same =dash =dash =dash =dash same	input:stdin: vars:read:var
+SC:Checks/Commands.hs:prop_checkReadExpansions4	one	unchanged	neither	neither	neither neither neither neither neither neither neither neither neither	input:stdin: vars:read:delim
 SC:Checks/Commands.hs:prop_checkReadExpansions5	one	changed	=dash	=dash	=dash same =dash same =dash =dash =dash =dash same	input:stdin: vars:read:var
 SC:Checks/Commands.hs:prop_checkReadExpansions7	one	changed	=dash	=dash	=dash same same same same =dash same =dash same	input:stdin: args:arg:1
 SC:Checks/Commands.hs:prop_checkReadExpansions8	one	changed	=dash	=dash	=dash same =dash same =dash =dash =dash =dash same	input:stdin: vars:read:var
@@ -1726,6 +1733,7 @@ TL:common/bioradtopgm.md:8	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:
 TL:common/brittany.md:12	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	files:glob:*.hs
 TL:common/cargo-vendor.md:8	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:.cargo/config.toml
 TL:common/case.md:12	one	unchanged	same	same	same same same	vars:read:COUNTRULE
+TL:common/case.md:20	one	unchanged	=bash	=bash	=bash =bash =bash	vars:read:ANIMAL
 TL:common/case.md:8	one	unchanged	same	same	same same same	vars:read:COUNTRULE
 TL:common/cat.md:12	one	changed	=dash	=dash	same =dash =dash	files:>:path/to/output_file
 TL:common/cat.md:16	one	changed	=dash	=dash	same =dash =dash	files:>>:path/to/output_file
@@ -1919,7 +1927,7 @@ TL:common/jello.md:20	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash
 TL:common/jpegtopnm.md:8	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/file.pnm
 TL:common/jq.md:20	one	unchanged	same	same	same same same	files:glob:path/to/multiple_json_file_*.json
 TL:common/kdeconnect-cli.md:24	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	files:exec:path/to/file
-TL:common/kerl.md:12	one	changed	=dash	=dash	same same =dash	files:dot:path/to/installation/activate
+TL:common/kerl.md:12	one	neither	=dash	=dash	same same neither	files:dot:path/to/installation/activate
 TL:common/kops.md:12	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	tilde:tilde:~/.ssh/id_rsa.pub
 TL:common/kubectl-kustomize.md:20	one	changed	msg=dash	msg=dash	msg=dash =dash =dash	files:>:output.yaml
 TL:common/kubectl-set.md:12	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	files:glob:*=image
@@ -2567,7 +2575,7 @@ TL:common/sldtoppm.md:12	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:pa
 TL:common/sldtoppm.md:8	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/output.ppm
 TL:common/soffice.md:20	one	unchanged	same	same	same same same	files:glob:*.doc
 TL:common/sops.md:8	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/file.enc.json
-TL:common/source.md:24	one	changed	=dash	=dash	same same =dash	files:dot:path/to/file
+TL:common/source.md:24	one	neither	=dash	=dash	same same neither	files:dot:path/to/file
 TL:common/spctoppm.md:8	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/output.ppm
 TL:common/spottopgm.md:12	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/output.pgm
 TL:common/spottopgm.md:16	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/output.pgm
@@ -2668,7 +2676,7 @@ TL:common/uv-publish.md:24	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg
 TL:common/var-dump-server.md:13	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/file.html
 TL:common/vegeta.md:25	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/results.html
 TL:common/vela.md:8	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	files:exec:refs/tags/git_tag
-TL:common/venv.md:12	one	changed	=dash	=dash	same same =dash	files:dot:path/to/virtual_environment/bin/activate
+TL:common/venv.md:12	one	neither	=dash	=dash	same same neither	files:dot:path/to/virtual_environment/bin/activate
 TL:common/vgmstream_cli.md:24	one	unchanged	msg=dash	msg=dash	msg=dash msg=dash msg=dash	files:glob:path/to/bgm_?f.wav
 TL:common/vhs.md:12	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/file.tape
 TL:common/vhs.md:16	one	changed	=dash	=dash	msg=dash =dash =dash	files:>:path/to/file.tape
