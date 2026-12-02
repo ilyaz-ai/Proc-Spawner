@@ -196,20 +196,18 @@ and how to go on: doc/large-subset/large-subset-review.md.
     in step 3 also 30 samples where a program's answer gives cd its
     operands, cd $(find . -name config): bash and ShellSpawn, since X54, "too
     many arguments", status 1); [^...] also in step 3 (mv
-    /mnt/usbdisk/[^l]* ...); with HOME unset, NB:4365 and
-    TL:common/nix.md:11 (> ~/file): ~ as bash (G16), the failed
-    redirection's status 2 as dash (A5), so neither shell (counted
-    under item 12 until X87 was fixed, post-0.14);
+    /mnt/usbdisk/[^l]* ...);
     races between the elements of a pipeline: ls -a | tee output.file,
     and since the runs of post-0.11 cat lol | sed ... > lol (sed's
     redirection empties lol before or after cat reads it) and NB:12523,
     find $DiskName ... | sort ... >> $TMPFILE given "two  words *"
     (find's pattern sees the file sort's redirection makes, or not); each
-    came out otherwise in another run; and, found by the fuzzer, not a
-    snippet (the user, 2026-11-12: join it to this list): return || shift
-    at the top level, where ShellSpawn follows bash for return (X48) and dash
-    for the failed shift (A5) and so ends as neither shell (status 2; both
-    give 0).  Act: decide them one by one, with the rules (the user,
+    came out otherwise in another run.  Decided 2026-12-01 as the ruling
+    R2 (each step by a decided ruling, the whole neither shell's, is
+    legalized): NB:4365 and TL:common/nix.md:11 with HOME unset (~ as bash,
+    G16; the failed redirection's status 2 as dash, A5), and the fuzzer's
+    return || shift at the top level (return as bash, rule E; the failed
+    shift ends the shell, as dash, A5).  Act: decide them one by one, with the rules (the user,
     2026-11-11: later).
     Reviewed one by one 2026-11-22 (large-subset-review.md): X80, a bug of
     ShellSpawn found in 26 of them, fixed; the branch post-0.13-todo
