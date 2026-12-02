@@ -65,6 +65,11 @@ is_sh('x=0x10; y=010; z=-0x1f; w=" +011 "; echo $((x)) $(($x)) $((y)) $(($y)) $(
 is_sh('x=09; echo $((x)); echo no', qq{sh: arithmetic expression: x: not a number: "x"\n|2}, 'item 5 (XCU 2.6.4: not recognized)');
 is_sh('x=08; echo $(($x + 1)); echo no', qq{sh: arithmetic expression: syntax error: "\$x + 1"\n|2}, 'item 5 (XCU 2.6.4: 08 is no constant)');
 
+# X101: $(( ))'s bitwise operators ~ & | ^ act on the integers, also those of decimal constants and of variables (they took
+# their text as strings: $((12 & 10)) gave 10, $((~5)) a byte) [XCU 2.6.4: C's operators on signed long]
+is_sh('x=12; echo $((12 & 10)) $((12 | 3)) $((12 ^ 10)) $((~5)) $((x & 10)) $((-(~5))) $((x ^= 5)) $x $((x |= 0x10)) $((~0))',
+      "8 15 6 -6 8 6 9 9 25 -1\n|0", 'X101 (XCU 2.6.4), as dash and bash');
+
 # item 6: an expansion error in a here-document ends the shell, as any expansion error (X50 before: the redirection failed)
 is_sh("set -u; read v <<E\n\$x\nE\necho no", "sh: x: parameter not set\n|2", 'item 6 (XCU 2.8.1; set -u)');
 is_sh("(read v <<E\n\${x:?boom}\nE\necho no); echo \"st=\$?\"", "sh: x: boom\nst=2\n|0", 'item 6 (XCU 2.8.1; 2.6.2 ?), in a subshell');

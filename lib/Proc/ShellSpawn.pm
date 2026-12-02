@@ -750,17 +750,18 @@ sub arith {
 { use integer;
   my %bin = ('*' => 9, '/' => 9, '%' => 9, '+' => 8, '-' => 8, '<<' => 7, '>>' => 7, '<' => 6, '<=' => 6,
              '>' => 6, '>=' => 6, '==' => 5, '!=' => 5, '&' => 4, '^' => 3, '|' => 2, '&&' => 1, '||' => 0);
-  my %op = ('*' => sub { $_[0] * $_[1] }, '/' => sub { $_[0] / $_[1] }, '%' => sub { $_[0] % $_[1] },   # X89 (post-0.14): the
-    '+' => sub { $_[0] + $_[1] }, '-' => sub { $_[0] - $_[1] }, '<<' => sub { $_[0] << $_[1] },     # binary operators, here
-    '>>' => sub { $_[0] >> $_[1] }, '&' => sub { $_[0] & $_[1] }, '^' => sub { $_[0] ^ $_[1] },     # (until then each by a
-    '|' => sub { $_[0] | $_[1] }, '<' => sub { $_[0] < $_[1] ? 1 : 0 }, '<=' => sub { $_[0] <= $_[1] ? 1 : 0 },   # string
-    '>' => sub { $_[0] > $_[1] ? 1 : 0 }, '>=' => sub { $_[0] >= $_[1] ? 1 : 0 },                   # eval: a third of a
-    '==' => sub { $_[0] == $_[1] ? 1 : 0 }, '!=' => sub { $_[0] != $_[1] ? 1 : 0 });                # $(( )) with one)
+  # X89 (post-0.14): the binary operators as functions (until then each through a string eval: a third of the time of a
+  # $(( )) with one operator); ~ & ^ | on the numbers, not on the digits as strings (X101) [XCU 2.6.4: C's operators]
+  my %op = ('*' => sub { $_[0] * $_[1] }, '/' => sub { $_[0] / $_[1] }, '%' => sub { $_[0] % $_[1] },
+    '+' => sub { $_[0] + $_[1] }, '-' => sub { $_[0] - $_[1] }, '<<' => sub { $_[0] << $_[1] }, '>>' => sub { $_[0] >> $_[1] },
+    '&' => sub { (0 + $_[0]) & (0 + $_[1]) }, '^' => sub { (0 + $_[0]) ^ (0 + $_[1]) }, '|' => sub { (0 + $_[0]) | (0 + $_[1]) },
+    '<' => sub { $_[0] < $_[1] ? 1 : 0 }, '<=' => sub { $_[0] <= $_[1] ? 1 : 0 }, '>' => sub { $_[0] > $_[1] ? 1 : 0 },
+    '>=' => sub { $_[0] >= $_[1] ? 1 : 0 }, '==' => sub { $_[0] == $_[1] ? 1 : 0 }, '!=' => sub { $_[0] != $_[1] ? 1 : 0 });
   our ($AC, @AT, $AP, $ABAD, $ADEAD, $ASKIP);
   sub arith_unary {
     my $x = $AT[$AP++] // return +($ABAD //= 'syntax error') && 0;
     return -arith_unary() if $x eq '-'; return +arith_unary() if $x eq '+';
-    return !arith_unary() ? 1 : 0 if $x eq '!'; return ~arith_unary() if $x eq '~';
+    return !arith_unary() ? 1 : 0 if $x eq '!'; return ~(0 + arith_unary()) if $x eq '~';   # (X101: a number's bits) [XCU 2.6.4]
     if ($x eq '(') { my $v = arith_expr(0); ($AT[$AP++] // '') eq ')' or $ABAD //= 'syntax error'; return $v }
     if ($x =~ /^[0-9]/) {   # a constant: decimal, octal, hexadecimal; 08 is none (until D7: 0, with a Perl warning) [XCU 2.6.4]
       return arith_const($x) if $x =~ /^(?:0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)\z/;
