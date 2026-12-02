@@ -440,7 +440,7 @@ post-0.14
         b; echo c into the terminal's stand-in, a pipe and a file; break
         and continue out of nested loops), as dash and bash where they
         agree, and the same with the code before.  Run: make test (22
-        files, 658 tests), t/stress.t, t/memory.t and t/long-lists.t with
+        files, 674 tests), t/stress.t, t/memory.t and t/long-lists.t with
         RELEASE_TESTING=1, t/portable.t with PORTABLE_TESTING=1, perl
         t/flavors.pl with Run 0.07 (4 of 4 flavors, 674 tests each), and
         t/programs.t, t/long-lists.t, t/posix-shellspawn.t, t/posix-large.t,
