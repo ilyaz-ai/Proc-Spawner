@@ -475,6 +475,22 @@ post-0.14
         5,000 builtins, an and-or list of 2,000, a case of 1,000 items
         falling through, a loop of 100,000 rounds (no warning, at most 1 MB
         more than after 10,000 rounds).
+      - Fixed X104 (the report tools; ours, found 2026-12-02 in this
+        branch's corpus runs): since D7 ShellSpawn runs the program kill
+        from command -p's PATH, past the runner's recorder, so the -q runs'
+        rec showed no kill, large-subset-threeway.pl collected none (its
+        database: 0 kill calls, main's 17) and builtin-vs-coreutils no
+        longer found 30 snippets (29 counted chance by the code pid, kill
+        -l not legalized).  large-subset-threeway.pl and
+        large-subset-matchreport.pl now take from the builtins log the
+        calls that b_kill hands to the program (kill_program: on main's
+        runs of 2026-12-01, logged both ways, exactly the 65 of rec).  The
+        four call databases made again from this branch's stored -q runs
+        of 2026-12-02 (records not yet committed, as the runs' others):
+        the three-way one has its 17 kill calls again, the match's 33,
+        step 3's affects-shell one 32, as main's.  Test:
+        t/reports.t (the match of four hand-made kill calls; the two
+        copies of kill_program the same).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

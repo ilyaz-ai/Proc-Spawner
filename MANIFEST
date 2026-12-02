@@ -170,6 +170,7 @@ t/programs.t
 t/programs.txt
 t/recorder.t
 t/records.t
+t/reports.t
 t/sgraph/ex1.sg
 t/sgraph/ex2.sg
 t/sgraph/ex3.sg

@@ -8,7 +8,8 @@
 #   unshare -n perl large-subset-threeway.pl [-l LIST.tsv] [-db DB.jsonl] QDIR...
 # Several QDIRs (post-0.11): logging runs of several environments (large-subset-environment.md, section 11); a sample
 # counts once for each distinct call, however many of the runs make it.  The calls are those ShellSpawn ran as programs
-# (kill) and, since 0.10 (IP1), inside Perl (echo, printf, test, [, pwd: logged as builtin calls of the handler
+# (kill: in rec through the recorder; since D7, X104, from the builtins log of Proc::ShellSpawn::Large::b_kill, kill_program
+# below) and, since 0.10 (IP1), inside Perl (echo, printf, test, [, pwd: logged as builtin calls of the handler
 # Proc::ShellSpawn::inproc).  -shellspawn DIR (post-0.11; -ours before post-0.13): a fourth answer, ShellSpawn alone (DIR holds blib/ and t/try.pl, as
 # large-subset-runcompare.pl's BASE/dist: it is copied, world-readable), the call's words single-quoted.
 # Calls made by another program (xargs printf ..., env echo ...) are left out: there every shell runs the program.
@@ -23,6 +24,20 @@ sub ss { my $s = shift; $s->{shellspawn} //= delete $s->{ours} if ref $s eq 'HAS
 sub records {   # (post-0.11) a log's records: one per line, but an argument or a variable may hold a newline; a record
   my ($t, $start) = @_; my @r;   # starts as $start says, a line that does not continues the record before it
   for (split /\n/, $t // '') { if (/$start/ || !@r) { push @r, $_ } else { $r[-1] .= "\n$_" } } @r }
+use Config; my (%SIGNUM, %SIGNAME);   # as Proc::Spawner's tables, which b_kill uses (0: EXIT, as there)
+@SIGNUM{split ' ', $Config{sig_name}} = split ' ', $Config{sig_num}; @SIGNAME{split ' ', $Config{sig_num}} = split ' ', $Config{sig_name}; $SIGNAME{0} = 'EXIT';
+sub kill_program {   # X104 (post-0.14): does ShellSpawn's b_kill (Proc/ShellSpawn/Large.pm) hand this kill to the program?  Since D7
+  # the program is looked up in command -p's PATH, not through the runner's recorder on PATH, so rec no longer shows it;
+  # the builtins log has every kill.  b_kill answers itself a signal with no process ID (K0), and a signal that exists sent
+  # to process IDs among which is $$; the log lacks $$, so such IDs count as the shell's own where the text has $$ (on the
+  # runs of 2026-12-01, logged both ways, this gives exactly the 65 calls of rec).  Same in large-subset-matchreport.pl
+  my ($text, $l) = @_; my (undef, @a) = split /\037/, $l, -1; my ($s, @ids) = ('TERM', @a);
+  if (@ids && $ids[0] eq '-s') { shift @ids; $s = shift @ids }
+  elsif (@ids && $ids[0] =~ /^-([0-9A-Za-z]+)\z/ && $ids[0] !~ /^-l/) { $s = $1; shift @ids }
+  shift @ids if @ids && $ids[0] eq '--';
+  return 0 if !@ids && "@a" ne '-s';
+  if (defined $s) { $s = $SIGNAME{$s} // $s if $s =~ /^[0-9]+\z/; $s =~ s/^SIG// }
+  !(defined $s && ($s eq 'EXIT' || $SIGNUM{$s}) && !grep(!/^-?[0-9]+\z/, @ids) && ($text // '') =~ /\$\$/) }
 my ($LIST, $DB, $SSDIR); GetOptions('l=s' => \$LIST, 'db=s' => \$DB, 'shellspawn|ours=s' => \$SSDIR) && @ARGV >= 1 or die "usage: $0 [-l LIST.tsv] [-db DB.jsonl] [-shellspawn DIST] QDIR...\n";
 $> == 0 or die "run as root\n";
 my %TOOL = map +($_ => 1), qw(echo printf test [ kill pwd);
@@ -38,7 +53,8 @@ for my $f (map glob("$_/run-*.jsonl"), @ARGV) { open my $in, '<', $f or die;
       next if $seen{$s->{id}}{$l}++;                               # a sample counts once per call, over all QDIRs
       $calls{$l}++; push @{$samples{$l}}, $s->{id} if @{$samples{$l} // []} < 3 }
     for my $b (records($s->{shellspawn}{builtins}, qr/^[^\035\036\037]*\035/)) {   # inside Perl (IP1): HANDLER \035 ENV \035 ARGV joined by \037; a record starts with any handler's name (2026-11-13: not only Proc::ShellSpawn::WORD, which glued the next Large::b_... or "not found" record to an inproc call)
-      my ($h, undef, $l) = split /\035/, $b, 3; next unless $h eq 'Proc::ShellSpawn::inproc' && defined $l;
+      my ($h, undef, $l) = split /\035/, $b, 3; next unless defined $l;
+      next unless $h eq 'Proc::ShellSpawn::inproc' || $h eq 'Proc::ShellSpawn::Large::b_kill' && kill_program($s->{text}, $l);   # X104
       my ($n) = split /\037/, $l; next unless defined $n && $TOOL{$n};
       next if $seen{$s->{id}}{$l}++;
       $calls{$l}++; push @{$samples{$l}}, $s->{id} if @{$samples{$l} // []} < 3 } } }
