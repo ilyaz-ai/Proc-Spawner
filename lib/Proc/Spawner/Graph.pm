@@ -27,7 +27,7 @@ our $VERSION = '0.14';
 # its DATA); ends refer back only weakly.  So DATA must not hold the graph: a handler gets it as an argument.
 use strict; use warnings; use feature 'current_sub';
 use Scalar::Util qw(refaddr weaken);
-use Fcntl qw(F_SETFD FD_CLOEXEC F_GETFL F_SETFL O_RDONLY O_WRONLY O_RDWR O_CREAT O_TRUNC O_APPEND O_NONBLOCK S_ISFIFO);
+use Fcntl qw(F_SETFD FD_CLOEXEC F_GETFL F_SETFL O_RDONLY O_WRONLY O_RDWR O_CREAT O_TRUNC O_APPEND O_NONBLOCK S_ISFIFO S_ISREG);
 use POSIX ();
 use Proc::Spawner;
 
@@ -135,6 +135,26 @@ sub perl_write {   # to a pipe or FIFO through an open file of our own, made non
   $id = Proc::Spawner::on_write($to, $bytes, sub { my $err = shift;
     undef $nb; delete $g->{io}{$id}; local $! = $err // 0; call($h, $g) }, $chunk);
   $g->{io}{$id} = [$e, '>']; $id }
+sub perl_write_now {   # X89 (post-0.14): what end $e takes at once of $bytes, written now, as perl_write's turn of the loop
+  # would write it (a pipe or FIFO: through a non-blocking file of our own, which an end of ours keeps until its last
+  # release; another file: when select says it is writable, a regular file without asking): how many bytes (0: none,
+  # perl_write takes the rest), or undef with $! (EPIPE: the reader is gone).  None while a write of ours is still
+  # queued, so that nothing overtakes it; none on Windows (the loop writes there from a helper thread, W5).
+  my ($g, $e, $bytes) = @_;
+  return 0 if $Proc::Spawner::WIN || grep $_->[1] eq '>', values %{$g->{io}};
+  my $fd = $e->{fd};   # (the type of an end of ours is kept: its fd stays the same file; the parent's may be another
+  my $mode = $e->{fh} ? $e->{ftype} //= (POSIX::fstat($fd))[2] // 0 : (POSIX::fstat($fd))[2] // 0;   # between calls)
+  my $n;
+  if (S_ISFIFO($mode)) {
+    my $h = $e->{nbw};
+    unless ($h) {   # (no /proc: the loop's way, PIPE_BUF bytes a write when select says so; not here)
+      $REOPEN && sysopen($h, "/proc/self/fd/$fd", O_WRONLY|O_NONBLOCK) or return 0;
+      if ($e->{fh}) { Proc::Spawner::__set_cloexec(fileno $h, 1); $e->{nbw} = $h } }   # (release closes it)
+    $n = syswrite $h, $bytes }
+  else {
+    unless (S_ISREG($mode)) { my $w = ''; vec($w, $fd, 1) = 1; (select(undef, $w, undef, 0) // 0) > 0 or return 0 }
+    $n = POSIX::write($fd, $bytes, length $bytes) }
+  defined $n ? $n + 0 : $! == POSIX::EAGAIN() || $! == POSIX::EINTR() ? 0 : undef }
 
 # An ended process stays while it shares an end, or a pipe, with a process still to run or with one of
 # our own reads and writes; then it is dropped, so a long loop does not grow the graph.

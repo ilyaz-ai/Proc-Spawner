@@ -258,9 +258,13 @@ sub put {   # Perl writes $t to the context's fd $fd, then $then->(); never wait
   my $e = $c->{map}{$fd};
   $e ? do { hold($e); on_write($e, $t, sub { release($e); $then->() }) } : defer($then); return }
 sub msg { my ($c, $text, $then) = @_; put($c, 2, "$NAME: $text\n", $then) }   # an error message, to fd 2 [XCU 2.8.1]
-sub write_fd {   # as put, then $k->(ERRNO or undef): EBADF when the fd is closed (and there is something to write)
+sub write_fd {   # as put, then $k->(ERRNO or undef): EBADF when the fd is closed (and there is something to write).  X89
+  # (post-0.14): what the end takes at once is written at once (Proc::Spawner::Graph's perl_write_now), and $k is then
+  # called at once; only the rest goes through the loop.  For a caller that runs its steps in loop_async (inproc).
   my ($c, $fd, $t, $k) = @_; my $e = $c->{map}{$fd};
-  return defer($k, undef) if $t eq ''; return defer($k, POSIX::EBADF()) unless $e;
+  return $k->(undef) if $t eq ''; return $k->(POSIX::EBADF()) unless $e;
+  my $n = $G->perl_write_now($e, $t); return $k->($! + 0) unless defined $n;
+  return $k->(undef) if $n == length $t; substr($t, 0, $n, '') if $n;
   hold($e); on_write($e, $t, sub { my $err = $! + 0; release($e); $k->($err || undef) }); return }
 
 # Programs run inside this process (Proc::ShellSpawn::Programs, after coreutils 9.4), by name (X21).  Decision IP1 (the
@@ -412,34 +416,38 @@ sub cmd_msg {   # X47: a command that does not start: its message to the command
 sub inproc {   # a program of %INPROC, run here: its output and messages in the program's order, then $k->(STATUS).  A
   # write error on stdout, as coreutils: death by SIGPIPE (EPIPE, unless the shell ignores SIGPIPE for its children), else
   # no more output, the message "NAME: write error: ..." at the end and status 1.  Undef, as spawn for no process started. [XCU 1.6 impl-def: R-program]
+  # X89 (post-0.14): no copy of the context, and no holds while the command runs within this call (nothing can close its
+  # ends meanwhile): the map's ends are held only when the output goes on after the call, through the loop.
   my ($c, $map, $argv, $env, $k) = @_;
   require Proc::ShellSpawn::Programs;
-  my $d = { %$c, map => $map }; hold($_) for values %$map;   # (the caller releases its holds when spawn returns)
+  my $d = { map => $map };   # (write_fd's: the command's fds)
   $ONBUILTIN->('Proc::ShellSpawn::inproc', $argv, {%$env}) if $ONBUILTIN;   # (measurement: no program runs)
-  tr_("in-process: @$argv");
+  tr_("in-process: @$argv") if $TRACE;
   my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) });
   my ($out, $err, $st, $seq) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env, \%opt);
   my @seq = grep length $_->[1], @{$seq // [[2, $err], [1, $out]]};
   my $pipe_dfl = !$IGN0{PIPE} && ($c->{sh}{trap}{PIPE} // 1) ne '';   # (Windows: as POSIX, though it has no SIGPIPE)
   my $pipe_dies = $pipe_dfl && !defined $c->{sh}{trap}{PIPE};   # D3: no trap of this shell's own either [XCU 1.6 impl-def: D3]
-  my $werr;
+  my ($werr, $held, $over);   # $held: the ends held (going on after this call); $over: done
+  my $end = sub { $over = 1; if ($held) { release($_) for values %$map } };
   loop_async(sub {
     my $next = shift;
     my $p = shift @seq;
     if (!$p) {
-      unless ($werr) { release($_) for values %$map; return $k->($st) }
+      unless ($werr) { $end->(); return $k->($st) }
       local $! = $werr;   # X81: the message first, then the holds go (a 2>/dev/null of this command alone was closed before)
-      return write_fd($d, 2, "$argv->[0]: write error" . ($werr > 0 ? ": $!" : '') . "\n", sub { release($_) for values %$map; $k->(1) }) }
+      return write_fd($d, 2, "$argv->[0]: write error" . ($werr > 0 ? ": $!" : '') . "\n", sub { $end->(); $k->(1) }) }
     return $next->() if $p->[0] == 1 && $werr;
     write_fd($d, $p->[0], $p->[1], sub {
       my $e = shift;
       if ($e && $p->[0] == 1) {
-        if ($e == POSIX::EPIPE() && $pipe_dfl) { release($_) for values %$map;   # (SIGPIPE: 13)
+        if ($e == POSIX::EPIPE() && $pipe_dfl) { $end->();   # (SIGPIPE: 13)
           return $pipe_dies ? sigpipe($c) : $k->(128 + 13) }
         # the reason only when it failed in the final flush (close_stream: errno 0 after an earlier failure): the last
         # piece for stdout, short enough for one write of the buffer (glibc's: st_blksize, 4096 for a pipe)
         $werr = !grep($_->[0] == 1, @seq) && length $p->[1] <= 4096 ? $e : -1 }
       $next->() }) });
+  unless ($over) { hold($_) for values %$map; $held = 1 }   # (the caller releases its holds when spawn returns)
   return }
 sub sigpipe {   # D3 (decided 2026-11-22; TODO A17): a command that dash and bash run as a builtin, in their own process, and
   # ShellSpawn here, died of SIGPIPE: the shell running it dies with it, as in dash and bash.  A pipeline element or a

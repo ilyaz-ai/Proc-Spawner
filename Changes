@@ -350,6 +350,17 @@ post-0.14
         new match), the known issues X84 and X88.  Sections 1 and 3 of
         large-subset-environment.md (the levels) unchanged: levels.txt is
         the same.
+      - X89 step 2 (ShellSpawn; the user's decision F3, step 2): loops
+        of builtins faster, as far as it goes.  (1) A command run inside
+        Perl (echo, printf, test, [, pwd, true, false): no copy of the
+        context, and its descriptors held only when its output goes on
+        after the call; what a descriptor takes at once is written at once
+        (Proc::Spawner::Graph's perl_write_now, as the loop's turn would
+        write it: a pipe through a non-blocking file of our own, which an
+        end of ours now keeps until its last release; another file when
+        select says it is writable), the rest, and everything while an
+        earlier write of ours is still queued, through the loop as before,
+        so the order of output stays.  POSIX only (Windows: the loop).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
