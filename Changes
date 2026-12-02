@@ -491,6 +491,16 @@ post-0.14
         step 3's affects-shell one 32, as main's.  Test:
         t/reports.t (the match of four hand-made kill calls; the two
         copies of kill_program the same).
+      - large-subset-match-known.tsv after this branch's corpus runs of
+        2026-12-02: rulings D7 (POSIX.1-2024 first) for cd "" an error
+        (13 snippets), dot-dot after no directory (1), . of a directory
+        (3), and the forms the parser now takes, as bash ($'...' 20 and
+        NB:6670, read -d 2, ;& 2, cd -e 1); the three D7 rulings TODO's
+        D7 item named: ${parameter%word} (XCU 2.6.2, the open row), ~ with
+        HOME empty (2.6.1, A12: no longer "(proposed)"), a descriptor of
+        two digits (2.7, fdmulti: NB:6724, prop_checkBashisms47); NB:9680
+        chance; NB:5776's evidence (X89 step 2 (2) moved ShellSpawn's side
+        of its race).  TODO's D7, A12 and part B items say so.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

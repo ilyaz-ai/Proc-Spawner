@@ -185,9 +185,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     Decided by D7 (POSIX first, 2026-12-01; on the branch posix-first):
     POSIX.1-2024 2.6.1, "If the word being expanded consists
     of only the <tilde> character and HOME is set to the null string, this
-    produces an empty field (as opposed to zero fields)".  Left: the row of
-    large-subset-match-known.tsv without "(proposed)", with this branch's
-    corpus run (item D7 in part B).
+    produces an empty field (as opposed to zero fields)".  The row of
+    large-subset-match-known.tsv is a ruling D7 since 2026-12-02 (item D7
+    in part B); what is left: the documents, with this branch's runs.
 ```
 
 <a id="my-a13"></a>
@@ -435,8 +435,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
    5.4-devel (built from source, 2026-12-01): in the reports of
    Proc-Spawner-results (dash section 12, bash section 6), for the user
    to file.  On main the match
-   counts the snippet open (large-subset-match-known.tsv); under D7
-   (branch posix-first) a ruling legalizes it.
+   counts the snippet open (large-subset-match-known.tsv); on the branch
+   posix-first a ruling D7 legalizes it (2026-12-02).
 ```
 
 <a id="my-b-d7-posix-first-the"></a>
@@ -450,16 +450,23 @@ and how to go on: doc/large-subset/large-subset-review.md.
    PROC_SHELLSPAWN_BIN (options, not the default); a job killed by a
    signal shown by jobs as Done(143) rather than by the signal's name.
    The parser pass is done (X100, X99), its parse results recorded
-   (40,465 accepted, 56 more).  The corpus runs wait for make corpus-all
-   on this branch (lib/ changed): until then the documents' run counts
-   are those of main's runs of 2026-12-01, before D7; then also a ruling
-   D7 in large-subset-match-known.tsv for what POSIX decides:
-   ${parameter%word} (2.6.2, part B above), ~ with HOME empty (2.6.1,
-   A12: the row loses "(proposed)"), a descriptor of two digits, 42>
-   (2.7: n is "one or more digit", item 13's fdmulti, 2 snippets).
-   POSIX leaves the rest of item 13 open (XBD 12.1 for cd's extra
-   operands; 2.14.1 for [^; return outside a function; LINENO in sh -c):
-   there rule E's rows decide.
+   (40,465 accepted, 56 more).  The corpus runs of this branch: make
+   corpus-all of 2026-12-02 (c8492ca); the documents' run counts are
+   still those of main's runs of 2026-12-01, before D7.  Added to
+   large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
+   decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
+   (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,
+   42> (2.7: n is "one or more digits", item 13's fdmulti, NB:6724 and
+   prop_checkBashisms47); and from the review of the branch's runs: cd ""
+   an error (cd OPERANDS; 13 snippets), dot-dot after no directory (cd
+   8.b.i), . of a directory (2.15 dot, 2.8.1; 3), and the forms the parser
+   now takes, as bash: $'...' (2.2.4; 20, and NB:6670 with A5), read -d
+   (read; 2), ;& (2.9.4.3; 2), cd -e (1); NB:9680 chance; NB:5776's
+   evidence (X89 step 2 changed ShellSpawn's side of the race).  The 30
+   kill snippets counted again by X104 (the report tools).  POSIX leaves
+   the rest of item 13 open (XBD 12.1 for cd's extra operands; 2.14.1
+   for [^; return outside a function; LINENO in sh -c): there rule E's
+   rows decide.
 ```
 
 <a id="my-b-x86-the-runs-see"></a>
