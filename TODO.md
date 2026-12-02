@@ -187,7 +187,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
     of only the <tilde> character and HOME is set to the null string, this
     produces an empty field (as opposed to zero fields)".  The row of
     large-subset-match-known.tsv is a ruling D7 since 2026-12-02 (item D7
-    in part B); what is left: the documents, with this branch's runs.
+    in part B); the branch's runs of 2026-12-02 count the 66 legalized, and
+    its documents say so.  On main the item stays open.
 ```
 
 <a id="my-a13"></a>
@@ -221,7 +222,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     accepted, D1); the zenity snippet done by D3 (A17).  Run again after
     these (large-subset-rerun.sh): 38 still have no ruling; the full runs
     of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
-    of 2026-12-01 the same 38 and TL:common/du.md:33.  Proposals:
+    of 2026-12-01 the same 38 and TL:common/du.md:33; on the branch
+    posix-first, the runs of 2026-12-02 the same less the 2 of fdmulti,
+    which a ruling D7 legalizes there (XCU 2.7).  Proposals:
     (a) 9 are covered by decided rows of rule E (cdargs with the operands
     in the text: NB:10012; caret: NB:5607, two ShellCheck tests and, since
     the runs of 2026-12-01, TL:common/du.md:33 (.[^.]*);
@@ -414,7 +417,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    for a line of 14 bytes): on a regular file a block read and a seek
    back, as bash does, would be faster.  The writes and reads at once
    are POSIX only (Windows: the loop, as before).  The branch's make
-   corpus-all (pending for D7) will also cover X89 step 2, X101, X102.
+   corpus-all of 2026-12-02 (c8492ca) covers X89 step 2, X101, X102: one
+   change shows, the order in which a pipeline's elements start (NB:5776,
+   a race; both outcomes are dash's and bash's too).
    X87 and X88 are fixed and run: make corpus-all of 2026-12-01
    (Proc-Spawner-results, collection 2026-12-01-post-0.14); X88 moved
    NB:11515 and NB:12383 in one setup of step 3 each, as foreseen.
@@ -451,8 +456,14 @@ and how to go on: doc/large-subset/large-subset-review.md.
    signal shown by jobs as Done(143) rather than by the signal's name.
    The parser pass is done (X100, X99), its parse results recorded
    (40,465 accepted, 56 more).  The corpus runs of this branch: make
-   corpus-all of 2026-12-02 (c8492ca); the documents' run counts are
-   still those of main's runs of 2026-12-01, before D7.  Added to
+   corpus-all of 2026-12-02 (c8492ca), stored as
+   proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
+   records stamped; the documents' run counts are of these runs, with
+   where they differ from main's (legalized 1,821, chance 48, not
+   legalized 38).  Left from it: the 4 snippets the parser now takes
+   that the setups leave out (cd -P -e ., and three that name a file by a
+   variable the text sets: NB:3300, NB:7580, NB:7581) wait for Claude's
+   reading, a line each in large-subset-ai-classes.tsv.  Added to
    large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
    decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
    (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,

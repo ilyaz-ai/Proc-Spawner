@@ -508,6 +508,45 @@ post-0.14
         ::Large is loaded (only its grammar takes a name from an expansion).
         Test: t/programs.t (t/try.pl with PARSER=base).  The corpus runs
         load ::Large: no result changes.
+      - The corpus runs of this branch, 2026-12-02: make corpus-all at
+        c8492ca (D7, X89 step 2), 40,465 snippets (56 more than main's
+        parser takes); restarted once after the container was reclaimed
+        during corpus-builtins (the runs skip what they have).  Stored in
+        Proc-Spawner-results as proc-spawner/2026-12-02-posix-first (the
+        archive redacted as the collections before it, X86); the reports
+        remade after X104 and the rulings D7, as above: make
+        corpus-rereport from the archive at 794ed35, with the five records
+        the runs write themselves as remade, gives its 11 records byte for
+        byte.  The 18 records of corpus-all stamped with the collection
+        (large-subset-tables-used.tsv; the three-way and call databases
+        with the tools of 596455e); t/parser/large-subset-shells.tsv, record
+        C, as the run wrote it (1,138 tests: the 21 of D7's parser pass).
+        The match: alike 38,523 -> 38,545, not as both shells 1,873 ->
+        1,907 (legalized 1,719 -> 1,821, awaiting A12 66 -> 0, chance 47 ->
+        48, not legalized 41 -> 38, 1 of them open in TODO), 13 timeouts.
+        Of the 56: 24 alike, 31 legalized (D7 26, builtin-vs-coreutils 2,
+        B2 2, A4 1), 1 chance.  The 66 of A12 and 3 not legalized (fdmulti
+        twice, ${var%%$(x)}) legalized by rulings D7; cd "" (13), dot-dot
+        after no directory (1) and . of a directory (3) by D7 too; chance:
+        NB:6406, NB:9680, NB:9729 in, NB:1168, NB:6819, ttyplot out; NB:195
+        legalized (A5).  The documents in line with these runs (make
+        docs-check: README's two How close parts, large-subset-environment.md
+        sections 1 to 3 and 9 to 12, large-subset-match-raw.md,
+        large-subset-state.md section 7 with its K5 part and its counts that
+        do not match, pspawn-shell-windows.md section 2,
+        large-subset-review.md sections 0, 2 to 4), each saying where the
+        runs differ from main's; README no longer says this branch's runs
+        are to be made.  The Wine record, test-results/wine-large-subset.txt,
+        regrouped with this branch's match restricted to the snippets the
+        Windows runs had: says nothing 133 -> 134 (NB:6406, NB:9729 in;
+        ttyplot out).  TODO: A12, A13, X89's rest and the D7 item say what
+        the runs settle; the 4 new snippets the setups leave out wait for
+        Claude's reading.  Found, not fixed (known issues): X106,
+        large-subset-blocks.pl writes the address of a Perl reference
+        (ARRAY(0x...)) into 9 texts of blocks.jsonl, which no record reads;
+        X105, the Wine collection's tools/regroup.pl counts in L, and takes
+        out of "same", a chance snippet that the Windows runs never had (the
+        reason for the restriction above).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

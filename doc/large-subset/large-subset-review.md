@@ -37,7 +37,9 @@ Words used below:
 
 `SC:Analytics.hs:prop_checkRedirectToSame2`, legalized before (as dash, A5), is chance since these runs, and so not open.
 
-**Where to go on.** Every one of the 130 is reviewed; none of them is a bug of ShellSpawn that is not fixed. What is left is the author's: [TODO A12](../../TODO.md#my-a12) for the 66 of group G6, P2 and P3 for the 38 of [TODO A13](../../TODO.md#my-a13) (P2 also for `TL:common/du.md:33`, the 9th of G3), and P9 for the 2 of group G9, decided 2026-12-01 as the ruling R2, and done ([section 5](#my-section-5)). The fixes of [X87](../pspawn-known-issues.md#my-x87) (the counting program) and [X88](../pspawn-known-issues.md#my-x88) (a bug of ShellSpawn that X87 hid, in two snippets outside the 130), P7 and P8, are done (post-0.14), and `make corpus-all` was run with them (2026-12-01, above).
+**The runs of 2026-12-02 on the branch `posix-first`** (`make corpus-all` with decision D7, POSIX.1-2024 first; collection `2026-12-02-posix-first` of Proc-Spawner-results): 38 open = 0 awaiting A12 + 38 not legalized. On that branch rulings D7 legalize what POSIX.1-2024 decides: the 66 of group G6 (`~` with `HOME` empty is one empty field, XCU 2.6.1), the 2 of G3 with a descriptor of two digits (`NB:6724`, `prop_checkBashisms47`; XCU 2.7) and `echo "${var%%$(x)}"` (XCU 2.6.2; table 7). The 38 are the other 41 of 2026-12-01: the 30 of G1 and G2, the 6 others of G3 and `TL:common/du.md:33`, and `command & progress -m -p $!`; each is in the same class in every environment where ShellSpawn is not as both shells as on 2026-12-01 (the match's column 10 of both records). They were not run again for this review. No snippet the parser takes since D7 is open there.
+
+**Where to go on.** Every one of the 130 is reviewed; none of them is a bug of ShellSpawn that is not fixed. What is left is the author's: [TODO A12](../../TODO.md#my-a12) for the 66 of group G6 on `main` (on `posix-first` a ruling D7, above), P2 and P3 for the 38 of [TODO A13](../../TODO.md#my-a13) (on `posix-first` 36: D7 takes the 2 descriptors of two digits) (P2 also for `TL:common/du.md:33`, the 9th of G3), and P9 for the 2 of group G9, decided 2026-12-01 as the ruling R2, and done ([section 5](#my-section-5)). The fixes of [X87](../pspawn-known-issues.md#my-x87) (the counting program) and [X88](../pspawn-known-issues.md#my-x88) (a bug of ShellSpawn that X87 hid, in two snippets outside the 130), P7 and P8, are done (post-0.14), and `make corpus-all` was run with them (2026-12-01, above).
 
 ## <a id="my-section-1"></a>1. How a snippet is run again
 
@@ -82,7 +84,7 @@ Each of the 42 snippets is in exactly one group (26+4+8+3+1=42):
 
 - **G1, 26**: M1 in some environment (and M2, M3 in others): X80 shows in them.
 - **G2, 4**: only M2 with operands made at run time, and M3: the open question of X54.
-- **G3, 8**: only cases that a decided row of rule E covers (M2 with operands in the text, M4). They count as having no ruling only because `large-subset-match-known.tsv`, where the match looks up such rows, has no line for them. (In the runs of 2026-12-01 a 9th, not among the 42, joined them: `TL:common/du.md:33`, rule E's `caret`; table 7, [section 0](#my-section-0).)
+- **G3, 8**: only cases that a decided row of rule E covers (M2 with operands in the text, M4). They count as having no ruling only because `large-subset-match-known.tsv`, where the match looks up such rows, has no line for them. (In the runs of 2026-12-01 a 9th, not among the 42, joined them: `TL:common/du.md:33`, rule E's `caret`; table 7, [section 0](#my-section-0).) On the branch `posix-first` (runs of 2026-12-02) 2 of the 8, the descriptors of two digits, are legalized by a ruling D7 (XCU 2.7: a descriptor number is one or more digits), so 6 are left there.
 - **G4, 3**: M5 and M6, which the branch `post-0.13-todo` settles (merged into `main` on 2026-11-22).
 - **G5, 1**: M7.
 
@@ -153,10 +155,10 @@ The fix (proposed, [section 5](#my-section-5), P1): the parser keeps every opera
 | `NB:360` | `` cd /home/`whoami` `` | as bash, too many operands: 6; as dash (A5): 2 | G2 | X54/A13: `cdargs` for operands made at run time |
 | `NB:10012` | `` cd bar1 find . -maxdepth 1 -name '*foo*' -not -name '*.cc'  -exec echo ln -s $PWD/{} ../ba… `` | as bash, too many operands: 8 | G3 | rule E `cdargs` (operands in the text) |
 | `NB:5607` | `` mv /mnt/usbdisk/[^l]* /home/user/stuff/. `` | as bash: 2 | G3 | rule E `caret` |
-| `NB:6724` | `` head -<$LINENUM + 10> filename \| tail -20 `` | as bash: 3 | G3 | rule E `fdmulti` |
+| `NB:6724` | `` head -<$LINENUM + 10> filename \| tail -20 `` | as bash: 3 | G3 | rule E `fdmulti` (on the branch `posix-first`, a ruling D7: XCU 2.7) |
 | `SC:Analytics.hs:prop_checkUseBeforeDefinition7` | `` f() { true; } ⏎ return ⏎ echo "$(f)" ⏎ echo "$(f)" `` | as bash: 1 | G3 | rule E `returnout` |
 | `SC:Checks/ShellSupport.hs:prop_checkBashisms27` | `` echo *[^0-9]* `` | as bash: 6 | G3 | rule E `caret` |
-| `SC:Checks/ShellSupport.hs:prop_checkBashisms47` | `` #!/bin/dash ⏎ echo foo 42>/dev/null `` | as bash: 1 | G3 | rule E `fdmulti` |
+| `SC:Checks/ShellSupport.hs:prop_checkBashisms47` | `` #!/bin/dash ⏎ echo foo 42>/dev/null `` | as bash: 1 | G3 | rule E `fdmulti` (on the branch `posix-first`, a ruling D7: XCU 2.7) |
 | `SC:Checks/ShellSupport.hs:prop_checkBashisms48` | `` #!/bin/sh ⏎ echo $LINENO `` | as bash: 1 | G3 | rule E `lineno` |
 | `SC:Checks/ShellSupport.hs:prop_checkBashisms99` | `` #!/bin/dash ⏎ echo [^f]oo `` | as bash: 4 | G3 | rule E `caret` |
 | `NB:4727` | `` cd - `` | as neither shell: 1 | G4 | `cd -` with `OLDPWD` unset; as dash since the merge of `post-0.13-todo` |

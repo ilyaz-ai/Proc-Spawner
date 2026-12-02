@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-# The large subset: the state of the union (the parse results measured with post4-0.04, and the same with post-0.12 on 2026-11-17; the run counts those of 2026-12-01, post-0.14)
+# The large subset: the state of the union (the parse results measured with post4-0.04, and the same with post-0.12 on 2026-11-17; the run counts those of 2026-12-02, the branch posix-first)
 
 This document says where `Proc::ShellSubset::Large` (the large parser: the base parser `Proc::ShellSubset` and, where it rejects a text, a wider grammar) stands against dash and bash:
 
@@ -113,7 +113,7 @@ All but the noise were left out on the unreleased post4-0.03 (before 0.04), and 
 
 Since post-0.13 the parser accepts 40,409 samples, one fewer than when the runs of 2026-11-17 and before were made: tldr's `exec command -with -flags` is rejected, since every grammar now refuses `exec` followed by a builtin's name (known issue [X56](../pspawn-known-issues.md#my-x56); decided 2026-11-21, D1). The sample is within the lower yardstick, so the table has 8 samples of tldr rejected within lower, where it had 7; the shares are the same to one decimal. This was measured from the stored scan (the end of this section), and again by `make corpus-all` on 2026-11-22: the same. The behaviour runs of [section 7](#my-section-7), and the levels of [`large-subset-environment.md`](large-subset-environment.md), were made again then, over the 40,409.
 
-Since D7 (post-0.14, POSIX.1-2024 first: the parsers' pass, known issue [X100](../pspawn-known-issues.md#my-x100)) the parser accepts 40,465 samples, 56 more and none fewer: 42 with POSIX.1-2024's `$'...'` (XCU 2.2.4), 11 with `read -d` (XCU read), 2 with `;&` in `case` (XCU 2.9.4.3) and 1 with `cd -e` (XCU cd). dash 0.5.12 refuses or fails all of them, so they stand outside the upper yardstick, in the last column of the table. The table is of this parser; the behaviour runs of [section 7](#my-section-7) and of [`large-subset-environment.md`](large-subset-environment.md) are still those over the 40,409 until `make corpus-all` runs again.
+Since D7 (post-0.14, POSIX.1-2024 first: the parsers' pass, known issue [X100](../pspawn-known-issues.md#my-x100)) the parser accepts 40,465 samples, 56 more and none fewer: 42 with POSIX.1-2024's `$'...'` (XCU 2.2.4), 11 with `read -d` (XCU read), 2 with `;&` in `case` (XCU 2.9.4.3) and 1 with `cd -e` (XCU cd). dash 0.5.12 refuses or fails all of them, so they stand outside the upper yardstick, in the last column of the table. The table is of this parser; the behaviour runs of [section 7](#my-section-7) and of [`large-subset-environment.md`](large-subset-environment.md) are over the 40,465 since the runs of 2026-12-02 (`make corpus-all` on the branch `posix-first`).
 
 | Source | Samples | Accepted | Lower¹ | Upper¹ | Rejected within lower² | Rejected, subtle or open³ | Accepted outside upper⁴ |
 |---|---|---|---|---|---|---|---|
@@ -240,22 +240,22 @@ Sections 3 to 6 say only which samples the parser accepts. This section says whe
 - the batteries ([`t/batteries/`](../../t/batteries): shell snippets written by hand, which [`t/dash.t`](../../t/dash.t) runs in ShellSpawn and in dash, not in bash, and compares);
 - [`doc/parsers/tools/verify.pl`](../parsers/tools/verify.pl) (argv only, the base parser, 2026-10-29).
 
-Below, the *library* means the 40,409 samples the parser accepts since post-0.13 ([section 3](#my-section-3)). The runs before 2026-11-22 (post4-0.04 to post-0.12) had 40,410.
+Below, the *library* means the 40,465 samples the parser of the branch `posix-first` accepts since D7's parser pass ([section 3](#my-section-3)); on `main`, the 40,409 it accepts since post-0.13. The runs before 2026-11-22 (post4-0.04 to post-0.12) had 40,410.
 
 **In this section** (each part names the code and the day it was measured on):
-- The run of every accepted sample in dash, `bash --posix` and ShellSpawn, in a controlled environment: how it is made, its table, and what the classes hold. The table counts the run of post-0.14 of 2026-12-01 ("The run in the table", below). Its code had the review of the executor's code built in, and the fixes of X88 and of part of X89; ShellSpawn ran the programs inside Perl (IP1) and waited at exit only while it had something left to start, leaving its background jobs running as the shells do (K5); a command run inside Perl that writes into a broken pipe ended its shell, as SIGPIPE does in the shells (D3). The runner waited for background jobs (A18), offered only the programs of its fixed list (A23), compared what a sample feeds a program that is only logged (IN1), and did not read the input of a program that never reads it (A24 (b)).
+- The run of every accepted sample in dash, `bash --posix` and ShellSpawn, in a controlled environment: how it is made, its table, and what the classes hold. The table counts the run of 2026-12-02 on the branch `posix-first` ("The run in the table", below). Its code had the review of the executor's code built in, the fixes of X88 and of part of X89, X89's second step, and decision D7 (POSIX.1-2024 first: the executor's departures from it fixed, known issue [X98](../pspawn-known-issues.md#my-x98), and the parser taking `$'...'`, `read -d`, `;&` and `cd -e`, [X100](../pspawn-known-issues.md#my-x100)); ShellSpawn ran the programs inside Perl (IP1) and waited at exit only while it had something left to start, leaving its background jobs running as the shells do (K5); a command run inside Perl that writes into a broken pipe ended its shell, as SIGPIPE does in the shells (D3). The runner waited for background jobs (A18), offered only the programs of its fixed list (A23), compared what a sample feeds a program that is only logged (IN1), and did not read the input of a program that never reads it (A24 (b)).
 - "ShellSpawn at exit": the modes of K5 (`PROC_SHELLSPAWN_END`) on the samples with a background job, 5 runs each.
 - "Through Run": ShellSpawn starting every process through the module Run (`Run.pm`, on CPAN), as it does where there is neither posix_spawn nor fork (M2), against posix_spawn.
-- The atomic calls: of `echo`, `printf`, `test`, …, of external programs, and where no program runs (all three from the run of 2026-12-01).
+- The atomic calls: of `echo`, `printf`, `test`, …, of external programs, and where no program runs (all three from the run of 2026-12-02).
 - "Which samples depend on the environment": known issue [X27](../pspawn-known-issues.md#my-x27), the levels from the parse trees, and the runs with the environment varied (section 9 of [`large-subset-environment.md`](large-subset-environment.md#my-section-9)).
 
-The runs that these replaced (of 2026-11-17, -16, -15, -14, post-0.11's, post-0.09's with its rebuild for IP1, W5's) and how the counts changed between them: [`../../Changes`](../../Changes), post-0.13; the run of 2026-11-22, which the run of 2026-12-01 replaced: "The run in the table", below.
+The runs that these replaced (of 2026-11-17, -16, -15, -14, post-0.11's, post-0.09's with its rebuild for IP1, W5's) and how the counts changed between them: [`../../Changes`](../../Changes), post-0.13; the run of 2026-11-22, which `main`'s run of 2026-12-01 replaced, and that run, which the run of 2026-12-02 replaced on this branch: "The run in the table", below.
 
 How to repeat any of these: [`../test-pools.md`](../test-pools.md), "Behaviour".
 
 ### <a id="my-how-the-runs-are-made"></a>How the runs are made
 
-[`tools/large-subset-runcompare.pl`](tools/large-subset-runcompare.pl) (*the runner*) runs each of the 40,409 samples the parser accepts three times: in dash, in `bash --posix` and in `Proc::ShellSpawn` ([`t/try.pl`](../../t/try.pl)).
+[`tools/large-subset-runcompare.pl`](tools/large-subset-runcompare.pl) (*the runner*) runs each of the 40,465 samples the parser accepts three times: in dash, in `bash --posix` and in `Proc::ShellSpawn` ([`t/try.pl`](../../t/try.pl)).
 
 - **Isolation.** Each run starts in a fresh copy of the same small directory (a few files, so that patterns match something), as an unprivileged user (one per parallel worker, `rcK`), with no network, a 5-second timeout and limits on CPU, file size and processes.
 - **The environment** (`-env tmp,random,mtime`, since post-0.09, 2026-11-08; the user, A1(b)). Each run gets a fresh `/tmp`, `/var/tmp` and `/dev/shm`, one fixed file over `/dev/urandom` and `/dev/random`, and fixed times on its copy of the directory. So the runs do not meet, and they come out the same when repeated. The post4-0.04 run had none of these: the shells and the samples met in `/tmp`, and 3 of its 7 "ShellSpawn differs" came from chance (`/dev/urandom`, a race, the times of `ls -l /`; a fourth went with decision Z0).
@@ -289,15 +289,15 @@ Each sample falls into exactly one class:
 
 | Samples | Run¹ | Same | Messages only: as dash | as bash | as neither | **ShellSpawn differs** | known chance | Shells differ: ShellSpawn as dash | as bash | as neither | Timeout |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| coreutils involved | 1,333 | 884 | 264 | 0 | 44 | **2** | 1 | 46 | 64 | 25 | 3 |
-| no coreutils | 39,076 | 14,896 | 23,037 | 34 | 11 | **0** | 1 | 922 | 39 | 125 | 11 |
-| all | 40,409 | 15,780 | 23,301 | 34 | 55 | **2** | 2 | 968 | 103 | 150 | 14 |
+| coreutils involved | 1,347 | 886 | 265 | 1 | 47 | **2** | 0 | 46 | 71 | 26 | 3 |
+| no coreutils | 39,118 | 14,896 | 23,038 | 37 | 13 | **12** | 1 | 922 | 58 | 129 | 12 |
+| all | 40,465 | 15,782 | 23,303 | 38 | 60 | **14** | 1 | 968 | 129 | 155 | 15 |
 
 ¹ *Run*: the count of samples of the row that ran; the other columns divide it.
 
 ### <a id="my-the-run-in-the-table"></a>The run in the table
 
-The table counts the run of post-0.14 of 2026-12-01, made by `make corpus-all` from an empty work directory ([`../test-pools.md`](../test-pools.md#my-section-0), section 0; its part for this table is `make corpus-run corpus-qrun corpus-runreport`): every sample ran in it, none is kept from an earlier run. Its code is that of the run of 2026-11-22 (post-0.13) with two fixes: a pattern never matches `.` or `..` in any component of a path, not only in the last ([X88](../pspawn-known-issues.md#my-x88)), and a command run inside Perl gets a view of its environment instead of a copy, which changes only the time it takes (part of [X89](../pspawn-known-issues.md#my-x89)). The runner's stand-ins for the programs not on its list (D6, [X84](../pspawn-known-issues.md#my-x84)) serve step 3 and the variants (`-calls`), not this run. The code and the runner had:
+The table counts the run of 2026-12-02 on the branch `posix-first`, made by `make corpus-all` from an empty work directory ([`../test-pools.md`](../test-pools.md#my-section-0), section 0; its part for this table is `make corpus-run corpus-qrun corpus-runreport`): every sample ran in it, none is kept from an earlier run (its container was reclaimed later, during `corpus-builtins`; the restart only read these runs again). Its code is that of `main`'s run of 2026-12-01 with decision D7 (POSIX.1-2024 first: the executor's departures fixed, [X98](../pspawn-known-issues.md#my-x98); the parser taking `$'...'`, `read -d`, `;&`, `cd -e`, [X100](../pspawn-known-issues.md#my-x100)) and the second step of X89 (speed). That run's code is the run of 2026-11-22's (post-0.13) with two fixes: a pattern never matches `.` or `..` in any component of a path, not only in the last ([X88](../pspawn-known-issues.md#my-x88)), and a command run inside Perl gets a view of its environment instead of a copy, which changes only the time it takes (part of [X89](../pspawn-known-issues.md#my-x89)). The runner's stand-ins for the programs not on its list (D6, [X84](../pspawn-known-issues.md#my-x84)) serve step 3 and the variants (`-calls`), not this run. The code and the runner had:
 - the review of the executor's code built in (the decision page "Executor Idiom Review", 2026-11-13 to 11-17; its items in Changes, post-0.12: JC1 to JC3, JH1 to JH5, JQ1, JU1 to JU5, JB1 to JB3; X60 to X63, X65);
 - the programs `echo`, `printf`, `test`, `[`, `true`, `false` and `pwd` inside Perl (IP1, the default since 0.10; `pwd` since post-0.10);
 - ShellSpawn at exit waiting only while it has something left to start for a background job (K5, the default `shell` of `PROC_SHELLSPAWN_END`; before, it waited until every job had ended);
@@ -305,7 +305,11 @@ The table counts the run of post-0.14 of 2026-12-01, made by `make corpus-all` f
 - the runner offering the samples only the programs of its fixed list (A23, below);
 - a recorder not reading the input of a program that never reads its standard input (A24 (b), the user, 2026-11-17: `rm`, `mv`, `cp`, `ln` unless asked to prompt, `mkdir`, `touch`, `chmod`, `sleep`, …: the list in [`tools/large-subset-runcompare.pl`](tools/large-subset-runcompare.pl); also `ls` and other programs that really run, which matters only where a setup of [`large-subset-environment.md`](large-subset-environment.md#my-section-12) makes them stand-ins), nor that of `zcat` naming a file (not `-`). In the run of 2026-11-17 only the 4,060 samples this concerned ran again with it (a stopgap, the user).
 
-Against the run of 2026-11-22, from the two runs' records, both reported with the same tools: 8 samples changed class, every one by timing, none by the code (X88's fix shows only in two setups of step 3, [`large-subset-environment.md`](large-subset-environment.md#my-section-11)):
+Against `main`'s run of 2026-12-01, from the two runs' records, both reported with the same tools: of the 40,409 both ran, 26 samples changed class (the other 56 are the samples the parser takes since D7: same 9, messages as dash 7, as bash 4, as neither 5, shells differing with ShellSpawn as dash 1, as bash 26, as neither 4):
+- by D7 (14): 12 `cd` given an empty operand by an expansion (`cd "$TAG"`, `cd "$(xsel)"`) into "ShellSpawn differs" (an error, status 1, as XCU cd says; dash and bash take it as `cd .`), from same (10) or messages as dash (2); `cd -P "$dir1"` from ShellSpawn as dash to as bash (bash fails too); `cd ../../.../..` from ShellSpawn as dash to as neither (dot-dot after a name that is no directory fails, status 2; dash goes on, bash fails with 1);
+- by timing (12), none by the code: into known chance, `ls -a | tee output.file` (from ShellSpawn as dash); out of it, the race `{ echo foo; cat bar; } | tee bar > /dev/null` and ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt``, now the same in all three; `ls -lR / | tee output.file` into timeout; `echo "fifo forever" | cat - fifo | tee fifo` from same to ShellSpawn as neither (dash and bash looped, `cat` reading back what `tee` wrote); two `head` reading one pipe, from same to ShellSpawn as dash; `find ./* | cpio -o > arch.cpio` from messages as dash to ShellSpawn as dash (dash's `find` saw `arch.cpio`); `{ echo 1 2 3; cat; } | ttyplot …` from ShellSpawn as bash to messages as dash; and four in the messages only (`cat lol | sed … > lol` from as neither to same; `sed … index.html | tee index.html` and `find … | xargs ls -lrt | awk print '$9'` from as dash to same; `cat input.gml | graphml2gv >output.gv` from as dash to as neither, ShellSpawn's message and `cat`'s run together).
+
+The run of 2026-12-01 against that of 2026-11-22, from the two runs' records, both reported with the same tools: 8 samples changed class, every one by timing, none by the code (X88's fix shows only in two setups of step 3, [`large-subset-environment.md`](large-subset-environment.md#my-section-11)):
 - into known chance (2): `{ echo foo; cat bar; } | tee bar > /dev/null`, before with the shells differing and ShellSpawn as bash (here dash's and bash's `cat` found no `bar`, ShellSpawn's did), and ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt``, before the same in all three (here ShellSpawn's `date` read the clock a second later);
 - out of known chance (1): `ls -a | tee output.file`, now with the shells differing and ShellSpawn as dash (bash's `ls` listed `output.file`, dash's and ShellSpawn's did not);
 - the two `head` reading one pipe, from ShellSpawn as dash to same;
@@ -329,66 +333,68 @@ By source (all samples):
 
 | Source | Run | ShellSpawn differs | Known chance |
 |---|---|---|---|
-| tldr | 29,231 | 0 | 0 |
-| ShellCheck | 1,021 | 2 | 0 |
-| NL2Bash | 10,039 | 0 | 2 |
+| tldr | 29,234 | 0 | 0 |
+| ShellCheck | 1,032 | 2 | 0 |
+| NL2Bash | 10,081 | 12 | 1 |
 | bash Cookbook | 26 | 0 | 0 |
 | pure-sh-bible | 43 | 0 | 0 |
 | pure-bash-bible | 49 | 0 | 0 |
-| all | 40,409 | 2 | 2 |
+| all | 40,465 | 14 | 1 |
 
 ### <a id="my-what-the-classes-hold"></a>What the classes hold
 
-**Where dash and bash agree and ShellSpawn differs (2):** `printf -v` (legalized by Q2, choice B: the program runs it). In both, dash and bash fail alike, status 2 (`printf -v cow $(cmd)`: no format; `printf -v '%s' "$1"`: no valid name), while the program prints `-v`.
+**Where dash and bash agree and ShellSpawn differs (14 = 12 + 2):**
+- `cd` given an empty operand by an expansion (12: `cd "$TAG"`, `cd "$(xsel)"`, `tar xvf "$myarchive" && cd "${myarchive%.tar.gz}"`, …): since D7 ShellSpawn says `cd: null directory`, status 1, as POSIX.1-2024 says (XCU cd, OPERANDS); dash and bash take it as `cd .` (legalized by a ruling D7; on `main` none of these differs).
+- `printf -v` (2; legalized by Q2, choice B: the program runs it). In both, dash and bash fail alike, status 2 (`printf -v cow $(cmd)`: no format; `printf -v '%s' "$1"`: no valid name), while the program prints `-v`.
 
 The two others of the run of 2026-11-17 are gone:
 - `exec command -with -flags`: dash and bash look only for a program named `command` after `exec` (not found, 127), where ShellSpawn ran its builtin `command` (status 248: decision A4): known issue [X56](../pspawn-known-issues.md#my-x56), fixed; the parser now refuses the form (D1).
 - The `zenity` subshell, `(echo "#1"; sleep 1; echo "50"; echo "#2"; sleep 1; echo "100") | zenity --progress`. `zenity` is missing and exits at once. In the shells, the builtin `echo` writing into the broken pipe dies of SIGPIPE and takes the whole subshell with it. In ShellSpawn the write failed and ended the `echo` alone, and the subshell went on to the later `sleep 1`. Since D3 ShellSpawn's subshell ends there too: the status, output and calls are the shells', the message worded as dash's.
 
-The review of the executor's code named samples to look at afterwards. ShellSpawn differs in none of them (counted on the run of 2026-11-17; on 2026-11-22 and on 2026-12-01 ShellSpawn differs only in the two `printf -v`):
+The review of the executor's code named samples to look at afterwards. ShellSpawn differs in none of them (counted on the run of 2026-11-17; on 2026-11-22 and on 2026-12-01 ShellSpawn differs only in the two `printf -v`, on 2026-12-02 also in the 12 `cd ""`):
 - `read`: 56 samples: same 49, messages as dash 1, the shells differing with ShellSpawn as dash 6;
 - `kill` with `$$`: 1, same;
 - `test -ef`: 15: same 8, messages as dash 5, shells differing with ShellSpawn as neither 2 (process IDs and `/proc`);
 - `pwd -L`: 1, same.
 
-**Known chance (2):**
-- the race `{ echo foo; cat bar; } | tee bar > /dev/null`: `cat` finds `bar` if `tee` has created it before `cat` opens it, and copies what `tee` has written so far. In this run dash's and bash's `cat` found no `bar`, ShellSpawn's did; by hand, 200 runs each, dash and bash gave both sizes, ShellSpawn one of them.
-- ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt``: the file's name holds the clock's seconds, and ShellSpawn's `date` read the clock a second later than the shells'.
+**Known chance (1):** the race `ls -a | tee output.file` (on 2026-12-01 it fell with the shells differing, above). The two known chance of 2026-12-01 came out the same in all three here: the race `{ echo foo; cat bar; } | tee bar > /dev/null` (`cat` finds `bar` if `tee` has created it before `cat` opens it, and copies what `tee` has written so far; by hand, 200 runs each, dash and bash gave both sizes, ShellSpawn one of them, which X89's second step changed: section 11 of [`large-subset-environment.md`](large-subset-environment.md#my-section-11)), and ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt`` (the file's name holds the clock's seconds).
 
-The race `ls -a | tee output.file`, named chance too, fell with the shells differing on 2026-12-01 (above). It lists `output.file` if `tee` has created it before `ls` reads the directory. (Two others named chance, `find . -print | xargs ls -gilds`, the inode numbers of the run's copy, and two `head` reading one pipe, came out the same in all three on 2026-12-01.)
+The race `ls -a | tee output.file` lists `output.file` if `tee` has created it before `ls` reads the directory. (Two others named chance, `find . -print | xargs ls -gilds`, the inode numbers of the run's copy, and two `head` reading one pipe, came out the same in all three on 2026-12-01.)
   - By hand, 50 runs each: dash listed it 31 times, bash 33, ShellSpawn 2.
   - Why: ShellSpawn starts `tee` later after `ls` than the shells do. They fork the two children back to back. ShellSpawn spawns `ls` (posix_spawn returns once `ls` has started), then sets up the next element of the pipeline in Perl before it spawns `tee`.
   - Traced with `strace -f`, one run each (strace slows every call): from `ls`'s start to `tee`'s, dash took 1.4 ms, ShellSpawn 4.7 ms, while `ls` reads the directory 5 to 6 ms after its start and `tee` creates its file 3 to 4 ms after its own.
   - Kept so (K6, the user, 2026-11-15: "no need to nitpick startup delays"); named chance in [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv).
 
-**Messages worded as neither (55 = 44 + 11):**
-- with coreutils (44): the programs' own messages (`[: missing ']'` against dash's `[: missing ]`, `printf: warning: ignoring excess arguments`, procps' `kill: (1): Operation not permitted`), which ShellSpawn words as the programs do (inside Perl as coreutils; `kill` is the program); and `echo "${var%%$(x)}"`, where only ShellSpawn runs `x` (not found), open ([`TODO`, part B](../../TODO.md#my-b-parameter-word-unset-or-null));
-- without coreutils (11 = 7 + 2 + 1 + 1):
+**Messages worded as neither (60 = 47 + 13):**
+- with coreutils (47): the programs' own messages (`[: missing ']'` against dash's `[: missing ]`, `printf: warning: ignoring excess arguments`, procps' `kill: (1): Operation not permitted`), which ShellSpawn words as the programs do (inside Perl as coreutils; `kill` is the program); `echo "${var%%$(x)}"`, where only ShellSpawn runs `x` (not found; legalized by a ruling D7, XCU 2.6.2; open on `main`, [`TODO`, part B](../../TODO.md#my-b-parameter-word-unset-or-null)); and 3 of the samples the parser takes since D7, `find /home … -print0 | while read -r -d "$(printf "\000")" -r path; do …; done`: dash says `read: Illegal option -d`, bash warns that it ignored the null byte of the substitution, ShellSpawn says nothing;
+- without coreutils (13 = 7 + 2 + 1 + 2 + 1):
   - the interactive builtins (B2: nothing, where dash says "not found" and bash complains; 7: `bind` in 3, `history`, `compopt`, `help`, `logout`; 5 of the 7 are tldr's alternatives `a|b|c`);
   - a process ID as a command's name (2: `"$$"`, `${$#}`; the number differs);
   - `eval app …` (1: dash `eval: app: not found`, bash `app: command not found`, ShellSpawn `app: not found`);
-  - the race `cat lol | sed -e 's/a/b/g' > lol` (1): in dash and bash the redirection made `lol` before `cat` opened it, in ShellSpawn not, so only ShellSpawn's `cat` says `lol: No such file or directory`. ShellSpawn starts `cat`, then sets up the next element (as in `ls -a | tee output.file`, above). Not in this class on 2026-11-17. Named chance since 2026-12-01: by hand, 200 runs each, with `lol` absent dash and ShellSpawn gave both results and bash one, with `lol` of 8 bytes all three gave both.
+  - `$'a'` as a command's name (2, ShellCheck's tests, which the parser takes since D7: dash `$a: not found`, bash `a: command not found`, ShellSpawn `a: not found`);
+  - `cat input.gml | graphml2gv >output.gv` (1): ShellSpawn's message and `cat`'s ran together (timing).
+  - Not in this class here, but on 2026-12-01: the race `cat lol | sed -e 's/a/b/g' > lol`: there in dash and bash the redirection made `lol` before `cat` opened it, in ShellSpawn not, so only ShellSpawn's `cat` said `lol: No such file or directory`. ShellSpawn starts `cat`, then sets up the next element (as in `ls -a | tee output.file`, above). Named chance since 2026-12-01: by hand, 200 runs each, with `lol` absent dash and ShellSpawn gave both results and bash one, with `lol` of 8 bytes all three gave both.
 
 **Where the shells differ:**
 - **ShellSpawn as dash (968).** Most are statuses of errors at run time (rule A5, as dash), above all a redirection into a directory that does not exist (`> path/to/out.html`: dash 2, bash 1). The rest are features legalized by rulings already (`time`, `[ -v ]`, `${x:?}`, …), and the race `ls -a | tee output.file` (above).
-- **ShellSpawn as bash (103):**
+- **ShellSpawn as bash (129):**
+  - the samples the parser takes since D7 (26: `$'...'`, `read -d`, `;&`, `cd -e`, which dash 0.5.12 lacks), and `cd -P "$dir1"` with `dir1` unset (D7: `cd ""` an error; bash fails too);
   - the interactive builtins (B2);
   - `echo -e` and `echo 'a\nb'` (the program; since IN1 also where they feed a program that is only logged: 5);
   - rule-E choices (`return` outside a function, `[^…]`, `.*`, `$LINENO`);
   - `kill` with a word that is no process ID (the program's status 1, as bash; dash 2);
-  - the race `{ echo 1 2 3; cat; } | ttyplot …` (above; chance by its code `race`).
-- **ShellSpawn as neither (150).** By the first of the codes `start`, `interactive`, `pid`, `time` that a sample has, 150 = 41+36+25+15+33 (counted on the run of 2026-12-01, as on that of 2026-11-22, from [`tools/large-subset-run-differences.tsv`](tools/large-subset-run-differences.tsv) and [`large-subset-provenance.tsv`](large-subset-provenance.tsv); an earlier split, of the run of 2026-11-14 carried forward, had times 14, listings 6, `sort -R` 2 and 26 others):
+  - on 2026-12-01 also the race `{ echo 1 2 3; cat; } | ttyplot …` (above; chance by its code `race`).
+- **ShellSpawn as neither (155).** By the first of the codes `start`, `interactive`, `pid`, `time` that a sample has, 155 = 41+37+25+14+38 (counted on the run of 2026-12-02; on those of 2026-12-01 and 2026-11-22, 150 = 41+36+25+15+33; from [`tools/large-subset-run-differences.tsv`](tools/large-subset-run-differences.tsv) and [`large-subset-provenance.tsv`](large-subset-provenance.tsv); an earlier split, of the run of 2026-11-14 carried forward, had times 14, listings 6, `sort -R` 2 and 26 others):
   - `$0` (41: `dash`, `bash`, `sh`);
   - the interactive builtins (B2; 36: `history`, `bind`, `help`);
   - process IDs (25: `$$`, `ps`, `pstree`);
   - times (15: `time`, `times`, `ls -l` of places outside the run's copy);
-  - 33 others: listings of `/` and `/proc`, `sort -R` and the like, and mostly messages that went to standard output or into a file (`2>&1 | tee log`, `2>file`: this section still counts them as output; to drop them is work in [`TODO`, part B](../../TODO.md#my-part-b)), `printf -v` (2), `kill -l`, `export $foo`, `v=5 env | less` (the environment listed), `seq 10 | xargs -P4 …` (a race).
+  - 38 others (33 on 2026-12-01; here also `cd ../../.../..`, D7, `echo "fifo forever" | cat - fifo | tee fifo`, a race, and 3 of the samples the parser takes since D7: `sort -R`, `/dev/urandom` through `xxd`, `read -rd $delim name`; the 4th, `bind -p | grep $'"\x61"'`, is among the interactive builtins; `ls -lR / | tee output.file`, among the times on 2026-12-01, timed out here): listings of `/` and `/proc`, `sort -R` and the like, and mostly messages that went to standard output or into a file (`2>&1 | tee log`, `2>file`: this section still counts them as output; to drop them is work in [`TODO`, part B](../../TODO.md#my-part-b)), `printf -v` (2), `kill -l`, `export $foo`, `v=5 env | less` (the environment listed), `seq 10 | xargs -P4 …` (a race).
 
-**Timeouts (14).** 13 do not end by themselves (endless loops, `tail -F`, `grep -R … /`): in 11 all three shells ran out of time; in 2, dash, or dash and bash, were stopped first by the file-size limit (signal 25), as they write their endless output faster, and the others ran out of time. The 14th, `yes | sed -n '200000000,${=;p};200000005q'`, ends near the 5-second limit: on 2026-12-01 all three ran out of time, on 2026-11-22 dash alone (bash and ShellSpawn ended): timing. Not among the 14:
-- `ls -lR / | tee output.file` walks the whole system and also ends near the limit; in the runs of 2026-11-17, 2026-11-22 and 2026-12-01 it ended in all three, in other runs one or two shells ran out of time (timing).
+**Timeouts (15).** 13 do not end by themselves (endless loops, `tail -F`, `grep -R … /`): in 11 all three shells ran out of time; in 2, dash, or dash and bash, were stopped first by the file-size limit (signal 25), as they write their endless output faster, and the others ran out of time. The 14th, `yes | sed -n '200000000,${=;p};200000005q'`, ends near the 5-second limit: on 2026-12-01 and 2026-12-02 all three ran out of time, on 2026-11-22 dash alone (bash and ShellSpawn ended): timing. The 15th, `ls -lR / | tee output.file`, walks the whole system and also ends near the limit; in the runs of 2026-11-17, 2026-11-22 and 2026-12-01 it ended in all three, in this run and in others one or two shells ran out of time (timing). Not among the 15:
 - `tail -F xxxx | tee -a yyyy &` ends as in the shells: ShellSpawn starts both programs of the job and exits, leaving them running (K5), and the runner kills what is left after 5 s (A18). Before K5 it was a timeout of ShellSpawn alone (known issue [X1](../pspawn-known-issues.md#my-x1)).
 
-### <a id="my-shellspawn-at-exit-the-modes-of-k5-post-0-12-2"></a>ShellSpawn at exit: the modes of K5 (post-0.12, 2026-11-15; run again 2026-11-16 and 2026-11-17, with the code and runner of each day, the last with IN1, then again with A24 (b); post-0.13, 2026-11-22, and post-0.14, 2026-12-01: the same results, sample by sample)
+### <a id="my-shellspawn-at-exit-the-modes-of-k5-post-0-12-2"></a>ShellSpawn at exit: the modes of K5 (post-0.12, 2026-11-15; run again 2026-11-16 and 2026-11-17, with the code and runner of each day, the last with IN1, then again with A24 (b); post-0.13, 2026-11-22, post-0.14, 2026-12-01, and the branch posix-first, 2026-12-02: the same results, sample by sample)
 
 The question (the user, 2026-11-15): would waiting longer at exit make ShellSpawn closer to the shells, by how much, and how does one get it? ShellSpawn starts every command of a background job itself, without fork, so it cannot leave the job behind as the shells do when they exit. What it does at exit is chosen by `PROC_SHELLSPAWN_END` in the environment, or by `$Proc::ShellSpawn::END_WAIT` in the program before it exits ([`../pspawn-design.md`](../pspawn-design.md#my-section-6), section 6; [`t/at-exit.t`](../../t/at-exit.t)):
 - `shell` (the default, K5): waits only while ShellSpawn has something left to start for a job, then exits and leaves the job's running programs alone;
@@ -442,32 +448,33 @@ No difference comes from Run. Not tested: the run made through fork (posix_spawn
 
 ### <a id="my-the-atomic-calls-dash-s-builtin-bash-s-b"></a>The atomic calls: dash's builtin, bash's builtin and the program
 
-The question: ShellSpawn gives `echo`, `printf`, `test`, `[` and `pwd` the behaviour of the coreutils programs, and runs the program `kill`; how far does that set it apart from dash's and bash's builtins? [`tools/large-subset-threeway.pl`](tools/large-subset-threeway.pl) takes every distinct call that ShellSpawn made to these commands in the run of post-0.14 (`-q`, 2026-12-01) and runs it three ways: `dash -c '"$@"' sh NAME ARGS…`, the same with `bash --posix`, and the program alone.
-- The calls: those ShellSpawn ran inside Perl (IP1), and `kill`, which it runs as a program: 650 calls. Another 89, made by `xargs`, are left out, since there every shell runs the program.
-- The same calls as in the run of 2026-11-22, with the same answers but for the words that vary from run to run (process IDs, times: `%(…)T`). On 2026-11-17 there were 653: since D3 the zenity subshell no longer makes `echo '#2'` and `echo 100` (above), and `. script` (which reads the recorder of the program `script`, whose tests depend on the worker's files) made one test fewer; 13 calls of each run differ from the other run's only in words that vary from run to run (the worker's directory or user, a process ID, the inode number of `/home`).
+The question: ShellSpawn gives `echo`, `printf`, `test`, `[` and `pwd` the behaviour of the coreutils programs, and runs the program `kill`; how far does that set it apart from dash's and bash's builtins? [`tools/large-subset-threeway.pl`](tools/large-subset-threeway.pl) takes every distinct call that ShellSpawn made to these commands in the run of 2026-12-02 (`posix-first`, `-q`) and runs it three ways: `dash -c '"$@"' sh NAME ARGS…`, the same with `bash --posix`, and the program alone.
+- The calls: those ShellSpawn ran inside Perl (IP1), and `kill`, which it runs as a program: 654 calls. Another 89, made by `xargs`, are left out, since there every shell runs the program. Since D7 ShellSpawn runs `kill` from `command -p`'s PATH, past the runner's recorder, so the logging run's own record of programs no longer shows it; its calls are taken from the log of the builtins, as `kill` hands them to the program ([X104](../pspawn-known-issues.md#my-x104): the run's own three-way database had no call of `kill`; this one was made again from the stored logs with the fixed tool).
+- Against `main`'s run of 2026-12-01 (650 calls, 1,154 samples): 637 calls the same, none in another row; 7 more made by the samples the parser takes since D7 (`echo -e` and `echo -e '\004'`, bash = the program; `printf '\000'`, `printf string`, `echo Fallback`, …, all three the same); the other 10 here and 13 there differ only in words that vary from run to run (the worker's directory or user, a process ID).
+- The same calls on 2026-12-01 as in the run of 2026-11-22, with the same answers but for the words that vary from run to run (process IDs, times: `%(…)T`). On 2026-11-17 there were 653: since D3 the zenity subshell no longer makes `echo '#2'` and `echo 100` (above), and `. script` (which reads the recorder of the program `script`, whose tests depend on the worker's files) made one test fewer; 13 calls of each run differ from the other run's only in words that vary from run to run (the worker's directory or user, a process ID, the inode number of `/home`).
 
-Every call with its three answers: [`tools/large-subset-threeway-db.jsonl`](tools/large-subset-threeway-db.jsonl) (the database); those where the three do not agree: [`tools/large-subset-threeway-differences.tsv`](tools/large-subset-threeway-differences.tsv). "Samples" sums, over the row's calls, the samples that make each call (a sample that makes several calls counts once for each). The rows are exhaustive: 515+41+2+12+72+8=650 calls, 995+45+2+14+89+9=1,154 samples.
+Every call with its three answers: [`tools/large-subset-threeway-db.jsonl`](tools/large-subset-threeway-db.jsonl) (the database); those where the three do not agree: [`tools/large-subset-threeway-differences.tsv`](tools/large-subset-threeway-differences.tsv). "Samples" sums, over the row's calls, the samples that make each call (a sample that makes several calls counts once for each). The rows are exhaustive: 517+41+2+12+74+8=654 calls, 1,006+45+2+14+91+9=1,167 samples.
 
 | Who agrees | Calls | Samples |
 |---|---|---|
-| all three | 515 | 995 |
+| all three | 517 | 1,006 |
 | all three, but for the messages | 41 | 45 |
 | dash = bash, the program differs | 2 | 2 |
 | dash = the program, bash differs | 12 | 14 |
-| bash = the program, dash differs | 72 | 89 |
+| bash = the program, dash differs | 74 | 91 |
 | all three differ | 8 | 9 |
 
 | Tool (samples) | Same | Messages | dash = bash ≠ program | dash = program ≠ bash | bash = program ≠ dash | All differ |
 |---|---|---|---|---|---|---|
-| `echo` | 687 | 0 | 0 | 0 | 66 | 0 |
+| `echo` | 693 | 0 | 0 | 0 | 68 | 0 |
 | `[` | 117 | 38 | 0 | 13 | 6 | 0 |
 | `test` | 24 | 2 | 0 | 1 | 1 | 0 |
-| `printf` | 80 | 2 | 2 | 0 | 3 | 7 |
+| `printf` | 84 | 2 | 2 | 0 | 3 | 7 |
 | `kill` | 0 | 3 | 0 | 0 | 13 | 2 |
-| `pwd` | 87 | 0 | 0 | 0 | 0 | 0 |
+| `pwd` | 88 | 0 | 0 | 0 | 0 | 0 |
 
 What the differences are:
-- `echo` (66): `echo -e`, `echo -n -e`, and backslashes (`'a\nb'`, `\5a`): dash's builtin interprets them and prints `-e`, bash and the program do not.
+- `echo` (68): `echo -e`, `echo -n -e`, and backslashes (`'a\nb'`, `\5a`): dash's builtin interprets them and prints `-e`, bash and the program do not.
 - `[`, `test`: dash = program (14): the unary `-a`, `-o`, `-v`, `-R`, which bash alone has; bash = program (7): `==` and `-N`, which coreutils takes as bash does.
 - `kill`: bash = program (13): a word that is no process ID, or `%1`: dash status 2, bash and the program 1; all differ (2): `kill -l`. `kill` with no process ID no longer reaches the program (K0), so it is not in the table.
 - `printf`: dash = bash (2): `-v` without a format (both shells fail, status 2; the program prints `-v`); bash = program (3): `%q`, `\x` escapes; all differ (7): `%(…)T` and `-v`.
@@ -480,23 +487,23 @@ While making these tables we found that the tools read the call logs wrongly in 
 
 | Samples | Run | Same | **ShellSpawn differs** | Shells differ: ShellSpawn as dash | as bash | as neither | Timeout |
 |---|---|---|---|---|---|---|---|
-| coreutils involved | 677 | 652 | **0** | 0 | 10 | 13 | 2 |
-| no coreutils | 15,699 | 15,620 | **1** | 16 | 4 | 52 | 6 |
-| all | 16,376 | 16,272 | **1** | 16 | 14 | 65 | 8 |
-| dash's calls in them | | 22,347 | 1 | 10 | 24 | 111 | 1,083 |
+| coreutils involved | 688 | 659 | **0** | 0 | 14 | 13 | 2 |
+| no coreutils | 15,720 | 15,624 | **0** | 18 | 19 | 52 | 7 |
+| all | 16,408 | 16,283 | **0** | 18 | 33 | 65 | 9 |
+| dash's calls in them | | 22,359 | 0 | 11 | 68 | 111 | 1,085 |
 
-The table counts the run of post-0.14 of 2026-12-01. Since IN1, a call to a program that is only logged also logs the size and SHA-256 of its input, and since A24 (b) not for a program that never reads it (above).
+The table counts the run of 2026-12-02 (`posix-first`). On `main`'s run of 2026-12-01: 16,376 samples, same 16,272, ShellSpawn differs 1, as dash 16, as bash 14, as neither 65, timeout 8. Since IN1, a call to a program that is only logged also logs the size and SHA-256 of its input, and since A24 (b) not for a program that never reads it (above).
 
-**Where dash and bash make the same calls** (16,273 samples, 22,348 calls), ShellSpawn makes every one, with the same arguments, and no other, but in one: ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt``, where its `touch` got a name a second later (known chance, above). (On 2026-11-22 it made every one in all 16,274; on 2026-11-17 it made one more, the later `sleep 1` of the `zenity` subshell, before D3: above.)
+**Where dash and bash make the same calls** (16,283 samples, 22,359 calls), ShellSpawn makes every one, with the same arguments, and no other. (On 2026-12-01 it did but in one: ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt``, where its `touch` got a name a second later, known chance, above; on 2026-11-22 it made every one in all 16,274; on 2026-11-17 it made one more, the later `sleep 1` of the `zenity` subshell, before D3: above.)
 
-**Where the shells differ:**
+**Where the shells differ** (here as dash 18, as bash 33, as neither 65; the split below is of `main`'s run of 2026-12-01, not made again for this one):
 - ShellSpawn as dash in 16 = 15 + 1: `time`, a keyword in bash (15); `bind -P | grep … | perl …`, where only bash's `bind` feeds `perl` something (1).
 - ShellSpawn as bash in 14 = 3+5+4+1+1: `echo -e … | xargs`, the program (3); `echo -e …` into a program only logged (5); `.[^.]*` and `.*`, rule E (4); `printf '\x…'`, the program as bash (1); the race `{ echo 1 2 3; cat; } | ttyplot …`, where dash called no `cat` (1).
 - ShellSpawn as neither in 65 (`$0`, `$$`; `v=5 env | less`).
 
 ### <a id="my-the-atomic-calls-where-no-program-runs"></a>The atomic calls where no program runs
 
-[`large-subset-builtins.pl`](tools/large-subset-builtins.pl) takes every command of the samples where neither dash nor bash would run a program, as ShellSpawn ran it in the run of post-0.14 (`-q`, 2026-12-01), with its words as expanded there (reported by `$Proc::ShellSpawn::ONBUILTIN`): the builtins (also inside function bodies), settings alone (`x=1`), and commands not found. Each distinct one runs alone in dash, `bash --posix` and ShellSpawn, in the same directory as above. Compared: status, output, the files left, and the messages.
+[`large-subset-builtins.pl`](tools/large-subset-builtins.pl) takes every command of the samples where neither dash nor bash would run a program, as ShellSpawn ran it in the run of 2026-12-02 (`posix-first`, `-q`), with its words as expanded there (reported by `$Proc::ShellSpawn::ONBUILTIN`): the builtins (also inside function bodies), settings alone (`x=1`), and commands not found. Each distinct one runs alone in dash, `bash --posix` and ShellSpawn, in the same directory as above. Compared: status, output, the files left, and the messages.
 - Calls of functions (114) are not run alone; the commands of their bodies are taken one by one.
 - The coreutils tools are in the table above.
 - A side effect inside an expansion (`: $((z=3))`) is not in the expanded words, so it is lost when the command runs alone.
@@ -504,37 +511,38 @@ The table counts the run of post-0.14 of 2026-12-01. Since IN1, a call to a prog
 
 | Who agrees | Calls | Samples |
 |---|---|---|
-| all three | 677 | 1,131 |
-| only the messages differ: ShellSpawn as dash's | 24,600 | 26,541 |
+| all three | 684 | 1,129 |
+| only the messages differ: ShellSpawn as dash's | 24,609 | 26,555 |
 | only the messages differ: ShellSpawn as bash's | 0 | 0 |
 | only the messages differ: ShellSpawn as neither | 1 | 1 |
-| **dash = bash, ShellSpawn differs** | **0** | **0** |
-| dash = ShellSpawn, bash differs | 81 | 117 |
-| bash = ShellSpawn, dash differs | 34 | 68 |
-| all three differ | 41 | 50 |
-| ShellSpawn rejects it alone | 18 | 30 |
+| **dash = bash, ShellSpawn differs** | **1** | **12** |
+| dash = ShellSpawn, bash differs | 80 | 116 |
+| bash = ShellSpawn, dash differs | 42 | 79 |
+| all three differ | 43 | 53 |
+| ShellSpawn rejects it alone | 18 | 31 |
 
-The table counts the run of post-0.14 of 2026-12-01: the same counts as the run of 2026-11-22, and the same calls (its record differs only in the times that `time` and `times` print). The run of 2026-11-22 against that of 2026-11-17 (the records, call by call): 3 calls with an empty command name went from "as neither" to "as dash's" (X72, D2); `cd -` from "all three differ" to "dash = ShellSpawn"; `cd bar1` from "dash = ShellSpawn" to "bash = ShellSpawn", as `cd bar1 find . …`, its whole call since X80 (X54, below); `command -with -flags` (rejected alone) is gone with its sample (D1). The other changes of the counts are calls whose words hold the worker's directory, user or a process ID.
+The table counts the run of 2026-12-02 (`posix-first`). Against `main`'s run of 2026-12-01 (all three 677 calls, 1,131 samples; messages as dash's 24,600, 26,541; dash = bash, ShellSpawn differs 0; dash = ShellSpawn 81, 117; bash = ShellSpawn 34, 68; all three differ 41, 50; rejected alone 18, 30), by the report's rows per builtin: `cd ""` is the one call where dash = bash and ShellSpawn differs (12 samples; D7: an error, status 1, where both shells take it as `cd .`); `read` has 9 samples where bash = ShellSpawn (none on `main`: `read -d`, which dash refuses, came with the samples the parser takes since D7) and 9 rejected alone (7); `bind` 12 samples where bash = ShellSpawn and 11 where all three differ (11 and 10). The run of 2026-12-01 had the same counts as the run of 2026-11-22, and the same calls (its record differs only in the times that `time` and `times` print). The run of 2026-11-22 against that of 2026-11-17 (the records, call by call): 3 calls with an empty command name went from "as neither" to "as dash's" (X72, D2); `cd -` from "all three differ" to "dash = ShellSpawn"; `cd bar1` from "dash = ShellSpawn" to "bash = ShellSpawn", as `cd bar1 find . …`, its whole call since X80 (X54, below); `command -with -flags` (rejected alone) is gone with its sample (D1). The other changes of the counts are calls whose words hold the worker's directory, user or a process ID.
 
 What the classes hold:
 - The 24,600 are almost all commands not found (dash's `x: not found` against bash's `x: command not found`).
 - As neither (1): `eval app …` (above).
+- Dash = bash, ShellSpawn differs (1): `cd ""` (above).
 - Dash = ShellSpawn: `%job` words (not found in dash, `fg` without job control in bash), statuses of errors at run time (rule A5: `.` of a missing file, `cd`, `shift`), `alias -g`, `cd -` with `OLDPWD` unset (dash prints the directory, bash fails).
 - Bash = ShellSpawn: the interactive builtins (B2), `return` outside a function (rule E), and `cd` with two operands or more (bash fails, dash takes the first: known issue [X54](../pspawn-known-issues.md#my-x54), whether this is allowed is open).
 - All three differ: the interactive builtins again (bash prints help or errors), `times`, and `. script`, which reads the program `script` (each fails in its own way).
 - Rejected alone (18): what makes sense only where it ran (`break`, `continue`, `local`, `.` alone, `read` or `shift` whose operands came from expansions), the listings `set` and `trap` alone, and `alias '=foo'` (B1).
 
-Every call whose result differs beyond the messages, or that ShellSpawn alone rejects (174 calls), is listed in [`tools/large-subset-builtins-differences.tsv`](tools/large-subset-builtins-differences.tsv); the 24,601 calls that differ in the messages only (24,600 worded as dash's, 1 as neither shell's) are counted in its header, not listed (since post-0.14; each with its answers in the stored runs' `builtins.jsonl`).
+Every call whose result differs beyond the messages, or that ShellSpawn alone rejects (184 calls), is listed in [`tools/large-subset-builtins-differences.tsv`](tools/large-subset-builtins-differences.tsv); the 24,610 calls that differ in the messages only (24,609 worded as dash's, 1 as neither shell's) are counted in its header, not listed (since post-0.14; each with its answers in the stored runs' `builtins.jsonl`).
 
 ### <a id="my-which-samples-depend-on-the-environment"></a>Which samples depend on the environment (known issue [X27](../pspawn-known-issues.md#my-x27); begun post-0.08, 2026-11-07; the levels of post-0.11, 2026-11-13)
 
-The run above gives every sample one fixed environment. So an agreement there is a real one only if the comparison could not come out otherwise elsewhere. [`large-subset-environment.md`](large-subset-environment.md) answers this for every sample, from the parse trees (the user's method: parse in one batch, split into atomic blocks, pass only what is shown unaffected). It sorts the samples into levels. In a count *N*+*M*=*T*, the *N* samples were sorted by [`tools/large-subset-blocks.pl`](tools/large-subset-blocks.pl), the *M* by Claude (an AI) reading the snippets (categories AI-…; section 1 of [`large-subset-environment.md`](large-subset-environment.md#my-section-1)). The levels, exhaustive (392+2+34,301+671+1,483+3,560=40,409):
-- **strict**, 365+27=392: only how the shell is started is assumed;
+The run above gives every sample one fixed environment. So an agreement there is a real one only if the comparison could not come out otherwise elsewhere. [`large-subset-environment.md`](large-subset-environment.md) answers this for every sample, from the parse trees (the user's method: parse in one batch, split into atomic blocks, pass only what is shown unaffected). It sorts the samples into levels. In a count *N*+*M*=*T*, the *N* samples were sorted by [`tools/large-subset-blocks.pl`](tools/large-subset-blocks.pl), the *M* by Claude (an AI) reading the snippets (categories AI-…; section 1 of [`large-subset-environment.md`](large-subset-environment.md#my-section-1)). The levels, exhaustive (399+2+34,322+675+1,485+3,582=40,465):
+- **strict**, 372+27=399: only how the shell is started is assumed;
 - **held**, 2: assumptions known to hold in every tested environment (`/dev/null`);
-- **almost strict**, 34,301: under named assumptions; 28,321 need only `program`, that a program does the same in each run and the shells look it up alike;
-- **with values passed on unchanged, not in preceding rows**, 664+7=671: the same, if also every value from the environment only passes through the shell unchanged (assumption `passthrough`; step 3 of the user's four, section 12 of [`large-subset-environment.md`](large-subset-environment.md#my-section-12));
-- **with values passed on split, not in preceding rows**, 1,476+7=1,483: the same, but some of those values are split and globbed into a program's words (`passthrough` and `splitglob`; none needs `splitglob` alone). These two rows are kept apart from almost strict by LV1 (the user, 2026-11-13);
-- **undecided**, 3,508+52=3,560: with the codes of what they may depend on (files, variables, a program's output or status taken by the shell, `/tmp`, the whole tree, time, …). The 3,508 of them are *partially decided*: every dependence named exactly and tried in example environments (sections 10 and 12 of [`large-subset-environment.md`](large-subset-environment.md#my-section-10)).
+- **almost strict**, 34,322: under named assumptions; 28,331 need only `program`, that a program does the same in each run and the shells look it up alike;
+- **with values passed on unchanged, not in preceding rows**, 668+7=675: the same, if also every value from the environment only passes through the shell unchanged (assumption `passthrough`; step 3 of the user's four, section 12 of [`large-subset-environment.md`](large-subset-environment.md#my-section-12));
+- **with values passed on split, not in preceding rows**, 1,478+7=1,485: the same, but some of those values are split and globbed into a program's words (`passthrough` and `splitglob`; none needs `splitglob` alone). These two rows are kept apart from almost strict by LV1 (the user, 2026-11-13);
+- **undecided**, 3,530+52=3,582: with the codes of what they may depend on (files, variables, a program's output or status taken by the shell, `/tmp`, the whole tree, time, …). 3,526 of them are *partially decided*: every dependence named exactly and tried in example environments (sections 10 and 12 of [`large-subset-environment.md`](large-subset-environment.md#my-section-10)).
 
 The record, one line per sample by snippet ID: [`large-subset-provenance.tsv`](large-subset-provenance.tsv). [`large-subset-environment.md`](large-subset-environment.md) also has the parse of all the samples as one text (known issue [X30](../pspawn-known-issues.md#my-x30)). Its section 9 has the kinds of workaround for each code and the runs with the environment varied (a second case of `POSIXLY_CORRECT`, the locale, SIGPIPE, `/proc`; a fresh `/tmp`, a fixed `/dev/urandom`, private `/home`, `/var`, `/dev`; stand-ins for programs' status and output; fixed file times), with every changed sample in [`tools/large-subset-env-variants.tsv`](tools/large-subset-env-variants.tsv). Those runs are given as footnotes to the levels' totals (EV1).
 
@@ -543,13 +551,13 @@ The record, one line per sample by snippet ID: [`large-subset-provenance.tsv`](l
 
 (Until 0.14 a part of README.md's [How close](../../README.md#my-counts-that-do-not-match), which now names the cases only.)  The counts of README.md's parts were measured at different times, with different code and different tools, and the parts have not all been brought back in line with each other.  The cases known, with what has been found about each; what is still open is work in [`TODO`, part B](../../TODO.md#my-part-b):
 
-1. **2 + 2 in the base run's table against the 5 of the result** (dash and bash agree, ShellSpawn differs). Explained: the table counts only the base run, the result every environment of a snippet. Two of the table's 4 are among the 5: `printf -v '%s' "$1"` (legalized by Q2) and NB:1168 (the 1,168th snippet of NL2Bash, ``touch filename_`/bin/date +%Y%m%d%H%M%S`.txt``, chance). The other two are not, as dash and bash differ in some example environment: `printf -v cow $(cmd)`, in two environments of step 3 where the stand-in of `cmd` (D6) answers, and NB:5776 (`{ echo foo; cat bar; } | tee bar > /dev/null`, a race). The result's other 3 come out the same in all three, or differ only in the messages, in the base run, and differ only in an example environment: NB:9614 (`command $(zcat input1.txt.gz) $(zcat input2.txt)`, legalized by A4), NB:685 (two `head` reading one pipe, chance) and TL:common/progress.md:20 (`command & progress -m -p $!`, open: X2).
-2. **1,221 in the base run's table against the 1,868 of the result** (dash and bash differ). Explained: of the 1,868, dash and bash differ already in the base run in 1,206, and only in an example environment in 662 (1,206+662=1,868). The table's 15 more (1,221 = 1,206+15) are messages that a shell wrote into its output or into a file (as with `2>&1`): the table compares them as output, the result leaves such lines out, as it does all messages (all 15 checked snippet by snippet, 2026-11-26; the same 15 in the runs of 2026-12-01).
-3. **The six commands: 1,333 snippets in the base run's table against the 1,154 of "one call at a time".** Not reconciled. The two count different things: the table counts every snippet in which ShellSpawn ran one of the six commands, or in which one of their names stands where a command does; the 1,154 counts, for each distinct call that ShellSpawn made, the snippets that made it (a snippet once for each of its calls); the 650 calls, and so the 1,154, leave out the 89 calls made by `xargs`. Whether that accounts for the whole difference has not been checked.
+1. **14 + 1 in the base run's table against the 6 of the result** (dash and bash agree, ShellSpawn differs; on `main`'s runs of 2026-12-01, 2 + 2 against 5). Explained: the table counts only the base run, the result every environment of a snippet. Four of the table's 15 are among the 6: `NB:367` and `NB:368` (`cd "$(grep DOWNLOAD …)"`, whose empty operand is an error since D7, legalized by a ruling D7), `printf -v '%s' "$1"` (legalized by Q2) and `NB:6795` (`ls -a | tee output.file`, chance). The other 11 are not, as dash and bash differ in some example environment: 10 more `cd` given an empty operand (in setups that give the operand a value, dash and bash differ, A5) and `printf -v cow $(cmd)` (in two environments of step 3, where the stand-in of `cmd`, D6, answers). The result's other 2 come out the same in all three, or differ only in the messages, in the base run, and differ only in an example environment: NB:9614 (`command $(zcat input1.txt.gz) $(zcat input2.txt)`, legalized by A4) and TL:common/progress.md:20 (`command & progress -m -p $!`, open: X2).
+2. **1,252 in the base run's table against the 1,901 of the result** (dash and bash differ; on `main`'s runs of 2026-12-01, 1,221 against 1,868). Explained: of the 1,901, dash and bash differ already in the base run in 1,237, and only in an example environment in 664 (1,237+664=1,901). The table's 15 more (1,252 = 1,237+15) are messages that a shell wrote into its output or into a file (as with `2>&1`): the table compares them as output, the result leaves such lines out, as it does all messages (all 15 checked snippet by snippet, 2026-11-26; the same 15 in the runs of 2026-12-01 and of 2026-12-02).
+3. **The six commands: 1,347 snippets in the base run's table against the 1,167 of "one call at a time"** (on `main`, 1,333 against 1,154). Not reconciled. The two count different things: the table counts every snippet in which ShellSpawn ran one of the six commands, or in which one of their names stands where a command does; the 1,167 counts, for each distinct call that ShellSpawn made, the snippets that made it (a snippet once for each of its calls); the 654 calls, and so the 1,167, leave out the 89 calls made by `xargs`. Whether that accounts for the whole difference has not been checked.
 4. **Messages in the runs with an assumption flipped.** The result counts a run that differs only in the messages as agreement; the runs with an assumption flipped count a change into "only the messages differ" as a change of the comparison (one of the 3 under `/proc` hidden). The two parts use different measures.
-5. **Windows' 133 that "say nothing" against the 47 of chance and the 13 that did not end.** Explained: the 133 are the result's 47 of chance and 13 that did not end, and 73 more that gave more than one result in Linux runs of one environment (the Windows runs were compared with the Linux runs of 2026-11-17, and the 73 come from those and from repeats made then: [`pspawn-shell-windows.md`](../pspawn-shell-windows.md#my-the-large-subset-under-wine)).
+5. **Windows' 134 that "say nothing" against the 48 of chance and the 13 that did not end.** Explained: the 134 are 47 of the result's 48 of chance (the 48th, `… | sort -R | …`, is among the snippets the parser takes since D7, which the Windows runs did not have) and its 13 that did not end, and 74 more that gave more than one result in Linux runs of one environment (the Windows runs were compared with the Linux runs of 2026-11-17, and the 74 come from those and from repeats made then: [`pspawn-shell-windows.md`](../pspawn-shell-windows.md#my-the-large-subset-under-wine)).
 
-Counts of the base run that README.md gives and the parts above do not (from the stored runs of 2026-12-01: `large-subset-runreport.pl -c` over `corpus-work/run`): of the 23,390 runs that differ in the messages only, 23,134 are dash's `x: not found` against bash's `x: command not found`; of the 14 that did not end, `grep -Ril … /`, which reads the whole file system, ended, alike in all three, in its runs in example environments, so the result counts 13.
+Counts of the base run that README.md gives and the parts above do not (from the stored runs of 2026-12-02: `large-subset-runreport.pl -c` over `corpus-work/run`, and the runs' records): of the 23,401 runs that differ in the messages only, 23,141 are dash's `x: not found` against bash's `x: command not found` (on 2026-12-01, 23,134 of 23,390); of the 15 that did not end, `grep -Ril … /`, which reads the whole file system, and `ls -lR / | tee output.file` ended, alike in all three, in their runs in example environments, so the result counts 13 (on 2026-12-01, 14 and `grep -Ril` alone).
 
 ## <a id="my-files"></a>Files
 
