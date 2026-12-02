@@ -584,9 +584,33 @@ sub brace_words {   # X3: the words that brace expansion makes of a word, in bas
             : $p->[0] eq '{' ? map([ref $_ ? @$_ : length $_ ? $_ : ()], @$p[1 .. $#$p]) : [$p];   # (an empty alternative adds
     @w = map { my $pre = $_; map [@$pre, @$_], @alt } @w }                                        #  nothing, as in f{,.bak})
   @w }
+# X89 (post-0.14): a word of literal text and parameters as the parser gives them ($name, ${name}, "$name": no operator,
+# not $@ or $*), or of literal text and one $(( )) of a plain expression, expanded at once and as the general path in
+# expand gives it: the fields ([TEXT]: one); undef, when it is no such word and nothing has been done: the general path;
+# 0: the shell is ending (an arithmetic error).  With 'argv', an unquoted value that is empty, or that field splitting or
+# pathname expansion would change (a character of IFS, a pattern character), and an unquoted $(( )) when IFS has a digit
+# or '-', go to the general path; so does an unset name under set -u, for its message. [XCU 2.6: as the general path]
+sub expand_now {
+  my ($c, $word, $how) = @_; my $sh = $c->{sh}; my $t = ''; my $argv = $how eq 'argv'; my $ifs;
+  @$word or return;   # (an empty word, as brace expansion makes: no field)
+  for my $p (@$word) {
+    if (!ref $p) { $t .= $p; next }   # literal text, quoted or not
+    my ($kind, $n) = @$p;
+    if ($kind eq '$' || $kind eq '"$') {
+      return if $n eq '@' || $n eq '*' or $sh->{opt}{u} && !isset($c, $n);
+      my $v = var($c, $n);
+      if ($argv && $kind eq '$') {   # unquoted: as it is only where splitting and pathname expansion leave it [XCU 2.6.5, 2.6.6]
+        return if $v eq '' || $v =~ /[*?\[]/;
+        $ifs //= $sh->{vars}{IFS} // " \t\n"; return if $ifs ne '' && $v =~ /[\Q$ifs\E]/ }
+      $t .= $v; next }
+    return unless ($kind eq '$((' || $kind eq '"$((') && !ref $n && 1 == grep ref, @$word;   # (its side effects: once)
+    return if $argv && $kind eq '$((' && ($ifs //= $sh->{vars}{IFS} // " \t\n") =~ /[-0-9]/;   # (a number: digits, a '-')
+    my $v = arith($c, $n); return 0 unless defined $v; $t .= $v }
+  [$t] }
 sub expand {
   my ($c, $word, $how, $k) = @_;
   return $k->([$word]) unless ref $word;
+  if (defined(my $f = expand_now($c, $word, $how))) { return $f && $k->($f) }   # (X89)
   if (grep ref && $_->[0] =~ /^\{/, @$word) {   # X3: brace expansion comes first; each word it makes is then expanded as usual [XCU 2.6 impl-def: bash]
     my @all;
     return each_async([brace_words($word)],
@@ -687,9 +711,13 @@ sub each_async {   # $body->(ITEM, NEXT) for each item in turn (each may finish 
   my ($items, $body, $done) = @_; my $i = 0;
   loop_async(sub { my $next = shift; return $done->() if $i > $#$items; $body->($items->[$i++], $next) }) }
 sub expand_str  { my ($c, $w, $k) = @_; expand($c, $w, 'str', sub { $k->($_[0][0]) }) }
-sub expand_list {   # several words, one after another (each may see the effect of the one before)
-  my ($c, $ws, $how, $k) = @_; my @out;
-  each_async($ws, sub { my ($w, $next) = @_; expand($c, $w, $how, sub { push @out, @{$_[0]}; $next->() }) }, sub { $k->(\@out) }) }
+sub expand_list {   # several words, one after another (each may see the effect of the one before); X89: those that
+  my ($c, $ws, $how, $k) = @_; my @out; my $i = 0;   # expand_now takes, at once
+  for (; $i <= $#$ws; $i++) { my $w = $ws->[$i]; my $f = ref $w ? expand_now($c, $w, $how) : [$w]; defined $f or last; $f or return;
+                              push @out, @$f }
+  return $k->(\@out) if $i > $#$ws;
+  each_async([@$ws[$i .. $#$ws]], sub { my ($w, $next) = @_; expand($c, $w, $how, sub { push @out, @{$_[0]}; $next->() }) },
+             sub { $k->(\@out) }) }
 
 sub subst {   # $( list ): $k->(OUTPUT without trailing newlines) [XCU 2.6.3]
   my ($c, $list, $k) = @_;
@@ -923,6 +951,9 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
   my ($c, $x, $k) = @_; my @s = @{$x->{set}};
   delete $c->{sh}{qsub}; my %log;   # the settings as made, for $ONBUILTIN (measurement)
   loop_async(sub { my $next = shift;
+        while (@s) {   # X89: the values expand_now takes, at once
+          my $f = ref $s[1] ? expand_now($c, $s[1], 'str') : [$s[1]]; defined $f or last; $f or return;
+          my $n = shift @s; shift @s; setvar($c, $n, $log{$n} = $f->[0]) or return }
         unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return $k->($c->{sh}{qsub} // 0) }   # [XCU 2.9.1.3]
         my ($n, $w) = splice @s, 0, 2;
         expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
@@ -967,9 +998,13 @@ sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
 
 sub x_simple {
   my ($c, $x, $tail, $k) = @_;
+  delete $c->{sh}{qsub};
+  # X89 (post-0.14): no settings, no redirections, not exec: the words (at once where expand_now takes them), then the
+  # command in the context's own map, without the steps below [XCU 2.9.1.1]
+  return expand_list($c, $x->{argv}, 'argv', sub { simple_run($c, $x, $tail, $k, $k, {}, [], $_[0], $c->{map}, []) })
+    unless $x->{env} || $x->{redir} || $x->{exec};
   my $k0 = $k; $k = sub { leave($c, shift) } if $x->{exec};   # exec cmd: then the shell ends [XCU exec]
   my @env = @{$x->{env} // []}; my %env; my @names = @env[grep !($_ % 2), 0 .. $#env];
-  delete $c->{sh}{qsub};
   my $settings = sub {   # NAME=value before the command, left to right, each seeing the ones before [XCU 2.9.1.2 unspec: as both]
     my ($next, $m, $opened) = @_;   # after the redirections: expanded with them in force (as dash), and their ends $opened
     my $base = !$m ? $c : { %$c, map => $m,   # released if an expansion ends the shell [XCU 2.8.1]
@@ -979,30 +1014,7 @@ sub x_simple {
           my $v = { %$base, sh => { %{$c->{sh}}, vars => { %{$c->{sh}{vars}}, %env } } };
           expand_str($v, $w, sub { $env{$n} = shift;
             $c->{sh}{qsub} = $v->{sh}{qsub} if exists $v->{sh}{qsub}; $again->() }) }) };
-  my $run = sub {   # the command, once its words, redirections and settings are expanded
-    my ($argv, $m, $opened) = @_; my @argv = @$argv;
-    if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : $k->(2) }   # [XCU 2.8.1]
-    if (my ($n) = grep $c->{sh}{ro}{$_}, @names) {   # a setting of a readonly variable, for any command: the shell ends, as dash
-      # (bash --posix: status 1); the message through the command's redirections, as dash [XCU 2.9.1.2; 2.8.1: variable assignment error]
-      return msg({ %$c, map => $m }, "$n: is read only", sub { release($_) for @$opened; leave($c, 2) }) }
-    %{$c->{sh}{hash}} = () if exists $env{PATH};   # PATH=... before a command: the remembered paths go too, as dash (H) [XCU 2.9.1.4 1.e.i]
-    if ($x->{exec} && !@argv) {   # X75: exec, and its words expanded to nothing: as exec alone; the redirections and
-      setvar($c, $_, $env{$_}) or return for sort keys %env;   # the settings stay, the shell goes on (both shells) [XCU exec]
-      keep_map($c, $m, $opened); return $k0->(0) }
-    unless (@argv) {   # no command name: the settings are made in this shell, as both shells (they were lost) [XCU 2.9.1.2, 2.9.1.3]
-      setvar($c, $_, $env{$_}) or return for @names;
-      release($_) for @$opened; return $k->($c->{sh}{qsub} // 0) }
-    if (my $e = !$x->{exec} && ($c->{sh}{cmd}{$argv[0]}   # a function or a builtin, in this process; not after exec, which
-                                // ($x->{fn} ? ['Proc::ShellSpawn::Large::b_late'] : cmd_of($argv[0])))) {   # runs only a
-      # program, as both shells (X56) [XCU 2.9.1.4 1.c, 1.d; exec]
-      my $d = derive($c, $m); release($_) for @$opened;          # a context holds its fds until it is done
-      $ONBUILTIN->($e->[0], \@argv, {%env}) if $ONBUILTIN;   # (measurement: doc/large-subset/tools/large-subset-builtins.pl)
-      if ($SPECIAL{$argv[0]}) { setvar($c, $_, $env{$_}) or return for sort keys %env; %env = () }   # these settings stay [XCU 2.9.1.2]
-      return handler($e->[0])->($d, \@argv, \%env, sub { release_ctx($d); $k->(@_) }, $e->[1]) }
-    @argv = printf_zero(@argv) if $argv[0] eq 'printf';
-    my $node = spawn($c, $m, \@argv, \%env, $k, undef, $x->{exec} && 'exec: ');
-    $c->{sh}{job}{first} //= $node->{pid} if $node && $c->{sh}{job};
-    release($_) for @$opened; after_start($tail) };
+  my $run = sub { simple_run($c, $x, $tail, $k, $k0, \%env, \@names, @_) };
   expand_list($c, $x->{argv}, 'argv', sub {   # the words first [XCU 2.9.1.1 step 2]
     my $argv = shift; my $redirs = $x->{redir} // [];   # (JH2: every word expanded to nothing, the redirections are still done)
     # no command name, or a special builtin (exec too): the settings expanded before the redirections, as before D7; else after
@@ -1011,6 +1023,32 @@ sub x_simple {
     redirect($c, $redirs, sub { my ($m, $opened) = @_;
       $m ? $settings->(sub { $run->($argv, $m, $opened) }, $m, $opened) : $run->($argv) }) }) }
 
+sub simple_run {   # the command, once its words, redirections and settings are expanded (x_simple)
+  my ($c, $x, $tail, $k, $k0, $env, $names, $argv, $m, $opened) = @_; my @argv = @$argv; my %env = %$env; my @names = @$names;
+  if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : $k->(2) }   # [XCU 2.8.1]
+  if (my ($n) = grep $c->{sh}{ro}{$_}, @names) {   # a setting of a readonly variable, for any command: the shell ends, as dash
+    # (bash --posix: status 1); the message through the command's redirections, as dash [XCU 2.9.1.2; 2.8.1: variable assignment error]
+    return msg({ %$c, map => $m }, "$n: is read only", sub { release($_) for @$opened; leave($c, 2) }) }
+  %{$c->{sh}{hash}} = () if exists $env{PATH};   # PATH=... before a command: the remembered paths go too, as dash (H) [XCU 2.9.1.4 1.e.i]
+  if ($x->{exec} && !@argv) {   # X75: exec, and its words expanded to nothing: as exec alone; the redirections and
+    setvar($c, $_, $env{$_}) or return for sort keys %env;   # the settings stay, the shell goes on (both shells) [XCU exec]
+    keep_map($c, $m, $opened); return $k0->(0) }
+  unless (@argv) {   # no command name: the settings are made in this shell, as both shells (they were lost) [XCU 2.9.1.2, 2.9.1.3]
+    setvar($c, $_, $env{$_}) or return for @names;
+    release($_) for @$opened; return $k->($c->{sh}{qsub} // 0) }
+  if (my $e = !$x->{exec} && ($c->{sh}{cmd}{$argv[0]}   # a function or a builtin, in this process; not after exec, which
+                              // ($x->{fn} ? ['Proc::ShellSpawn::Large::b_late'] : cmd_of($argv[0])))) {   # runs only a
+    # program, as both shells (X56) [XCU 2.9.1.4 1.c, 1.d; exec]
+    # a context holds its fds until it is done; in the context's own map (X89, x_simple's shortcut) a copy that holds
+    # nothing: the context's holds outlast the command
+    my $own = $m == $c->{map}; my $d = $own ? { %$c, held => 0 } : derive($c, $m); release($_) for @$opened;
+    $ONBUILTIN->($e->[0], \@argv, {%env}) if $ONBUILTIN;   # (measurement: doc/large-subset/tools/large-subset-builtins.pl)
+    if ($SPECIAL{$argv[0]}) { setvar($c, $_, $env{$_}) or return for sort keys %env; %env = () }   # these settings stay [XCU 2.9.1.2]
+    return handler($e->[0])->($d, \@argv, \%env, $own ? $k : sub { release_ctx($d); $k->(@_) }, $e->[1]) }
+  @argv = printf_zero(@argv) if $argv[0] eq 'printf';
+  my $node = spawn($c, $m, \@argv, \%env, $k, undef, $x->{exec} && 'exec: ');
+  $c->{sh}{job}{first} //= $node->{pid} if $node && $c->{sh}{job};
+  release($_) for @$opened; after_start($tail) }
 sub printf_zero {   # the 0 flag of %s, %c, %b dropped from printf's format, as both shells (glibc's printf(3) ignores it; the
   my @a = @_;       # flag is undefined for them in C and POSIX); the program printf (coreutils) refuses it
                     # (decision Z0, 2026-11-05) [XCU printf: XBD 5, not at hand: Z0]

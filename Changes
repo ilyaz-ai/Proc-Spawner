@@ -369,6 +369,17 @@ post-0.14
         continue, a function's or dot script's return, the end of a
         pipeline's element, wait and kill ... $$.  An and-or list of one
         pipeline no longer copies its context for the condition.
+        (3) Words expanded at once where nothing else is to be done
+        (expand_now): literal text and parameters ($name, ${name},
+        "$name"), or literal text and one $(( )) of a plain expression,
+        as the general path gives them; an unquoted value that is empty or
+        that field splitting or pathname expansion would change (a
+        character of IFS, a pattern character), an unquoted $(( )) when
+        IFS has a digit or '-', and an unset name under set -u go the
+        general way.  A simple command without settings, redirections or
+        exec runs in its context's own map: no closures for the steps it
+        does not need, and a builtin gets a copy of the context that holds
+        nothing (the context's holds outlast it).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
