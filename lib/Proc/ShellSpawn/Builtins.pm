@@ -33,7 +33,7 @@ sub b_alias {
 sub b_unalias {
   my ($c, $argv, $env, $k) = @_; my $al = $c->{sh}{alias}; my @a = @$argv[1 .. $#$argv];
   return Proc::ShellSpawn::Large::unsupported($c, "'unalias' in the text of eval or '.'") if $c->{sh}{intext};
-  if (@a && $a[0] eq '-a') { %$al = (); return ProcSS::defer($k, 0) }   # [XCU unalias -a] (the operands after it: ignored, as dash)
+  if (@a && $a[0] eq '-a') { %$al = (); return $k->(0) }   # [XCU unalias -a] (the operands after it: ignored, as dash)
   shift @a if @a && $a[0] eq '--';   # [XBD 12.2 G10] "--" ends the options (the parser refuses it);
                                      #   no operand left: [XCU unalias unspec: A5] status 0, as dash
   my $err = ''; for (@a) { exists $al->{$_} ? delete $al->{$_} : ($err .= "unalias: $_ not found\n") }   # [XCU unalias] >0
@@ -45,7 +45,7 @@ sub b_interactive {   # nothing (the default), or as dash, which has none of the
   # fc: [XCU fc unspec (no history in sh -c): B2]; 'dash': [XCU 1.7] fc intrinsic, never looked up in PATH: not found
   # (dash has no fc; fc is optional, [XCU fc] UP), as type says
   my ($c, $argv, $env, $k) = @_;
-  return ProcSS::defer($k, 0) unless $c->{sh}{interactive} eq 'dash';
+  return $k->(0) unless $c->{sh}{interactive} eq 'dash';
   return ProcSS::msg($c, "$argv->[0]: not found", ProcSS::done($k, 127)) if $argv->[0] eq 'fc';   # [XCU 2.9.1.4 1.d, e]
   ProcSS::spawn($c, $c->{map}, $argv, $env, $k) }
 
@@ -89,7 +89,7 @@ my %DASHKW = map +($_ => 1), qw(! { } case do done elif else esac fi for if in t
 my %B2 = map +($_ => 1), @B2;
 sub b_hash {   # [XCU hash]
   my ($c, $argv, $env, $k) = @_; my $h = $c->{sh}{hash}; my @a = @$argv[1 .. $#$argv];
-  if (@a && $a[0] eq '-r') { %$h = (); return ProcSS::defer($k, 0) }   # [XCU hash -r] (the operands after it: ignored, as dash)
+  if (@a && $a[0] eq '-r') { %$h = (); return $k->(0) }   # [XCU hash -r] (the operands after it: ignored, as dash)
   shift @a if @a && $a[0] eq '--';   # [XBD 12.2 G10] "--" ends the options (the parser refuses it); none left: the listing
   # [XCU hash STDOUT] format unspec: B3; [XCU hash] the list emptied when PATH changes (Proc::ShellSpawn's path_hash);
   # [XCU hash] built-ins never reported, also one that ran as a program and was remembered (pwd, test outside %INPROC)

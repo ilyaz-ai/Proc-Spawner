@@ -32,7 +32,7 @@ sub run_text {   # eval, ., trap actions: parse with the large grammar and run i
   # [XCU 2.15 eval, dot unspec: the whole text parsed, then run (A4)]
   my $t = parse_text($c, $text, $what, aliases($c), $what =~ /^the text of '\. / ? () : (nolineno => 1))   # $LINENO in eval
     // return;                                                                                         # or trap text: A4 (G8)
-  return ProcSS::defer($k, 0) unless @$t;   # [XCU 2.15 eval, dot: no command: status 0]
+  return $k->(0) unless @$t;   # [XCU 2.15 eval, dot: no command: status 0]
   $c = { %$c, held => 0 }, delete $c->{viacmd} if $c->{viacmd};   # (special builtins in the text: their errors end the shell)
   $sh->{intext}++; ProcSS::x_list($c, $t, undef, sub { $sh->{intext}--; $k->(@_) }) }   # alias in this text: B1, A4
 sub b_unsupported { my ($c, $argv) = @_; unsupported($c, "'$argv->[0]'") }   # a builtin left to sh, named at run time
@@ -41,7 +41,7 @@ sub x_rest {   # P1 (post2-0.04): the rest of the text after a line with an alia
   # [XCU 2.3.1: an alias change takes effect by the next complete_command]
   my ($c, $x, $tail, $k) = @_; my $sh = $c->{sh};
   my $t = parse_text($c, $x->{rest}, "a command after an alias definition", aliases($c), lineoff => $x->{lineoff}) // return;
-  return ProcSS::defer($k, $sh->{q}) unless @$t;
+  return $k->($sh->{q}) unless @$t;
   ProcSS::x_list($c, $t, $tail, $k) }
 sub b_late {   # 3A (post-0.04): a command whose name the text also defines as a function, which is not defined (yet):
   # parsed again from its expanded words, quoted, so that the builtin's own checks apply as they would have at parse time
@@ -53,7 +53,7 @@ sub b_late {   # 3A (post-0.04): a command whose name the text also defines as a
 
 # ------------------------------------------------------------------ functions
 # [XCU 2.9.5: a definition: status 0; functions apart from variables]
-sub x_func { my ($c, $x, $tail, $k) = @_; $c->{sh}{cmd}{$x->{func}} = ['Proc::ShellSpawn::Large::call', $x->{body}]; ProcSS::defer($k, 0) }
+sub x_func { my ($c, $x, $tail, $k) = @_; $c->{sh}{cmd}{$x->{func}} = ['Proc::ShellSpawn::Large::call', $x->{body}]; $k->(0) }
 sub call {   # NAME ARGS...: the body in this shell, with its own positional parameters and frame [XCU 2.9.5]
   my ($c, $argv, $env, $k, $body) = @_; my $sh = $c->{sh};
   my ($old, %saved) = $sh->{args};   # settings before the call: for its duration, exported (dash) [XCU 2.9.1.2 unspec: A5]
@@ -105,7 +105,7 @@ sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(N
         # the old test let every name pass
         # [XCU 2.15 export, readonly (12.2 G10): '--' known only now: A4]
       $set->($m) }) },
-    sub { $Proc::ShellSpawn::ONBUILTIN->("x_$what", [$what, @log], {}) if $what && $Proc::ShellSpawn::ONBUILTIN; ProcSS::defer($k, 0) }) }
+    sub { $Proc::ShellSpawn::ONBUILTIN->("x_$what", [$what, @log], {}) if $what && $Proc::ShellSpawn::ONBUILTIN; $k->(0) }) }
 # [XCU 2.15 export: the export attribute; =word sets the value]
 sub x_export   { my ($c, $x, $tail, $k) = @_; declare($c, $x->{export}, $k, sub { $c->{sh}{exp}{$_[0]} = 1 }, 'export') }
 # [XCU 2.15 readonly: the readonly attribute; =word sets the value]
@@ -123,7 +123,7 @@ sub x_exec {   # [XCU 2.15 exec: no operand: redirections in this shell]
   ProcSS::redirect($c, $x->{redir} // [], sub {
     my ($m, $opened) = @_ or return ProcSS::leave($c, 2);   # a special builtin: a failed redirection ends the shell
     # [XCU 2.8.1; XCU 2.15 exec EXIT STATUS: 1-125]
-    ProcSS::keep_map($c, $m, $opened); ProcSS::defer($k, 0) }) }   # [XCU 2.15 exec: status 0]
+    ProcSS::keep_map($c, $m, $opened); $k->(0) }) }   # [XCU 2.15 exec: status 0]
 
 # ------------------------------------------------------------------ builtins
 sub b_shift {   # [XCU 2.15 shift]
@@ -132,7 +132,7 @@ sub b_shift {   # [XCU 2.15 shift]
   # [XCU 2.15 shift: n invalid: the shell may exit; A5: it does]
   $n += 0;
   return sfail($c, 2, "shift: can't shift that many") if $n > @$a;   # [XCU 2.15 shift: n > $#: may exit; A5]
-  splice @$a, 0, $n; ProcSS::defer($k, 0) }   # [XCU 2.15 shift; n = 0: no change]
+  splice @$a, 0, $n; $k->(0) }   # [XCU 2.15 shift; n = 0: no change]
 
 my %OPT = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a',
   notify => 'b', ignoreeof => 'ignoreeof', nolog => 'nolog');   # the last three, and +m, do nothing here (P6)
@@ -161,7 +161,7 @@ sub b_set {
       return unsupported($c, "'set " . ($l eq 'o' ? $sg . $f : $sg . $l) . "'") if $l =~ /^[hmnvxo]\z/;
       return sfail($c, 2, "set: Illegal option $sg$l") } }   # [XCU 2.8.1]
   $c->{sh}{args} = [@a] if $ops || @a;   # [XCU 2.15 set: operands replace all of $1...]
-  ProcSS::defer($k, 0) }
+  $k->(0) }
 
 # [XCU 2.15 eval: the arguments joined with <space>s]
 sub b_eval { my ($c, $argv, $env, $k) = @_; run_text($c, join(' ', @$argv[1 .. $#$argv]), "'eval' text", $k) }
@@ -219,7 +219,7 @@ sub b_trap {   # names in any case, or numbers (P6); KILL and STOP cannot be cau
     $Proc::ShellSpawn::TRAPSAVE{$s} //= $SIG{$s} // 'DEFAULT';
     $SIG{$s} = $act eq '-' ? $Proc::ShellSpawn::TRAPSAVE{$s} : $act eq '' ? 'IGNORE' : $h }   # queued: the action runs before the
   # main shell's next command (X19: as dash, before what follows the command; X51: not while the command still runs) [XCU 2.12]
-  ProcSS::defer($k, 0) }   # [XCU 2.15 trap EXIT STATUS]
+  $k->(0) }   # [XCU 2.15 trap EXIT STATUS]
 sub run_pending {   # the actions of the signals caught since the last time, in order; then $k (and every other waiter)
   # [XCU 2.12 unspec (order of several pending traps): as caught]
   my ($c, $k) = @_; my $sh = $c->{sh};
@@ -283,7 +283,7 @@ sub b_umask {
   # (operands after the first: as both shells, ignored; bits above 0777: as dash, dropped) [XCU umask unspec: A5]
   my $new = $m =~ /^[0-9]/ ? ($m =~ /^[0-7]+\z/ ? oct(substr $m, -3) & 0777 : undef) : umask_sym($m, $u);
   defined $new or return ProcSS::msg($c, "umask: Illegal " . ($m =~ /^[0-9]/ ? 'number' : 'mode') . ": $m", ProcSS::done($k, 2));
-  $c->{sh}{umask} = $new; ProcSS::defer($k, 0) }   # [XCU umask: octal: those bits]
+  $c->{sh}{umask} = $new; $k->(0) }   # [XCU umask: octal: those bits]
 
 our $DEFPATH = '/usr/bin:/bin';   # command -p: bash's (glibc confstr _CS_PATH, in its order); dash adds /usr/sbin:/sbin
 # [XCU command -p impl-def: glibc's _CS_PATH, as bash]
@@ -310,7 +310,7 @@ sub b_test {   # rule F (post3-0.04): 's1 < s2', 's1 > s2' (also after '!'), whi
   return ProcSS::spawn($c, $c->{map}, $argv, $env, $k) unless @a == 3 && $a[1] =~ /^[<>]\z/;   # [XCU test: 3 arguments]
   require Proc::ShellSpawn::Programs; tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env;   # (as spawn gives it to inproc)
   my $r = Proc::ShellSpawn::Programs::collate($a[0], $a[2], \%v) * ($a[1] eq '<' ? -1 : 1) > 0; $r = !$r if $not;
-  ProcSS::defer($k, $r ? 0 : 1) }   # [XCU test EXIT STATUS]
+  $k->($r ? 0 : 1) }   # [XCU test EXIT STATUS]
 sub b_command {   # [XCU command]
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
   if (($a[0] // '') eq '-v') {   # [XCU command -v]
@@ -326,9 +326,9 @@ sub b_command {   # [XCU command]
     undef $p if defined $p && ProcSS::has_dir($n) && !(-f ProcSS::path_in($c, $p) && -x _);
     if (defined $p) { $p = ProcSS::path_in($c, $p); 1 while $p =~ s{/\.(?=/|\z)}{} }   # absolute, without its '.' components
     $p //= $n if $ASPROG{$n} || $Proc::ShellSpawn::INPROC{$n};   # run inside this process, no file: its name, as a builtin
-    return ProcSS::defer($k, 127) unless defined $p;   # [XCU command -v: not found: no output, >0; 127: cmdv (A5)]
+    return $k->(127) unless defined $p;   # [XCU command -v: not found: no output, >0; 127: cmdv (A5)]
     return ProcSS::put($c, 1, "$p\n", ProcSS::done($k, 0)) }   # [XCU command -v: absolute pathnames]
-  return ProcSS::defer($k, 0) unless @a;   # [XCU command unspec (no name): as both shells]
+  return $k->(0) unless @a;   # [XCU command unspec (no name): as both shells]
   # X53: the forms the parser refuses (another option, -v with more than one name, -p with an option after it), when
   # only expansions make them: outside the subset at run time (A4), not a program named -n [XCU command (12.2 G10) '--': A4]
   return unsupported($c, "'command " . ($a[0] eq '-p' ? "-p $a[1]" : $a[0]) . "'")
@@ -360,7 +360,7 @@ sub b_getopts {   # OPTSTRING NAME [ARGS]: as dash, also OPTIND inside grouped o
     return ProcSS::msg($c, "getopts: $ro: is read only", ProcSS::done($k, 2)) if defined $ro;
     ProcSS::setvar($c, $name, $v) && ProcSS::setvar($c, OPTIND => $ind) or return;
     !@arg ? () : defined $arg[0] ? ProcSS::setvar($c, OPTARG => $arg[0]) || return : delete $sh->{vars}{OPTARG};
-    @$sh{qw(optlast optoff)} = ($ind, $off); ProcSS::defer($k, $st) };
+    @$sh{qw(optlast optoff)} = ($ind, $off); $k->($st) };
   my $warn = sub { ProcSS::put($c, 2, ProcSS::var($c, '0') . ": $_[0]\n", $_[1]) };   # dash's texts, after $0 (sh by default)
   my $cur;
   if ($off) { $cur = $a[$ind - 2] }
@@ -394,7 +394,7 @@ sub b_unset {   # [XCU 2.15 unset]
     return sfail($c, 2, "unset: $_: bad variable name") unless /^[A-Za-z_][A-Za-z0-9_]*\z/;
     return sfail($c, 2, "unset: $_: is read only") if $sh->{ro}{$_};   # [XCU 2.15 unset: readonly; 2.8.1]
     delete $sh->{vars}{$_}; delete $sh->{exp}{$_} }   # [XCU 2.15 unset; no option: unspec, A5]
-  ProcSS::defer($k, 0) }
+  $k->(0) }
 
 sub b_kill {   # kill ... $$: the shell takes the signal itself (F9); every other form goes to the program kill [XCU kill]
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my $sh = $c->{sh};

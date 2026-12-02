@@ -515,7 +515,7 @@ sub with_redirs {
   my ($c, $redirs, $tail, $k, $body) = @_;
   return $body->($c, $tail, $k) unless $redirs && @$redirs;
   redirect($c, $redirs, sub {
-    my ($m, $opened) = @_ or return defer($k, 2);
+    my ($m, $opened) = @_ or return $k->(2);
     my $d = derive($c, $m); release($_) for @$opened;
     $body->($d, [$d, @{$tail // []}], sub { release_ctx($d); $k->(@_) }) }) }
 
@@ -767,29 +767,34 @@ sub arith {
 # release as soon as the last process NODE can start has started (undef: something may follow).
 sub after_start { release_ctx($_) for @{$_[0] // []} }
 
+# X89 (post-0.14): a step that ended at once calls its continuation at once (until then each ended with a turn of the
+# event loop, defer); the steps of a list, an and-or list, a case's items go on in a plain loop (loop_async), so the
+# Perl stack stays as deep as the text is nested, however long a list.  Turns are kept where they are needed: a loop's
+# next round (sub loop: the stack stays bounded however many rounds, and the other parts of a pipeline that run in
+# this process get theirs), break and continue, a function's or dot script's return, the end of a pipeline's element.
 sub x_list {
-  my ($c, $l, $tail, $k) = @_; my $i = 0;
-  sub { my $st = shift; my $p = $c->{sh}{pend}; my $me = __SUB__; my $ign = $c->{sh}{eign};   # (and set -e's mark, x_andor)
-        return Proc::ShellSpawn::Large::run_pending($c, sub { @{$c->{sh}}{qw(q eign)} = ($st, $ign); $me->($st) })
-          if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19 [XCU 2.12; trap: $? kept]
-        return defer($k, $st) if $i > $#$l;
-        x_andor($c, $l->[$i++], $i > $#$l ? $tail : undef, $me) }->(0) }
+  my ($c, $l, $tail, $k) = @_; my ($i, $st) = (0, 0);
+  loop_async(sub { my $next = shift; my $p = $c->{sh}{pend}; my $ign = $c->{sh}{eign};   # (and set -e's mark, x_andor)
+    return Proc::ShellSpawn::Large::run_pending($c, sub { @{$c->{sh}}{qw(q eign)} = ($st, $ign); $next->() })
+      if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19 [XCU 2.12; trap: $? kept]
+    return $k->($st) if $i > $#$l;
+    x_andor($c, $l->[$i++], $i > $#$l ? $tail : undef, sub { $st = shift; $next->() }) }) }
 
 sub x_andor {
   my ($c, $ao, $tail, $k) = @_;
   return x_bg($c, [@$ao[0 .. $#$ao - 1]], $k) if $ao->[-1] eq '&';
-  my ($i, $ran) = (0, -1); my $cc = cond($c);
-  sub { my $st = shift;
+  my ($i, $ran, $st, $cc) = (0, -1, 0);   # ($cc: the condition's context, made when there is one, X89)
+  loop_async(sub { my $next = shift;
     $i += 2 while $i > 0 && $i <= $#$ao && ($ao->[$i - 1] eq '&&') != ($st == 0);   # [XCU 2.9.3]
     if ($i > $#$ao) {   # set -e: the last pipeline failed, not negated, not in a condition, and not a compound command
       # (but a subshell) whose status came from a failure while -e was ignored; $c->{sh}{eign} marks such a status [XCU set -e]
       my $ign = $st && ($ran != $#$ao || !ref $ao->[-1][0] || compound($ao->[-1]) && $c->{sh}{eign});
       $c->{sh}{eign} = $ign ? 1 : 0;
       return leave($c, $st) if $st && $c->{sh}{opt}{e} && !$c->{cond} && !$ign;
-      return defer($k, $st) }
+      return $k->($st) }
     my $p = $ao->[$ran = $i]; $i += 2;
     $c->{sh}{eign} = 0 if $i > $#$ao;   # (set again by the last and-or list a compound command runs; a failed redirection: not)
-    x_pipeline($i > $#$ao ? $c : $cc, $p, $i > $#$ao ? $tail : undef, __SUB__) }->(0) }
+    x_pipeline($i > $#$ao ? $c : ($cc //= cond($c)), $p, $i > $#$ao ? $tail : undef, sub { $st = shift; $next->() }) }) }
 sub cond { +{ %{$_[0]}, cond => 1, held => 0 } }   # a context whose commands do not trigger set -e [XCU set -e]
 sub compound {   # the pipeline is one compound command other than a subshell [XCU set -e; 2.9.4]
   my $p = shift; @$p == 1 && ref $p->[0] && !$p->[0]{argv} && grep exists $p->[0]{$_}, qw(group if while until for case) }
@@ -806,7 +811,7 @@ sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null [XCU 2.9.3.1
   $d->{sh}{job} = $job;         # shared by the job's shells: its first process becomes $!
   x_andor($d, $ao, [$d], $d->{shell}{exit});
   $c->{sh}{bang} = $job;   # [XCU 2.5.2 !: pipeline's first; both: last]
-  $c->{sh}{q} = 0; defer($k, 0) }   # [XCU 2.9.3.1]
+  $c->{sh}{q} = 0; $k->(0) }   # [XCU 2.9.3.1]
 
 sub x_pipeline {
   my ($c, $p, $tail, $k) = @_;
@@ -849,16 +854,17 @@ sub x_cmd {
 sub x_if {
   my ($c, $arms, $tail, $k) = @_; my $i = 0;
   loop_async(sub { my $next = shift;
-    return defer($k, 0) if $i > $#$arms;   # [XCU 2.9.4.4]
+    return $k->(0) if $i > $#$arms;   # [XCU 2.9.4.4]
     return x_list($c, $arms->[$i], $tail, $k) if $i == $#$arms;       # else
     my $then = $arms->[$i + 1]; $i += 2;
     x_list(cond($c), $arms->[$i - 2], undef, sub { $_[0] ? $next->() : x_list($c, $then, $tail, $k) }) }) }
 
-sub loop {   # runs $iter->(CONTEXT, NEXT, END) per iteration, with break and continue [XCU 2.9.4.5]
+sub loop {   # runs $iter->(CONTEXT, NEXT, END) per iteration, with break and continue; each next round from the event
+  # loop's queue (defer, X89) [XCU 2.9.4.5]
   my ($c, $k, $iter) = @_; my ($st, $ign) = (0, 0);   # $ign: set -e's mark of $st, kept past the condition (x_andor)
   my $rec = { scope => [] };
   my $lc = { %$c, loops => [@{$c->{loops}}, $rec] };
-  my $end = sub { release_all($rec->{scope}); delete @$rec{qw(brk cont)}; $c->{sh}{eign} = $ign unless @_; defer($k, @_ ? shift : $st) };
+  my $end = sub { release_all($rec->{scope}); delete @$rec{qw(brk cont)}; $c->{sh}{eign} = $ign unless @_; $k->(@_ ? shift : $st) };
   $rec->{brk} = sub { $end->(0) };
   sub { my $next = __SUB__; release_all($rec->{scope}); $rec->{scope} = [];
         $rec->{cont} = sub { $st = 0; $next->() }; $iter->($lc, sub { ($st, $ign) = (shift, $c->{sh}{eign}); defer($next) }, $end) }->() }
@@ -880,12 +886,12 @@ sub x_for {
 sub x_case {   # fall => [N, ...]: the items ending in ';&' (P24): the next item's list runs too [XCU 2.9.4.3]
   my ($c, $x, $tail, $k) = @_; my @in = @{$x->{in}}; my %fall = map +($_ => 1), @{$x->{fall} // []}; my $n = -1;
   expand_str($c, $x->{case}, sub { my $s = shift;
-    loop_async(sub { my $next = shift; return defer($k, 0) unless @in;   # [XCU 2.9.4.3]
+    loop_async(sub { my $next = shift; return $k->(0) unless @in;   # [XCU 2.9.4.3]
       my ($pats, $l) = splice @in, 0, 2; $n++; my @p = @$pats;
       loop_async(sub { my $again = shift; return $next->() unless @p;
         pattern_re($c, shift @p, sub { return $again->() unless $s =~ $_[0];
           my @l = $l; while ($fall{$n} && @in) { push @l, (splice @in, 0, 2)[1]; $n++ }
-          sub { my $me = __SUB__; x_list($c, shift @l, @l ? (undef, sub { $me->() }) : ($tail, $k)) }->() }) }) }) }) }
+          loop_async(sub { my $more = shift; x_list($c, shift @l, @l ? (undef, $more) : ($tail, $k)) }) }) }) }) }) }
 
 sub pattern_re {   # a case (or ${N%p}) pattern as a regex anchored at both ends: quoted parts literal.  The whole
   my ($c, $w, $k) = @_;   # pattern is put together first, quoted text escaped, so that a bracket expression may span Parts [XCU 2.14.1]
@@ -917,7 +923,7 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
   my ($c, $x, $k) = @_; my @s = @{$x->{set}};
   delete $c->{sh}{qsub}; my %log;   # the settings as made, for $ONBUILTIN (measurement)
   loop_async(sub { my $next = shift;
-        unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return defer($k, $c->{sh}{qsub} // 0) }   # [XCU 2.9.1.3]
+        unless (@s) { $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; return $k->($c->{sh}{qsub} // 0) }   # [XCU 2.9.1.3]
         my ($n, $w) = splice @s, 0, 2;
         expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
 
@@ -956,7 +962,7 @@ sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
     setvar($c, OLDPWD => $c->{sh}{cwd}) or return; $c->{sh}{cwd} = $new;
     return msg($c, "cd: PWD: is read only", done($k, 2)) if $c->{sh}{ro}{PWD};
     setvar($c, PWD => $new) or return;   # [XCU cd 9, 11]
-    $dash ? put($c, 1, "$new\n", done($k, 0)) : defer($k, 0) };   # [XCU cd STDOUT]
+    $dash ? put($c, 1, "$new\n", done($k, 0)) : $k->(0) };   # [XCU cd STDOUT]
   defined $x->{cd} ? expand_list($c, [$x->{cd}, @{$x->{cd_more} // []}], 'argv', sub { $go->(@{$_[0]}) }) : $go->() }   # X80
 
 sub x_simple {
@@ -975,17 +981,17 @@ sub x_simple {
             $c->{sh}{qsub} = $v->{sh}{qsub} if exists $v->{sh}{qsub}; $again->() }) }) };
   my $run = sub {   # the command, once its words, redirections and settings are expanded
     my ($argv, $m, $opened) = @_; my @argv = @$argv;
-    if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : defer($k, 2) }   # [XCU 2.8.1]
+    if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : $k->(2) }   # [XCU 2.8.1]
     if (my ($n) = grep $c->{sh}{ro}{$_}, @names) {   # a setting of a readonly variable, for any command: the shell ends, as dash
       # (bash --posix: status 1); the message through the command's redirections, as dash [XCU 2.9.1.2; 2.8.1: variable assignment error]
       return msg({ %$c, map => $m }, "$n: is read only", sub { release($_) for @$opened; leave($c, 2) }) }
     %{$c->{sh}{hash}} = () if exists $env{PATH};   # PATH=... before a command: the remembered paths go too, as dash (H) [XCU 2.9.1.4 1.e.i]
     if ($x->{exec} && !@argv) {   # X75: exec, and its words expanded to nothing: as exec alone; the redirections and
       setvar($c, $_, $env{$_}) or return for sort keys %env;   # the settings stay, the shell goes on (both shells) [XCU exec]
-      keep_map($c, $m, $opened); return defer($k0, 0) }
+      keep_map($c, $m, $opened); return $k0->(0) }
     unless (@argv) {   # no command name: the settings are made in this shell, as both shells (they were lost) [XCU 2.9.1.2, 2.9.1.3]
       setvar($c, $_, $env{$_}) or return for @names;
-      release($_) for @$opened; return defer($k, $c->{sh}{qsub} // 0) }
+      release($_) for @$opened; return $k->($c->{sh}{qsub} // 0) }
     if (my $e = !$x->{exec} && ($c->{sh}{cmd}{$argv[0]}   # a function or a builtin, in this process; not after exec, which
                                 // ($x->{fn} ? ['Proc::ShellSpawn::Large::b_late'] : cmd_of($argv[0])))) {   # runs only a
       # program, as both shells (X56) [XCU 2.9.1.4 1.c, 1.d; exec]
@@ -1017,7 +1023,7 @@ sub printf_zero {   # the 0 flag of %s, %c, %b dropped from printf's format, as 
 sub ok_num {   # NV1 (the user, 2026-11-10; X42): an operand of exit, return, break, continue known only at run time is a
   # number as dash takes it: digits, maybe after +, at most 2^31-1, at least $min; else an error, status 2, as the shells [XCU exit, break: unspec: NV1]
   my ($v, $min) = @_; defined $v && $v =~ /^\+?[0-9]+\z/ && $v <= 2147483647 && $v >= $min }
-sub b_colon { my ($c, $argv, $env, $k) = @_; defer($k, 0) }   # : [XCU colon]
+sub b_colon { my ($c, $argv, $env, $k) = @_; $k->(0) }   # : [XCU colon]
 sub sfail { handler('Proc::ShellSpawn::Large::sfail')->(@_) }   # a special builtin's error: ends the shell, unless run by command
 sub b_exit {
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
@@ -1068,7 +1074,7 @@ sub read_line {
     my ($n, $v) = @_;   # after it are left as they were, as dash [XCU read: earlier names set; later: unspec, A5]
     return setvar($c, $n, $v) unless $c->{sh}{ro}{$n};
     msg($c, "read: $n: is read only", done($k, 2)); 0 };
-  my $e = $m->{0} or return defer($k, 1);   # [XCU 2.9.1.5: fd 0 closed]
+  my $e = $m->{0} or return $k->(1);   # [XCU 2.9.1.5: fd 0 closed]
   my $ifs = $env->{IFS} // $c->{sh}{vars}{IFS} // " \t\n";   # [XCU read; 2.5.3 IFS]
   # JC1 (post-0.12): the line is split by regular expressions (before: a character array walked by an index).  $ws: the
   # IFS blanks, $nws: the other IFS characters, both for a bracket expression (without -r never a backslash: none is left
@@ -1090,7 +1096,7 @@ sub read_line {
     # the last name: the rest without its final blanks; a single trailing delimiter after the only field is dropped, as in dash [≠POSIX XCU read: A5]
     $line =~ /^($field)$end/ or $line =~ /^((?:$unit)*?)$W\z/;
     $set->($a[-1], $val->($1)) or return;
-    defer($k, $eof ? 1 : 0) };   # [XCU read EXIT STATUS]
+    $k->($eof ? 1 : 0) };   # [XCU read EXIT STATUS]
   my $go = sub { on_read($e, 1, sub {
     my $b = shift;
     return $got->(1) unless defined $b;

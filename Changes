@@ -361,6 +361,14 @@ post-0.14
         select says it is writable), the rest, and everything while an
         earlier write of ours is still queued, through the loop as before,
         so the order of output stays.  POSIX only (Windows: the loop).
+        (2) A step that ended at once calls its continuation at once (until
+        then nearly every step ended with a turn of the event loop): the
+        lists, and-or lists and case items go on in a plain loop
+        (loop_async), so the Perl stack stays as deep as the text is nested
+        however long a list; turns stay for a loop's next round, break and
+        continue, a function's or dot script's return, the end of a
+        pipeline's element, wait and kill ... $$.  An and-or list of one
+        pipeline no longer copies its context for the condition.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
