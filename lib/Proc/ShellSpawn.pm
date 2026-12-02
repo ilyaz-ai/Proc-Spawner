@@ -426,6 +426,11 @@ sub inproc {   # a program of %INPROC, run here: its output and messages in the 
   my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) });
   my ($out, $err, $st, $seq) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env, \%opt);
   my @seq = grep length $_->[1], @{$seq // [[2, $err], [1, $out]]};
+  while (@seq) {   # X89: the pieces that their descriptors take at once, written at once; the rest, and an error, below
+    my $e = $map->{$seq[0][0]} or last; my $n = $G->perl_write_now($e, $seq[0][1]) or last;
+    if ($n < length $seq[0][1]) { substr($seq[0][1], 0, $n, ''); last }
+    shift @seq }
+  unless (@seq) { $k->($st); return }   # (undef: no process started)
   my $pipe_dfl = !$IGN0{PIPE} && ($c->{sh}{trap}{PIPE} // 1) ne '';   # (Windows: as POSIX, though it has no SIGPIPE)
   my $pipe_dies = $pipe_dfl && !defined $c->{sh}{trap}{PIPE};   # D3: no trap of this shell's own either [XCU 1.6 impl-def: D3]
   my ($werr, $held, $over);   # $held: the ends held (going on after this call); $over: done
@@ -703,10 +708,9 @@ sub expand {
     $next->() }) }
 sub loop_async {   # JH1 (post-0.12, X60): $body->(NEXT) again each time it calls NEXT; it stops by not calling it.  A
   my $body = shift;   # NEXT called at once continues a plain loop (no recursion, however many steps finish at once); a
-  sub { my $resume = __SUB__;   # NEXT called later (a program, a $( ) to wait for) resumes it from the event loop
-    while (1) { my ($now, $again) = 1;
-      $body->(sub { $now ? ($again = 1) : $resume->() });
-      $now = 0; $again or return } }->(); return }
+  my ($in, $again);   # NEXT called later (a program, a $( ) to wait for) resumes it from the event loop.  X89 (post-0.14):
+  sub { return $again = 1 if $in;   # one NEXT for every step ($in: inside the body's call; $again: NEXT called there)
+    my $next = __SUB__; do { ($in, $again) = (1, 0); $body->($next); $in = 0 } while $again; return }->(); return }
 sub each_async {   # $body->(ITEM, NEXT) for each item in turn (each may finish later), then $done->()
   my ($items, $body, $done) = @_; my $i = 0;
   loop_async(sub { my $next = shift; return $done->() if $i > $#$items; $body->($items->[$i++], $next) }) }
@@ -807,8 +811,13 @@ sub after_start { release_ctx($_) for @{$_[0] // []} }
 # Perl stack stays as deep as the text is nested, however long a list.  Turns are kept where they are needed: a loop's
 # next round (sub loop: the stack stays bounded however many rounds, and the other parts of a pipeline that run in
 # this process get theirs), break and continue, a function's or dot script's return, the end of a pipeline's element.
-sub x_list {
-  my ($c, $l, $tail, $k) = @_; my ($i, $st) = (0, 0);
+sub x_list {   # ($i, $st: where to go on, and the status so far: for the shortcut of a list of one and-or list)
+  my ($c, $l, $tail, $k, $i, $st) = @_; $i //= 0; $st //= 0;
+  if (@$l == 1 && !$i) {   # one and-or list, no signal's action pending: no loop (X89)
+    my $p = $c->{sh}{pend};
+    return x_andor($c, $l->[0], $tail, sub { my $st = shift; my $p = $c->{sh}{pend};
+      !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy}) ? x_list($c, $l, $tail, $k, 1, $st) : $k->($st) })
+      unless !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy}) }
   loop_async(sub { my $next = shift; my $p = $c->{sh}{pend}; my $ign = $c->{sh}{eign};   # (and set -e's mark, x_andor)
     return Proc::ShellSpawn::Large::run_pending($c, sub { @{$c->{sh}}{qw(q eign)} = ($st, $ign); $next->() })
       if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19 [XCU 2.12; trap: $? kept]
@@ -818,6 +827,12 @@ sub x_list {
 sub x_andor {
   my ($c, $ao, $tail, $k) = @_;
   return x_bg($c, [@$ao[0 .. $#$ao - 1]], $k) if $ao->[-1] eq '&';
+  if (@$ao == 1) {   # one pipeline: no loop (X89); the end as below
+    $c->{sh}{eign} = 0;
+    return x_pipeline($c, $ao->[0], $tail, sub { my $st = shift;
+      my $ign = $st && (!ref $ao->[0][0] || compound($ao->[0]) && $c->{sh}{eign}); $c->{sh}{eign} = $ign ? 1 : 0;
+      return leave($c, $st) if $st && $c->{sh}{opt}{e} && !$c->{cond} && !$ign;
+      $k->($st) }) }
   my ($i, $ran, $st, $cc) = (0, -1, 0);   # ($cc: the condition's context, made when there is one, X89)
   loop_async(sub { my $next = shift;
     $i += 2 while $i > 0 && $i <= $#$ao && ($ao->[$i - 1] eq '&&') != ($st == 0);   # [XCU 2.9.3]

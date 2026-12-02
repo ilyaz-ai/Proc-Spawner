@@ -394,6 +394,12 @@ post-0.14
         way.  Compared with the code before: printf 990 formats and
         operands, its integer conversions 754, test's six comparisons 4,374,
         $(( )) 61 expressions: the same.
+        (6) loop_async makes one NEXT for all its steps (until then one a
+        step); a list of one and-or list, and an and-or list of one
+        pipeline, run without a loop; a command run inside Perl writes its
+        pieces in a plain loop while their descriptors take them; the type
+        of the parent's fd 0, 1 or 2 is read through Perl's STDIN, STDOUT,
+        STDERR when they are on it (POSIX::fstat takes five times as long).
       - Fixed X101 (ShellSpawn; ours, found 2026-12-02 while making $(( ))
         faster): the bitwise operators ~ & | ^ of $(( )) worked on a
         decimal constant's or a variable's text as a string of bytes:

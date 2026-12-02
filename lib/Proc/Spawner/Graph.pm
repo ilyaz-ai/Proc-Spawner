@@ -135,6 +135,10 @@ sub perl_write {   # to a pipe or FIFO through an open file of our own, made non
   $id = Proc::Spawner::on_write($to, $bytes, sub { my $err = shift;
     undef $nb; delete $g->{io}{$id}; local $! = $err // 0; call($h, $g) }, $chunk);
   $g->{io}{$id} = [$e, '>']; $id }
+sub ftype {   # the file type bits of fd N (stat's mode); for Perl's STDOUT, STDERR or STDIN on N through its handle (a
+  my $fd = shift;   # fifth of the time of POSIX::fstat)
+  for my $h (\*STDOUT, \*STDERR, \*STDIN) { my $n = fileno $h; return +(stat $h)[2] // 0 if defined $n && $n == $fd }
+  (POSIX::fstat($fd))[2] // 0 }
 sub perl_write_now {   # X89 (post-0.14): what end $e takes at once of $bytes, written now, as perl_write's turn of the loop
   # would write it (a pipe or FIFO: through a non-blocking file of our own, which an end of ours keeps until its last
   # release; another file: when select says it is writable, a regular file without asking): how many bytes (0: none,
@@ -143,7 +147,7 @@ sub perl_write_now {   # X89 (post-0.14): what end $e takes at once of $bytes, w
   my ($g, $e, $bytes) = @_;
   return 0 if $Proc::Spawner::WIN || grep $_->[1] eq '>', values %{$g->{io}};
   my $fd = $e->{fd};   # (the type of an end of ours is kept: its fd stays the same file; the parent's may be another
-  my $mode = $e->{fh} ? $e->{ftype} //= (POSIX::fstat($fd))[2] // 0 : (POSIX::fstat($fd))[2] // 0;   # between calls)
+  my $mode = $e->{fh} ? $e->{ftype} //= ftype($fd) : ftype($fd);   # between calls)
   my $n;
   if (S_ISFIFO($mode)) {
     my $h = $e->{nbw};
