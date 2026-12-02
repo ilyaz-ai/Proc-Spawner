@@ -339,6 +339,17 @@ post-0.14
         the synopsis binds the application), [^ (2.14.1), return outside a
         function and LINENO in sh -c, which rule E's rows decide.  The rows
         of large-subset-match-known.tsv follow with this branch's corpus run.
+      - R2 decided (2026-12-01): where each step of ShellSpawn's run follows
+        a decided ruling, the whole is legalized, although it matches neither
+        shell.  large-subset-match-known.tsv names NB:4365 and
+        TL:common/nix.md:11 in their three environments with HOME unset (~
+        as bash, G16; the failed redirection's status 2 as dash, A5); the
+        reports made again from the stored runs of 2026-12-01: legalized
+        1,719, awaiting A12 66, chance 47, not legalized 41.  README,
+        large-subset-environment.md sections 11 and 12 (step 3's own report
+        names the environments without the family, so it still counts the
+        2), large-subset-match-raw.md, large-subset-review.md (P9 done), TODO
+        A13 (the fuzzer's return || shift covered too).
       - The documents brought in line with the runs of 2026-12-01: README
         (How close: the result, the base run's table, the switches flipped,
         the differences), large-subset-environment.md sections 2 (CALLS), 9,

@@ -788,11 +788,11 @@ The three columns on the right split each box by the commands its snippets run:
                 │      ├──  1  chance                                     0          1     0
                 │      └── 30  not legalized                              0         30     0
                 ├── 2  ShellSpawn = dash in some, ≠ both in others        0          1     1
-                │         not legalized
-                ├── 3  ShellSpawn = bash in some, ≠ both in others        1          2     0
                 │         legalized by rulings⁶
+                ├── 3  ShellSpawn = bash in some, ≠ both in others        1          2     0
+                │         legalized by rulings⁷
                 └── 3  ShellSpawn = dash, = bash, ≠ both, by environment  0          3     0
-                          legalized by rulings⁷
+                          legalized by rulings⁸
                                                                   ─────────  ─────────  ────
                                                                         155      1,652    79
 ```
@@ -802,20 +802,21 @@ The three columns on the right split each box by the commands its snippets run:
 ³ G16 166, builtin-vs-coreutils 130, B2 31, rule E 12.
 ⁴ $0 36, B2 36, A4 16, builtin-vs-coreutils 8, Q2 1, the runner 1.
 ⁵ A5 9, builtin-vs-coreutils 7, rule E 3.
-⁶ $0 2, builtin-vs-coreutils 1.
-⁷ $0 3, A5 3.
+⁶ A5 2, R2 (2026-12-01) 2.
+⁷ $0 2, builtin-vs-coreutils 1.
+⁸ $0 3, A5 3.
 
-The 1,873 snippets where ShellSpawn differs from at least one shell somewhere: 5 where dash = bash, 1,868 where dash ≠ bash (so that ShellSpawn cannot be as both); 5+1,868=1,873. Each is in exactly one of four groups, 1,717+66+47+43=1,873:
-- legalized by rulings: 1,717;
+The 1,873 snippets where ShellSpawn differs from at least one shell somewhere: 5 where dash = bash, 1,868 where dash ≠ bash (so that ShellSpawn cannot be as both); 5+1,868=1,873. Each is in exactly one of four groups, 1,719+66+47+41=1,873:
+- legalized by rulings: 1,719;
 - awaiting A12: 66;
 - chance: 47;
-- not legalized: 43 (below; 2 of them already in [`TODO`](../../TODO.md), marked open in [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv)).
+- not legalized: 41 (below; 2 of them already in [`TODO`](../../TODO.md), marked open in [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv)).
 
 Against the runs of 2026-11-22 (1,802 = 1,653+66+43+40, counted with [X87](../pspawn-known-issues.md#my-x87) fixed), from the two records ([`tools/large-subset-match.tsv`](tools/large-subset-match.tsv)), snippet by snippet:
 - 72 came in, all alike in every environment before. In 70 of them step 3 now gives each program not on the runner's list a stand-in ([X84](../pspawn-known-issues.md#my-x84), D6), whose answer now reaches the shells and shows how dash and bash pass it on (mostly `~` with `HOME` unset or empty): 66 legalized (G16 40, builtin-vs-coreutils 13, A4 8, A5 5; among them `NB:1087`, `echo -e 'y\n' | ssh-keygen … -f ~/.ssh/id_rsa`, which a row of the known list too wide for A12's case counted as awaiting A12 at first: it took `~/.ssh/id_rsa` with `HOME` empty, which both shells make `/.ssh/id_rsa`; the row now takes a bare `~` only), 1 chance (`tv files|env|git-repos|...`, the list of `env`), and 3 not legalized: `du -ah … .[^.]* *` (`[^`, below) and two already in TODO, `echo "${var%%$(x)}"` and `command & progress -m -p $!` (below). The other 2 are chance in the base run: `{ echo 1 2 3; cat; } | ttyplot …` (a race) and `NB:1168`, `` touch filename_`/bin/date +%Y%m%d%H%M%S`.txt `` (the clock's seconds).
 - 1 left: the `zenity` subshell (legalized by A5 before), now alike in both its environments (in step 3 `zenity` gets a stand-in, which reads its input; in the base run all three got to the first `sleep 1`).
 - 1 moved from legalized to chance: `cat lol | sed -e 's/a/b/g' > lol`, by its line in the known list (added after these runs, the reports then made again): `sed`'s redirection truncates the file `cat` reads (by hand, 200 runs each: every shell gives both results).
-- So 1,653+66−1−1=1,717, 66, 43+3+1=47, 40+3=43.
+- So 1,653+66−1−1=1,717, 66, 43+3+1=47, 40+3=43; then R2 (decided after these runs, the reports made again): 1,717+2=1,719 legalized, 43−2=41 not legalized (`NB:4365`, `TL:common/nix.md:11`, with `HOME` unset: each step by a decided ruling).
 - Within their groups, 2 moved from "ShellSpawn = dash" (A5) to "ShellSpawn = bash" (rule E): `NB:11515` and `NB:12383`, by the fix of [X88](../pspawn-known-issues.md#my-x88) (a pattern never matches `.` or `..` in any component). 6 legalized snippets and 3 chance ones changed their box otherwise: `printf -v cow $(cmd)` (Q2) from "dash = bash" to "ShellSpawn ≠ both", as `cmd` now answers; four `echo … | dmenu` and the like (`pbmtext` twice, `fuzzel`) to "= dash in some, = bash in others", as the stand-in reading the pipe now logs what `echo` wrote (builtin-vs-coreutils), and `echo $(date) "1" | tee -a log.csv` so too, by A5 in one more setup; the races `ls -a | tee output.file`, two `head` reading one pipe and `{ echo foo; cat bar; } | tee bar` by what they gave.
 
 ### <a id="my-snippets-and-commands"></a>Snippets and commands
@@ -834,7 +835,7 @@ coreutils ≠ dash = bash                    5
 run by 155 + 77 snippets                 384   ALL: ShellSpawn = coreutils
 ```
 
-**The rulings**, by how many snippets' records name each ([`tools/large-subset-match.tsv`](tools/large-subset-match.tsv), the rules found, in some environment), whatever the snippet's group in tree 2; builtin-vs-coreutils is named only where no other ruling comes before it (below) (so A5's 1,310 are 1,276 legalized, 2 awaiting A12 and 32 not legalized, G16's 232 are 166 legalized and 66 awaiting A12, builtin-vs-coreutils' 146 are all legalized, and rule E's 16 are 15 legalized and 1 not legalized; a snippet may need more than one, so the footnotes of tree 2 may add up to more than their box; the rulings themselves: section 1 of [`large-subset-state.md`](large-subset-state.md#my-section-1), and [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) for those given by snippet):
+**The rulings**, by how many snippets' records name each ([`tools/large-subset-match.tsv`](tools/large-subset-match.tsv), the rules found, in some environment), whatever the snippet's group in tree 2; builtin-vs-coreutils is named only where no other ruling comes before it (below) (so A5's 1,310 are 1,278 legalized, 2 awaiting A12 and 30 not legalized, G16's 232 are 166 legalized and 66 awaiting A12, builtin-vs-coreutils' 146 are all legalized, and rule E's 16 are 15 legalized and 1 not legalized; a snippet may need more than one, so the footnotes of tree 2 may add up to more than their box; the rulings themselves: section 1 of [`large-subset-state.md`](large-subset-state.md#my-section-1), and [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) for those given by snippet):
 
 | Ruling | What it says | Snippets |
 |---|---|---|
@@ -845,6 +846,7 @@ run by 155 + 77 snippets                 384   ALL: ShellSpawn = coreutils
 | <a id="my-ruling-dollar-0"></a>`$0` | each shell is started under its own name | 41 |
 | <a id="my-ruling-a4"></a>A4 | `set`, `export` without operands list what the program's output would be: outside the subset at run time | 17 |
 | <a id="my-ruling-rule-e"></a>rule E | where dash and bash differ, the better behaviour by the categories of rule E: here `return` outside a function, `cd` without `HOME`: errors, as bash; a pattern never matches `.` or `..`; `[^...]` negates (applied only where [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) names it; the not legalized below have other snippets of the same kinds) | 16 |
+| <a id="my-ruling-r2"></a>R2 (2026-12-01) | where each step of ShellSpawn's run follows a decided ruling, the whole is legalized, although it matches neither shell (`large-subset-match-known.tsv` names the environments) | 2 |
 | <a id="my-ruling-q2"></a>Q2 | `printf -v` stays with the program | 2 |
 | <a id="my-ruling-the-runner"></a>the runner | `. script` sources the runner's own stand-in for the program `script`, which logs the shell's `$0`: a difference of the test, not of the shells | 1 |
 
@@ -861,7 +863,6 @@ Each was run again by hand in dash, `bash --posix` and ShellSpawn where it was n
 | `echo foo 42>/dev/null`; `head -<$LINENUM + 10> filename` (step 3) (2) | dash takes only one-digit fd numbers: `42` is an argument and nothing is printed; bash and ShellSpawn print `foo` (and redirect descriptor 10) (rule E's choice G12, `fdmulti`; not yet listed) |
 | `#!/bin/sh`, `echo $LINENO` (1) | dash prints an empty line; bash and ShellSpawn `2` |
 | `cd bar1 find . ...`, and 30 `cd` given several words by a program's answer (`cd $(find . -name config)`, step 3) (31) | dash goes to the first word and ignores the others; bash and ShellSpawn (since X54): "too many arguments", status 1 (rule E's choice `cdargs`; not yet listed) |
-| `find ~/code … > ~/.codepath`, `mkdir -p ~/.config/nix; echo … >~/.config/nix/nix.conf` (2), with `HOME` unset | ShellSpawn takes the home from the password file, as bash (G16); the redirection fails, and ShellSpawn's status for it is dash's, 2 (A5), where bash gives 1; dash leaves `~` as it is, and runs otherwise: neither shell, each step by a decided ruling (counted as awaiting A12 until X87 was fixed) |
 | `echo "${var%%$(x)}"` (1) | ShellSpawn always expands the word of `${parameter%%word}`, so `$(x)` runs, as POSIX.1-2024 says (XCU 2.6.2); dash skips it when `var` is unset, bash when it is unset or null: a possible bug of dash and bash ([`TODO`, part B](../../TODO.md#my-b-parameter-word-unset-or-null); marked open) |
 | `command & progress -m -p $!` (1) | known issue [X2](../pspawn-known-issues.md#my-x2): a background job that starts no process leaves `$!` empty in ShellSpawn, so `progress` gets no process ID; the races step ran it 20 times in each of its 4 environments, the same each time ([TODO A5](../../TODO.md#my-a5); marked open) |
 | `return \|\| shift \|\| unset IFS` at the top level (the fuzzer) | dash ends the script at `return`, status 0; bash fails both and goes on, status 0 at the end; ShellSpawn fails `return` as bash ([X48](../pspawn-known-issues.md#my-x48), rule E) and then ends at the failed `shift` as dash (rule A5), status 2: each ruling right, the combination as neither shell |
@@ -1066,7 +1067,7 @@ The 505 where ShellSpawn differs from at least one shell (3 where dash = bash, 5
 - legalized by rulings: 389;
 - awaiting A12 (`~` with `HOME` empty): 66;
 - chance: 11, as the report counts them. Of these, 3 are races tested by many runs (NB:685, 10 runs each: two readers of one pipe, all three gave both results; NB:6259 and NB:5776, below). The other 8 the report counts as chance by their codes (`listing`, `pid`, `time`: a guess from the text), but they are persistent results (the same in every run, which the environment does not change), and no ruling covers them yet ([`TODO`, A17](../../TODO.md#my-a17)): the environment that `env` and `printenv` list (6: bash adds `SHLVL` and `_`; dash and ShellSpawn list the same variables, in another order; since IN1 also `v=5 env | less`, whose input is now compared, and since the stand-ins of X84 `tv files|env|git-repos|...`, whose `git-repos` now reads it), `/proc/$$/cmdline` (1: each shell's own command line, ShellSpawn's a Perl one), `times` (1: ShellSpawn, being Perl, has used CPU time where dash shows 0); 3+6+1+1=11;
-- not legalized: 39 (4+30+2+1+2=39): `[^…]` 4; `cd` with extra words 30, all from a program's answer in a name with an expansion; `NB:4365` and `TL:common/nix.md:11`, with `HOME` unset, `~` as bash (G16) and the failed redirection's status as dash (A5) (section 11, "Not legalized"); `NB:10012`, `cd bar1 find …`, with extra words in its text, the same in every environment (these 37 [`TODO` A13](../../TODO.md#my-a13)); and 2 marked open, in TODO already: `echo "${var%%$(x)}"` (part B) and `command & progress -m -p $!` (X2, A5) (section 11, "Not legalized").
+- not legalized: 39 (4+30+2+1+2=39): `[^…]` 4; `cd` with extra words 30, all from a program's answer in a name with an expansion; `NB:4365` and `TL:common/nix.md:11`, with `HOME` unset, `~` as bash (G16) and the failed redirection's status as dash (A5) (legalized in section 11 by R2, decided after these runs; its lines name the environments as the match does, `affects-shell/s3`, which this class's own report, labelling them `s3`, does not take); `NB:10012`, `cd bar1 find …`, with extra words in its text, the same in every environment (these 37 [`TODO` A13](../../TODO.md#my-a13)); and 2 marked open, in TODO already: `echo "${var%%$(x)}"` (part B) and `command & progress -m -p $!` (X2, A5) (section 11, "Not legalized").
 
 Against the runs of 2026-11-22 (448 = 336+66+10+36, counted with [X87](../pspawn-known-issues.md#my-x87) fixed, as section 11; before that fix, 316+88+10+34): 58 samples came in, alike before, all with programs not on the runner's list that now get a stand-in ([X84](../pspawn-known-issues.md#my-x84)): 54 legalized (G16 40 among them; `NB:1087` with them, counted as awaiting A12 at first, section 11), 1 chance (`tv files|env|git-repos|...`), and 3 not legalized (`du -ah … .[^.]* *`, and the 2 marked open); the `zenity` subshell left, now alike (its `zenity` a stand-in that reads its input); `NB:11515` and `NB:12383` moved from "ShellSpawn = dash" (A5) to "ShellSpawn = bash" (rule E), by the fix of [X88](../pspawn-known-issues.md#my-x88); the races NB:5776, NB:6259 and NB:685 moved between the boxes (chance either way).
 
