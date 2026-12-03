@@ -100,8 +100,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     before it ends and the run killed in the shells; decided (A18, the
     user, 2026-11-12): the runner waits for them too, up to 5 s (-after).
     Then 27 the same in every run, 6 races (chance); X55 found and fixed.  Partially decided now
-    3,508 of the 3,601 undecided; the other 93, which the setups left out,
-    are classified by Claude reading them (item 19).
+    3,525 of the 3,622 undecided (on main 3,507 of 3,600; 3,508 of 3,601
+    before X106's fix); the other 97 (93 on main), which the setups left
+    out, are classified by Claude reading them (item 19).
 ```
 
 <a id="my-a3"></a>
@@ -277,12 +278,14 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-a19"></a>
 
 ```text
-19. X27, step 3: the 93 undecided samples the setups left out, classified
+19. X27, step 3: the 97 undecided samples the setups left out (93 on
+    main; on this branch 4 more among the samples the parser takes since
+    D7, cd -P -e . and NB:3300, NB:7580, NB:7581), classified
     by Claude (an AI) reading them (2026-11-13; the user's categories: AI- and a category used
     before, and AI-PATH-twister; large-subset-environment.md, section 12;
     record doc/large-subset/tools/large-subset-ai-classes.tsv): AI-strict
-    27 (an unmovable stone 18, a device working as expected 9), AI-names
-    with an expansion 26, AI-values passed on unchanged 7, AI-values passed
+    28 (an unmovable stone 19, a device working as expected 9), AI-names
+    with an expansion 29, AI-values passed on unchanged 7, AI-values passed
     on split 7, AI-tilde 6, AI-A5 5, AI-glob 4, AI-shells' own variables 4,
     AI-PATH-twister 4, AI-noise 3.  Act: accept each category, or move a
     sample (the work each takes: B).
@@ -460,10 +463,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
    records stamped; the documents' run counts are of these runs, with
    where they differ from main's (legalized 1,821, chance 48, not
-   legalized 38).  Left from it: the 4 snippets the parser now takes
-   that the setups leave out (cd -P -e ., and three that name a file by a
-   variable the text sets: NB:3300, NB:7580, NB:7581) wait for Claude's
-   reading, a line each in large-subset-ai-classes.tsv.  Added to
+   legalized 38).  Added to
    large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
    decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
    (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,
@@ -789,11 +789,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-x27-step-3-the"></a>
 
 ```text
- - X27, step 3, the 93 classified by Claude reading them (A19), what each category
+ - X27, step 3, the 97 classified by Claude reading them (A19), what each category
    takes in the setups (large-subset-setups.pl): AI-names with an
    expansion, a value the text itself sets (a for or read variable, an
    assignment: for f in */; do cd "$f"; find | while read d; do cd "$d";
-   tmpdir=$(mktemp -d) && cd $tmpdir; 19): follow the value through the
+   tmpdir=$(mktemp -d) && cd $tmpdir; 22): follow the value through the
    text (a glob's matches, a stand-in's answer, the fixed word); a program
    at a fixed path not on PATH (2): a stand-in placed there; $HOME/... (5):
    as ~/...; AI-tilde: users added to the run's own /etc/passwd; AI-A5:

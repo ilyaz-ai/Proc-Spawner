@@ -1802,7 +1802,7 @@ NB:655	affects-shell	race		race
 NB:656	split			files
 NB:658	affects-shell	race		args,race
 NB:660	affects-shell	race		args,race
-NB:661	affects-shell	vars	time:date	vars,time
+NB:661	control		time:date	prog-output,time
 NB:662	affects-shell	tilde		tilde
 NB:663	affects-shell	tilde		tilde
 NB:664	control		ruling:A5	files
@@ -2653,7 +2653,7 @@ NB:3281	control		path-root:find	path-root
 NB:3295	affects-shell	tilde		tilde
 NB:3296	affects-shell	tilde		tilde
 NB:3299	affects-shell	tilde	ruling:A5	files,tilde
-NB:3300	affects-shell	test-ops,unquoted	ruling:program	files,unquoted,prog-output,test-ops
+NB:3300	AI-names with an expansion	test-ops,unquoted	ruling:program	files,unquoted,prog-output,test-ops
 NB:3301	pass			args
 NB:3302	split			args
 NB:3303	pass			args
@@ -3228,7 +3228,7 @@ NB:5479	affects-shell	tilde		tilde
 NB:5480	split			vars
 NB:5481	split			vars
 NB:5485	affects-shell	time		time
-NB:5497	affects-shell	vars	ruling:program	vars
+NB:5497	pass			prog-output
 NB:5505	affects-shell	time		time
 NB:5506	affects-shell	time		time
 NB:5508	split			files
@@ -3325,7 +3325,7 @@ NB:5806	control		ruling:program	unquoted,prog-output
 NB:5812	split			files
 NB:5813	AI-values passed on split		ruling:program	vars,prog-output
 NB:5814	control		ruling:program	unquoted,prog-output
-NB:5817	affects-shell	vars		vars,args
+NB:5817	affects-shell	args		args
 NB:5818	pass			vars
 NB:5819	pass			vars
 NB:5820	control		time:date,ruling:program	prog-output,time
@@ -3610,7 +3610,7 @@ NB:6747	pass			directory
 NB:6748	pass			directory
 NB:6749	pass			directory
 NB:6752	split			vars
-NB:6756	affects-shell	vars	ruling:program	vars
+NB:6756	control		time:date	prog-output,time
 NB:6757	control		time:date,ruling:program	unquoted,prog-output,time
 NB:6758	affects-shell	name,start,unquoted,a value into a command		unquoted,start,prog-output,name
 NB:6759	affects-shell	name,start,unquoted,a value into a command		unquoted,start,prog-output,name
@@ -3872,8 +3872,8 @@ NB:7570	split			files
 NB:7572	affects-shell	prog-output	ruling:program	prog-output
 NB:7573	pass			vars,prog-output
 NB:7575	split			files
-NB:7580	affects-shell	prog-output,a value into read	ruling:A5	files,unquoted,prog-output
-NB:7581	affects-shell	prog-output,a value into read	ruling:A5	files,unquoted,prog-output
+NB:7580	AI-names with an expansion	prog-output,a value into read	ruling:A5	files,unquoted,prog-output
+NB:7581	AI-names with an expansion	prog-output,a value into read	ruling:A5	files,unquoted,prog-output
 NB:7582	affects-shell	prog-output,a value into read		unquoted,prog-output
 NB:7586	affects-shell	tilde		tilde
 NB:7589	control		path-tmp:find	path-tmp
@@ -4995,7 +4995,7 @@ NB:11872	pass			interactive
 NB:11874	control		path-tmp:du	path-tmp
 NB:11875	pass			interactive
 NB:11876	split			unquoted,prog-output
-NB:11877	affects-shell	vars	ruling:program	vars
+NB:11877	control		time:date	prog-output,time
 NB:11879	control		ruling:program	directory,vars,unquoted
 NB:11882	affects-shell	pid		prog-output,pid
 NB:11883	split			unquoted,prog-output
@@ -5557,8 +5557,8 @@ SC:Analytics.hs:prop_checkUnquotedParameterExpansionPattern1	affects-shell	a val
 SC:Analytics.hs:prop_checkUnquotedParameterExpansionPattern2	affects-shell	a value as a pattern	ruling:program	vars,prog-output
 SC:Analytics.hs:prop_checkUnquotedParameterExpansionPattern4	affects-shell	a value as a pattern	ruling:program	vars
 SC:Analytics.hs:prop_checkExtraMaskedReturns7	affects-shell	unquoted,a value into true		unquoted
-SC:Analytics.hs:prop_checkExtraMaskedReturns24	affects-shell	vars,a value into a command		vars
-SC:Analytics.hs:prop_checkExtraMaskedReturns25	affects-shell	vars	ruling:program	vars
+SC:Analytics.hs:prop_checkExtraMaskedReturns24	control		time:date	prog-output,time
+SC:Analytics.hs:prop_checkExtraMaskedReturns25	control		time:date	prog-output,time
 SC:Analytics.hs:prop_checkExtraMaskedReturns33	affects-shell	race		race
 SC:Analytics.hs:prop_checkExtraMaskedReturns34	affects-shell	race		race
 SC:Analytics.hs:prop_checkExtraMaskedReturns36	affects-shell	time		time
@@ -5599,7 +5599,7 @@ SC:Checks/ShellSupport.hs:prop_checkBashisms56	affects-shell	args		args
 SC:Checks/ShellSupport.hs:prop_checkBashisms60	affects-shell	pid		pid
 SC:Checks/ShellSupport.hs:prop_checkBashisms61	affects-shell	pid		pid
 SC:Checks/ShellSupport.hs:prop_checkBashisms66	AI-strict		ruling:A5	directory
-SC:Checks/ShellSupport.hs:prop_checkBashisms67	control		ruling:A5	directory
+SC:Checks/ShellSupport.hs:prop_checkBashisms67	AI-strict		ruling:A5	directory
 SC:Checks/ShellSupport.hs:prop_checkBashisms69	affects-shell	limits		limits
 SC:Checks/ShellSupport.hs:prop_checkBashisms72	affects-shell	lookup		lookup
 SC:Checks/ShellSupport.hs:prop_checkBashisms80	affects-shell	lookup		lookup

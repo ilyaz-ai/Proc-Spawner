@@ -7,8 +7,8 @@
 # tables/after-s1-portablegit/regroup.txt (row (s2)'s 15 snippets run again, 2026-11-21, with the runner's
 # environment trimmed: tools/rerun-s2.sh; row (s1)'s 72 with Git for Windows' programs: tools/rerun-s1pg.sh), made
 # by its tools/regroup.pl from those tables and doc/large-subset/tools/large-subset-match.tsv (the project's chance
-# and never-ending snippets; since 2026-12-02 the record of the branch posix-first, its rows restricted to the 40,409
-# snippets main's parser accepts, as the Windows runs had none of the 56 more: regroup.pl would count those in L too) and
+# and never-ending snippets; since 2026-12-02 the record of the branch posix-first, of which regroup.pl takes only the
+# snippets its tables have, since its fix of 2026-12-03, X105: the Windows runs had none of the 56 more) and
 # tables/after-s1-portablegit/linux-varies.tsv (every record of Linux runs of one setup: tools/linux-varies.sh).
 # Rows (pspawn-shell-windows.md, "The large subset under Wine", whose table labels them): same, and M: the same as
 # the Linux runs made where Windows ran (the base run's machine differs), counted with same; paths: the same once
