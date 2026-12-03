@@ -100,7 +100,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
     before it ends and the run killed in the shells; decided (A18, the
     user, 2026-11-12): the runner waits for them too, up to 5 s (-after).
     Then 27 the same in every run, 6 races (chance); X55 found and fixed.  Partially decided now
-    3,508 of the 3,601 undecided; the other 93, which the setups left out,
+    3,507 of the 3,600 undecided (3,508 of 3,601 before X106's fix); the other 93, which the setups left out,
     are classified by Claude reading them (item 19).
 ```
 

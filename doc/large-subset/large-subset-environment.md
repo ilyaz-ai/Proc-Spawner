@@ -45,13 +45,13 @@ The rulings (A4, A5, B2, G16, Q2, `$0`, rule E, builtin-vs-coreutils, the runner
 | **strict** (S): the comparison cannot change with the environment; assumed is only what every level assumes (each shell started as in the run, …: [section 3](#my-what-every-level-assumes)) | 365+27=392 ³ | 1.0 % |
 | **held** (H): the same, under assumptions known to hold in every environment tested (Linux, Linux without `/proc`, Windows under Wine): `devnull`, `heredoc` | 2 | 0.0 % |
 | **almost strict** (A): the same, if the assumptions named in the sample's code hold ([table 1](#my-table-1)) | 34,301 ¹ | 84.9 % |
-| **with values passed on unchanged, not in preceding rows**: the same, if also every value the sample takes from the environment only passes through the shell unchanged (assumption `passthrough`; step 3, [section 12](#my-section-12); the user, 2026-11-12) | 664+7=671 ¹ ³ | 1.7 % |
+| **with values passed on unchanged, not in preceding rows**: the same, if also every value the sample takes from the environment only passes through the shell unchanged (assumption `passthrough`; step 3, [section 12](#my-section-12); the user, 2026-11-12) | 665+7=672 ¹ ³ | 1.7 % |
 | **with values passed on split, not in preceding rows**: the same, but some of those values are split into words and matched against file names before they reach a program (assumptions `passthrough` and `splitglob`; no sample needs `splitglob` alone) | 1,476+7=1,483 ¹ ³ | 3.7 % |
-| **undecided** (U): not shown to be unaffected (which does not mean it is affected); the codes name what the comparison may depend on | 3,508+52=3,560 ² ³ | 8.8 % |
-| of them **partially decided** (P; the user, 2026-11-10): step 3's classes control and affects-shell ([section 12](#my-section-12)): every dependence named exactly (which file, which variable, …), and the sample run in example setups that vary them, where a setup could be made (sections 10 and 12) | 3,508 | 8.7 % |
+| **undecided** (U): not shown to be unaffected (which does not mean it is affected); the codes name what the comparison may depend on | 3,507+52=3,559 ² ³ | 8.8 % |
+| of them **partially decided** (P; the user, 2026-11-10): step 3's classes control and affects-shell ([section 12](#my-section-12)): every dependence named exactly (which file, which variable, …), and the sample run in example setups that vary them, where a setup could be made (sections 10 and 12) | 3,507 | 8.7 % |
 | of them the rest: 52 of the 93 samples the setups left out; Claude read all 93, put 41 in the rows above (the *M* there: 27+7+7=41) and left these 52 undecided (by category: AI-names with an expansion 26, AI-tilde 6, AI-A5 5, AI-glob 4, AI-shells' own variables 4, AI-PATH-twister 4, AI-noise 3, 26+6+5+4+4+4+3=52; [section 12](#my-section-12)) | 0+52=52 ³ | 0.1 % |
 
-The six rows that are not "of them" take every sample: 392+2+34,301+671+1,483+3,560=40,409. The levels run from the most certain (strict) to the least (undecided), in the order of the table.
+The six rows that are not "of them" take every sample: 392+2+34,301+672+1,483+3,559=40,409. The levels run from the most certain (strict) to the least (undecided), in the order of the table.
 
 ¹ These samples were also run in another environment ([section 9](#my-section-9), where the counts are; they are of the runs of 2026-12-01): those that need `echo`, `locale`, `pipeline` or `devfd` with that assumption's other case (`POSIXLY_CORRECT` set, another locale, SIGPIPE ignored, `/proc` hidden); those that need `path-var`, `path-home`, `path-mnt` or `path-dev` with those places empty or private. The two rows "with values passed on …" ran also in the variants of footnote 2, for the codes named inside their `passthrough(…)`. Section 9 says how many came out otherwise, and how. The runs do not change a sample's level, which comes from the texts alone: the parse trees, and Claude's reading for the *M* of footnote 3 (the user, 2026-11-08, EV1: the runs go into footnotes, not into the levels).
 
@@ -59,17 +59,17 @@ The six rows that are not "of them" take every sample: 392+2+34,301+671+1,483+3,
 
 ³ *N*+*M*=*T*: *N* samples were sorted programmatically (from the parse trees and the rules of step 3), *M* by Claude (an AI) reading them (the categories AI-…, the user's, 2026-11-13; [section 12](#my-section-12)). AI-strict counts as strict, AI-values passed on unchanged and AI-values passed on split in those two rows; every other AI- category leaves a sample undecided. Where *M* is 0, *N* alone is given.
 
-The two rows "with values passed on …" are counted apart from almost strict (LV1, the user, 2026-11-13: they do not deserve the same trust). In the record they keep the letter A; their codes `passthrough` and `splitglob` tell them apart. The 93 samples Claude classified keep the letter U in the record, whatever their category ([`tools/large-subset-ai-classes.tsv`](tools/large-subset-ai-classes.tsv) has it), so the record has 3,601 lines `U` (3,560+27+7+7=3,601).
+The two rows "with values passed on …" are counted apart from almost strict (LV1, the user, 2026-11-13: they do not deserve the same trust). In the record they keep the letter A; their codes `passthrough` and `splitglob` tell them apart. The 93 samples Claude classified keep the letter U in the record, whatever their category ([`tools/large-subset-ai-classes.tsv`](tools/large-subset-ai-classes.tsv) has it), so the record has 3,600 lines `U` (3,559+27+7+7=3,600).
 
 **By source** (*N*+*M*=*T* as in footnote ³):
 
 | Source | strict | held | almost strict | passed on unchanged | passed on split | undecided | all |
 |---|---|---|---|---|---|---|---|
 | tldr | 62+3=65 | 0 | 27,603 | 99+1=100 | 277+1=278 | 1,178+7=1,185 | 29,231 |
-| NL2Bash | 99+17=116 | 0 | 6,383 | 467+5=472 | 1,116+5=1,121 | 1,919+28=1,947 | 10,039 |
+| NL2Bash | 99+17=116 | 0 | 6,383 | 468+5=473 | 1,116+5=1,121 | 1,918+28=1,946 | 10,039 |
 | ShellCheck | 185+7=192 | 1 | 287 | 78+1=79 | 79+1=80 | 370+12=382 | 1,021 |
 | the bash Cookbook, pure-sh-bible and pure-bash-bible | 19 | 1 | 28 | 20 | 4 | 41+5=46 | 118 |
-| all | 392 | 2 | 34,301 | 671 | 1,483 | 3,560 | 40,409 |
+| all | 392 | 2 | 34,301 | 672 | 1,483 | 3,559 | 40,409 |
 
 Strict is small because nearly every sample runs a program, and every program needs the assumption `program`.
 
@@ -119,12 +119,12 @@ grep -v '^#' $F | cut -f3 | tr ' ' '\n' | grep ':!!!$' | sed 's/:.*//' | sort | 
 
 ## <a id="my-section-3"></a>3. The codes
 
-**At a glance.** Every code, one line each. "Level": the level the code puts a sample in: H held, A almost strict (`passthrough` and `splitglob`: the rows "with values passed on …" of [section 1](#my-section-1), LV1), U undecided. "Samples": for an H or A code, the samples of the levels held, almost strict and "with values passed on …" that need it; for a U code, the 3,601 samples the record marks U (the undecided, and the 41 that Claude's reading moved, [section 1](#my-section-1)) that have it (a sample can have several codes). "Control": whether the runs could make the case fixed, or try the other one. Tables 1 and 2 below say more.
+**At a glance.** Every code, one line each. "Level": the level the code puts a sample in: H held, A almost strict (`passthrough` and `splitglob`: the rows "with values passed on …" of [section 1](#my-section-1), LV1), U undecided. "Samples": for an H or A code, the samples of the levels held, almost strict and "with values passed on …" that need it; for a U code, the 3,600 samples the record marks U (the undecided, and the 41 that Claude's reading moved, [section 1](#my-section-1)) that have it (a sample can have several codes). "Control": whether the runs could make the case fixed, or try the other one. Tables 1 and 2 below say more.
 
 | Code | Level | Definition | Samples | Control |
 |---|---|---|---|---|
 | *programs* | | | | |
-| `program` | A | A program is run (any command that is not a builtin or a function of the text); assumed: looked up alike, gets the same words, descriptors and environment, does the same in each run, does not act on the shell | 36,252 | stand-ins only |
+| `program` | A | A program is run (any command that is not a builtin or a function of the text); assumed: looked up alike, gets the same words, descriptors and environment, does the same in each run, does not act on the shell | 36,253 | stand-ins only |
 | `devnull` | H | a redirection to `/dev/null`: dash and bash have it (POSIX); ShellSpawn on Windows gets `NUL` (Perl's open, and [`win_spawn.h`](../../win_spawn.h) since X31's fix). Given to a program as a word it is the program's business: no code | 59 | held |
 | `devfd` | A | `/dev/stdin`, `/dev/stdout`, `/dev/stderr`, `/dev/fd/N` are used (on Linux: needs `/proc`) | 12 | yes |
 | `heredoc` | H | a here-document with expansions or of 4,096 bytes or more: bash may use a temporary file (`TMPDIR`, else `/tmp`, which every tested system has); ShellSpawn uses a pipe | 3 | held |
@@ -140,18 +140,18 @@ grep -v '^#' $F | cut -f3 | tr ' ' '\n' | grep ':!!!$' | sed 's/:.*//' | sort | 
 | `path-proc` | U | `/proc`, `/sys`, `/run`: state of processes and kernel | 49 | no |
 | `path-root` | U | `/` itself: the whole tree (`find /`) | 532 | only a container |
 | *how the shells are run* | | | | |
-| `pipeline` | A | a pipeline: assumes SIGPIPE at its default (a writer whose reader stops early dies silently) | 4,777 | yes |
+| `pipeline` | A | a pipeline: assumes SIGPIPE at its default (a writer whose reader stops early dies silently) | 4,778 | yes |
 | `locale` | A | locale-bound forms: bracket expressions or non-ASCII in patterns, `test`'s `<` `>`, `printf %f %q` | 15 | yes (a second locale) |
-| `echo` | A | `echo` with a backslash, a leading `-`, or expanded words: assumes `POSIXLY_CORRECT` unset | 110 | yes (one more run) |
+| `echo` | A | `echo` with a backslash, a leading `-`, or expanded words: assumes `POSIXLY_CORRECT` unset | 111 | yes (one more run) |
 | *values from the environment (step 3, [section 12](#my-section-12))* | | | | |
-| `passthrough` | A | every value from the environment only passes through the shell: quoted into a program's words, into an assignment, a `case` word or a here-document; a program's output going on; a status choosing between branches all alike; `pwd`; bash's interactive builtins (no file options); assumed: the three hand such a value on unchanged, whatever it is | 2,140 | probed |
+| `passthrough` | A | every value from the environment only passes through the shell: quoted into a program's words, into an assignment, a `case` word or a here-document; a program's output going on; a status choosing between branches all alike; `pwd`; bash's interactive builtins (no file options); assumed: the three hand such a value on unchanged, whatever it is | 2,141 | probed |
 | `splitglob` | A | such a value split and matched against files in a program's words (or a pattern of the text there); assumed: the three split and match any value alike, but for `[^…]`, `.*` and `//` after a pattern component | 1,476 | probed |
 | *files and places the shell itself uses* | | | | |
 | `files` | U | pathname expansion; a redirection to or from a file (`2>errfile` too); `test -e` and the like; `.`; `./cmd` | 1,464 | yes (fixtures) |
 | `directory` | U | `cd`, `pwd`: the working directory, `HOME` | 147 | yes |
 | `tilde` | U | `~` (`HOME`), `~user` (the user database) | 269 | partly |
 | *values* | | | | |
-| `vars` | U | a variable read before the text sets it (from the environment, or unset) | 402 | yes (chosen values) |
+| `vars` | U | a variable read before the text sets it (from the environment, or unset) | 395 | yes (chosen values) |
 | `unquoted` | U | an unquoted expansion of a value not known here to be free of `* ? [`; unquoted `$( )` | 327 | yes |
 | `args` | U | `$1`, `$@`, … at the top level with no `set` before (none were given) | 112 | yes |
 | `start` | U | `$0`, `$-`: how the shell was started | 43 | partly |
@@ -161,13 +161,13 @@ grep -v '^#' $F | cut -f3 | tr ' ' '\n' | grep ':!!!$' | sed 's/:.*//' | sort | 
 | `input` | U | `read` from the run's standard input | 56 | yes (chosen input) |
 | `listing` | U | `env`, `printenv`, `export`, `readonly` alone: print the environment | 28 | no |
 | *a program's results, taken by the shell* | | | | |
-| `prog-output` | U | the shell uses a program's output (`$( )`, a pipe into `read`, a loop, a function) | 509 | stand-ins only |
+| `prog-output` | U | the shell uses a program's output (`$( )`, a pipe into `read`, a loop, a function) | 514 | stand-ins only |
 | `prog-status` | U | a program's status decides (`&&`, `\|\|`, `!`, `if`, `while`; `$?` after it; under `set -e`) | 35 | stand-ins only |
 | `status` | U | `$?` at the start of a function's body or a trap action: what ran before is not in the text | 4 | no |
 | *chance* | | | | |
 | `race` | U | the order of events: `&`, `xargs -P`, a compound command or a function writing into a pipe | 86 | no |
 | `pid` | U | `$$`, `$!`, `$PPID`; `kill`, `wait`, `jobs`, `fg`, `bg` with operands | 103 | no |
-| `time` | U | `times`, `$SECONDS`, bash's `time`, `printf '%(…)T'`, `date`, `stat`, `ls -l` | 223 | partly (fixed file times; stand-ins) |
+| `time` | U | `times`, `$SECONDS`, bash's `time`, `printf '%(…)T'`, `date`, `stat`, `ls -l` | 227 | partly (fixed file times; stand-ins) |
 | `random` | U | `shuf`, `mktemp`, `uuidgen`, `sort -R` | 72 | only stand-ins |
 | *the machine's setup* | | | | |
 | `lookup` | U | `command -v`, `type`, `hash`: what is installed | 6 | yes (fixed `PATH`) |
@@ -181,20 +181,20 @@ grep -v '^#' $F | cut -f3 | tr ' ' '\n' | grep ':!!!$' | sed 's/:.*//' | sort | 
 
 | Code | The assumption | Needed by | Under our control |
 |---|---|---|---|
-| `program` | An external program (looked up on `PATH`, or named by a path): the three shells look it up alike and hand it the same words, descriptors and environment; it does the same in each run (no clock, no randomness, no process IDs of its own), does not act on the shell (`killall bash`), and does not mind the variables a shell adds to the environment it passes (bash: `SHLVL`, `_`). Its output, status and effects are then the same for all three, as long as the shell does not use them (that is `prog-output`, `prog-status`). Programs known to break it are undecided instead (`time`, `random`, `race`), but that list cannot be complete (`ping`, `top`, network clients). | 36,252 | Only by replacing programs with stand-ins that behave the same in each run, as the run's recorders do (then the programs themselves are not exercised). |
-| `pipeline` | A pipeline: its elements run at once; when a reader stops before the end of its input, the writer is killed by SIGPIPE, silently, and only the last element's status counts. That holds with SIGPIPE at its default. If the environment ignores SIGPIPE (it is inherited), a writer instead gets an error and may print a message (bash's builtins print "write error: Broken pipe"), so the messages may differ. | 4,777 | Yes: the runner starts the shells with SIGPIPE at its default ([`large-subset-runcompare.pl`](tools/large-subset-runcompare.pl) does). A second run with SIGPIPE ignored would try the other case. |
+| `program` | An external program (looked up on `PATH`, or named by a path): the three shells look it up alike and hand it the same words, descriptors and environment; it does the same in each run (no clock, no randomness, no process IDs of its own), does not act on the shell (`killall bash`), and does not mind the variables a shell adds to the environment it passes (bash: `SHLVL`, `_`). Its output, status and effects are then the same for all three, as long as the shell does not use them (that is `prog-output`, `prog-status`). Programs known to break it are undecided instead (`time`, `random`, `race`), but that list cannot be complete (`ping`, `top`, network clients). | 36,253 | Only by replacing programs with stand-ins that behave the same in each run, as the run's recorders do (then the programs themselves are not exercised). |
+| `pipeline` | A pipeline: its elements run at once; when a reader stops before the end of its input, the writer is killed by SIGPIPE, silently, and only the last element's status counts. That holds with SIGPIPE at its default. If the environment ignores SIGPIPE (it is inherited), a writer instead gets an error and may print a message (bash's builtins print "write error: Broken pipe"), so the messages may differ. | 4,778 | Yes: the runner starts the shells with SIGPIPE at its default ([`large-subset-runcompare.pl`](tools/large-subset-runcompare.pl) does). A second run with SIGPIPE ignored would try the other case. |
 | `devnull` | **Held.** A redirection to `/dev/null`: a POSIX system has it, so dash and bash do; on Windows ShellSpawn gets `NUL` from Perl's own `open` (for the shell layer) and from [`win_spawn.h`](../../win_spawn.h) (for `Proc::Spawner`'s open action; X31, fixed and checked under Wine). `/dev/null` given to a program as a word is no code: what the program does with it is the program's business, the same under every shell. | 59 | Held in every tested environment. |
 | `devfd` | `/dev/stdin`, `/dev/stdout`, `/dev/stderr`, `/dev/fd/N`: on Linux these are links into `/proc/self/fd`, missing where `/proc` is not mounted (X28's check without `/proc`). bash 5.2.21 does not emulate them then (it emulates them only where it was built without them; checked 2026-11-08: `echo x > /dev/stderr` with `/proc` hidden fails in all three shells, bash with status 1, dash and ShellSpawn with 2). | 12 | Yes: `/proc` mounted, or not. |
 | `heredoc` | **Held.** A here-document whose body has expansions, or 4,096 bytes or more: bash may then write it to a temporary file (in `$TMPDIR`, else `/tmp`), which works wherever there is a writable `/tmp`. Smaller literal bodies go through a pipe in all three, so they are strict; ShellSpawn always uses a pipe (`Proc::ShellSpawn`, redirections). The bound is cautious: bash 5.2.21 on Linux (checked 2026-11-18 with `strace`) uses a pipe for bodies up to 65,536 bytes, with expansions or without, and a temporary file beyond, in `/tmp` even with `TMPDIR=/nonexistent`; other versions and systems may differ. | 3 | Held in every tested environment. bash takes `TMPDIR` (the run sets it to the run's directory), and `/tmp` where that is not usable. |
 | `locale` | A bracket expression or non-ASCII text in a pattern, `test`'s `<` and `>`, `printf`'s `%f %e %g %a %q` and its `'` flag: the locale as in the run (`LANG=C`, `LC_ALL=C`). | 15 | Yes: a second run with another locale (`C.UTF-8`) tries the other case for these samples alone. |
-| `echo` | `echo` with a backslash, a first word starting with `-`, or words from expansions: `POSIXLY_CORRECT` unset. It changes coreutils `echo` (which ShellSpawn runs; rule "the program beats the shells' difference") but not dash's or bash's builtin. It is a switch of two values, so one more run of these samples with `POSIXLY_CORRECT=1` settles them: their runs double, nobody else's. (`POSIXLY_CORRECT` also changes other GNU programs, such as `ls dir -l`, but the same way in all three shells: that is within `program`.) | 110 | Yes. |
+| `echo` | `echo` with a backslash, a first word starting with `-`, or words from expansions: `POSIXLY_CORRECT` unset. It changes coreutils `echo` (which ShellSpawn runs; rule "the program beats the shells' difference") but not dash's or bash's builtin. It is a switch of two values, so one more run of these samples with `POSIXLY_CORRECT=1` settles them: their runs double, nobody else's. (`POSIXLY_CORRECT` also changes other GNU programs, such as `ls dir -l`, but the same way in all three shells: that is within `program`.) | 111 | Yes. |
 | `path-system` | A program is given a path under `/etc /usr /bin /sbin /lib* /opt /boot`: read-only for the run's unprivileged user, so the runs cannot change it, and the same in each run unless the system itself changes. | 429 | Nothing needed (a read-only snapshot would make it certain). |
 | `path-var` | … under `/var` (not `/var/tmp`): logs, spool, web roots; they change with time, mostly closed to the run's user. | 137 | Yes: a private mount over `/var` for each run (`unshare -m`). |
 | `path-home` | … under `/home` or `/root`: absent or closed to the run's user. | 330 | Yes: a private mount. |
 | `path-dev` | … a device under `/dev` (disks, ttys, `/dev/input/mice`), not `/dev/null`: absent or closed to the run's user, so every run fails alike. | 427 | Yes: a private `/dev`. |
 | `path-mnt` | … under `/mnt`, `/media`, `/srv`: empty mount points or absent. | 69 | Yes: a private mount. |
 | `path-absent` | … under a top-level directory a Linux system does not have (`/path/to/…`, `/some/dir`, macOS's `/Users`; also words like a `sed` script `/re/d` or a Windows switch `/v`, taken for paths): nothing is there, so every run fails alike. | 1,047 | Yes: make it in a private mount namespace, if the sample should be exercised with something there. |
-| `passthrough` | Every value the text takes from the environment (a variable read before the text sets it, an argument, a program's output, the working directory, a glob's matches) only passes through the shell: it goes quoted into a program's words, into an assignment, a `case` word or a here-document, or a program's output goes on without the shell reading it; a program's status only chooses between branches whose commands are all alike in the three; `pwd`; bash's `history`, `fc -l`, `bind`, `help` in a non-interactive shell (no file options). The three hand such a value on unchanged, whatever it is. Not passthrough (the sample stays undecided): the value going into another builtin (`set`, `export`, `kill`, `eval`, …), arithmetic, `${x:?}`, `set -u`, `set -e`, the shells' own variables (`PATH`, `PWD`, `SHLVL`, `RANDOM`, …), a value the shell makes itself (`$$`, `$SECONDS`). | 2,140 | Probed: [`tools/large-subset-valueprobe.pl`](tools/large-subset-valueprobe.pl) (`make probe-values`), 22 odd values (NUL bytes, trailing newlines, invalid UTF-8, a leading `-`, 100,000 bytes) through 11 forms: the three alike (2026-11-12). |
+| `passthrough` | Every value the text takes from the environment (a variable read before the text sets it, an argument, a program's output, the working directory, a glob's matches) only passes through the shell: it goes quoted into a program's words, into an assignment, a `case` word or a here-document, or a program's output goes on without the shell reading it; a program's status only chooses between branches whose commands are all alike in the three; `pwd`; bash's `history`, `fc -l`, `bind`, `help` in a non-interactive shell (no file options). The three hand such a value on unchanged, whatever it is. Not passthrough (the sample stays undecided): the value going into another builtin (`set`, `export`, `kill`, `eval`, …), arithmetic, `${x:?}`, `set -u`, `set -e`, the shells' own variables (`PATH`, `PWD`, `SHLVL`, `RANDOM`, …), a value the shell makes itself (`$$`, `$SECONDS`). | 2,141 | Probed: [`tools/large-subset-valueprobe.pl`](tools/large-subset-valueprobe.pl) (`make probe-values`), 22 odd values (NUL bytes, trailing newlines, invalid UTF-8, a leading `-`, 100,000 bytes) through 11 forms: the three alike (2026-11-12). |
 | `splitglob` | A value from the environment unquoted in a program's words or a `for` list, or a pattern of the text there: the three split it at `IFS` and match it against the files alike. Known exceptions, each a difference of dash and bash: `[^…]` (dash takes `^` literally; not legalized, [`TODO` A13](../../TODO.md#my-a13); a sample whose own text has a pattern with `[^` there gets no `splitglob` and stays undecided), a pattern for dot names such as `.*` (dash also gives `.` and `..`; rule E, G2: ShellSpawn as bash), `//` after a pattern component (bash collapses it; ShellSpawn as dash, A5). | 1,476 | Probed: the same tool, 45 values in 5 forms with files there: alike but for the three exceptions (the probe also found X52, fixed). |
 
 ### <a id="my-what-every-level-assumes"></a>What every level assumes
@@ -211,22 +211,22 @@ Since release 0.10 ShellSpawn runs these commands inside Perl by default (decisi
 
 ### <a id="my-table-2"></a>Table 2: the codes of "undecided"
 
-"Decides": of the 3,601 samples the record marks U, those that have the code / those that have no other undecided code.
+"Decides": of the 3,600 samples the record marks U, those that have the code / those that have no other undecided code.
 
 | Code | What the comparison may depend on | Decides | Under our control |
 |---|---|---|---|
 | `files` | What the directory holds: a pattern in a word (pathname expansion), a redirection to or from a file (`2>errfile` included: whether it exists, its type, contents, permissions), `test`'s file operators, `.`, a command named by a relative path (`./script`). | 1,464 / 1,202 | Yes: fixtures (the files the samples name). |
 | `directory` | The working directory or `HOME`: `cd`, `pwd`. | 147 / 47 | Yes: chosen directories. |
-| `vars` | A variable read before the text sets it: from the environment, or unset. | 402 / 164 | Yes: chosen values. |
+| `vars` | A variable read before the text sets it: from the environment, or unset. | 395 / 159 | Yes: chosen values. |
 | `unquoted` | An unquoted expansion whose value is not known here to be free of pattern characters (it is split and matched against files); unquoted `$( )`. | 327 / 10 | Yes: chosen values and fixtures. |
-| `args` | Positional parameters at the top level with no `set` before them: none were given. | 112 / 41 | Yes: chosen arguments. |
+| `args` | Positional parameters at the top level with no `set` before them: none were given. | 112 / 42 | Yes: chosen arguments. |
 | `start` | `$0`, `$-`: how the shell was started. | 43 / 5 | Partly: each shell gets its own `$0` (its path), unless `-env samearg0` gives all three `sh` ([section 12](#my-section-12)). |
 | `status` | `$?` at the start of a function's body or of a trap action: the status of a command the text does not show. | 4 / 0 | No. |
-| `prog-output` | The shell takes a program's output: in `$( )`, or through a pipe into `read`, a loop or a function. | 509 / 40 | Only with stand-ins of chosen output. |
+| `prog-output` | The shell takes a program's output: in `$( )`, or through a pipe into `read`, a loop or a function. | 514 / 40 | Only with stand-ins of chosen output. |
 | `prog-status` | A program's status decides: `&&`, `\|\|`, `!`, the condition of `if`, `while`, `until`; `$?` after it (also in a loop, from the round before); a command after it under `set -e`. | 35 / 1 | Only with stand-ins of chosen status. |
 | `race` | The order of events: a command in the background (`&`), `xargs -P`, a compound command or a function writing into a pipe (if the reader stops early, its later commands die or not, by timing). | 86 / 53 | No. |
 | `pid` | `$$`, `$!`, `$PPID`; `kill`, `wait`, `jobs`, `fg`, `bg`, `disown` with operands. | 103 / 54 | No. |
-| `time` | `times`, `$SECONDS`, bash's `time`, `printf '%(…)T'`; the programs `date`, `stat`, `ls -l` (`-t`, `-c`, `-u`: each run's copy of the directory has new file times). | 223 / 100 | Partly: the file times of the run's copy can be fixed (`-env mtime`, [section 9](#my-section-9)), and `date` is a stand-in; the shells' own clocks not. |
+| `time` | `times`, `$SECONDS`, bash's `time`, `printf '%(…)T'`; the programs `date`, `stat`, `ls -l` (`-t`, `-c`, `-u`: each run's copy of the directory has new file times). | 227 / 100 | Partly: the file times of the run's copy can be fixed (`-env mtime`, [section 9](#my-section-9)), and `date` is a stand-in; the shells' own clocks not. |
 | `random` | The programs `shuf`, `mktemp`, `uuidgen`, `sort -R`. | 72 / 20 | Only with stand-ins (`shuf`, `mktemp`, `uuidgen` are only logged, so stand-ins already; `sort` runs for real). |
 | `input` | `read` from the run's standard input. | 56 / 36 | Yes: chosen input. |
 | `listing` | `env` or `printenv` alone (they print the environment the shell passes, which differs between the shells); `export`, `readonly` alone. | 28 / 21 | No: bash adds its own variables. |
@@ -343,27 +343,28 @@ Each such sample is unaffected by the environment if all of its assumptions hold
 | `program` `path-var` `path-dev` | 1 |
 | `program` `path-var` `path-mnt` | 1 |
 | `program` `pipeline` `devfd` `echo` | 1 |
+| `program` `pipeline` `echo` `passthrough` | 1 |
 | `program` `pipeline` `path-dev` `passthrough` `splitglob` | 1 |
 | `program` `pipeline` `path-home` `path-dev` | 1 |
 | `program` `pipeline` `path-home` `path-mnt` | 1 |
 | `program` `pipeline` `path-mnt` `passthrough` | 1 |
 | `program` `pipeline` `path-var` `path-absent` | 1 |
 | `program` `pipeline` `path-var` `path-home` | 1 |
-| all | 36,443 |
+| all | 36,444 |
 
 How table 3 maps to the rows of [section 1](#my-section-1) (LV1):
 
 - the sets without `passthrough`: held (2) and almost strict (34,301);
-- with `passthrough` and not `splitglob`: "with values passed on unchanged, not in preceding rows" (664);
+- with `passthrough` and not `splitglob`: "with values passed on unchanged, not in preceding rows" (665);
 - with `splitglob` (always beside `passthrough`): "with values passed on split, not in preceding rows" (1,476).
 
-2+34,301+664+1,476=36,443, the row "all". The 7+7 samples that Claude's reading puts into the two rows "with values passed on …" (section 1) are not in this table: in the record they keep `U`.
+2+34,301+665+1,476=36,444, the row "all". The 7+7 samples that Claude's reading puts into the two rows "with values passed on …" (section 1) are not in this table: in the record they keep `U`.
 
 191 samples need assumptions none of which is `program` (98+56+10+10+9+2+2+1+1+1+1=191): `passthrough` 98, `echo` 56, `locale` 10, `pipeline` 10, `passthrough splitglob` 9, `devnull` 2, `echo passthrough splitglob` 2, `devnull locale` 1, `echo passthrough` 1, `locale passthrough` 1, `locale passthrough splitglob` 1. For most of those without `passthrough`, one more run with `POSIXLY_CORRECT=1` or another locale settles them. 28,321 samples need only `program`.
 
 ## <a id="my-section-4"></a>4. How the levels are found
 
-**The atomic blocks.** The tool splits every sample into blocks. A block is a simple command (with its settings and redirections), the word list of a `for`, the word and the patterns of a `case`, or the redirections of a compound command; a command inside `$( )` is a block of its own. Each block is marked with its place: where its output goes (a pipe, and whether the next element reads it; `$( )`; a file), where its input comes from, whether its status decides something, whether it runs in the background, in a function's body or in a trap action. The 40,409 samples make 52,518 blocks, 46,093 of them distinct (a block and its place). A sample's level is the lowest of its blocks' levels, after the compositions below.
+**The atomic blocks.** The tool splits every sample into blocks. A block is a simple command (with its settings and redirections), the word list of a `for`, the word and the patterns of a `case`, or the redirections of a compound command; a command inside `$( )` is a block of its own. Each block is marked with its place: where its output goes (a pipe, and whether the next element reads it; `$( )`; a file), where its input comes from, whether its status decides something, whether it runs in the background, in a function's body or in a trap action. The 40,409 samples make 52,527 blocks, 46,097 of them distinct (a block and its place). A sample's level is the lowest of its blocks' levels, after the compositions below.
 
 **Strict forms** (blocks strict by themselves): builtins with words that are literal or come from variables set earlier in the text (`x=1; printf '%s\n' "$x"`); `echo` without backslashes, a leading `-` or expanded words (`x=1; echo "$x"` needs `echo`); `printf` with a literal format and no locale-bound conversion; `test` without file operators and without unquoted expansions; assignments, `export`, `readonly`, `local`, `unset`, `set` (options, operands), `shift` after `set`; functions called after their definition; `alias`; `eval` and `trap` of literal text (parsed and judged in turn); loops and conditions over these; `$( )` of these; descriptor copies among 0–2; small literal here-documents.
 
@@ -637,7 +638,7 @@ The user's rule (2026-11-10): "3^m tries" as far as they add at most 25 % to the
 - 19 that read, write or source a file named with `..` or an absolute path;
 - 1 naming the run's directory.
 
-The other 2,901 were taken (2,797 where one block has the undecided codes, 104 where several do). (These are samples undecided before step 3; step 3 made 1,220 of them almost strict, the classes pass and split of [section 12](#my-section-12), and its classes control and affects-shell, with the setups of section 12, are the **partially decided** of [section 1](#my-section-1).) Before the runs of 2026-11-13 the counts were 3,245, 344 left out (3 of them with `..` or an absolute name), 2,901 taken: the dependences `-d` writes changed with step 3 ([section 12](#my-section-12), "Not checked").
+The other 2,901 were taken (2,797 where one block has the undecided codes, 104 where several do). (These are samples undecided before step 3; step 3 made 1,221 of them almost strict, the classes pass and split of [section 12](#my-section-12), and its classes control and affects-shell, with the setups of section 12, are the **partially decided** of [section 1](#my-section-1).) 5 of the 2,901 read no variable: [`tools/large-subset-blocks.pl`](tools/large-subset-blocks.pl) took a `$(( ))` holding a command substitution for a variable `ARRAY` ([X106](../pspawn-known-issues.md#my-x106), fixed post-0.14; the record names it, `vars:read:ARRAY`), so their setups set a variable they do not read and they kept their class in every one. Their codes are now `prog-output` and `time` (4, of step 3's control) or they are almost strict (`NB:5497`, pass); made again (no run), step 2 takes 2,896 of 3,257. The runs of 2026-12-01 were made before the fix. Before the runs of 2026-11-13 the counts were 3,245, 344 left out (3 of them with `..` or an absolute name), 2,901 taken: the dependences `-d` writes changed with step 3 ([section 12](#my-section-12), "Not checked").
 
 **How they ran.** [`tools/large-subset-runcompare.pl`](tools/large-subset-runcompare.pl) `-setup PREFIX-K.jsonl` applies setup K before each run of the three shells: files made or removed, variables set or unset, standard input, arguments after the text, with `$0` as each shell has it without them, so that the messages keep their prefix ([`t/try.pl`](../../t/try.pl) takes `$0` and arguments after the text, as `sh -c`). All runs used `-env tmp,random,mtime`. The counts below are of the runs of 2026-12-01; earlier rounds, which found the bugs X39 to X47 (all fixed; "Found", below), are not counted.
 
@@ -890,13 +891,13 @@ The levels against the match (*N*+*M*=*T*: *N* sorted programmatically, from the
 | strict | 365+27=392 | 339+20=359 | N/A | 22+7=29 | 4 |
 | held | 2 | 1 | N/A | 1 | 0 |
 | almost strict | 34,301 | 34,255 | N/A | 41 | 5 |
-| with values passed on unchanged, not in preceding rows | 664+7=671 | 606+5=611 | 0 | 56+2=58 | 2 |
+| with values passed on unchanged, not in preceding rows | 665+7=672 | 606+5=611 | 0 | 57+2=59 | 2 |
 | with values passed on split, not in preceding rows | 1,476+7=1,483 | 1,473+7=1,480 | 0 | 3 | 0 |
-| partially decided | 3,508 | 1,777 | 1,605 | 124 | 2 |
+| partially decided | 3,507 | 1,777 | 1,605 | 123 | 2 |
 | undecided (the rest): classified by Claude reading them as still undecided | 0+52=52 | 0+45=45 | N/A | 0+7=7 | 0 |
 
 - N/A: of the environments the match counts, these ran in one only (the base run; the variants of section 9 do not count here), so the shells cannot agree in some environments and not in others.
-- The rows "with values passed on …" (LV1, [section 1](#my-section-1)) hold 1,220 samples (270+950) that step 2 tried before step 3 made them almost strict; dash and bash agreed or disagreed alike in all of their environments.
+- The rows "with values passed on …" (LV1, [section 1](#my-section-1)) hold 1,221 samples (271+950) that step 2 tried before step 3 made them almost strict; dash and bash agreed or disagreed alike in all of their environments.
 - A class's tree in [section 12](#my-section-12) counts only that class's own base runs and setups; the match here counts also the whole library's run and step 2's setups. So a sample may be in another box here than there (NB:6758, `$(dirname $0)`: "ShellSpawn = bash" in the tree of affects-shell, "= bash in some, ≠ both in others" here), and the row "partially decided" is not the sum of the two classes' trees (agree 1,777 here, 1,312+1+527+3=1,843 there).
 - The undecided (the rest) are the 52 of the 93 classified by Claude reading them that stay undecided; the other 41 count in strict (27) and in the rows "with values passed on …" (7 and 7): 27+7+7=41, 52+41=93.
 
@@ -963,23 +964,23 @@ The user's step 3 ([`TODO`, A1](../../TODO.md#my-a1)): recognize more samples by
 
 | Class | Where the values land | Samples | Of them among step 2's 2,901 ([section 10](#my-section-10)) |
 |---|---|---|---|
-| pass | only through the shell: quoted into a program's words, into an assignment, a `case` word or a here-document; a program's output going on; a status choosing between branches all alike; `pwd`; bash's interactive builtins without file options | 664 | 270 |
+| pass | only through the shell: quoted into a program's words, into an assignment, a `case` word or a here-document; a program's output going on; a status choosing between branches all alike; `pwd`; bash's interactive builtins without file options | 665 | 271 |
 | split | the same, and some split and matched against files in a program's words or a `for` list | 1,476 | 950 |
-| control | the environment acts only through what the run can set (below) | 2,474 | 1,284 |
-| affects-shell | a value affects what the shell itself does (another builtin takes it, arithmetic, `${x:?}`, `set -u`, `set -e`, the shells' own variables; process IDs and the clock: `$$`, `$SECONDS`, `kill` and `wait` with operands; the order of events, `race`) | 1,034 | 397 |
+| control | the environment acts only through what the run can set (below) | 2,479 | 1,288 |
+| affects-shell | a value affects what the shell itself does (another builtin takes it, arithmetic, `${x:?}`, `set -u`, `set -e`, the shells' own variables; process IDs and the clock: `$$`, `$SECONDS`, `kill` and `wait` with operands; the order of events, `race`) | 1,028 | 392 |
 | AI-… | classified by Claude reading them (2026-11-13, below): the 93 of control and affects-shell that the example setups left out | 93 | 0 |
 | all | | 5,741 | 2,901 |
 
-The classes take all 5,741 (664+1,476+2,474+1,034+93=5,741). Since X80 (post-0.13) `NB:10012`, `cd bar1 find . … $PWD/{} ../bar2`, is of affects-shell, not control: the parse tree now keeps every operand of `cd`, and `$PWD` is one of the shells' own variables.
+The classes take all 5,741 (665+1,476+2,479+1,028+93=5,741). Since [X106](../pspawn-known-issues.md#my-x106) was fixed (post-0.14) 6 samples are in other classes: their `$(( ))` holds a command substitution, which the tool had taken for a variable `ARRAY`. `NB:661`, `NB:6756`, `NB:11877` and `SC:Analytics.hs:prop_checkExtraMaskedReturns24` and `25` (`$(($(date +%s) / 60 / 60 / 24))` and the like) are of control (the clock, `time:date`), `NB:5497` (`echo $(( $(… | paste -sd+ -) ))`) of pass; all six were of affects-shell. The runs of 2026-12-01 were made before: they ran the six with the setups of affects-shell, and the trees below are of those runs. Since X80 (post-0.13) `NB:10012`, `cd bar1 find . … $PWD/{} ../bar2`, is of affects-shell, not control: the parse tree now keeps every operand of `cd`, and `$PWD` is one of the shells' own variables.
 - 5,741 are the 5,752 samples undecided before step 3, less 11 where `/` was a delimiter (`cut -d /`, `awk -F/`) and was taken for the whole tree; those 11 are almost strict now on their codes alone.
 - Pass and split are almost strict since step 3 (the user's (a), 2026-11-12): code `A:…,passthrough(r,s)` and `splitglob` ([section 2](#my-section-2)), the two assumptions in table 1.
 - Control and affects-shell stay undecided, and so do the 93 classified by Claude reading them (they were 50 of control and 43 of affects-shell).
 
 **Tested against step 2's runs.** The 2,901 samples of step 2 ran in example environments ([section 10](#my-section-10); record [`tools/large-subset-env-setups.tsv`](tools/large-subset-env-setups.tsv); a class that differs only in messages counted as the same):
 
-- pass: 270 of 270 kept their class in every setup;
+- pass: 271 of 271 kept their class in every setup;
 - split: 949 of 950. The other: `rev $filename | …`, which timed out in all three given `two  words *` (the program's doing). Other runs: the same in the runs of 2026-11-17 and 2026-11-22; in the first run of 2026-11-17 also `md5sum * | sed '…/e'`, the race the recorder made with IN1 alone, gone with A24 (b) ([section 11](#my-section-11)); in the runs of 2026-11-14 and 2026-11-16 `cat ${SPOOL_FILE} | tee -a ${LOG_FILE}` instead, a race ([section 10](#my-section-10)), which kept its class in those of 2026-11-13, 2026-11-15 and 2026-11-17;
-- control: 1,278 of 1,285 kept their class, or changed only between same, `=dash` and `=bash` within the ruling the record names (counted with `NB:10012`, which kept its class and is of affects-shell since X80: so 1,277 of 1,284 now). The other 7: messages in a file or on standard output (6: `2> bar`, `2>&1 | tee`; that record is written by the comparison with messages counted, `-raw`), and `printf '%q'` (legalized by builtin-vs-coreutils, [section 10](#my-section-10)). Affects-shell (397) was not counted in this way. Pass and split were counted again on the runs of 2026-11-17, 2026-11-22 and 2026-12-01; control was not counted again in this way, but the record's changes since 2026-11-13 among its samples are in the messages, or between same and `=dash` of a failing redirection (A5).
+- control: 1,278 of 1,285 kept their class, or changed only between same, `=dash` and `=bash` within the ruling the record names (counted with `NB:10012`, which kept its class and is of affects-shell since X80: so 1,277 of 1,284 then; the 4 of step 2's samples that X106's fix moved into control kept their class too, in the record: 1,281 of 1,288 now). The other 7: messages in a file or on standard output (6: `2> bar`, `2>&1 | tee`; that record is written by the comparison with messages counted, `-raw`), and `printf '%q'` (legalized by builtin-vs-coreutils, [section 10](#my-section-10)). Affects-shell (392) was not counted in this way. Pass and split were counted again on the runs of 2026-11-17, 2026-11-22 and 2026-12-01; control was not counted again in this way, but the record's changes since 2026-11-13 among its samples are in the messages, or between same and `=dash` of a failing redirection (A5).
 
 **Rules from counterexamples.** A first version of the classes had counterexamples; they became rules:
 - a value into a builtin other than `echo`, `printf` and `test`, or into the format of `printf` or the shape of a `test` expression, keeps a sample from passing (`set -o "$opt"`, `export "$foo"`, `[ "$@" == "" ]`, `printf "%${count}s"`: the value's shape counts there);
@@ -988,7 +989,7 @@ The classes take all 5,741 (664+1,476+2,474+1,034+93=5,741). Since X80 (post-0.1
 
 ### <a id="my-control-what-the-run-can-set"></a>Control: what the run can set
 
-The 2,475 samples of control (2,474 since X80, above; not counted again) depend on (1,498+934+43=2,475):
+The 2,475 samples of control (2,474 since X80, above; 2,479 since X106, the 5 more on the clock, `time:date`; not counted again) depend on (1,498+934+43=2,475):
 - 1,498 only on switches whose other states the named ruling covers: `ruling:A5` 1,255 (a redirection's file absent, present, a directory or read-only; a `cd` target; a `./program`), `ruling:program` 276 (a value into `echo`, `printf` or `test`, which ShellSpawn does as the programs: R-program, the ruling builtin-vs-coreutils), `ruling:G2` 11 (a pattern for dot names);
 - 934 only on a program's answer or a place the run fixes (with `-env cowroot`, each run in a root of its own): the whole tree 523, `/tmp` 183, the clock 171, randomness 65, `/proc` and `/sys` 47, `/dev/urandom` 23. The run's stand-ins answer as chosen, and the programs it runs for real (`ls -l`, `stat`, `sort -R`, `cat /proc/…`) can be stand-ins too;
 - 43 on both.
@@ -1134,7 +1135,7 @@ Found with them:
 - X54 (ours; fixed): `cd` with more operands made by an expansion at run time said `cd: bad argument`, status 2, as neither shell (dash takes the first operand; bash: "too many arguments", status 1), and not as ShellSpawn did with the operands in the text (as bash, rule E). Now "too many arguments", status 1, either way. The 54 samples of both classes whose `cd` operand holds an expansion ran again with the fix.
 - NB:6724 (`head -<$LINENUM + 10> filename`, control): `10>` redirects descriptor 10 in ShellSpawn and bash (G12, the option `fdmulti`), while dash takes `10` as a word; not legalized, as `echo foo 42>/dev/null` ([`TODO` A13](../../TODO.md#my-a13)), where it joins.
 
-So, of the 3,601 left undecided by the programmatic sorting (3,560 after Claude's reading, [section 1](#my-section-1)), 3,508 are partially decided (step 2's samples that are still undecided, and the two classes here); the other 93 (3,508+93=3,601), which the setups left out (control 50, affects-shell 43), are classified by Claude reading them.
+So, of the 3,600 left undecided by the programmatic sorting (3,559 after Claude's reading, [section 1](#my-section-1)), 3,507 are partially decided (step 2's samples that are still undecided, and the two classes here); the other 93 (3,507+93=3,600), which the setups left out (control 50, affects-shell 43), are classified by Claude reading them.
 
 ### <a id="my-classified-by-claude-reading-them"></a>Classified by Claude reading them
 
@@ -1155,7 +1156,7 @@ Done 2026-11-13, in the user's categories: `AI-` and the name of a category used
 
 The categories take all 93: 27+26+7+7+6+5+4+4+4+3=93. What each category would take is in [`TODO`](../../TODO.md) (B); the classification awaits the user (A).
 
-**Affects-shell, by reason** (the samples with that reason / those with no other; a sample counts under each of its reasons; the reasons are what keeps a sample from passing, the column of [`tools/large-subset-step3.tsv`](tools/large-subset-step3.tsv), not the codes of table 2, so the second counts differ from table 2's): `~` 269 / 262 (`HOME`: with it empty dash drops the word, [`TODO` A12](../../TODO.md#my-a12)), a variable 133 / 64 (the shells' own, unquoted into a builtin, arithmetic), unquoted into a builtin 122 / 38, `pid` 103 / 67, `race` 86 / 79, files 79 / 38 (`.` of a file, `[^` patterns), a command name from a value 73 / 1, `test-ops` 68 / 10, a program's output read by the shell (`| while read`) 67 / 50, `read` from the run's input 56 / 40, `$0` and `$-` 43 / 33, …
+**Affects-shell, by reason** (the samples with that reason / those with no other; a sample counts under each of its reasons; the reasons are what keeps a sample from passing, the column of [`tools/large-subset-step3.tsv`](tools/large-subset-step3.tsv), not the codes of table 2, so the second counts differ from table 2's): `~` 269 / 262 (`HOME`: with it empty dash drops the word, [`TODO` A12](../../TODO.md#my-a12)), a variable 126 / 58 (the shells' own, unquoted into a builtin, arithmetic), unquoted into a builtin 122 / 38, `pid` 103 / 67, `race` 86 / 79, files 79 / 38 (`.` of a file, `[^` patterns), a command name from a value 73 / 1, `test-ops` 68 / 10, a program's output read by the shell (`| while read`) 67 / 50, `read` from the run's input 56 / 40, `$0` and `$-` 43 / 33, …
 
 ### <a id="my-the-assumptions-probed"></a>The assumptions, probed
 

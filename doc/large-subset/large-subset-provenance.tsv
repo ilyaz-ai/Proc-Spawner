@@ -1429,7 +1429,7 @@ NB:11873	A:program	find:ppp
 NB:11874	U:path-tmp/program	du:ppp
 NB:11875	A:program,pipeline,passthrough(interactive)	bind:!-- grep:ppp
 NB:11876	A:program,pipeline,passthrough(unquoted,prog-output),splitglob	nice:ppp alias sed:ppp
-NB:11877	U:vars/echo	echo date:ppp
+NB:11877	U:prog-output,time/program,echo	echo date:ppp
 NB:11879	U:directory,vars,unquoted/echo	echo pwd
 NB:1188	U:files/program,pipeline	find:ppp xargs:ppp awk:ppp =stat:ppp
 NB:11880	A:program,pipeline,path-absent	tac:ppp sed:ppp
@@ -6005,7 +6005,7 @@ NB:5493	A:program,pipeline	cat:ppp php:ppp
 NB:5494	A:program,pipeline	paste:ppp bc:ppp
 NB:5495	A:program,pipeline	paste:ppp bc:ppp
 NB:5496	A:program,pipeline	...:!!! paste:ppp bc:ppp
-NB:5497	U:vars/echo	echo ...:!!! paste:ppp
+NB:5497	A:program,pipeline,echo,passthrough(prog-output)	echo ...:!!! paste:ppp
 NB:5498	A:program,pipeline,path-absent	find:ppp sort:ppp tail:ppp xargs:ppp =md5sum:ppp
 NB:55	A:program,pipeline	nl:ppp cut:ppp
 NB:550	U:unquoted,prog-output,test-ops/program,pipeline	[ md5sum:ppp which:ppp cut:ppp echo
@@ -6316,7 +6316,7 @@ NB:5813	U:vars,prog-output/program,pipeline,locale	printf finger:!!! grep:ppp cu
 NB:5814	U:unquoted,prog-output/program,pipeline,echo	echo cat:ppp
 NB:5815	A:program,pipeline	comm:ppp awk:ppp
 NB:5816	A:program,pipeline	yes:ppp sed:ppp
-NB:5817	U:vars,args/devnull,program,pipeline	find:ppp dd:ppp
+NB:5817	U:args/devnull,program,pipeline	find:ppp dd:ppp
 NB:5818	A:program,passthrough(vars)	find:ppp
 NB:5819	A:program,passthrough(vars)	find:ppp
 NB:582	A:passthrough(interactive)	history:!--
@@ -7056,7 +7056,7 @@ NB:6606	A:program,pipeline,path-absent	find:ppp sed:ppp
 NB:6607	A:program	find:ppp
 NB:6608	U:tilde/program,pipeline	find:ppp grep:ppp
 NB:6609	A:program	find:ppp
-NB:661	U:vars,time/program	date:ppp
+NB:661	U:prog-output,time/program	date:ppp
 NB:6610	A:program	find:ppp
 NB:6611	U:tilde/program	find:ppp
 NB:6613	A:program,passthrough(files),splitglob	find:ppp
@@ -7188,7 +7188,7 @@ NB:6752	A:program,pipeline,passthrough(vars),splitglob	cal:!!! sed:ppp
 NB:6753	A:program,pipeline	cal:!!! awk:ppp
 NB:6754	A:program,pipeline	cal:!!! awk:ppp
 NB:6755	A:program,pipeline	cal:!!! awk:ppp
-NB:6756	U:vars/echo	echo date:ppp
+NB:6756	U:prog-output,time/program,echo	echo date:ppp
 NB:6757	U:unquoted,prog-output,time/program,pipeline,echo	echo date:ppp bc:ppp
 NB:6758	U:unquoted,start,prog-output,name/program	dirname:ppp ?
 NB:6759	U:unquoted,start,prog-output,name/program	dirname:ppp ?
@@ -10308,8 +10308,8 @@ SC:Analytics.hs:prop_checkExtraMaskedReturns14	A:pipeline	echo false
 SC:Analytics.hs:prop_checkExtraMaskedReturns15	S	readonly false
 SC:Analytics.hs:prop_checkExtraMaskedReturns21	A:heredoc,program	cat:ppp false
 SC:Analytics.hs:prop_checkExtraMaskedReturns23	S	false
-SC:Analytics.hs:prop_checkExtraMaskedReturns24	U:vars	date:ppp
-SC:Analytics.hs:prop_checkExtraMaskedReturns25	U:vars/echo	echo date:ppp
+SC:Analytics.hs:prop_checkExtraMaskedReturns24	U:prog-output,time/program	date:ppp
+SC:Analytics.hs:prop_checkExtraMaskedReturns25	U:prog-output,time/program,echo	echo date:ppp
 SC:Analytics.hs:prop_checkExtraMaskedReturns27	S	false
 SC:Analytics.hs:prop_checkExtraMaskedReturns28	S	false
 SC:Analytics.hs:prop_checkExtraMaskedReturns33	U:race/pipeline	false true
