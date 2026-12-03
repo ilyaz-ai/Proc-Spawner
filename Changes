@@ -305,6 +305,13 @@ post-0.14
         (P3 done), large-subset-state.md section 7 (and its .html), TODO
         A13; the parts named only for the change of ShellSpawn.pm marked
         in line.
+      - X107 (ours, open; pspawn-known-issues.md, TODO part B): the
+        detector large-subset-features.pl names read -rpfoobar r readopt,
+        as its pattern takes the letters of -p's argument for options;
+        found on the branch posix-first (its parser test LS:345).  The
+        corpus snippet of that form behaves alike in all three shells:
+        the match is not affected.  Not fixed yet: the parse results'
+        digest covers the detector.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

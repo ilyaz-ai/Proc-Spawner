@@ -385,6 +385,17 @@ and how to go on: doc/large-subset/large-subset-review.md.
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
+<a id="my-b-x107-readopt"></a>
+
+```text
+ - X107 (pspawn-known-issues.md; found 2026-12-03): the detector
+   large-subset-features.pl names read -rpfoobar r readopt, as its
+   pattern takes the prompt's letters for options.  Fix: stop the
+   letters at p (-[A-Za-oq-z]*[nstadeiuN]); then make corpus-digest
+   and the parse results' record (large-subset-state.md, section 3),
+   and make corpus-shells for its line in large-subset-shells.tsv.
+```
+
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
 ```text
