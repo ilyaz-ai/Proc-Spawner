@@ -241,6 +241,7 @@ Part     = [ '$', N ], [ '"$', N ]                            # N may also be 0-
   - `shift` past the end, `export`/`unset`/`local` of a bad name from an expansion, `local` outside a function reached through a dynamic name, and an assignment to a readonly variable stop the shell with status 2;
   - `${x:?w}` stops with 2;
   - `cd` with `HOME` unset: before 0.04 it stayed and succeeded, as dash; since 0.04 it is an error, `cd: HOME not set`, status 1, as bash (N4, rule E);
+  - `cd` with more than one operand, written in the text or made by an expansion: `cd: too many arguments`, status 1, as bash (rule E's `cdargs`; known issue [X54](../pspawn-known-issues.md#my-x54)); since post-0.14 a setting (R3, 2026-12-03: POSIX leaves it to the application, XBD 12.1): `PROC_SHELLSPAWN_CD_EXTRA_OPERANDS`, or `$Proc::ShellSpawn::CD_EXTRA_OPERANDS` at run time, is `error` (the default, as above) or `ignore` (the first operand, as dash; everything else as with that one alone: options, `cd -`, the messages);
   - `command -v` of an unknown name gives 127;
   - `getopts` with grouped options sets `OPTIND` as dash does.
 - `eval` and `.` parse with `Proc::ShellSubset::Large::parse`; `.` searches only `PATH` for a name without `/`.

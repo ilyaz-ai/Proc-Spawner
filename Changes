@@ -621,6 +621,39 @@ post-0.14
         readopt (B, readn), as its pattern takes the prompt foobar for
         options (the a); the parse results depend on the detector, so it
         is left as it is, for the author.
+      - R3 decided (2026-12-03; X54's question, TODO A13): cd with more
+        than one operand is outside POSIX (XBD 12.1: cd's synopsis allows
+        one operand, and binds the application).  ShellSpawn keeps rule E's
+        cdargs by default, "cd: too many arguments", status 1, as bash,
+        for operands written in the text and made by an expansion alike;
+        PROC_SHELLSPAWN_CD_EXTRA_OPERANDS (or
+        $Proc::ShellSpawn::CD_EXTRA_OPERANDS, read when cd runs) chooses:
+        error (the default) or ignore, as dash: the first operand, and
+        everything else as with that one alone (the options, cd - x is
+        cd -, an empty operand, the messages).  Another value dies, naming
+        it: the variable when the module loads, the Perl variable when cd
+        runs.  Tests: t/programs.t (12 strings by default, with error and
+        with ignore; ignore against dash; a bad value at load and at run
+        time).  Documented in ShellSpawn.pm, large-subset-spec.md (the
+        list of A5's exceptions), shell-subset-spec.md (cd; its sentence
+        on several fields, of before X54 and X80, corrected),
+        large-subset-logical.md and -dialect-features.md (cdargs),
+        pspawn-known-issues.md (X54), TODO (the variables).
+        large-subset-match-known.tsv: 95 lines for the 31 snippets
+        (NB:10012, operands in its text, and 30 given them by a program's
+        answer) in their environments as bash (A5 in their others); make
+        corpus-rereport over the stored runs of 2026-12-01: of the
+        records only large-subset-match.tsv changed, exactly the 31 from
+        not legalized to legalized: legalized 1,719 -> 1,750, not
+        legalized 41 -> 10 (open 107 -> 76); stamped.  The default is
+        unchanged, and so are the runs' results (the corpus runs were not
+        made again).  In line: README (How close; also its count of the
+        snippets that need two rulings: two, not one),
+        large-subset-environment.md sections 9, 11 (R3 in the table of
+        rulings) and 12, large-subset-match-raw.md, large-subset-review.md
+        (P3 done), large-subset-state.md section 7 (and its .html), TODO
+        A13; the parts named only for the change of ShellSpawn.pm marked
+        in line.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

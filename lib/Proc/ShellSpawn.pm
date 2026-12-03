@@ -995,6 +995,13 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
         my ($n, $w) = splice @s, 0, 2;
         expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
 
+# cd with more than one operand (R3, 2026-12-03; rule E's row cdargs): POSIX leaves it to the application (XBD 12.1: cd's
+# synopsis allows one operand).  PROC_SHELLSPAWN_CD_EXTRA_OPERANDS, or $CD_EXTRA_OPERANDS at run time: error (the default:
+# "cd: too many arguments", status 1, as bash) or ignore (cd takes the first operand and ignores the others, as dash; so
+# cd - x is cd -); either way whether the operands are written in the text or made by an expansion (X54, X80). [XBD 12.1: unspec; rule E, R3]
+our $CD_EXTRA_OPERANDS = $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} || 'error';
+die "PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: '$CD_EXTRA_OPERANDS' is neither error nor ignore\n"
+  unless $CD_EXTRA_OPERANDS =~ /\A(?:error|ignore)\z/;
 sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
   my ($c, $x, $k) = @_;
   my $go = sub {
@@ -1005,12 +1012,15 @@ sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
         my $o = shift @f; last if $o eq '--';
         return msg($c, "cd: Illegal option -$1", done($k, 2)) if $o =~ /^-[LPe]*([^LPe])/;
         $phys = $_ eq 'P' for $o =~ /[LP]/g } }   # (-e: cd -P here fails when it cannot tell the path, so -e changes nothing) [XCU cd OPTIONS -e]
+    my $extra = $CD_EXTRA_OPERANDS // '';   # (R3; read at run time)
+    die "Proc::ShellSpawn: \$CD_EXTRA_OPERANDS '$extra' is neither error nor ignore\n" unless $extra =~ /\A(?:error|ignore)\z/;
+    splice @f, 1 if $extra eq 'ignore';   # the first operand alone, as dash; then everything as with one operand [XBD 12.1: R3]
     my $d = @f ? $f[0] : var($c, 'HOME');   # [XCU cd 2]
     my $dash = @f == 1 && $d eq '-' and $d = var($c, 'OLDPWD');   # cd -: back, and print where [XCU cd OPERANDS -]
     $d = '.' if $dash && $d eq '';   # X74: cd - with OLDPWD empty or unset is cd ., so OLDPWD becomes this directory, and it
       # prints the directory, as dash (A5; bash: "OLDPWD not set", status 1) [XCU cd OPERANDS - unspec (OLDPWD not absolute): A5]
-    return msg($c, "cd: too many arguments", done($k, 1)) if @f > 1;   # as bash (rule E), also when an expansion gives the
-      # extra fields at run time (X54); counted after the expansion of every operand word and the options (X80) [XCU cd unspec: rule E]
+    return msg($c, "cd: too many arguments", done($k, 1)) if @f > 1;   # as bash (rule E; R3: the default), also when an expansion
+      # gives the extra fields at run time (X54); counted after the expansion of every operand word and the options (X80) [XCU cd unspec: rule E]
     return msg($c, "cd: null directory", done($k, 1)) if @f && $d eq '';   # an empty operand (D7; both shells take it as .,
       # X74); status 1, as the other errors of cd's operands here [XCU cd OPERANDS: '']
     return msg($c, "cd: HOME not set", done($k, 1)) if !@f && !isset($c, 'HOME');   # as bash (rule E; N4) [XCU cd 1 impl-def: rule E]

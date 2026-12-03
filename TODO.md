@@ -195,15 +195,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-a13"></a>
 
 ```text
-13. X27, section 11: 7 snippets where bash = ShellSpawn != dash and no ruling
+13. X27, section 11: snippets where bash = ShellSpawn != dash and no ruling
     legalizes it (and 2 with cd -, in B): [^...] in a pattern (2) and
     return outside a function (1), as rule E but not yet listed under it;
     echo foo 42>/dev/null (dash: one-digit fd numbers only; also, in
     step 3, head -<$LINENUM + 10> filename, NB:6724); echo $LINENO
-    after a #! line (dash: empty); cd with extra words (dash ignores them;
-    in step 3 also 30 samples where a program's answer gives cd its
-    operands, cd $(find . -name config): bash and ShellSpawn, since X54, "too
-    many arguments", status 1); [^...] also in step 3 (mv
+    after a #! line (dash: empty); [^...] also in step 3 (mv
     /mnt/usbdisk/[^l]* ...);
     races between the elements of a pipeline: ls -a | tee output.file,
     and since the runs of post-0.11 cat lol | sed ... > lol (sed's
@@ -225,16 +222,21 @@ and how to go on: doc/large-subset/large-subset-review.md.
     of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
     of 2026-12-01 the same 38 and TL:common/du.md:33; on the branch
     posix-first, the runs of 2026-12-02 the same less the 2 of fdmulti,
-    which a ruling D7 legalizes there (XCU 2.7).  Proposals:
-    (a) 9 are covered by decided rows of rule E (cdargs with the operands
-    in the text: NB:10012; caret: NB:5607, two ShellCheck tests and, since
+    which a ruling D7 legalizes there (XCU 2.7).
+    Decided 2026-12-03 as the ruling R3 (X54's question): cd with more
+    than one operand, written in the text (NB:10012, cdargs) or made by an
+    expansion (30 samples where a program's answer gives cd its operands,
+    cd $(find . -name config)): "too many arguments", status 1, as bash,
+    by default; PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore gives dash's way
+    (the first operand); the 31 legalized by lines of
+    large-subset-match-known.tsv in their environments as bash (not
+    legalized 41 -> 10; on posix-first 38 -> 7).  Proposal for the rest:
+    8 are covered by decided rows of rule E (caret: NB:5607, two
+    ShellCheck tests and, since
     the runs of 2026-12-01, TL:common/du.md:33 (.[^.]*);
     returnout 1; fdmulti 2, NB:6724 among them; lineno 1) that
     large-subset-match-known.tsv has no line for: confirm them, then a
-    line each; (b) the other 30 (cd given several operands by an
-    expansion: ShellSpawn says "too many arguments", status 1, as bash,
-    since X54; dash takes the first): decide X54's open question, whether
-    rule E's cdargs covers operands made at run time.
+    line each.
 ```
 
 <a id="my-a15"></a>
@@ -703,7 +705,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
 
 ```text
  - The choices now set by environment variables (PROC_SHELLSPAWN_END,
-   _ECHO, _SH, _BIN, _INPROC, _ENVNAMES; PROC_SPAWNER_MISSING): a stopgap (the user,
+   _ECHO, _SH, _BIN, _INPROC, _ENVNAMES, _CD_EXTRA_OPERANDS;
+   PROC_SPAWNER_MISSING): a stopgap (the user,
    2026-11-15); eventually each is an argument of the API, with no action
    at a distance.
 ```

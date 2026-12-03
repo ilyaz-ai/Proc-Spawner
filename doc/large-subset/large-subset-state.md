@@ -527,7 +527,7 @@ What the classes hold:
 - As neither (1): `eval app …` (above).
 - Dash = bash, ShellSpawn differs (1): `cd ""` (above).
 - Dash = ShellSpawn: `%job` words (not found in dash, `fg` without job control in bash), statuses of errors at run time (rule A5: `.` of a missing file, `cd`, `shift`), `alias -g`, `cd -` with `OLDPWD` unset (dash prints the directory, bash fails).
-- Bash = ShellSpawn: the interactive builtins (B2), `return` outside a function (rule E), and `cd` with two operands or more (bash fails, dash takes the first: known issue [X54](../pspawn-known-issues.md#my-x54), whether this is allowed is open).
+- Bash = ShellSpawn: the interactive builtins (B2), `return` outside a function (rule E), and `cd` with two operands or more (bash fails, dash takes the first: known issue [X54](../pspawn-known-issues.md#my-x54); allowed by the ruling R3 of 2026-12-03, rule E's `cdargs`, and `PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore` takes the first, as dash).
 - All three differ: the interactive builtins again (bash prints help or errors), `times`, and `. script`, which reads the program `script` (each fails in its own way).
 - Rejected alone (18): what makes sense only where it ran (`break`, `continue`, `local`, `.` alone, `read` or `shift` whose operands came from expansions), the listings `set` and `trap` alone, and `alias '=foo'` (B1).
 
