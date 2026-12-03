@@ -70,20 +70,19 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
      │          ├──     2  chance                                     0          2     0
      │          └──     1  not legalized (1 already in TODO)          0          0     1
      ├──   412  ShellSpawn = bash                                   130        276     6
-     │          ├── 337  legalized by rulings³                      130        207     0
+     │          ├── 338  legalized by rulings³                      130        208     0
      │          ├──  64  ~ with HOME empty: awaiting A12              0         64     0
      │          ├──   2  chance                                       0          0     2
-     │          └──   9  not legalized                                0          5     4
+     │          └──   8  not legalized                                0          4     4
      ├──   151  ShellSpawn ≠ dash, ShellSpawn ≠ bash                  9        124    18
      │          ├── 110  legalized by rulings⁴                        9         87    14
      │          ├──  40  chance                                       0         37     3
      │          └──   1  not legalized                                0          0     1
      └──    60  depends on the environment                            1         51     8
                 ├── 43  ShellSpawn = dash in some, = bash in others         0         36     7
-                │      ├── 10  legalized by rulings⁵                  0          3     7
+                │      ├── 40  legalized by rulings⁵                  0         33     7
                 │      ├──  2  ~ with HOME empty: awaiting A12         0          2     0
-                │      ├──  1  chance                                 0          1     0
-                │      └── 30  not legalized                          0         30     0
+                │      └──  1  chance                                 0          1     0
                 ├── 11  ShellSpawn = dash in some, ≠ both in others         0         10     1
                 │      ├── 6  legalized by rulings⁶                   0          5     1
                 │      └── 5  chance                                  0          5     0
@@ -97,27 +96,27 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
 
 ¹ As above.
 ² A4 1, Q2 1.
-³ G16 166, builtin-vs-coreutils 130, B2 31, rule E 12.
+³ G16 166, builtin-vs-coreutils 130, B2 31, rule E 12, R3 (2026-12-03) 1.
 ⁴ $0 36, B2 36, A4 16, builtin-vs-coreutils 8, messages 8, A5 4, Q2 1, the runner 1.
-⁵ A5 9, builtin-vs-coreutils 7, rule E 3.
+⁵ A5 39, R3 (2026-12-03) 30, builtin-vs-coreutils 7, rule E 3.
 ⁶ A5 3, messages 3, R2 (2026-12-01) 2, A5 + messages 1.
 ⁷ $0 2, builtin-vs-coreutils 1.
 ⁸ $0 3, A5 3.
 
-In each footnote a snippet counts once under every ruling its record names (a record that names "A5, and messages …" as one rule counts under "A5 + messages" only), so a footnote may add up to more than its row (³: 339 for 337 snippets).
+In each footnote a snippet counts once under every ruling its record names (a record that names "A5, and messages …" as one rule counts under "A5 + messages" only), so a footnote may add up to more than its row (³: 340 for 338 snippets).
 
 ## <a id="my-the-totals"></a>The totals
 
-ShellSpawn differs from at least one shell in 1,884 = 5 + 1,879 snippets (5 where dash = bash, 1,879 where dash ≠ bash). They fall into four groups, 1,724 + 66 + 52 + 42 = 1,884:
+ShellSpawn differs from at least one shell in 1,884 = 5 + 1,879 snippets (5 where dash = bash, 1,879 where dash ≠ bash). They fall into four groups, 1,755 + 66 + 52 + 11 = 1,884:
 
-- legalized by rulings: 1,724;
+- legalized by rulings: 1,755;
 - awaiting A12: 66;
 - chance: 52;
-- not legalized: 42 (the 41 of section 11, and `test 2>&1 > cow`).
+- not legalized: 11 (the 10 of section 11, and `test 2>&1 > cow`).
 
 (The runs of 2026-11-22, counted with [X87](../pspawn-known-issues.md#my-x87) fixed, as section 11: 1,813 = 1,658 + 66 + 48 + 41; before that fix: 1,638, 88, 48 and 39.)
 
-The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,724. Three count snippets outside the legalized group too: A5 1,310 = 1,272 legalized + 2 awaiting A12 + 5 chance + 31 not legalized; G16 232 = 166 + 66 awaiting A12; rule E 16 = 15 + 1 not legalized. (On 2026-11-17 also builtin-vs-coreutils, 128 = 127 + 1 chance: `echo $(date) "0" | tee -a log.csv`, legalized now, section 11.) What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
+The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,755. Three count snippets outside the legalized group too: A5 1,310 = 1,302 legalized + 2 awaiting A12 + 5 chance + 1 not legalized; G16 232 = 166 + 66 awaiting A12; rule E 16 = 15 + 1 not legalized. (On 2026-11-17 also builtin-vs-coreutils, 128 = 127 + 1 chance: `echo $(date) "0" | tee -a log.csv`, legalized now, section 11.) What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
 
 | Ruling | Snippets |
 |---|---|
@@ -126,6 +125,7 @@ The rulings, by how many snippets' records name each, whatever the snippet's gro
 | builtin-vs-coreutils | 146 |
 | B2 | 67 |
 | $0 | 41 |
+| R3 (2026-12-03) | 31 |
 | A4 | 17 |
 | rule E | 16 |
 | messages | 11 |
