@@ -389,3 +389,5 @@ rej -  LS:341  trap --
 ok  -  LS:342  command shift; command . ./f; command eval 'echo x'; command exit 3
 rej -  LS:343  command export a=1
 ok  -  LS:344  for i in 1; do (for j in 2; do break 2; done); continue 9; done
+# -p's argument in the same word as other options (corpus snippet SC:Analytics.hs:prop_checkArrayWithoutIndex11; not POSIX, as both)
+ok  -  LS:345  read -rpfoobar r

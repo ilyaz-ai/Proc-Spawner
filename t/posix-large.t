@@ -237,6 +237,8 @@ SKIP: { skip 'the program kill and sleep: not on Windows', 1 if $WIN;
   check($w, q{set -- ''"$@"; echo $#; set --; set -- """$@"; echo $#; set --; set -- a; set -- ''"$@"; echo $# "[$1]"}, "1\n1\n1 [a]\n", 0);
   $w = 'item 18, the literal forms (before: from expansions only)';
   check("$w: XCU read -d", q{printf 'a:b' | { read -d : v; echo "[$v] $?"; read -r -d '' w; echo "[$w] $?"; }}, "[a] 0\n[b] 1\n", 0);
+  check("$w: read -rpX, -p's argument in the same word as -r (XBD 12.1 2.a, 12.2 G5; -p: not POSIX, as both); no prompt, as stdin is no terminal",
+        q{printf 'a\\\\b\n' | { read -rpX v; printf '[%s] %s\n' "$v" "$?"; }}, "[a\\b] 0\n", 0);
   check("$w: XCU cd -P -e; XBD 12.2 G10", 'mkdir -p d; cd -P -e d && cd -L -e -- .. && echo ok', "ok\n", 0);
   put_file('f18', "echo dot \$#\n");
   check("$w: XCU 2.15 dot, umask, unalias, hash, type, jobs, ulimit with '--'",

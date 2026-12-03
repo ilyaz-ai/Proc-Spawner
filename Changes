@@ -609,6 +609,18 @@ post-0.14
         the restricted match (says nothing 134); its header no longer
         names the restriction.  With main's match the fixed tool gives
         main's record unchanged.
+      - read with -p's argument in the same word as other options
+        (read -rpfoobar r, the corpus snippet
+        SC:Analytics.hs:prop_checkArrayWithoutIndex11; XBD 12.1 2.a, 12.2
+        G5), which this branch's parser takes: a line of
+        t/parser/large-subset-tests.pl (LS:345; make corpus-shells: its
+        line in large-subset-shells.tsv, the only change there) and a check
+        of t/posix-large.t, item 18 (read -rpX v reads into v, as dash and
+        bash; no prompt, as stdin is no terminal).  ❰BUG❱ (ours, the
+        detector, large-subset-features.pl, not fixed): it names LS:345
+        readopt (B, readn), as its pattern takes the prompt foobar for
+        options (the a); the parse results depend on the detector, so it
+        is left as it is, for the author.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
