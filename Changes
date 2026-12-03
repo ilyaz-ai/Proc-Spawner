@@ -547,6 +547,34 @@ post-0.14
         X105, the Wine collection's tools/regroup.pl counts in L, and takes
         out of "same", a chance snippet that the Windows runs never had (the
         reason for the restriction above).
+      - Fixed X106 (large-subset-blocks.pl, the levels; ours, found
+        2026-12-02): the large parser gives a $(( )) holding an expansion
+        as a Word, not a string, and arith() scanned the reference's text
+        ARRAY(0x...): a variable ARRAY that is not there, and not the names
+        and command substitutions inside.  Now a Word's literal text is
+        scanned with a number standing for each expansion, and the
+        expansions are walked as in double quotes (XCU 2.6.4); -o writes the
+        Word's text (blocks.jsonl had the address in 9 texts), and a name of
+        export from an expansion as a word.  Test: t/blocks.t (new).  The
+        records made again from the stored runs of 2026-12-01 (make
+        corpus-rereport) and stamped: large-subset-provenance.tsv and
+        -step3.tsv, 7 samples (NB:661, NB:5497, NB:5817, NB:6756, NB:11877,
+        prop_checkExtraMaskedReturns24 and 25) without vars, with
+        prog-output and time or args; NB:5497 almost strict (pass), 5 of
+        control and NB:5817 still of affects-shell, all 6 of affects-shell
+        before; large-subset-match.tsv, NB:5497's level only (legalized by
+        A5 as before, as the 5 others the match lists).  The levels: values
+        passed on unchanged 671 -> 672, undecided 3,560 -> 3,559 (partially
+        decided 3,508 -> 3,507); step 3's classes: pass 664 -> 665, control
+        2,474 -> 2,479, affects-shell 1,034 -> 1,028.  The runs themselves
+        are as they were (step 2 set a variable ARRAY for 5 of them; step 3
+        ran the 6 as affects-shell).  The documents in line: README (the
+        levels), large-subset-environment.md sections 1, 3, 4 and 10 to 12,
+        large-subset-state.md section 7, TODO A1; the parts that docs-check
+        named only for X103's change of lib/Proc/ShellSpawn.pm marked in line
+        (the corpus runs load ::Large: no result changes).  The Wine record
+        regrouped with the new match (and Proc-Spawner-results' corrected
+        regroup.pl, X105 of the branch posix-first): unchanged.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
