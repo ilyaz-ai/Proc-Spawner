@@ -262,6 +262,14 @@ C<empty> and C<fdmulti> on and every other option off: simple commands, pipeline
 C<{ }>, C<$( )>, quoting, redirections. Nothing else. The test C<t/parsers.t> checks that the two agree on every
 test string. See F<doc/parsers/shell-subset-spec.md>, section 9.
 
+=head1 POSIX CONFORMANCE
+
+As L<Proc::ShellSubset/"POSIX CONFORMANCE">: a subset of the shell language of POSIX.1-2024, a string outside it
+refused (no departure). The code is that of L<Proc::ShellSubset>, whose comments cite the standard; only the
+choices that differ are marked here. It has no options, so neither of the base parser's options that bring in
+bash's ways. The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
 =head1 SEE ALSO
 
 L<Proc::ShellSubset>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>.

@@ -429,6 +429,19 @@ The tree format and the grammar are described in the comments at the top of the 
 F<doc/parsers/shell-subset-spec.md>. L<Proc::ShellSubset::Small> is the same grammar with the options frozen;
 L<Proc::ShellSubset::Large> accepts much more.
 
+=head1 POSIX CONFORMANCE
+
+The grammar is a subset of the shell language of POSIX.1-2024 (XCU, chapter 2). A string outside it is refused,
+so that the caller can give it to C</bin/sh>; a refusal is not counted as a departure from POSIX. Where
+POSIX.1-2024 decides how a text is read, the parser reads it so (decision D7); where it leaves that open, the
+author's rulings decide. The comments in the code cite the standard at each choice: C<[XCU 2.x]> as specified;
+C<[XCU x unspec: RULE]> or C<[XCU x impl-def: RULE]> left open there, and decided by the ruling RULE;
+C<[subset: refused]> specified, but outside this grammar; C<[not POSIX: who]> an extension. Known issue X100 lists
+what the review of the parsers against POSIX.1-2024 found and fixed. Two options, off by default, bring in bash's
+ways: C<brace> (brace expansion, which XCU 2.6 allows as an implementation-defined expansion) and C<tilde_args>,
+which departs (XCU 2.6.1 expands C<~> after C<NAME=> only in assignments). The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
 =head1 SEE ALSO
 
 L<Proc::ShellSubset::Small>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>, F<doc/README.md>.

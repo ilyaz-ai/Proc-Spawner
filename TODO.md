@@ -403,6 +403,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
     false run in-process even when PATH lacks them; POSIX (XCU 2.9.1.4)
     would give 127, as no shell does: decide (pspawn-known-issues.md,
     X98; IP1 runs them so).
+    PROC_SHELLSPAWN_INPROC=none runs the programs, but test and [
+    comparing two strings with < or > (b_test, rule F) stay in-process
+    whatever PATH holds.  XCU 1.7 offers another way: an implementation
+    may make further utilities intrinsic, never looked up in PATH
+    (implementation-defined, though it "should not"); then command -v
+    would write their names, not the path PATH gives, as it does now.
+    What is known of the conformance: README.md, "POSIX conformance".
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
@@ -458,7 +465,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
    [[:alpha:]] in patterns, the order of a pattern's matches); read's
    trailing non-blank delimiter (X61); redir_strict and
    PROC_SHELLSPAWN_BIN (options, not the default); a job killed by a
-   signal shown by jobs as Done(143) rather than by the signal's name.
+   signal shown by jobs as Done(143) rather than by the signal's name;
+   jobs leaving out a job's command (as dash in sh -c); at exit, the wait
+   of PROC_SHELLSPAWN_END's default, shell, until each job's last command
+   has started (XCU 2.9.3.1: the shell does not wait; X1's rest, below).
+   All of them, and A28: README.md, "POSIX conformance".
    The parser pass is done (X100, X99), its parse results recorded
    (40,465 accepted, 56 more).  The corpus runs of this branch: make
    corpus-all of 2026-12-02 (c8492ca), stored as
@@ -708,7 +719,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    _ECHO, _SH, _BIN, _INPROC, _ENVNAMES, _CD_EXTRA_OPERANDS;
    PROC_SPAWNER_MISSING): a stopgap (the user,
    2026-11-15); eventually each is an argument of the API, with no action
-   at a distance.
+   at a distance.  What each value means for POSIX conformance:
+   README.md, "POSIX conformance"; the POD of Proc::ShellSpawn,
+   ENVIRONMENT.
 ```
 
 <a id="my-b-x9-the-virtual-directory"></a>

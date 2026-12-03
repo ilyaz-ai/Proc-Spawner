@@ -465,4 +465,19 @@ a width and a precision, and heeds C<LC_NUMERIC>; C<test> has C<E<lt>> and
 C<E<gt>> (by C<LC_COLLATE>), and C<-t> of what is no descriptor number is
 false; C<pwd> is C<pwd -L> by default, and fails when the directory is gone.
 
+=head1 POSIX CONFORMANCE
+
+Where POSIX.1-2024 specifies what coreutils 9.4 does otherwise, these follow POSIX (above). Where POSIX leaves the
+choice to the implementation, they do as coreutils 9.4 does, and C<echo> as C<OPT>'s C<echo> says. All three
+C<echo>s conform: they differ only where XCU echo makes the results implementation-defined (a first operand C<-n>,
+C<-e>, C<-E> or a combination of these letters; a backslash in any operand). None is the C<echo> of XSI, an option
+of POSIX that is not claimed here. Extensions, as in coreutils: C<printf --help> and C<[ --help> (with no closing
+C<]>), and C<--version> likewise, print a short text. This is permitted: for a utility whose OPTIONS section reads
+"None", as C<printf>'s and C<test>'s do, XCU 1.4 says that the implementation "need not support any options".
+C<echo --help> and C<echo --version> write their operand, as XCU echo requires ("Implementations shall not
+support any options"). Other extensions, such as C<test>'s C<==>, C<printf>'s C<%q> and C<pwd>'s long options,
+are marked C<[not POSIX: coreutils]> in the code. L<Proc::ShellSpawn> runs these inside Perl whatever C<PATH>
+holds, which departs from XCU 2.9.1.4 (its C<PROC_SHELLSPAWN_INPROC>). The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
 =cut

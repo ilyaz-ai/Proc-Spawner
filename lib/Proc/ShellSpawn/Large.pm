@@ -288,7 +288,7 @@ sub b_umask {
 our $DEFPATH = '/usr/bin:/bin';   # command -p: bash's (glibc confstr _CS_PATH, in its order); dash adds /usr/sbin:/sbin
 # [XCU command -p impl-def: glibc's _CS_PATH, as bash]
 my %ASPROG = map +($_ => 1), qw(echo printf test [ true false pwd);   # run here also without PATH (IP1, P5): command -v
-# writes the path that PATH gives, else the name (as for a builtin found without PATH) [XCU command -v; 1.7 impl-def: IP1]
+# writes the path that PATH gives, else the name (as for a builtin found without PATH) [XCU command -v] [≠POSIX XCU 2.9.1.4 1.e: IP1, A28]
 my %INTRINSIC = map +($_ => 1),   # [XCU 1.7]
   qw(alias bg cd command fc fg getopts hash jobs kill read type ulimit umask unalias wait);
 my %RESERVED = map +($_ => 1), qw(! { } case do done elif else esac fi for if in then until while);   # [XCU 2.4]

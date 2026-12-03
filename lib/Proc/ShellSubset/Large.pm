@@ -108,7 +108,7 @@ our %TREECHK;   # checks applied to the whole tree, also where the base grammar 
 # is wrong, we may do better: 's1 < s2' and 's1 > s2' alone (also after '!') are compared by the executor itself, by bytes as
 # both shells (POSIX 2024 adds them); other forms with < or > stay rejected unless the caller sets the option test_lt_gt.
 my $TOP = qr/^(?:!?=|==|<|>|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef|a|o)|!|\()\z/;   # what may stand before an operand
-$TREECHK{$_} = sub { my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq ']';   # [XCU test: < >: POSIX.1-2024's; 1.7 impl-def: IP1]
+$TREECHK{$_} = sub { my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq ']';   # [XCU test: < >: POSIX.1-2024's; compared by the executor without a PATH search: A28]
   return '' if $O{test_lt_gt};
   my @o = $a[0] && !ref $a[0] && $a[0] eq '!' ? @a[1 .. $#a] : @a;
   return '' if @o == 3 && !ref $o[1] && $o[1] =~ /^[<>]\z/;   # rule F: the executor compares (Proc::ShellSpawn::Large::b_test)
@@ -478,6 +478,17 @@ Options: those of L<Proc::ShellSubset>, except C<brace> (brace expansion is bash
 
 The specification, with the tree additions, is F<doc/large-subset/large-subset-spec.md>; the corpus
 measurements are in F<doc/large-subset/large-subset-state.md>.
+
+=head1 POSIX CONFORMANCE
+
+As L<Proc::ShellSubset/"POSIX CONFORMANCE">: where POSIX.1-2024 decides how a text is read, the parser reads it
+so (decision D7); a string outside the subset is refused, which is not counted as a departure; each choice cites
+the standard in the code. Beyond POSIX it takes a few forms that dash and bash share, such as C<local>. Since D7
+it also takes two forms that POSIX.1-2024 added and dash 0.5.12 lacks: C<$'...'> (XCU 2.2.4) and C<;&> in
+C<case> (XCU 2.9.4.3). A form outside the subset that shows up only at run time (a command name made by an
+expansion, say) makes L<Proc::ShellSpawn> stop with status 248 (rule A4), after the commands before it have run.
+Known issue X100 lists what the review against POSIX.1-2024 found and fixed. The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO
 

@@ -191,4 +191,15 @@ rejects them).
 
 =back
 
+=head1 POSIX CONFORMANCE
+
+Where POSIX.1-2024 specifies what these builtins do, they do that (decision D7); where it leaves the choice open,
+they mostly do as dash (rule A5). The comments in the code cite the sections. Two departures are left, both in C<jobs>
+(XCU jobs): it leaves out a job's command, as dash does in C<sh -c>, and shows a job killed by a signal as
+C<Done(128+N)>, not by the signal's name. The interactive builtins doing nothing (ruling B2) is within what POSIX
+allows: it leaves C<history>, C<bind>, C<help> and C<logout> unspecified (XCU 2.9.1.4, step 1.b); C<fc> acts on the
+commands entered to an interactive shell; C<compopt>, which POSIX does not name, is an intrinsic utility here,
+never looked up in C<PATH> (XCU 1.7 leaves further intrinsic utilities to the implementation). The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
 =cut

@@ -11,6 +11,7 @@ BEGIN { *ProcSS:: = \*Proc::ShellSpawn:: }   # JU3 (post-0.12, the user, 2026-11
 # run time, as dash does (rule A5, doc/large-subset/large-subset-spec.md).  Every program started is a child of this
 # Perl process, never a grandchild.
 # POSIX.1-2024 marks (D7): [XCU 2.9.1.4] specified, done; [XCU x unspec: RULE], [... impl-def: RULE] open, RULE decides; [not POSIX: who] extension; [≠POSIX x] departs.
+# What is known of the conformance, and each setting's POSIX line: README.md, "POSIX conformance"; the POD at the end.
 #
 # Process-wide state flipped for a while, so bullet-proof only in non-threaded execution: Perl's umask,
 # set to the shell's while a redirection's file is opened (open_end); SIGINT, SIGQUIT and SIGPIPE,
@@ -58,7 +59,7 @@ our %CMD = (':' => ['Proc::ShellSpawn::b_colon'], exit => ['Proc::ShellSpawn::b_
             (map +($_ => ['Proc::ShellSpawn::b_break']), qw(break continue)),   # (JU2, post-0.12: a function each)
             (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]),
               qw(return shift set eval trap wait umask command getopts unset kill pwd)),
-            '.' => ['Proc::ShellSpawn::Large::b_dot'], (map +($_ => ['Proc::ShellSpawn::Large::b_test']), '[', 'test'));   # [XCU 1.7: pwd, test, [ intrinsic: impl-def, IP1]
+            '.' => ['Proc::ShellSpawn::Large::b_dot'], (map +($_ => ['Proc::ShellSpawn::Large::b_test']), '[', 'test'));   # [≠POSIX XCU 2.9.1.4 1.e: pwd, test, [ with IP1, test's < > always: no PATH search; A28]
 our $ONBUILTIN;   # undef, or a code ref called (HANDLER, [ARGV], {SETTINGS}) for each command where no program runs: before a
                  # builtin or function runs (cd: x_cd; export, readonly, local: x_NAME, after), a command not found ('not found',
                  # 'denied'), settings alone (x_set, ARGV empty, after)
@@ -215,6 +216,10 @@ sub wait_all { idle(0); ignoring_int(sub { loop_until(sub { !%JOBS }) }) if %JOB
 # time (a stopgap until such choices are arguments of the API): MODE[:SECONDS], MODE shell (the default), all (wait
 # until every job has ended: before post-0.12), none (exit at once: the jobs' commands not yet started never start);
 # SECONDS: wait at most that long (then as none).
+# POSIX (XCU 2.9.3.1: with no further commands, "the shell shall not wait for the subshell to terminate before exiting"):
+# shell departs only in timing (the exit waits until each job's last command has started; the jobs' output is the same);
+# all departs (it waits until every job has ended); none, and any MODE once its SECONDS are up, depart (commands of a
+# job not yet started never run).
 our $END_WAIT = $ENV{PROC_SHELLSPAWN_END} // 'shell';
 sub end_wait_mode { my ($m, $s) = ($_[0] // '') =~ /\A(shell|all|none)?(?::(\d+(?:\.\d*)?))?\z/ or return; ($m // 'shell', $s) }
 (end_wait_mode($END_WAIT))[0] // do { my $v = $END_WAIT; $END_WAIT = 'shell';   # (so that END does not complain again)
@@ -275,12 +280,21 @@ sub write_fd {   # as put, then $k->(ERRNO or undef): EBADF when the fd is close
 # printf test [ true false, and since post-0.10 pwd (b_pwd runs it as 'pwd -L', X23), on every platform;
 # PROC_SHELLSPAWN_INPROC changes the default (none: the programs; names:
 # only these; all), and %INPROC can be changed at run time.  A name with a '/' is always a program.
-our @INPROC = qw(echo printf test [ true false pwd);   # [XCU 1.7 impl-def: IP1, R-program]
+# POSIX: all departs: XCU 2.9.1.4 1.e runs a built-in only when the PATH search finds the directory it belongs to (else
+# the program found, or 127); these run without a search, so PATH=/nowhere; echo hi prints hi, and an echo earlier on
+# PATH is passed over (dash and bash too run their own whatever PATH holds); open, TODO A28.  none conforms (the program
+# PATH finds), but for test's and ['s s1 < s2 and s1 > s2, which Large's b_test compares here whatever PATH holds.  A
+# list: as all for the names listed, as none for the others.  (XCU 1.7 would let them be intrinsic, never looked up in
+# PATH, as implementation-defined, though implementations "should not"; they are not: command -v writes PATH's path.)
+our @INPROC = qw(echo printf test [ true false pwd);   # [≠POSIX XCU 2.9.1.4 1.e: no PATH search; IP1, A28; R-program]
 our %INPROC = map +($_ => 1), map $_ eq 'all' ? @INPROC : $_ eq 'none' ? () : $_,
   split ' ', $ENV{PROC_SHELLSPAWN_INPROC} // 'all';
 # Whose echo the in-process echo is (decision EC1, the user, 2026-11-09): coreutils (the default; it heeds POSIXLY_CORRECT),
 # dash or bash (their builtins, which do not); $ECHO can be changed at run time.  The program echo (not in %INPROC) is not
 # affected. [XCU echo impl-def: R-program, EC1]
+# POSIX: coreutils, dash and bash all conform: they differ only where XCU echo makes the results implementation-defined
+# (a first operand of '-' and one or more of e, E, n; a backslash in any operand).  None is XSI's echo (escapes always,
+# -n written as a string), an option of POSIX that is not claimed here.
 our $ECHO = $ENV{PROC_SHELLSPAWN_ECHO} || 'coreutils';
 die "PROC_SHELLSPAWN_ECHO: '$ECHO' is none of coreutils, dash, bash\n" unless $ECHO =~ /\A(?:coreutils|dash|bash)\z/;
 
@@ -291,6 +305,9 @@ die "PROC_SHELLSPAWN_ECHO: '$ECHO' is none of coreutils, dash, bash\n" unless $E
 # an argument: through the primitive system1 on Windows, Perl's own spawn drops a " from it,
 # and splits it at blanks too if it has one (❰BUG❱ in
 # Perl, doc/perl-win32-system-bugs.md, 1); not worked around.
+# POSIX: program conforms.  auto departs only where POSIX gives an error: with no sh in @BIN or on PATH, XCU 2.9.1.4
+# 1.e.ii says not found, 127, and Perl runs as sh instead (meant for Windows).  perl departs: Perl stands in for sh also
+# when PATH has one, and takes only the parser's subset.
 our $SH = $ENV{PROC_SHELLSPAWN_SH} || 'auto';
 die "PROC_SHELLSPAWN_SH: '$SH' is none of auto, perl, program\n" unless $SH =~ /\A(?:auto|perl|program)\z/;
 sub sh_argv {   # the argv of sh as Perl, or undef: run the program sh
@@ -343,6 +360,8 @@ sub sh_main {   # sh -c TEXT [NAME [ARGS]], sh FILE [ARGS], sh [-s] [ARGS] (the 
 # %ProgramFiles%, %ProgramW6432%, %LOCALAPPDATA%\Programs), MSYS2's (%SystemDrive%\msys64\usr\bin) and Cygwin's
 # (%SystemDrive%\cygwin64\bin) that has cat.exe; elsewhere none.  Also on Windows, a program of the system's own (under
 # %SystemRoot%) named sort, find, timeout or expand is never taken for the POSIX one: they differ.  @BIN at run time.
+# POSIX: unset (but on Windows) and none conform; directories given depart, as they are searched before PATH (XBD 8.3
+# PATH; XCU 2.9.1.4 1.e).  Windows, and the fallbacks there: POSIX does not cover them.
 our @BIN = !defined $ENV{PROC_SHELLSPAWN_BIN} ? ($WIN ? win_posix_bin() : ())
          : $ENV{PROC_SHELLSPAWN_BIN} eq 'none' ? () : Proc::Spawner::path_split($ENV{PROC_SHELLSPAWN_BIN});
 sub win_posix_bin {
@@ -379,7 +398,7 @@ sub not_found { my $e = shift; $e ? do { local $! = $e; "$!" } : 'not found' }  
 sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns its process node or undef
   my ($c, $map, $argv, $env, $k, $search, $pre) = @_;   # $search: the PATH to look in, if not the command's own (command -p);
                                                         # $pre: 'exec: ' before the message of exec's command that does not start
-  if ($INPROC{$argv->[0]}) { tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env; return inproc($c, $map, $argv, \%v, $k) }   # (X89) [XCU 1.7 impl-def: IP1]
+  if ($INPROC{$argv->[0]}) { tie my %v, 'Proc::ShellSpawn::CmdEnv', $c, $env; return inproc($c, $map, $argv, \%v, $k) }   # (X89) [≠POSIX XCU 2.9.1.4 1.e: no PATH search; IP1, A28]
   my %e = (%{$c->{sh}{vars}}{grep $c->{sh}{exp}{$_} && /^[A-Za-z_][A-Za-z_0-9]*\z/, keys %{$c->{sh}{vars}}}, %$env);   # as dash:
     # names only [XCU 2.9.1.6 1.a unspec: A5]
   my $look = $search // (exists $env->{PATH} ? $env->{PATH} : $c->{sh}{vars}{PATH});   # X73: the shell's PATH, exported or not (or
@@ -999,6 +1018,9 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
 # synopsis allows one operand).  PROC_SHELLSPAWN_CD_EXTRA_OPERANDS, or $CD_EXTRA_OPERANDS at run time: error (the default:
 # "cd: too many arguments", status 1, as bash) or ignore (cd takes the first operand and ignores the others, as dash; so
 # cd - x is cd -); either way whether the operands are written in the text or made by an expansion (X54, X80). [XBD 12.1: unspec; rule E, R3]
+# POSIX: error and ignore both conform: a conforming application gives cd one operand at most (XBD 12.1: "the
+# relationships between arguments depicted in the SYNOPSIS sections are mandatory requirements placed on conforming
+# applications"; cd [-L] [directory], cd -P [-e] [directory]).
 our $CD_EXTRA_OPERANDS = $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} || 'error';
 die "PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: '$CD_EXTRA_OPERANDS' is neither error nor ignore\n"
   unless $CD_EXTRA_OPERANDS =~ /\A(?:error|ignore)\z/;
@@ -1220,6 +1242,7 @@ require Proc::ShellSpawn::Builtins;
 # environment block spells them, but PATH (Windows spells it Path; the shell needs PATH, as Cygwin makes it); the values
 # from %ENV.  PROC_SHELLSPAWN_ENVNAMES (or $Proc::ShellSpawn::ENV_NAMES before run): 'block', the default, or 'upper',
 # the names as %ENV gives them (A22 (b)), so that on Windows only an upper-case name reaches a shell of ours.
+# POSIX: the two are the same outside Windows (%ENV's names as they are); POSIX does not cover Windows.
 our $ENV_NAMES = $ENV{PROC_SHELLSPAWN_ENVNAMES} // 'block';
 die "PROC_SHELLSPAWN_ENVNAMES: '$ENV_NAMES' is neither block nor upper\n" unless $ENV_NAMES =~ /\A(?:block|upper)\z/;
 sub env_vars {
@@ -1292,3 +1315,151 @@ sub DELETE { delete $_[0]->full->{$_[1]} }
 sub CLEAR { %{$_[0]->full} = () }
 
 1;
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+Proc::ShellSpawn - run shell command strings from Perl, without /bin/sh and without fork (EXPERIMENTAL)
+
+=head1 SYNOPSIS
+
+  use Proc::ShellSubset::Large;   # run() uses the largest parser loaded
+  use Proc::ShellSpawn;
+  my ($status, $error) = Proc::ShellSpawn::run('printf "%s\n" a b | wc -l; echo "$1"', args => ['x']);
+  defined $status or warn "outside the subset: $error->{error} at $error->{pos}\n";
+
+=head1 DESCRIPTION
+
+C<run(STRING, %OPTIONS)> runs STRING as C<sh -c STRING> would, and returns the shell's exit status. STRING is
+parsed first, by the largest parser loaded: L<Proc::ShellSubset::Large>, else L<Proc::ShellSubset>, else
+L<Proc::ShellSubset::Small>; with none loaded, L<Proc::ShellSubset> is loaded (C<< parser => CODE >> chooses
+another). If STRING is outside that parser's subset, nothing runs, and C<run> returns C<(undef, ERROR)>, ERROR
+being the parser's error hash. Loops, subshells, C<$( )> and pipelines of compound commands run inside the Perl
+process; every program is a child of this process, started by L<Proc::Spawner>. Background jobs go on after
+C<run> returns. The other options (C<args>, C<arg0>, C<opt>, C<interactive>, C<redir_strict>) are described in the
+comment above C<run> in the module.
+
+C<use Proc::ShellSpawn 'sh'> runs the module as C<sh> with C<@ARGV> (C<-c TEXT [NAME [ARGS]]>, a file, or the
+standard input), then exits. A command C<sh> of a string may run so (C<PROC_SHELLSPAWN_SH>, below).
+
+The documentation for users: F<README.md> (what the distribution is, how close it comes to dash and bash, and its
+section "POSIX conformance"); F<doc/parsers/shell-subset-spec.md> and F<doc/large-subset/large-subset-spec.md>
+(what the subsets mean when they run); F<doc/pspawn-design.md> (the design; its section 6, background jobs and
+the exit); F<doc/pspawn-shell-windows.md> (Windows); F<doc/pspawn-known-issues.md>. The map of all the documents:
+L<Proc::Spawner::Docs>.
+
+=head1 ENVIRONMENT
+
+Each variable is read when the module is loaded, and each has a Perl variable of the module, which a program may
+change later (a stopgap until such choices are arguments of C<run>). A value that a variable does not know makes
+the module die when it is loaded, naming it, but for C<PROC_SHELLSPAWN_INPROC> and C<PROC_SHELLSPAWN_BIN>. The
+lines "POSIX:" say what each value means for conformance to POSIX.1-2024 (L</POSIX CONFORMANCE>).
+
+=over 4
+
+=item C<PROC_SHELLSPAWN_INPROC> (C<%Proc::ShellSpawn::INPROC>)
+
+Which of C<echo>, C<printf>, C<test>, C<[>, C<true>, C<false> and C<pwd> run inside Perl, as the GNU coreutils
+programs of those names behave (L<Proc::ShellSpawn::Programs>), instead of as the programs: C<all> (the default),
+C<none>, or names separated by blanks.
+
+POSIX: C<all> departs. XCU 2.9.1.4 runs a built-in only when the search through C<PATH> finds the directory it
+belongs to, and otherwise the program found, or fails with status 127; these run whatever C<PATH> holds (an open
+decision: TODO A28). C<none> conforms, except that C<test> and C<[> comparing two strings with C<< < >> or
+C<< > >> are still done inside Perl. A list: as C<all> for the names listed, as C<none> for the others.
+
+=item C<PROC_SHELLSPAWN_END> (C<$Proc::ShellSpawn::END_WAIT>)
+
+What the Perl program does when it exits while background jobs of a string remain: C<MODE[:SECONDS]>. MODE is
+C<shell> (the default: wait while a job has a command still to start, then exit and leave the running ones),
+C<all> (wait until every job has ended) or C<none> (exit at once); C<:SECONDS> caps the wait, after which the
+program exits as with C<none>.
+
+POSIX (XCU 2.9.3.1: the shell "shall not wait" for its background jobs before exiting): C<shell> departs only in
+timing (the exit comes once the last command of each job has started; the output is the same). C<all> departs.
+C<none>, and any MODE once its SECONDS are up, depart: commands of a job not yet started never run.
+
+=item C<PROC_SHELLSPAWN_ECHO> (C<$Proc::ShellSpawn::ECHO>)
+
+Whose C<echo> the one inside Perl is: C<coreutils> (the default; it heeds C<POSIXLY_CORRECT>), C<dash> or C<bash>
+(their builtins).
+
+POSIX: all three conform. They differ only where XCU echo makes the results implementation-defined: a first
+operand C<-n>, C<-e>, C<-E> or a combination of these letters, and a backslash in any operand. None is the echo of
+XSI, an option of POSIX that is not claimed here.
+
+=item C<PROC_SHELLSPAWN_SH> (C<$Proc::ShellSpawn::SH>)
+
+When a command C<sh> (named with no directory) runs Perl with this module instead of a program: C<auto> (the
+default: when neither the directories of C<PROC_SHELLSPAWN_BIN> nor C<PATH> has a C<sh>), C<perl> (always) or
+C<program> (never).
+
+POSIX: C<program> conforms. C<auto> departs only where POSIX gives an error (no C<sh> found: "not found", status
+127); it is meant for Windows. C<perl> departs: Perl stands in for C<sh> even when C<PATH> has one, and takes only
+the parser's subset.
+
+=item C<PROC_SHELLSPAWN_BIN> (C<@Proc::ShellSpawn::BIN>)
+
+A temporary workaround (BIN1): directories, written as in C<PATH>, searched before C<PATH> for every command;
+C<none> for none. Unset: none, except on Windows, where it is the first of Git for Windows', MSYS2's and Cygwin's
+directories of programs that has C<cat.exe>.
+
+POSIX: unset (except on Windows) and C<none> conform. Directories given depart, as they are searched before
+C<PATH> (XBD 8.3; XCU 2.9.1.4). POSIX does not cover Windows.
+
+=item C<PROC_SHELLSPAWN_CD_EXTRA_OPERANDS> (C<$Proc::ShellSpawn::CD_EXTRA_OPERANDS>)
+
+What C<cd> does when it gets more than one operand: C<error> (the default: "cd: too many arguments", status 1, as
+bash) or C<ignore> (it takes the first and ignores the others, as dash).
+
+POSIX: both conform. POSIX's C<cd> takes one operand at most, and a utility's synopsis binds the application (XBD
+12.1), so C<cd a b> is outside POSIX.
+
+=item C<PROC_SHELLSPAWN_ENVNAMES> (C<$Proc::ShellSpawn::ENV_NAMES>, before C<run>)
+
+On Windows, how a string sees the names of the variables it inherits: C<block> (the default: as the process's
+environment block spells them, but C<PATH>) or C<upper> (as C<%ENV> gives them, in upper case).
+
+POSIX: no effect elsewhere; POSIX does not cover Windows.
+
+=item C<TRACE=dot>, C<TRACE_DIR>
+
+EXPERIMENTAL: a Graphviz picture of the spawn graph at each event, as F<trace-001.dot>, ... in the directory
+C<TRACE_DIR> (default: the current one). It changes nothing that the string does.
+
+=item C<PROC_SPAWNER_MISSING>
+
+Not a setting of the shell: L<Proc::Spawner> reads it, for tests, to start children in a less capable way.
+
+=back
+
+=head1 POSIX CONFORMANCE
+
+Where POSIX.1-2024 specifies what the shell or a utility does, this module does that, even where dash and bash
+both do otherwise (decision D7). Where POSIX leaves the behaviour unspecified or implementation-defined, the
+author's rulings decide (mostly: as dash). Strings outside the parsers' subset are refused before anything runs,
+so that the caller can give them to C</bin/sh>; a refusal is not counted as a departure.
+
+With the default settings, it departs from POSIX in these known ways: C<echo>, C<printf>, C<test>, C<[>, C<true>,
+C<false> and C<pwd> run inside Perl whatever C<PATH> holds (C<PROC_SHELLSPAWN_INPROC>, above; TODO A28); at exit
+the program waits until the last command of each background job has started (C<PROC_SHELLSPAWN_END>, above); and
+a few smaller ones, each marked in the code: C<$!> empty after a background job that started no process;
+characters counted as bytes in UTF-8 locales (C<${#x}>, C<?> and C<[[:alpha:]]> in patterns) and a pattern's
+matches sorted by bytes; C<read> dropping, in some cases, a final delimiter that is not white space; C<jobs> leaving out a job's
+command and showing a job killed by a signal as C<Done(128+N)>. The settings that depart: L</ENVIRONMENT>, the
+option C<redir_strict> of C<run>, and the parsers' option C<tilde_args>.
+
+The comments in the code cite the standard at each choice: C<[XCU 2.9.1.4]> done as that section specifies;
+C<[XCU echo impl-def: EC1]> or C<[... unspec: RULE]> left open there, and decided by the ruling named;
+C<[not POSIX: who]> an extension; C<[≠POSIX ...]> a departure. Known issue X98 lists the departures that the review
+against POSIX.1-2024 found and fixed, and those left. The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
+=head1 SEE ALSO
+
+L<Proc::Spawner>, L<Proc::ShellSubset>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn::Programs>,
+L<Proc::ShellSpawn::Builtins>, L<Proc::Spawner::Docs>.
+
+=cut

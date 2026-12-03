@@ -79,6 +79,7 @@ registry's ProfileList has the real paths.
   `export z=3; sh -c 'echo $z'` printed nothing.
 - `PROC_SHELLSPAWN_ENVNAMES=upper` (or `$Proc::ShellSpawn::ENV_NAMES = 'upper'` before `run`) takes the names as
   `%ENV` gives them (A22 (b)). Then only an upper-case name reaches a shell that `Proc::ShellSpawn` starts.
+- POSIX: either value is the same outside Windows, which POSIX does not cover.
 
 ### <a id="my-the-same-file"></a>The same file: `test -ef`, `pwd -L`
 
@@ -111,6 +112,8 @@ Wine only; not on Windows before 8, nor on ReFS or FAT.
 - The registry is not read.
 - At run time the list is `@Proc::ShellSpawn::BIN`.
 - A `sh` found there counts as a program `sh` for SH1's `auto` (below).
+- POSIX ([`README.md`](../README.md#my-posix-conformance)): unset (on POSIX systems) and `none` conform; directories given depart, as
+  they are searched before `PATH` (XBD 8.3; XCU 2.9.1.4). POSIX does not cover Windows.
 
 ### <a id="my-a-command-sh"></a>A command `sh`: SH1
 
@@ -127,6 +130,9 @@ Wine only; not on Windows before 8, nor on ReFS or FAT.
     nothing changes;
   - `perl`: always;
   - `program`: never.
+- POSIX: `program` conforms; `auto` departs only where POSIX gives an error (no `sh` found: "not found", status 127),
+  so never on POSIX systems, which have a `sh`; `perl` departs: Perl stands in for `sh` even when `PATH` has one, and
+  takes only the parser's subset.
 - On Linux, [`t/programs.t`](../t/programs.t) runs 10 snippets both with the program `sh` (dash) and as Perl: the same,
   apart from dash's line number in its messages (`Proc::ShellSpawn` gives none: [section 8 of
   `pspawn-design.md`](pspawn-design.md#my-section-8)).

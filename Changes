@@ -665,6 +665,77 @@ post-0.14
         merge, 2d9404d).  README, large-subset-environment.md sections 9,
         11 and 12, large-subset-match-raw.md, large-subset-review.md,
         TODO in line with these runs.
+      - POSIX conformance documented (asked on 2026-12-03 for the
+        variables' documentation, README and the modules' POD).
+        README.md: a section "POSIX conformance" (my-posix-conformance)
+        before "How close", and a pointer to it in the opening paragraph:
+        the rule (D7, then the rulings), what the parsers accept (a refusal,
+        also A4's at run time, is no departure; $'...' and ;& since D7), the
+        departures with the default settings (TODO A28; the wait at exit of
+        PROC_SHELLSPAWN_END=shell; the smaller ones left in X98), a table of
+        the settings with what each value means for POSIX, the caller's
+        options brace (conforms), tilde_args and redir_strict (depart), echo
+        and XSI, the extensions (printf --help, [ --help; echo --help an
+        operand), the interactive builtins (B2), Windows, Proc::Spawner not
+        reviewed, and where the evidence is (the marks, X98, X100, the
+        posix-*.t tests, the corpus: a link, no counts).  A fresh reader
+        given only README's opening and the section (claude -p, five
+        passes) listed 20, 14, 13, 7 and then 6 places it could not follow,
+        among them: terms (text, background job, the helper modules,
+        intrinsic, "XCU echo" as a reference), what run() returns on a
+        refusal and on A4, how background jobs go on between calls and who
+        waits at exit, examples for $! and read's delimiter, the values of
+        ENVNAMES, BIN's none against unset, what PROC_SPAWNER_MISSING
+        names, why XBD 12.1 puts cd a b outside POSIX, which parser takes
+        brace, the point of the XSI sentence, how a departure can follow A5
+        after D7, what the posix-*.t files test, whose exit the shell's
+        exit is; each put right.
+        A line "POSIX:" for each value of each setting: in the comments of
+        lib/Proc/ShellSpawn.pm (INPROC, END, ECHO, SH, BIN, ENVNAMES, and
+        CD_EXTRA_OPERANDS above x_cd), doc/parsers/shell-subset-spec.md
+        (INPROC, ECHO, cd), doc/large-subset/large-subset-spec.md (A5's cd),
+        doc/pspawn-design.md and large-subset-state.md section 7 (END),
+        doc/pspawn-shell-windows.md (ENVNAMES, BIN, SH); TODO's list of the
+        settings points to README.
+        POD: Proc::ShellSpawn had none; now NAME, SYNOPSIS, DESCRIPTION
+        (where its documentation for users is), ENVIRONMENT (each variable:
+        values, default, Perl variable, POSIX line), POSIX CONFORMANCE, SEE
+        ALSO.  A section POSIX CONFORMANCE in Proc::Spawner and
+        Proc::Spawner::Loop (not reviewed against POSIX.1-2024, no marks,
+        nothing claimed either way), Proc::ShellSubset, ::Small, ::Large,
+        Proc::ShellSpawn::Builtins and ::Programs, each linking README's
+        section on MetaCPAN.  podchecker: all OK (the distribution has no
+        POD test).
+        The mark [XCU 1.7 impl-def: IP1] at spawn's in-process run is now
+        [≠POSIX XCU 2.9.1.4 1.e: no PATH search; IP1, A28].  XCU 1.7 does
+        make further intrinsic utilities implementation-defined (though
+        implementations "should not"), but ShellSpawn does not treat the
+        seven so: command -v writes the path that PATH gives, as for a
+        program; so 2.9.1.4 1.e applies, and running them without a search
+        departs.  The same reasoning was wrong, and is put right, in the
+        marks of @INPROC, of %CMD's pwd, test and [, of Large's command -v
+        and of the large parser's check of test's < and > (a comment);
+        compopt's [XCU 1.7 impl-def: B2] stays (type and command -v report
+        it by name, as an intrinsic utility).  TODO A28 notes 1.7 as another
+        way out.
+        Found on the way: PROC_SHELLSPAWN_INPROC=none still compares test's
+        and ['s s1 < s2 and s1 > s2 in Perl whatever PATH holds (b_test,
+        rule F): documented, and in TODO A28.  X98's list of the departures
+        left lacked jobs leaving out a job's command (marked [≠POSIX XCU
+        jobs] since D7): added there and to TODO's D7 item.  The mark of
+        b_pwd, [≠POSIX XCU 2.9.1.4 e: run without a PATH search], holds only
+        with IP1 (b_pwd goes through spawn's search otherwise): left as it
+        is.
+        The parse results' digest is now
+        ed47e8445ab5ef17be2b4e727aefff71b8d070ce5ac2256e179dfa8614a42e88:
+        the parsers differ from those of 2026-12-01 only in POD and one
+        comment; the stored scan of 2026-12-02 reparsed with them is the
+        same, byte for byte (large-subset-state.md section 3, and its
+        .html).  Every changed module deparses as before (perl -MO=Deparse).
+        make test: all pass.  make docs-check named 11 parts for the changed
+        modules (ShellSpawn's four, the parsers): section 3 brought in line
+        (the digest); the others marked in line, as comments and POD change
+        no result.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
