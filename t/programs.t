@@ -259,6 +259,48 @@ SKIP: { skip 'no * in a file name on Windows', 4 if $WIN;
     my ($s, $out) = @$_; my $f = "$dir/x80-cmd"; open my $h, '>', $f or die; print $h "cd x80; $s"; close $h;
     local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "cd's operands after the expansion (X80): $s" } }
 
+# R3 (2026-12-03; rule E's cdargs): cd with more than one operand, written in the text or made by an expansion.
+# PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: error (the default: "too many arguments", status 1, as bash) or ignore (the first
+# operand, as dash, and the rest as with that one alone: cd - e is cd -; compared with dash where it is installed);
+# $Proc::ShellSpawn::CD_EXTRA_OPERANDS at run time; a bad value dies, when the module loads and at run time
+{ mkdir "$dir/r3"; mkdir "$dir/r3/$_" for qw(d e);
+  my $many = "sh: cd: too many arguments\n";
+  my @s = (   # [the string, its output with error (the default), with ignore]
+    ['cd d e; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 d\n"],
+    ['x="d e"; cd $x; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 d\n"],
+    ['cd $(echo d e); echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 d\n"],
+    ['cd `echo e; echo d`; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 e\n"],
+    ['cd -P d e; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 d\n"],
+    ['x="-P -- d e"; cd $x; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 d\n"],
+    ['cd d -x; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "st=0 d\n"],
+    ['x=-x; cd $x d; echo "st=$? ${PWD##*/}"', "sh: cd: Illegal option -x\nst=2 r3\n", "sh: cd: Illegal option -x\nst=2 r3\n"],
+    ['cd nosuch d; echo "st=$? ${PWD##*/}"', "${many}st=1 r3\n", "sh: cd: can't cd to nosuch\nst=2 r3\n"],
+    ['cd d; p=$(cd - e); echo "st=$? ${p##*/} ${PWD##*/}"', "${many}st=1  d\n", "st=0 r3 d\n"],
+    ['cd d; OLDPWD=; p=$(cd - e); echo "st=$? ${p##*/}"', "${many}st=1 \n", "st=0 d\n"],
+    ["cd '' d; echo \"st=\$? \${PWD##*/}\"", "${many}st=1 r3\n", "st=0 r3\n"]);
+  my $run = sub { my ($s, $v) = @_; my $f = "$dir/r3-cmd"; open my $h, '>', $f or die; print $h "cd r3; $s"; close $h;
+    local $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} = $v; delete local $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} unless defined $v;
+    local $ENV{TRY_FILE} = $f; scalar `"$^X" "$try" 2>&1` };
+  for (@s) { my ($s, $err, $ign) = @$_;
+    is $run->($s, undef), $err, "cd with more operands, by default (R3): $s";
+    is $run->($s, 'error'), $err, "cd with more operands, error (R3): $s";
+    is $run->($s, 'ignore'), $ign, "cd with more operands, ignore (R3): $s" }
+  SKIP: { skip 'no dash in PATH', 1 unless grep -x "$_/dash", split /:/, $ENV{PATH} // '';
+    my @bad; for (@s) { my ($s, undef, $ign) = @$_; local $ENV{CMD} = "cd r3; $s";
+      my $d = `dash -c "\$CMD" 2>&1`; $d =~ s/^dash: \d+: /sh: /mg; push @bad, "$s\n  dash: $d  ShellSpawn: $ign" if $d ne $ign }
+    ok !@bad, scalar(@s) . ' strings: PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore as dash' or diag join "\n", @bad }
+  like $run->('cd d e', 'bogus'), qr/^PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: 'bogus' is neither error nor ignore$/m,
+    'PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: an unknown value dies when the module loads';
+  (my $top = $try) =~ s{[/\\]t[/\\]try\.pl\z}{};   # at run time: the Perl variable, read by each cd
+  my $f = "$dir/r3-run.pl"; open my $h, '>', $f or die; print $h <<'PL'; close $h;
+use strict; use warnings; use lib map "$ARGV[0]/$_", 'lib', 'blib/arch'; use Proc::ShellSubset::Large; use Proc::ShellSpawn; $| = 1;
+for my $v (qw(ignore error bogus)) { $Proc::ShellSpawn::CD_EXTRA_OPERANDS = $v; print "$v: ";
+  eval { Proc::ShellSpawn::run('(cd r3 && cd d e && echo "${PWD##*/}")'); 1 } or print "died: $@" }
+PL
+  delete local $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS};
+  like scalar(`"$^X" "$f" "$top" 2>&1`), qr/^ignore: d\nerror: sh: cd: too many arguments\nbogus: died: Proc::ShellSpawn: \$CD_EXTRA_OPERANDS 'bogus' is neither error nor ignore\n\z/,
+    '$Proc::ShellSpawn::CD_EXTRA_OPERANDS at run time: ignore, error, a bad value dies' }
+
 # X88: a pattern never matches . or .. (rule E, dotstar, as bash) in any component of a path, not only in the last one;
 # a component written . or .. stays (dash matches . and .. with .* and .? wherever they stand)
 { mkdir "$dir/x88"; mkdir "$dir/x88/s"; mkdir "$dir/x88/s/.m"; { open my $h, '>', "$dir/x88/f" or die }

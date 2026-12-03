@@ -864,6 +864,13 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
         my ($n, $w) = splice @s, 0, 2;
         expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
 
+# cd with more than one operand (R3, 2026-12-03; rule E's row cdargs): POSIX leaves it to the application (XBD 12.1: cd's
+# synopsis allows one operand).  PROC_SHELLSPAWN_CD_EXTRA_OPERANDS, or $CD_EXTRA_OPERANDS at run time: error (the default:
+# "cd: too many arguments", status 1, as bash) or ignore (cd takes the first operand and ignores the others, as dash; so
+# cd - x is cd -); either way whether the operands are written in the text or made by an expansion (X54, X80).
+our $CD_EXTRA_OPERANDS = $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} || 'error';
+die "PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: '$CD_EXTRA_OPERANDS' is neither error nor ignore\n"
+  unless $CD_EXTRA_OPERANDS =~ /\A(?:error|ignore)\z/;
 sub x_cd {
   my ($c, $x, $k) = @_;
   my $go = sub {
@@ -874,12 +881,15 @@ sub x_cd {
         my $o = shift @f; last if $o eq '--';
         return msg($c, "cd: Illegal option -$1", done($k, 2)) if $o =~ /^-[LP]*([^LP])/;
         $phys = substr($o, -1) eq 'P' } }
+    my $extra = $CD_EXTRA_OPERANDS // '';   # (R3; read at run time)
+    die "Proc::ShellSpawn: \$CD_EXTRA_OPERANDS '$extra' is neither error nor ignore\n" unless $extra =~ /\A(?:error|ignore)\z/;
+    splice @f, 1 if $extra eq 'ignore';   # the first operand alone, as dash; then everything as with one operand
     my $d = @f ? $f[0] : var($c, 'HOME');
     my $dash = @f == 1 && $d eq '-' and $d = var($c, 'OLDPWD');   # cd -: back, and print where
     $d = '.' if @f == 1 && $d eq '';   # X74: an empty operand is '.', so OLDPWD becomes this directory, as both shells; so is
       # cd - with OLDPWD empty or unset, which then prints the directory, as dash (A5; bash: "OLDPWD not set", status 1)
-    return msg($c, "cd: too many arguments", done($k, 1)) if @f > 1;   # as bash (rule E), also when an expansion gives the
-      # extra fields at run time (X54); counted after the expansion of every operand word and the options (X80)
+    return msg($c, "cd: too many arguments", done($k, 1)) if @f > 1;   # as bash (rule E; R3: the default), also when an expansion
+      # gives the extra fields at run time (X54); counted after the expansion of every operand word and the options (X80)
     return msg($c, "cd: HOME not set", done($k, 1)) if !@f && !isset($c, 'HOME');   # as bash (rule E; N4)
     $d = '.' if !@f && $d eq '';   # HOME empty: stays, as both shells (X45), and OLDPWD becomes this directory (X74)
     my $new = path_in($c, $d);   # (an operand starting with - is a directory's name here: after --, as both shells)
