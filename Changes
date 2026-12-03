@@ -654,6 +654,17 @@ post-0.14
         (P3 done), large-subset-state.md section 7 (and its .html), TODO
         A13; the parts named only for the change of ShellSpawn.pm marked
         in line.
+        On this branch (merged from main): the variable in posix-first's
+        cd (with ignore, an empty first operand is still D7's "cd: null
+        directory", status 1; t/programs.t does not compare that one with
+        dash).  The same 95 lines of the known list (this branch's runs
+        give the 31 the same environments as bash); make corpus-rereport
+        over this branch's stored runs of 2026-12-02: again only
+        large-subset-match.tsv, exactly the same 31: legalized 1,821 ->
+        1,852, not legalized 38 -> 7 (open 38 -> 7); stamped (tools of the
+        merge, 2d9404d).  README, large-subset-environment.md sections 9,
+        11 and 12, large-subset-match-raw.md, large-subset-review.md,
+        TODO in line with these runs.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

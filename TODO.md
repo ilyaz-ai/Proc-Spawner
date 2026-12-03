@@ -465,7 +465,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
    records stamped; the documents' run counts are of these runs, with
    where they differ from main's (legalized 1,821, chance 48, not
-   legalized 38).  Added to
+   legalized 38; since R3, 2026-12-03, 1,852 and 7).  Added to
    large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
    decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
    (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,
