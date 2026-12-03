@@ -140,6 +140,7 @@ t/batteries/t1.txt
 t/batteries/t2.txt
 t/batteries/t3.txt
 t/between.t
+t/blocks.t
 t/dash-known.txt
 t/dash.t
 t/docs-sync.t
