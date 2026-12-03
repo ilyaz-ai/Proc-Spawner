@@ -616,7 +616,7 @@ post-0.14
         t/parser/large-subset-tests.pl (LS:345; make corpus-shells: its
         line in large-subset-shells.tsv, the only change there) and a check
         of t/posix-large.t, item 18 (read -rpX v reads into v, as dash and
-        bash; no prompt, as stdin is no terminal).  ❰BUG❱ (ours, the
+        bash; no prompt, as stdin is no terminal).  ❰BUG❱ (ours, X107, the
         detector, large-subset-features.pl, not fixed): it names LS:345
         readopt (B, readn), as its pattern takes the prompt foobar for
         options (the a); the parse results depend on the detector, so it
@@ -736,6 +736,13 @@ post-0.14
         modules (ShellSpawn's four, the parsers): section 3 brought in line
         (the digest); the others marked in line, as comments and POD change
         no result.
+      - X107 (ours, open; pspawn-known-issues.md, TODO part B): the
+        detector large-subset-features.pl names read -rpfoobar r readopt,
+        as its pattern takes the letters of -p's argument for options;
+        found on the branch posix-first (its parser test LS:345).  The
+        corpus snippet of that form behaves alike in all three shells:
+        the match is not affected.  Not fixed yet: the parse results'
+        digest covers the detector.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
