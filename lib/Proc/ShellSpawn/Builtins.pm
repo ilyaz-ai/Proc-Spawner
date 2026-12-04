@@ -53,7 +53,8 @@ sub b_interactive {   # nothing (the default), or as dash, which has none of the
 sub b_jobs {   # dash's format in sh -c: "[N] + Running", padded to column 33, without the command's text; -l adds the
   # process ID, -p prints it alone.  In a pipeline element or $( ) the shell's jobs are listed too, as bash does (rule E)
   # Operands %N, %%, %+, %- (post-0.04) list those jobs, in that order; one that does not exist: dash's message, status 2.
-  # A job that has ended and was not reported yet: "Done", or "Done(N)" for status N, once; then it leaves this shell's
+  # A job that has ended and was not reported yet: "Done", or "Done(N)" for status N, or, when a signal ended its last
+  # command's process, the system's description of the signal ("Terminated", as both shells; D7), once; then it leaves this shell's
   # list (in a pipeline element or $( ), only that shell's copy), and wait no longer knows its process ID, as dash.  -p
   # prints its process ID and keeps it (dash: no status reported).  A job's number: the lowest one free when the shell's
   # jobs are first listed after it started (dash's slots: a number freed by a report is used again), then kept.
@@ -67,9 +68,12 @@ sub b_jobs {   # dash's format in sh -c: "[N] + Running", padded to column 33, w
   my $line = sub { my $i = shift; my $j = $j[$i]; my $pid = $j->{first} // $j->{pids}[0] // 0; return "$pid\n" if $f =~ /p/;
     $gone{$j} = 1 if defined $j->{st};   # [XCU jobs] its termination status reported: the job and its process ID removed
     my $h = sprintf "[%d] %s %s", $j->{num}, $i == $#j ? '+' : $i == $#j - 1 ? '-' : ' ', $f =~ /l/ ? "$pid " : '';
-    # [XCU jobs] <current> + -; <state> Running, Done, Done(code); [≠POSIX XCU jobs] ended by a signal: Done(128+N)
-    # (x_bg keeps only the status)
-    sprintf "%s%-*s\n", $h, 33 - length $h, !defined $j->{st} ? 'Running' : $j->{st} ? "Done($j->{st})" : 'Done' };
+    # [XCU jobs] <current> + -; <state> Running, Done, Done(code); terminated by a signal: "visibly distinct" and naming
+    # the signal, the format unspecified: strsignal's text, as both shells (A5); where there is no strsignal (Windows),
+    # "Signal N"
+    my $state = !defined $j->{st} ? 'Running' : !$j->{sig} ? ($j->{st} ? "Done($j->{st})" : 'Done')
+      : (Proc::Spawner::__strsignal($j->{sig}))[0] // "Signal $j->{sig}";
+    sprintf "%s%-*s\n", $h, 33 - length $h, $state };
   my @out = @a ? () : map +[1, $line->($_)], 0 .. $#j;   # [XCU jobs] the running ones, and those ended, not yet reported
   for (@a) { my ($n) = /^%([0-9]+)\z/;   # [XCU jobs] job_id (XBD 3.182): %N %% %+ %-
     my ($i) = defined $n ? grep($j[$_]{num} == $n, 0 .. $#j) : $_ eq '%-' ? $#j - 1 : /^%[%+]\z/ ? $#j : undef;
@@ -194,9 +198,10 @@ rejects them).
 =head1 POSIX CONFORMANCE
 
 Where POSIX.1-2024 specifies what these builtins do, they do that (decision D7); where it leaves the choice open,
-they mostly do as dash (rule A5). The comments in the code cite the sections. Two departures are left, both in C<jobs>
-(XCU jobs): it leaves out a job's command, as dash does in C<sh -c>, and shows a job killed by a signal as
-C<Done(128+N)>, not by the signal's name. The interactive builtins doing nothing (ruling B2) is within what POSIX
+they mostly do as dash (rule A5). The comments in the code cite the sections. One departure is left, in C<jobs>
+(XCU jobs): it leaves out a job's command, as dash does in C<sh -c>. (A job ended by a signal is shown by the
+system's description of the signal, C<Terminated> for SIGTERM, as dash and bash show it; where the system has
+none, on Windows, by C<Signal N>.) The interactive builtins doing nothing (ruling B2) is within what POSIX
 allows: it leaves C<history>, C<bind>, C<help> and C<logout> unspecified (XCU 2.9.1.4, step 1.b); C<fc> acts on the
 commands entered to an interactive shell; C<compopt>, which POSIX does not name, is an intrinsic utility here,
 never looked up in C<PATH> (XCU 1.7 leaves further intrinsic utilities to the implementation). The whole account:

@@ -155,4 +155,52 @@ is_sh('c=break; for i in 1 2; do echo "i$i"; command $c; done; echo "after $?"',
 is_sh('c=exit; $c x; echo no', "sh: exit: Illegal number: x\n|2", 'item 19 (XCU 2.8.1: run directly, the shell exits), exit');
 is_sh('c=break; for i in 1; do $c 0; echo no; done; echo no', "sh: break: Illegal number: 0\n|2", 'item 19 (XCU 2.8.1: run directly, the shell exits), break');
 
+# item 20: characters, not bytes, where the shell's LC_CTYPE (LC_ALL, else LC_CTYPE, else LANG, as its variables have them
+# now) names UTF-8: ${#x} (XCU 2.6.2 "the length in characters"), the patterns of case and of ${x#p} and its like (XCU 2.14.1
+# "?: A <question-mark> is a pattern that shall match any character"; a bracket expression: one character) and pathname
+# expansion (XCU 2.14.3); a byte outside any UTF-8 sequence is a character of its own.  The matches come in the order of
+# LC_COLLATE (XCU 2.14.3 "sorted according to the collating sequence in effect in the current locale").  What bash --posix
+# 5.2 did in C.utf8 and en_US.UTF-8 on 2026-12-04 (dash counts bytes in every locale).  The locale is known by its name,
+# so C.UTF-8 need not be installed for these; the order needs a locale that is.
+{ my %u = (env => { LC_ALL => 'C.UTF-8' }); my $w = 'item 20 (XCU 2.6.2; 2.14.1; 2.14.3)';
+  my ($e, $ya, $ni, $hon, $go) = ("\xc3\xa9", "\xd1\x8f", "\xe6\x97\xa5", "\xe6\x9c\xac", "\xe8\xaa\x9e");   # é я 日 本 語
+  is_sh("x=h${e}llo; echo \${#x}", "5\n|0", "$w, the length", %u);
+  is_sh("x=$ni$hon$go; echo \${#x} \${x#?} \${x%?} \${x##*$hon} \${x%%$hon*}", "3 $hon$go $ni$hon $go $ni\n|0", "$w, the length and the trimming", %u);
+  is_sh("x=a${e}b; echo \${x#a?} \${x%?b} \${x#*$e} \${x%$e*}; y=$e$e; echo \${y#[$e]} \${y%%[$e]*}X", "b a b a\n$e X\n|0", "$w, the trimming", %u);
+  is_sh(q{x=$(printf 'a\377b'); echo ${#x}; y=$(printf '\303'); echo ${#y}; case $y in ?) echo one;; *) echo other;; esac}, "3\n1\none\n|0",
+        "$w, a byte of no character is one character", %u);
+  is_sh("case $e in ?) echo one;; ??) echo two;; esac; case $e in [[:alpha:]]) echo alpha;; *) echo not;; esac", "one\nalpha\n|0", "$w, case: ? and a class", %u);
+  is_sh("case $e in [\xc3\xa0-\xc3\xbc]) echo range;; *) echo no;; esac; case $e in [!a]) echo neg;; *) echo no;; esac; case $e$e in [$e]?) echo set;; *) echo no;; esac",
+        "range\nneg\nset\n|0", "$w, case: bracket expressions", %u);
+  is_sh("x=h${e}llo; echo \${#x}; LC_ALL=C; echo \${#x}; case $e in ?) echo one;; ??) echo two;; esac", "5\n6\ntwo\n|0", "$w, LC_ALL=C in the script: bytes again", %u);
+  is_sh("x=h${e}llo; echo \${#x}; LC_CTYPE=C.UTF-8; echo \${#x}; LC_ALL=C; echo \${#x}; LC_ALL=; LANG=xx_XX.utf8 LC_CTYPE=; echo \${#x}", "6\n5\n6\n5\n|0",
+        "$w, LC_ALL, then LC_CTYPE, then LANG (an empty value: not set)", env => { LC_ALL => '', LC_CTYPE => '', LANG => 'C' });
+  # IFS: each of its characters is a delimiter (XCU 2.6.5 "each character in the IFS"), "$*" joins with the first one (XCU
+  # 2.5.2 "the first character of the IFS variable"), read splits as field splitting does (XCU read).  As bash, but for a
+  # blank next to such a delimiter and a backslash before it in read's input, where bash 5.2.21 takes the character apart
+  # (X111); there the same as with a delimiter of one byte
+  is_sh("IFS=$e; x=a${e}b$e${e}c; set -- \$x; echo \"\$#|\$1|\$2|\$3|\$4\"; IFS=:$e; y=a:b${e}c\xc3\xa8d; echo \$y", "4|a|b||c\na b c\xc3\xa8d\n|0", "$w, field splitting at an IFS character of two bytes", %u);
+  is_sh("IFS='$e '; x='a $e b  c $e'; set -- \$x; echo \"\$#|\$1|\$2|\$3\"", "3|a|b|c\n|0", "$w, field splitting: IFS blanks around such a character belong to the delimiter", %u);
+  is_sh("set -- a b c; IFS=$e:; echo \"\$*\"; x=\"\$*\"; echo \${#x}", "a${e}b${e}c\n5\n|0", "$w, \"\$*\" joined by the first character of IFS", %u);
+  is_sh("x=a${e}b${e}c; IFS=$e; set -- \$x; echo \$#; LC_ALL=C; set -- \$x; echo \$#", "3\n5\n|0", "$w, field splitting in the C locale: each byte of IFS", %u);
+  is_sh("printf 'x${e}y${e}z\\n' | { IFS=$e read a b; echo \"\$a|\$b\"; }; printf 'x${e}y$e\\n' | { IFS=$e read a b; echo \"\$a|\$b\"; }; printf 'x $e y\\n' | { IFS='$e ' read -r a b c; echo \"\$a|\$b|\$c\"; }",
+        "x|y${e}z\nx|y\nx|y|\n|0", "$w, read: IFS", %u);
+  is_sh("printf 'x\\\\${e}y${e}z\\n' | { IFS=$e read a b; echo \"\$a|\$b\"; }", "x${e}y|z\n|0", "$w, read: a backslash protects the whole character", %u);
+  SKIP: { skip 'file names of other bytes: not on Windows', 6 if $WIN;
+    my $d = fresh(); touch("$d/$_") for 'a', 'ab', 'zz', $ya, "${ya}a", $ni; mkdir "$d/d1"; touch("$d/d1/$ya"); touch("$d/d1/yy");
+    is_sh('echo ?; echo ??; echo ?a', "a $ya $ni\nab d1 zz ${ya}a\n${ya}a\n|0", "$w, pathname expansion: ?", %u, dir => $d);
+    is_sh("echo [$ya]*; echo [!a-z]*; echo [[:alpha:]]a", "$ya ${ya}a\n$ya ${ya}a $ni\n${ya}a\n|0", "$w, pathname expansion: bracket expressions", %u, dir => $d);
+    is_sh('echo d?/?; echo ./?; echo */[!y]*', "d1/$ya\n./a ./$ya ./$ni\nd1/$ya\n|0", "$w, pathname expansion: in a directory", %u, dir => $d);
+    is_sh("echo \\$ya?; echo '?'; echo no?${ya}[a]; set -f; echo ?", "${ya}a\n?\nno?${ya}[a]\n?\n|0", "$w, pathname expansion: quoted, no match, set -f", %u, dir => $d);
+    is_sh('echo ?; echo ??', "a\nab d1 zz $ya\n|0", "$w, pathname expansion in the C locale: bytes", env => { LC_ALL => 'C' }, dir => $d);
+    SKIP: {   # a locale whose order is not the bytes' (a before B), as t/posix-large.t finds one (LOCPATH is heeded)
+      require POSIX; my $old = POSIX::setlocale(POSIX::LC_COLLATE());
+      my ($loc) = grep { defined POSIX::setlocale(POSIX::LC_COLLATE(), $_) && POSIX::strcoll('a', 'B') < 0 }
+        qw(en_US.UTF-8 en_US.utf8 de_DE.UTF-8 de_DE.utf8 fr_FR.UTF-8 en_GB.UTF-8);
+      POSIX::setlocale(POSIX::LC_COLLATE(), $old) if defined $old;
+      skip 'no locale here collates a before B', 1 unless $loc;
+      my $c = fresh(); touch("$c/$_") for qw(a B c Z);
+      is_sh("echo *; LC_COLLATE=C; echo *; LC_COLLATE=$loc; echo *; LC_ALL=C; echo *; LC_ALL=nosuch_locale; echo *", "a B c Z\nB Z a c\na B c Z\nB Z a c\nB Z a c\n|0",
+            "$w, the order of the matches: LC_COLLATE's (a locale not installed: bytes)", env => { LC_ALL => '', LC_COLLATE => $loc, LANG => 'C' }, dir => $c) } } }
+
 done_testing;

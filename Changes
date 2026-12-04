@@ -885,6 +885,113 @@ post-0.14
         t/runner.t (make probe-runner), 76; under Wine (Strawberry Perl
         5.38.2.2, its gcc and gmake) the seven Windows test files, 312
         tests.
+      - Proc::ShellSpawn, D7: characters, not bytes, where the shell's
+        LC_CTYPE names UTF-8 (LC_ALL, else LC_CTYPE, else LANG, as the
+        shell's variables have them at that moment; the name decides, as
+        in Proc::ShellSpawn::Programs, so the locale need not be
+        installed).  ${#x} is the number of characters (XCU 2.6.2).  In
+        the patterns of case, of ${x#p}, ${x%p} and their like and of
+        pathname expansion, ? and a bracket expression match one
+        character, and the classes ([:alpha:] and the others) are
+        Unicode's (XCU 2.14.1, 2.14.3).  Each character of IFS is one
+        delimiter in field splitting and in read, and "$*" joins with
+        IFS's first character (XCU 2.6.5, 2.5.2).  A byte that belongs to
+        no UTF-8 sequence is a character of its own, as in bash.  The
+        names a pattern matches come in the order of the shell's
+        LC_COLLATE (XCU 2.14.3: strcoll, then by bytes where it says
+        equal; by bytes alone in the POSIX locale and where the locale is
+        not installed).  In every other locale all of this goes by bytes,
+        as before: right for the POSIX locale, still a departure for
+        other character sets (ISO 8859, EUC and the like), which X98's
+        list now names in place of "characters counted as bytes in UTF-8
+        locales" and "the order of a pattern's matches".
+        How: the pattern and the text are decoded for the match; for
+        pathname expansion File::Glob lists what a wider pattern finds
+        (each ? and bracket expression as *), and the pattern, as a
+        regular expression over characters, chooses among them.
+        Compared with bash --posix 5.2.21 in C.utf8: 71 strings, 67
+        alike; of the other 4, in 1 bash counts bytes because the locale
+        named (en_US.UTF-8) is not installed, and 3 are bash's own
+        (X111, next).  The order of the matches, in an en_US.UTF-8 built
+        for the comparison and in C: 6 strings in each, all alike.  dash
+        goes by bytes in every locale.  t/posix-shellspawn.t, item 20
+        (20 tests; the one of the order is skipped where no installed
+        locale collates a before B, as here).
+      - X111 (a bug of bash 5.2.21, found by that comparison;
+        pspawn-known-issues.md): with a character of more than one byte
+        in IFS bash takes the character apart in three cases: field
+        splitting when IFS also holds a blank (IFS='é '; x='a é b' gives
+        3 fields, with : in place of é 2), read with such an IFS (a byte
+        of é ends up in a variable), and read without -r after a
+        backslash (the backslash protects one byte, the line is split at
+        the other).  ShellSpawn does what it does with a delimiter of one
+        byte.  Not yet in upstream-reports-bash.md (Proc-Spawner-results).
+      - Proc::ShellSpawn, D7: jobs shows a job ended by a signal by the
+        system's description of the signal (Terminated, Killed: as dash
+        and bash; XCU jobs: the state "shall indicate the name or
+        description of the signal"); it showed Done(143).  A job whose
+        command itself exited with 143 is still Done(143).  The
+        description comes from strsignal (a new function of the binding,
+        Proc::Spawner::__strsignal); where there is none, on Windows:
+        "Signal N".  Off X98's list.  t/posix-builtins.t (3 tests).
+      - X89, read: from a regular file read takes a block at a time and
+        puts the file's position back to just after the line (it read
+        one byte at a time; it still does from a pipe or a terminal,
+        where nothing can be put back, and on Windows), and its five
+        regular expressions are kept for each IFS (compiling them at
+        each call took most of its time).  Whatever reads the file next
+        finds the position as before: a second read, cat, head, a
+        subshell, a program.  Time inside read (3 runs of 5,000 lines
+        each, 2026-12-04, before -> after): lines of about 15 bytes
+        53-60 -> 37-43 us; lines of about 80 bytes 94-127 -> 39-41 us
+        (it no longer grows with the line).  A round of while read -r a
+        b c; do :; done: 93-105 -> 81-89 us and 123-169 -> 81-82 us
+        (dash 7.5 and 18.3 us, bash 3.6 and 4.2 us).  From a pipe 79 us
+        a round, before and after.  20 strings with read from a file
+        shared with other readers, compared with dash and bash: all
+        alike (read -d with bash alone, dash has none).  t/programs.t (7
+        tests).
+      - X110 (ours; found by large-subset-difffuzz.pl, seed 4): a trapped
+        signal's action waited for the end of the whole and-or list when
+        the signal came while one of the list's pipelines ran.  trap
+        "echo int" INT; kill -INT $$ | false || echo d printed d, then
+        int; dash and bash print int, then d (XCU 2.12: the action runs
+        when the foreground command has completed).  Fixed: it runs
+        before the list's next pipeline, $? kept.  12 strings compared
+        with dash and bash, all alike.  t/programs.t (7 tests).
+      - large-subset-difffuzz.pl, seed 4 on main after the merges (-j 3,
+        25 minutes: 56,371 strings, 51,250 accepted): all three alike
+        44,087; dash and bash alike and ShellSpawn not 1,092; ShellSpawn
+        as dash 4,862, as bash 1,032, as neither 176; 1 timeout (bash's).
+        Of the 1,092: 1,001 hold the piece command -v echo (ShellSpawn
+        answers with the path, by decision, since D7); 87 have a
+        background job (76 one with an EXIT trap, 11 sleep 0 & wait $!:
+        the kinds known since seed 3, X2); 3 are X110; 1 is return ||
+        shift (TODO A13).  The piece is now command -v cd, so that the
+        class holds what needs a look (the tool's header; a seed's
+        strings differ from the earlier ones in that piece alone).
+        Seed 5 on the code with the changes above (-j 3, 10 minutes:
+        21,748 strings, 19,725 accepted): all three alike 17,402; dash
+        and bash alike and ShellSpawn not 37 (36 with a background job;
+        1 where a signal ends the shell while another element of the
+        pipeline still writes: X2's kind, and chance in the shells);
+        ShellSpawn as dash 1,838, as bash 398, as neither 50; no timeout.
+        Nothing new in it.
+        Tests of this tree: on Linux 25 files, 763 tests (37 more), the
+        same from the distribution's files alone (make disttest), and
+        t/runner.t, 76; under Wine the seven Windows test files, 326
+        tests (14 more).  A first run under Wine had one failure: a new
+        test of X110 used cat, which Windows lacks; it now needs no
+        program.
+        The corpus was not run: its stored runs and the documents'
+        counts are of the executor of 2026-12-02.  make docs-check
+        therefore names, besides section 12 of
+        large-subset-environment.md (the runner), the 9 parts that show
+        the runs' results (README.md, large-subset-state.md, section 7,
+        -environment.md, sections 9 to 11, -match-raw.md, -review.md),
+        until the next make corpus-all (TODO, part B).  The runs have
+        LANG and LC_ALL C, so the characters change only what runs in
+        the environment utf8.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

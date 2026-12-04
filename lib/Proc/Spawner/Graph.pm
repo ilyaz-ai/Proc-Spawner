@@ -148,6 +148,11 @@ sub perl_read_now {   # X89 (post-0.14): as perl_read's turn of the loop would r
   my $got = POSIX::read($fd, my $bytes, $len);
   return if !defined $got && ($! == POSIX::EAGAIN() || $! == POSIX::EINTR());
   defined $got && $got + 0 ? $bytes : undef }   # ("0 but true": end of file)
+sub perl_file_pos {   # (post-0.14) the position of end $e if it is a regular file, where a reader of ours may read ahead and
+  # put the position back for whoever reads next (the builtin read); undef for any other file, and on Windows
+  my ($g, $e) = @_; return if $Proc::Spawner::WIN;
+  my $fd = $e->{fd}; my $mode = $e->{fh} ? $e->{ftype} //= ftype($fd) : ftype($fd);
+  S_ISREG($mode) ? POSIX::lseek($fd, 0, 1) : undef }
 sub ftype {   # the file type bits of fd N (stat's mode); for Perl's STDOUT, STDERR or STDIN on N through its handle (a
   my $fd = shift;   # fifth of the time of POSIX::fstat)
   for my $h (\*STDOUT, \*STDERR, \*STDIN) { my $n = fileno $h; return +(stat $h)[2] // 0 if defined $n && $n == $fd }

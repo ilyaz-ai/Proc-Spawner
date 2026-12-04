@@ -485,7 +485,10 @@ sub sigpipe {   # D3 (decided 2026-11-22; TODO A17): a command that dash and bas
   $sh->{trap}{EXIT} = '' if exists $sh->{trap}{EXIT};   # [XCU trap: EXIT may run: D3]
   return leave($c, 128 + 13) if $sh->{main};
   $SIGNALLED = 'PIPE'; $sh->{die}->(128 + 13); return }
-sub resume { my ($g, $node, $w, $k) = @_; $k->(defined $w ? status_of($w) : 1) }   # on_exit of our children
+our $SIGDEATH = 0;   # the signal that ended the child whose status is being handed on (0: none): set by resume for the time its
+# continuation runs, and put back to 0 as soon as another command starts (x_cmd); a background job that ends with this
+# status was ended by the signal, which jobs then names [XCU jobs: a job terminated by a signal]
+sub resume { my ($g, $node, $w, $k) = @_; local $SIGDEATH = defined $w ? $w & 127 : 0; $k->(defined $w ? status_of($w) : 1) }   # on_exit of our children
 
 # ------------------------------------------------------------------ redirections
 # Applies @$redirs to a copy of $c's map: $k->(MAP, [opened ends]), or $k->() after a message.
@@ -552,7 +555,9 @@ sub var {   # also $0-$9 ${10}..., $#, $$, $@ and $* (joined by the first charac
   return $n ? $sh->{args}[$n - 1] // '' : $sh->{arg0} // 'sh' if $n =~ /^[0-9]+\z/;
   $n eq '?' ? $sh->{q} : $n eq '!' ? ($sh->{bang} // {})->{first} // '' : $n eq '#' ? scalar @{$sh->{args}}   # [≠POSIX XCU 2.5.2 !: empty if no process]
     : $n eq '$' ? $sh->{pid} : $n eq '@' || $n eq '*' ? join(ifs1($c), @{$sh->{args}}) : $sh->{vars}{$n} // '' }
-sub ifs1 { my $i = $_[0]{sh}{vars}{IFS}; defined $i ? substr($i, 0, 1) : ' ' }   # [XCU 2.5.2 *]
+# (a UTF-8 sequence of more than one byte: see "Characters" below)
+my $U8MB = qr/[\xc2-\xdf][\x80-\xbf]|\xe0[\xa0-\xbf][\x80-\xbf]|[\xe1-\xec\xee\xef][\x80-\xbf]{2}|\xed[\x80-\x9f][\x80-\xbf]|\xf0[\x90-\xbf][\x80-\xbf]{2}|[\xf1-\xf3][\x80-\xbf]{3}|\xf4[\x80-\x8f][\x80-\xbf]{2}/;
+sub ifs1 { my $i = $_[0]{sh}{vars}{IFS}; !defined $i ? ' ' : u8ctype($_[0]) && $i =~ /\A($U8MB)/ ? $1 : substr($i, 0, 1) }   # [XCU 2.5.2 *: "the first character of the IFS"]
 sub isset {
   my ($c, $n) = @_; my $sh = $c->{sh};
   $n =~ /^[1-9][0-9]*\z/ ? $n <= @{$sh->{args}} : $n =~ /^[@*]\z/ ? !!@{$sh->{args}}
@@ -564,6 +569,64 @@ sub getvar {   # a value for $NAME, or undef after ending the shell (set -u)
 
 sub active { $_[0] =~ /(?:^|[^\\])(?:\\\\)*[*?\[]/ }   # X52: an expansion's text has a pattern character no backslash escapes
                                                      #   (else no pathname expansion: x\* stays x\*, as both shells)
+# Characters (D7, post-0.14) [XCU 2.5.3 LC_CTYPE, LC_COLLATE; 2.6.2 ${#parameter}; 2.14.1; 2.14.3].  The shell's locale for a
+# category is what its variables say now: LC_ALL, else the category's variable, else LANG.  When LC_CTYPE's value names
+# UTF-8 (by the name, as Proc::ShellSpawn::Programs does: the locale need not be installed), a character is a UTF-8
+# sequence, and a byte that belongs to none is a character of its own (as bash): ${#x} counts characters, and in the
+# patterns of case, of ${x#p} and its like and of pathname expansion ? and a bracket expression match one character,
+# with the classes ([:alpha:], ...) as Unicode has them.  In any other locale all of this goes by bytes, as before (and
+# as dash does in every locale): right for the POSIX locale, not for one with another character set (ISO 8859: the
+# classes hold their ASCII members only; EUC, Shift-JIS, GB18030: a character of several bytes counts as its bytes)
+# [≠POSIX XCU 2.5.3 LC_CTYPE in a locale whose character set is neither UTF-8 nor the POSIX locale's: bytes].
+sub shell_locale { my ($c, $cat) = @_; (grep defined && length, map $c->{sh}{vars}{$_}, 'LC_ALL', $cat, 'LANG')[0] // '' }
+sub u8ctype { shell_locale($_[0], 'LC_CTYPE') =~ /utf-?8/i }
+our %IFS_PARTS;
+sub ifs_parts {   # IFS's characters for expressions over bytes: its blanks, quoted, for a bracket expression ('' if none),
+  # and one expression that matches any one of the others (undef if none): a bracket expression, or, when a UTF-8 locale
+  # makes one of them more than a byte long, an alternation (a UTF-8 sequence found among bytes is that character); $skip:
+  # a character to leave out (read without -r: the backslash) [XCU 2.6.5: "each character in the IFS"]
+  my ($c, $ifs, $skip) = @_; my $u = u8ctype($c) ? 1 : 0;
+  %IFS_PARTS = () if keys %IFS_PARTS > 64;   # (kept for each IFS: field splitting asks at every expansion it splits)
+  @{ $IFS_PARTS{$u . ($skip // '') . "\0$ifs"} //= do {
+    my @ch = $u ? $ifs =~ /$U8MB|./gs : split //, $ifs;
+    @ch = grep $_ ne $skip, @ch if defined $skip;
+    my $ws = join '', map quotemeta, grep /\A[ \t\n]\z/, @ch; my @nw = grep !/\A[ \t\n]\z/, @ch;
+    [$ws, !@nw ? undef : (grep length > 1, @nw) ? '(?:' . join('|', map quotemeta, @nw) . ')' : '[' . join('', map quotemeta, @nw) . ']'] } } }
+sub u8dec {   # bytes as characters: each UTF-8 sequence its character; a byte outside any: U+DC00 + the byte (no real character)
+  my $s = shift; return $s unless $s =~ /[\x80-\xff]/; my $o = '';
+  while ($s =~ /\G(?:([\x00-\x7f]+)|($U8MB)|(.))/gs) {
+    if (defined $1) { $o .= $1 } elsif (defined $2) { my $t = $2; utf8::decode($t); $o .= $t } else { $o .= chr(0xDC00 + ord $3) } }
+  $o }
+sub u8enc {   # back to bytes
+  my $s = shift; return $s unless $s =~ /[^\x00-\x7f]/;
+  join '', map { my $n = ord; $n >= 0xDC80 && $n <= 0xDCFF ? chr($n - 0xDC00) : do { my $t = $_; utf8::encode($t); $t } } split //, $s }
+sub wide_glob {   # for bsd_glob, which matches bytes: the pattern with each ? and each bracket expression as *, so that it
+  my $p = shift; my ($o, $n) = ('', 0);   # finds every name the pattern may match (path_re then chooses); undef: it has neither
+  while ($p =~ /\G(?:(\\.)|(\?)|(\[)|(.))/gcs) {
+    if (defined $2) { $o .= '*'; $n++; next }
+    if (!defined $3) { $o .= $+; next }
+    my $s = pos $p;
+    if ($p =~ /\G([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]/gcs) {
+      if ("$1$2" =~ m{/}) { $o .= '\\['; pos($p) = $s } else { $o .= '*'; $n++ } }   # (with a '/': no bracket expression, as slash_brackets)
+    else { $o .= '['; pos($p) = $s } }
+  $n ? $o : undef }
+sub path_re {   # a pattern of pathname expansion as a regex over characters: *, ? and a bracket expression never match '/' [XCU 2.14.3]
+  my $p = shift; my $o = '';
+  while ($p =~ /\G(?:\\(.)|(\*)|(\?)|(\[)|(.))/gcs) {
+    if (!defined $4) { $o .= defined $2 ? '[^/]*' : defined $3 ? '[^/]' : quotemeta($1 // $5); next }
+    my $s = pos $p;
+    if ($p =~ /\G([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]/gcs) { my ($n, $b) = ($1, $2);
+      if ("$n$b" =~ m{/}) { $o .= '\\['; pos($p) = $s } else { $o .= '(?!/)' . bracket_re($n, $b) } }
+    else { $o .= '\\['; pos($p) = $s } }
+  $o }
+sub by_collation {   # names in the order of the shell's LC_COLLATE: strcoll, and by bytes where it says equal; by bytes alone
+  my $c = shift; my $loc = shell_locale($c, 'LC_COLLATE');   # in the POSIX locale and where the locale is not installed [XCU 2.14.3]
+  return sort { $a cmp $b } @_ if $loc =~ /\A(?:C|POSIX)?\z/;
+  my $old = POSIX::setlocale(POSIX::LC_COLLATE());
+  defined POSIX::setlocale(POSIX::LC_COLLATE(), $loc) or return sort { $a cmp $b } @_;
+  my @s = sort { POSIX::strcoll($a, $b) || $a cmp $b } @_;
+  POSIX::setlocale(POSIX::LC_COLLATE(), $old) if defined $old;
+  @s }
 sub dot_match {   # X88: the match $m of the pattern $p has a component . or .. that a pattern matched, not the name written
   my ($p, $m) = @_; my @p = split m{/+}, $p, -1; my @m = split m{/+}, $m, -1;   # (rule E, dotstar: never, as bash)
   return $m =~ m{(?:^|/)\.\.?/*\z} if @p != @m;   # (components not aligned: the last one alone, as before)
@@ -587,7 +650,7 @@ my %CLASS = (   # X40: the classes in the C locale, as ranges [FROM, TO] and sin
   print => [["\x20", "\x7e"]], graph => [["\x21", "\x7e"]],
   punct => [grep $_ ne "/" && /[[:punct:]]/, map chr, 33 .. 126]);   # (no / in a name)
 sub class_chars {   # X40: bsd_glob has no character classes: [:digit:] as its characters, in the C locale (as dash there;
-  my $n = shift; my $m = $CLASS{$n} or return "[:$n:]";   # in a UTF-8 locale other letters belong too, not here) [≠POSIX XCU 2.5.3 LC_CTYPE: A5]
+  my $n = shift; my $m = $CLASS{$n} or return "[:$n:]";   # in a UTF-8 locale path_re matches instead, with Unicode's classes) [XCU 2.5.3 LC_CTYPE]
   join '', map { ref $_ ? quote_bracket($_->[0]) . '-' . quote_bracket($_->[1]) : quote_bracket($_) } @$m }
 sub quote_bracket { my $c = shift; $c =~ /[A-Za-z0-9]/ ? $c : "\\$c" }   # a member of a bracket expression, for bsd_glob
 
@@ -648,12 +711,12 @@ sub expand {
     my ($t, $pat, $split) = @_;
     my $ifs = $c->{sh}{vars}{IFS} // " \t\n";
     if ($split && $how eq 'argv' && $ifs ne '') {   # split at IFS characters (L2); the pieces may glob [XCU 2.6.5]
-      my ($ws, $nw) = map quotemeta, join('', $ifs =~ /[ \t\n]/g), join('', $ifs =~ /[^ \t\n]/g);   # [XCU 2.6.5 impl-def: as both]
-      my $d = $nw eq '' ? qr/[$ws]+/ : $ws eq '' ? qr/[$nw]/ : qr/[$ws]*[$nw][$ws]*|[$ws]+/;
+      my ($ws, $nw) = ifs_parts($c, $ifs);   # [XCU 2.6.5 impl-def: as both]
+      my $d = !defined $nw ? qr/[$ws]+/ : $ws eq '' ? qr/$nw/ : qr/[$ws]*${nw}[$ws]*|[$ws]+/;
       my @p = split /($d)/, $t, -1;
       for my $j (0 .. $#p) {
         if ($j % 2) {   # a delimiter: one with a non-blank IFS character ends a field even if it is empty
-          push @f, $cur if length $cur->{text} or $cur->{keep} or $nw ne '' && $p[$j] =~ /[$nw]/; $cur = fresh_field(); next }
+          push @f, $cur if length $cur->{text} or $cur->{keep} or defined $nw && $p[$j] =~ $nw; $cur = fresh_field(); next }
         $cur->{text} .= $p[$j]; $cur->{pat} .= $p[$j]; $cur->{glob} ||= active($p[$j]) } }
     elsif ($split && $how eq 'argv') { $cur->{text} .= $t; $cur->{pat} .= $t; $cur->{glob} ||= active($t) }   # IFS empty: no splitting [XCU 2.6.5]
     else { $cur->{text} .= $t; $cur->{pat} .= $pat ? $t : glob_quote($t); $cur->{glob} ||= $pat && $t =~ /[*?\[]/;
@@ -676,9 +739,16 @@ sub expand {
       return $k->([map {   # a pattern that matches nothing stays as it is [XCU 2.14.3]
         my ($t, $p, $g) = @$_{qw(text pat glob)};
         my $base = !$g || is_abs($p) || $c->{sh}{cwd} eq Cwd::getcwd() ? '' : glob_quote($c->{sh}{cwd}) . '/';
-        my @m = $g && !$c->{sh}{opt}{f} ? File::Glob::bsd_glob($base . slash_brackets($p), File::Glob::GLOB_QUOTE()) : ();   # [XCU 2.6.6; set -f]
+        $g &&= !$c->{sh}{opt}{f};   # [XCU 2.6.6; set -f]
+        # a UTF-8 locale and a ? or a bracket expression: bsd_glob lists what the wider pattern finds, and the pattern, as a
+        # regex over characters, chooses among them (a pattern Perl cannot compile: by bytes, as elsewhere) [XCU 2.14.1; 2.14.3]
+        my $w = $g && u8ctype($c) ? wide_glob($p) : undef;
+        my $re = defined $w ? eval { my $r = path_re(u8dec($p)); qr/\A$r\z/su } : undef;
+        my @m = $g ? File::Glob::bsd_glob($base . ($re ? $w : slash_brackets($p)), File::Glob::GLOB_QUOTE()) : ();
         s{^\Q$c->{sh}{cwd}\E/}{} for $base ? @m : ();
-        @m = sort { $a cmp $b } grep !dot_match($p, $_), @m;   # never . or .., in any component (rule E, as bash; X88) [≠POSIX XCU 2.14.3: byte order; . ..: may]
+        @m = grep u8dec($_) =~ $re, @m if $re;
+        @m = grep !dot_match($p, $_), @m;   # never . or .., in any component (rule E, as bash; X88) [XCU 2.14.3; . ..: may]
+        @m = by_collation($c, @m) if @m > 1;   # the order: LC_COLLATE's [XCU 2.14.3]
         @m ? @m : $t } @f]) }
     my $x = $parts[$i++];
     $cur->{qnull} = 1 if !$atq{$seg[$i - 1]} && (ref $x ? $x->[0] =~ /^["']/ : $x eq '');   # (a quoted part makes no new field)
@@ -691,18 +761,18 @@ sub expand {
                                     : ($WIN ? $ENV{USERPROFILE} : (getpwuid $<)[7]) // '~', 0) }   #   USERPROFILE [XCU 2.6.1; HOME unset: unspec, G16]
     elsif ($kind eq '"$' && $a[0] eq '@' && $how eq 'argv') { $params->(@{$c->{sh}{args}}) }   # "$@"
     elsif ($q eq '$')      { my $v = getvar($c, $a[0]) // return; $add->($v, 0, $split) }
-    elsif ($q eq '${#')    { my $v = getvar($c, $a[0]) // return; $add->(length $v, 0, $split) }   # [≠POSIX XCU 2.6.2: bytes, not chars: A5]
+    elsif ($q eq '${#')    { my $v = getvar($c, $a[0]) // return; $add->(length(u8ctype($c) ? u8dec($v) : $v), 0, $split) }   # [XCU 2.6.2: "the length in characters"]
     elsif ($q eq '${')     {   # the word is expanded only if it is used, as in sh [XCU 2.6.2]
       my ($n, $op, $w) = @a; my $v = var($c, $n);
       my $set = isset($c, $n) && ($op !~ /:/ || $v ne '');
       if ($op =~ /^[%#]/) {   # remove the smallest or largest matching suffix or prefix
         getvar($c, $n) // return;   # set -u (L4)
-        return pattern_re($c, $w, sub { my $re = shift;
-          my $trim = sub { my $v = shift; my @i = 0 .. length $v; @i = reverse @i if $op =~ /^(?:%|##)\z/;
+        return pattern_re($c, $w, sub { my ($re, $u) = @_;   # ($u: a UTF-8 locale: the pattern is over characters)
+          my $trim = sub { my $v = shift; $v = u8dec($v) if $u; my @i = 0 .. length $v; @i = reverse @i if $op =~ /^(?:%|##)\z/;
             for my $i (@i) { my ($cut, $keep) = $op =~ /%/ ? (substr($v, $i), substr($v, 0, $i))
                                : (substr($v, 0, $i), substr($v, $i));
-                             return $keep if $cut =~ $re }
-            $v };
+                             return $u ? u8enc($keep) : $keep if $cut =~ $re }
+            $u ? u8enc($v) : $v };
           if ($n eq '@' || $n eq '*') {   # G4 (rule E, as bash): from each parameter, then as $@ or $* would be [XCU 2.6.2 unspec: rule E]
             my @t = map $trim->($_), @{$c->{sh}{args}};
             if ($kind eq '"${' && $n eq '@' && $how eq 'argv') { $params->(@t) }   # "${@#p}": as "$@"
@@ -874,6 +944,10 @@ sub x_andor {
       $c->{sh}{eign} = $ign ? 1 : 0;
       return leave($c, $st) if $st && $c->{sh}{opt}{e} && !$c->{cond} && !$ign;
       return $k->($st) }
+    if ($ran >= 0 && !$c->{intrap}) {   # X110: a signal caught while a pipeline ran: its action runs when that pipeline has
+      my $p = $c->{sh}{pend};           # ended, before the list's next one (until then: after the whole and-or list) [XCU 2.12; trap: $? kept]
+      if ($p && @$p || $c->{sh}{tbusy}) { my $ign = $c->{sh}{eign};
+        return Proc::ShellSpawn::Large::run_pending($c, sub { @{$c->{sh}}{qw(q eign)} = ($st, $ign); $next->() }) } }
     my $p = $ao->[$ran = $i]; $i += 2;
     $c->{sh}{eign} = 0 if $i > $#$ao;   # (set again by the last and-or list a compound command runs; a failed redirection: not)
     x_pipeline($i > $#$ao ? $c : ($cc //= cond($c)), $p, $i > $#$ao ? $tail : undef, sub { $st = shift; $next->() }) }) }
@@ -888,6 +962,7 @@ sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null [XCU 2.9.3.1
   $job->{id} = ++$c->{sh}{jobs};
   my $d = derive($c, { %{$c->{map}}, 0 => $null }, shell => sub {
     tr_("background job $job->{id}: done, status $_[0]"); delete $JOBS{$job};
+    $job->{sig} = $SIGDEATH if $SIGDEATH && $_[0] == 128 + $SIGDEATH;   # its last command's process was ended by a signal
     $job->{st} = shift; $_->() for splice @{$job->{waiters} // []} });   # for the wait builtin
   release($null);
   $d->{sh}{job} = $job;         # shared by the job's shells: its first process becomes $!
@@ -913,6 +988,7 @@ sub x_pipeline {
 
 sub x_cmd {
   my ($c, $x, $tail, $k) = @_;
+  $SIGDEATH = 0;   # (a status from here on is this command's, not that of the child a signal ended)
   $c->{sh}{vars}{LINENO} = $x->{line} if $x->{line};   # G8 (rule E, as bash): the line where the command starts [XCU 2.5.3 LINENO unspec: G8]
   return x_simple($c, $x, $tail, $k) if $x->{argv};
   return with_redirs($c, $x->{redir}, undef, $k, sub { x_cd($_[0], $x, $_[2]) }) if exists $x->{cd};   # cd with redirections
@@ -971,7 +1047,7 @@ sub x_case {   # fall => [N, ...]: the items ending in ';&' (P24): the next item
     loop_async(sub { my $next = shift; return $k->(0) unless @in;   # [XCU 2.9.4.3]
       my ($pats, $l) = splice @in, 0, 2; $n++; my @p = @$pats;
       loop_async(sub { my $again = shift; return $next->() unless @p;
-        pattern_re($c, shift @p, sub { return $again->() unless $s =~ $_[0];
+        pattern_re($c, shift @p, sub { return $again->() unless ($_[1] ? u8dec($s) : $s) =~ $_[0];
           my @l = $l; while ($fall{$n} && @in) { push @l, (splice @in, 0, 2)[1]; $n++ }
           loop_async(sub { my $more = shift; x_list($c, shift @l, @l ? (undef, $more) : ($tail, $k)) }) }) }) }) }) }
 
@@ -979,13 +1055,14 @@ sub pattern_re {   # a case (or ${N%p}) pattern as a regex anchored at both ends
   my ($c, $w, $k) = @_;   # pattern is put together first, quoted text escaped, so that a bracket expression may span Parts [XCU 2.14.1]
   my @parts = ref $w ? @$w : ($w); my $g = ''; my $i = 0;
   loop_async(sub { my $next = shift;
-    return $k->(eval { my $re = glob_re($g); qr/\A$re\z/s } // do { (my $t = $g) =~ s/\\(.)/$1/gs; qr/\A\Q$t\E\z/s })
-      if $i > $#parts;
+    if ($i > $#parts) {   # (a UTF-8 locale: over characters, and the caller decodes what it matches; $k's second argument says so)
+      my $u = u8ctype($c); $g = u8dec($g) if $u;
+      return $k->(eval { my $re = glob_re($g); $u ? qr/\A$re\z/su : qr/\A$re\z/s } // do { (my $t = $g) =~ s/\\(.)/$1/gs; qr/\A\Q$t\E\z/s }, $u) }
     my $x = $parts[$i++];
     return $g .= glob_quote($x), $next->() unless ref $x;
     if ($x->[0] eq '*') { $g .= $x->[1]; return $next->() }
     expand($c, [$x], 'str', sub { $g .= $x->[0] =~ /^"/ ? glob_quote($_[0][0]) : $_[0][0]; $next->() }) }) }
-sub glob_re {   # a glob pattern (quoted characters escaped with '\') as a regex [≠POSIX XCU 2.14.1: ? is a byte: A5]
+sub glob_re {   # a glob pattern (quoted characters escaped with '\') as a regex (? is what the regex's . is: a byte, or, for a pattern decoded in a UTF-8 locale, a character) [XCU 2.14.1]
   my $g = shift; my $re = '';
   while ($g =~ /\G(?:(\*)|(\?)|\[([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]|\\(.)|(.))/gcs) {
     $re .= defined $1 ? '.*' : defined $2 ? '.' : defined $4 ? bracket_re($3, $4) : quotemeta($5 // $6) }
@@ -1154,11 +1231,13 @@ sub b_break {   # break and continue
   defer($l->[-$j]{$n eq 'break' ? 'brk' : 'cont'}) }
 sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($c, $c->{map}, $env, \@a, $k) }
 
-# read [-r] [-d DELIM] [-p PROMPT] NAME...: one line from fd 0, one byte at a time (later commands get the rest), split
+# read [-r] [-d DELIM] [-p PROMPT] NAME...: one line from fd 0, one byte at a time (later commands get the rest; from a
+# regular file a block at a time, the file's position then put back to just after the line, as bash does: X89), split
 # as sh does: IFS blanks around fields are dropped, one other IFS character ends a field, the last
 # NAME gets the rest of the line; without -r a backslash protects the next character, and a
 # backslash before the newline continues the line.  Status 1 at end of file.  The prompt of -p goes to fd 2,
 # and only when fd 0 is a terminal, as in both shells (P6). [-p: not POSIX: as both]
+our %READ_RE;   # read's expressions for an IFS and -r or not (below)
 sub read_line {
   my ($c, $m, $env, $names, $k) = @_; my @a = @$names; my ($raw, $prompt, $delim) = (0, undef, "\n");
   # Options (the parser takes -r and -p PROMPT; the rest come from expansions): grouped, an option-argument in the same
@@ -1189,15 +1268,21 @@ sub read_line {
   my $e = $m->{0} or return $k->(1);   # [XCU 2.9.1.5: fd 0 closed]
   my $ifs = $env->{IFS} // $c->{sh}{vars}{IFS} // " \t\n";   # [XCU read; 2.5.3 IFS]
   # JC1 (post-0.12): the line is split by regular expressions (before: a character array walked by an index).  $ws: the
-  # IFS blanks, $nws: the other IFS characters, both for a bracket expression (without -r never a backslash: none is left
-  # unprotected), and either may be empty, so each expression is built for the case (a class that cannot match, under
+  # IFS blanks, for a bracket expression, $nws: an expression for any one of the other IFS characters (without -r never a
+  # backslash: none is left unprotected), and either may be missing, so each expression is built for the case (a class that cannot match, under
   # '*+', makes Perl 5.38 panic); a unit: one character, or (without -r) a backslash with the character it protects
-  my ($ws, $nws) = map { join '', map quotemeta, grep $raw || $_ ne '\\', @$_ } [$ifs =~ /[ \t\n]/g], [$ifs =~ /[^ \t\n]/g];
-  my $W = length $ws ? qr/[$ws]*+/ : qr//;                # IFS blanks, as many as there are
-  my $sep = length $nws ? qr/$W(?:[$nws]$W)?/ : $W;       # after a field: blanks, at most one other IFS character, blanks
-  my $end = length $nws ? qr/$W(?:[$nws]$W)?\z/ : qr/$W\z/;   # after the only field left: blanks, at most one such character, blanks (X61)
-  my $unit = $raw ? qr/./s : qr/\\.|[^\\]/s;
-  my $field = length "$ws$nws" ? qr/(?:(?![$ws$nws])$unit)*+/ : qr/(?:$unit)*+/;   # units up to an unprotected IFS character
+  # (X89, post-0.14: the five expressions are kept for each IFS, with and without -r: compiling them took most of read's time)
+  %READ_RE = () if keys %READ_RE > 64;
+  my $u = u8ctype($c) ? 1 : 0;   # (in a UTF-8 locale an IFS character may be more than a byte long: ifs_parts)
+  my ($W, $sep, $end, $unit, $field) = @{ $READ_RE{"$raw$u$ifs"} //= do {
+    my ($ws, $nws) = ifs_parts($c, $ifs, $raw ? undef : '\\');
+    my $any = join '|', (length $ws ? "[$ws]" : ()), $nws // ();   # any IFS character
+    my $W = length $ws ? qr/[$ws]*+/ : qr//;                # IFS blanks, as many as there are
+    my $sep = defined $nws ? qr/$W(?:$nws$W)?/ : $W;        # after a field: blanks, at most one other IFS character, blanks
+    my $end = defined $nws ? qr/$W(?:$nws$W)?\z/ : qr/$W\z/;   # after the only field left: blanks, at most one such character, blanks (X61)
+    my $unit = $raw ? qr/./s : qr/\\.|[^\\]/s;
+    my $field = length $any ? qr/(?:(?!$any)$unit)*+/ : qr/(?:$unit)*+/;   # units up to an unprotected IFS character
+    [$W, $sep, $end, $unit, $field] } };
   my $val = sub { my $s = shift; $raw ? $s : $s =~ s/\\(.)/$1/gsr };   # a field's text: the protecting backslashes go
   my $line = '';
   my $got = sub {
@@ -1216,7 +1301,20 @@ sub read_line {
     if ($b eq "\n" && $esc) { chop $line; return 1 }   # continued [XCU read]
     do { $got->(0); return 0 } if $b eq $delim && !$esc;   # (-d: a protected DELIM stays in the line, as bash) [XCU read unspec: newline or DELIM]
     $line .= $b; 1 };
+  my $stop = $delim eq "\n" ? qr/\n/ : qr/[\n\Q$delim\E]/;   # the bytes that $byte must see: the others only join the line
   my $go = sub { my $more = __SUB__;   # X89 (post-0.14): the bytes there now, read at once; then one through the loop
+    if (defined(my $at = $G->perl_file_pos($e))) {   # a regular file: a block at once.  The position is put just after
+      # each byte that may end the line before $byte sees it: when the line ends there, $byte runs what follows (the next
+      # commands, which may read this file) before it returns, and nothing may be done here after that
+      while (my @b = $G->perl_read_now($e, 4096)) {
+        defined $b[0] or do { $byte->(undef); return };
+        my ($p, $moved) = (0, 0);
+        while ($b[0] =~ /$stop/g) { my $i = $-[0];
+          $line .= substr $b[0], $p, $i - $p; $p = $i + 1;
+          POSIX::lseek($e->{fd}, $at + $p, 0); $moved = 1;
+          $byte->(substr $b[0], $i, 1) or return }
+        $line .= substr $b[0], $p; $at += length $b[0];
+        POSIX::lseek($e->{fd}, $at, 0) if $moved } }
     while (my @b = $G->perl_read_now($e, 1)) { $byte->($b[0]) or return }
     on_read($e, 1, sub { $byte->($_[0]) and $more->() }) };
   defined $prompt && $e->{fh} && -t $e->{fh} ? put($c, 2, $prompt, $go) : $go->() }
@@ -1446,10 +1544,17 @@ With the default settings, it departs from POSIX in these known ways: C<echo>, C
 C<false> and C<pwd> run inside Perl whatever C<PATH> holds (C<PROC_SHELLSPAWN_INPROC>, above; TODO A28); at exit
 the program waits until the last command of each background job has started (C<PROC_SHELLSPAWN_END>, above); and
 a few smaller ones, each marked in the code: C<$!> empty after a background job that started no process;
-characters counted as bytes in UTF-8 locales (C<${#x}>, C<?> and C<[[:alpha:]]> in patterns) and a pattern's
-matches sorted by bytes; C<read> dropping, in some cases, a final delimiter that is not white space; C<jobs> leaving out a job's
-command and showing a job killed by a signal as C<Done(128+N)>. The settings that depart: L</ENVIRONMENT>, the
+characters taken as bytes in a locale whose character set is neither UTF-8 nor the POSIX locale's (below);
+C<read> dropping, in some cases, a final delimiter that is not white space; C<jobs> leaving out a job's
+command. The settings that depart: L</ENVIRONMENT>, the
 option C<redir_strict> of C<run>, and the parsers' option C<tilde_args>.
+
+Characters: where the shell's C<LC_ALL>, else its C<LC_CTYPE>, else its C<LANG> names UTF-8 (the name decides; the
+locale need not be installed), C<${#x}>, the patterns (C<?>, a bracket expression, the classes such as
+C<[:alpha:]>) and the characters of C<IFS> go by characters, and a byte that belongs to no UTF-8 sequence is a
+character of its own; in every other locale they go by bytes, and the classes hold their ASCII members only
+(right for the POSIX locale; a departure in a locale of ISO 8859, EUC and the like). The names that a pattern matches come in the order of
+C<LC_COLLATE> where that locale is installed, and in the order of their bytes otherwise.
 
 The comments in the code cite the standard at each choice: C<[XCU 2.9.1.4]> done as that section specifies;
 C<[XCU echo impl-def: EC1]> or C<[... unspec: RULE]> left open there, and decided by the ruling named;

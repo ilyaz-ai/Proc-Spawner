@@ -105,9 +105,16 @@ is_deeply sh_run(q{type alias nosuch_x times 2>&1; echo "st=$?"}),
 # status zero), "Done(code)".  DESCRIPTION: "When jobs reports the termination status of a job, the shell shall remove the job
 # from the background jobs list and the associated process ID from the list of those "known in the current shell execution
 # environment"" (XCU wait: an unknown process ID: "as if they were known process IDs that exited with exit status 127").
-SKIP: { skip 'sleep is a program', 8 if $WIN;
+# STDOUT: "If the job was terminated by a signal, the format of <state> is unspecified, but it shall be visibly distinct
+# from all of the other <state> formats shown here and shall indicate the name or description of the signal causing the
+# termination": strsignal's text, as dash and bash give it.
+SKIP: { skip 'sleep is a program', 11 if $WIN;
+  my ($term, $kill) = map +(Proc::Spawner::__strsignal($_))[0], 15, 9;
   for ([q{true & sleep 0.3; jobs; echo "st=$?"; jobs; echo "st=$?"}, jl('[1] + ', 'Done') . "st=0\nst=0\n", '', 'Done, once'],
        [q{(exit 3) & sleep 0.3; jobs; jobs}, jl('[1] + ', 'Done(3)'), '', 'Done(3), once'],
+       [q{sleep 30 & kill $!; sleep 0.3; jobs; echo "st=$?"; jobs}, jl('[1] + ', $term) . "st=0\n", '', 'ended by SIGTERM: the signal described, once'],
+       [q{sleep 30 & kill -9 $!; sleep 0.3; jobs}, jl('[1] + ', $kill), '', 'ended by SIGKILL: the signal described'],
+       [q{sh -c 'exit 143' & sleep 0.3; jobs}, jl('[1] + ', 'Done(143)'), '', 'an exit status of 128 + a signal number is still Done(code)'],
        [q{sleep 0 & sleep 0.5; jobs; wait $!; echo "st=$?"}, jl('[1] + ', 'Done') . "st=127\n", '',
         'reported: its process ID no longer known to wait (127)'],
        [q{sleep 1 & true & sleep 1 & sleep 0.3; jobs; echo ==; jobs; echo ==; sleep 1 & jobs},

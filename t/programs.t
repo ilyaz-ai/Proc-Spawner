@@ -333,6 +333,19 @@ for (['trap "echo int" INT; kill -INT $$ | while getopts ab: o -a -b v; do echo 
   my ($s, $out) = @$_; my $f = "$dir/x51-cmd"; open my $h, '>:raw', $f or die; print $h $s; close $h;
   local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "a trap after the foreground command (X51): $s" }
 
+# X110: also inside an and-or list: the action runs when the pipeline that was running has ended, before the list's next
+# pipeline (it ran after the whole list); $? is as that pipeline left it; set -e and return count in the action as elsewhere
+for (['trap "echo int" INT; kill -INT $$ | false || echo d', "int\nd\n"],
+     ['trap "echo int" INT; kill -INT $$ | true && echo d | echo "$(echo f)"; echo e', "int\nf\ne\n"],
+     ['trap "echo int; false" INT; kill -INT $$ && echo "d $?"; kill -INT $$ | false || echo "d $?"', "int\nd 0\nint\nd 1\n"],
+     ['trap "echo int" INT; ! kill -INT $$ || echo "d $?"; if kill -INT $$ && true; then echo e; fi', "int\nd 1\nint\ne\n"],
+     ['trap "echo int; kill -USR1 $$" INT; trap "echo usr" USR1; kill -INT $$ && echo d && echo e', "int\nusr\nd\ne\n"],
+     ['set -e; trap "echo int; false" INT; kill -INT $$ | true && echo d; echo e', "int\n"],
+     ['trap "echo int; return 5" INT; f() { kill -INT $$ && echo no; echo no2; }; f; echo "f=$?"', "int\nf=5\n"]) {
+  my ($s, $out) = @$_; my $f = "$dir/x110-cmd"; open my $h, '>:raw', $f or die; print $h $s; close $h;
+  SKIP: { skip 'no USR1 on Windows', 1 if $^O eq 'MSWin32' && $s =~ /USR1/;
+    local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "a trap inside an and-or list (X110): $s" } }
+
 # X52: a word from an unquoted expansion whose only pattern characters are escaped by a backslash is not matched
 # against files (x\* stays x\*, as both shells), with a file x* there (found by the split-and-glob probe, X27)
 SKIP: { skip 'no * in a file name on Windows', 4 if $WIN;
@@ -469,6 +482,28 @@ SKIP: { skip 'no SIGPIPE on Windows', 5 if $WIN;
     SKIP: { skip 'no /bin/echo', 1 if $s =~ m{/bin/echo} && ($WIN || !-x '/bin/echo');
       my $f = "$dir/x89-cmd"; open my $h, '>', $f or die; print $h $s; close $h;
       local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "X89: $s" } } }
+
+# X89 (post-0.14): read takes a block at a time from a regular file and puts the file's position back to just after the
+# line, so that whoever reads the file next (another read, in a function or after a loop's round; a program) gets the
+# rest: lines continued by a backslash, a last line without a newline, lines longer than a block, a line of 3,000
+# continuations.  Checked against dash 0.5.12 and bash 5.2.21 (alike).  Where there is no such reading (Windows) the
+# same holds a byte at a time.
+{ for (['r', "a b\\\nc d\nsecond line\nthird\\x\nlast-no-newline"],
+       ['big', 'x' x 5000 . "\n" . 'y' x 4095 . "\n" . "z\\\n" x 3000 . "end\ntail\n"]) {
+    open my $h, '>', "$dir/x89/$_->[0]" or die; binmode $h; print $h $_->[1]; close $h }
+  for (['while read a; do echo "$a"; read b; echo "+$b"; done < x89/r', "a bc d\n+second line\nthirdx\n+last-no-newline\n"],
+       ['while read -r a b; do echo "[$a|$b]"; done < x89/r; echo "$? [$a|$b]"',
+        "[a|b\\]\n[c|d]\n[second|line]\n[third\\x|]\n0 [last-no-newline|]\n"],
+       ['while read a; do echo "${#a}"; done < x89/big', "5000\n4095\n3003\n4\n"],
+       ['f() { read q; echo "f:$q"; }; while read a; do echo "$a"; f; done < x89/r',
+        "a bc d\nf:second line\nthirdx\nf:last-no-newline\n"],
+       ['exec 3< x89/r; read a <&3; read b <&3; echo "$a|$b"; read c <&3; echo "$c"', "a bc d|second line\nthirdx\n"],
+       ['{ read x; read y; echo "$x/$y"; cat; } < x89/r', "a bc d/second line\nthird\\x\nlast-no-newline"],
+       ['while read a; do echo "$a"; head -n 1; done < x89/r', "a bc d\nsecond line\nthirdx\nlast-no-newline"]) {
+    my ($s, $out) = @$_;
+    SKIP: { skip 'cat and head are programs', 1 if $s =~ /\b(?:cat|head)\b/ && ($WIN || grep !-x "/usr/bin/$_", 'cat', 'head');
+      my $f = "$dir/x89-cmd"; open my $h, '>', $f or die; print $h $s; close $h;
+      local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "X89, read: $s" } } }
 
 # The shell layer: the same strings with the programs (PROC_SHELLSPAWN_INPROC=none) and with these (all, the default), where
 # the programs exist

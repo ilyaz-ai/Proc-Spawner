@@ -427,10 +427,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
    of each command (lookup, context, the in-process program's own
    checks); going further would take another evaluator for loops of
    builtins (e.g. a loop body compiled once into one Perl routine),
-   for the user to decide.  read still reads one byte at a time (88 us
-   for a line of 14 bytes): on a regular file a block read and a seek
-   back, as bash does, would be faster.  The writes and reads at once
-   are POSIX only (Windows: the loop, as before).  The branch's make
+   for the user to decide.  read takes a block at a time from a regular
+   file and puts the file's position back to just after the line, as
+   bash does (2026-12-04: inside read 37-43 us for a line of 15 bytes
+   and for one of 80; before 53-60 and 94-127); from a pipe or a
+   terminal it still reads one byte at a time (79 us a round of while
+   read), since nothing can be put back there; a round of while read
+   over a file is still about 80 us, half of it outside read.  The
+   writes and reads at once are POSIX only (Windows: the loop, as
+   before).  The branch's make
    corpus-all of 2026-12-02 (c8492ca) covers X89 step 2, X101, X102: one
    change shows, the order in which a pipeline's elements start (NB:5776,
    a race; both outcomes are dash's and bash's too).
@@ -463,15 +468,22 @@ and how to go on: doc/large-subset/large-subset-review.md.
 ```text
  - D7 (POSIX first, post-0.14): the departures left in the executor
    (pspawn-known-issues.md, X98): $! for a job that starts no process
-   (X2, A5); characters counted as bytes in UTF-8 locales (${#x}, ? and
-   [[:alpha:]] in patterns, the order of a pattern's matches); read's
+   (X2, A5); characters taken as bytes in a locale whose character set
+   is neither UTF-8 nor the POSIX locale's (below); read's
    trailing non-blank delimiter (X61); redir_strict and
-   PROC_SHELLSPAWN_BIN (options, not the default); a job killed by a
-   signal shown by jobs as Done(143) rather than by the signal's name;
+   PROC_SHELLSPAWN_BIN (options, not the default);
    jobs leaving out a job's command (as dash in sh -c); at exit, the wait
    of PROC_SHELLSPAWN_END's default, shell, until each job's last command
    has started (XCU 2.9.3.1: the shell does not wait; X1's rest, below).
    All of them, and A28: README.md, "POSIX conformance".
+   Done 2026-12-04, and so off this list: characters where LC_CTYPE
+   names UTF-8 (${#x}, ? and bracket expressions in patterns, IFS, the
+   order of a pattern's matches by LC_COLLATE), and jobs naming the
+   signal that ended a job.  Still by bytes: a locale with another
+   character set of several bytes (EUC, Shift-JIS, GB18030); a class
+   such as [:alpha:] in a locale of single bytes (ISO 8859) has its
+   ASCII members only.  Not checked: a collating element or an
+   equivalence class in a bracket expression ([.ch.], [=a=]).
    The parser pass is done (X100, X99), its parse results recorded
    (40,465 accepted, 56 more).  D7 was made on the branch posix-first,
    merged into main on 2026-12-04; in the documents, written before
@@ -508,12 +520,19 @@ and how to go on: doc/large-subset/large-subset-review.md.
    merged into main on 2026-12-04; the corpus was not run then).  Next:
    make corpus-clean corpus-all on main, a collection in
    Proc-Spawner-results, the records stamped, the documents' counts
-   brought in line (make docs-check names large-subset-environment.md,
-   section 12, until then), and the documents' comparisons of "this
+   brought in line (until then make docs-check names 10 parts: section
+   12 of large-subset-environment.md, for the runner, and since
+   2026-12-04 the 9 parts that show the runs' results, for the executor's
+   changes of that day), and the documents' comparisons of "this
    branch" with "main" turned into since and before D7.
    What to expect: on 12,929 snippets run with both runners (Changes,
    post-0.14) the records differ, chance apart, in 6; and the run was
    no slower (14 min 22 s against 18 min 34 s).
+   That run will also be the first with the executor's changes of
+   2026-12-04 (characters in UTF-8 locales, jobs naming a signal, read
+   by blocks, X110).  The runs have LANG and LC_ALL C, so the first
+   changes only what runs in the environment utf8 (C.UTF-8); there
+   ShellSpawn now does as bash where it did as dash, which counts bytes.
    Not hidden yet: under BASE a run still sees the other workers'
    directories with their files of the moment (a snippet that lists /
    or goes up from its directory: a source of chance).
@@ -792,6 +811,20 @@ and how to go on: doc/large-subset/large-subset-review.md.
    return || shift, A13); a background job that sends a signal to $$
    ends with the main shell in ShellSpawn, while in the shells it is another
    process and goes on (X2's kind).  Not looked at: the 456 where all three differ.
+   Seed 4 (2026-12-04, main after the merges, -j 3, 25 minutes: 56,371
+   strings, 51,250 accepted; it found X110): of the 1,092 where dash and
+   bash agree and ShellSpawn not, 1,001 hold the piece command -v echo
+   (since D7 ShellSpawn answers with the path, by decision: the piece is
+   now command -v cd), 87 have a background job (76 a job with an EXIT
+   trap, 11 sleep 0 & wait $!: the kinds above), 3 are X110 (fixed), 1 is
+   return || shift (A13).  Not looked at: the 176 where all three
+   differ, and bash's one timeout (trap "echo int" INT; kill -INT $$ |
+   set -u after another line: bash did not end in 10 seconds).
+   Seed 5 (2026-12-04, with X110's fix and the piece changed, -j 3, 10
+   minutes: 21,748 strings, 19,725 accepted): 37 where dash and bash
+   agree and ShellSpawn not, 36 with a background job and 1 where a
+   signal ends the shell while a pipeline's other element still writes
+   (kill -INT $$ | echo x: X2's kind); nothing new.
 ```
 
 <a id="my-b-x27-step-3-the"></a>
