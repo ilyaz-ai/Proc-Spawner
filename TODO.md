@@ -421,9 +421,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
  - X86 (pspawn-known-issues.md; found 2026-11-26; ours, the runner): the runs
    see the machine's whole file system, and snippets that list it put the
    names of its own files (session identifiers under /tmp, other cloned
-   repositories) into the records.  Before the next make corpus-all: hide
-   /home (but the run's own home), /tmp and /root in every run, or redact
-   the records before they are stored in Proc-Spawner-results.
+   repositories) into the records.  Done on the branch runner-x79-x86,
+   with X79 (every run gets an empty /home, /root and /tmp; test
+   t/runner.t there): not merged, as the stored runs, the records and the
+   documents' counts are of the runner as it is here.  Merge it into main
+   and into posix-first right before the next make corpus-all.  Not hidden
+   by it: under BASE a run still sees the other workers' directories.
 ```
 
 <a id="my-b-readme-md-how-close-part"></a>
@@ -501,8 +504,10 @@ and how to go on: doc/large-subset/large-subset-review.md.
 ```text
  - X79 (pspawn-known-issues.md; found 2026-11-21; ours, the runner): a
    snippet can change or remove its own run's record (log, blog, out, err
-   in BASE/wK, owned by rcK).  Fix: the record where rcK cannot write;
-   then make corpus-all.
+   in BASE/wK, owned by rcK).  Done on the branch runner-x79-x86 (the
+   record in a directory of root's, the log a FIFO read by a process of
+   root's): merged with X86's change (its item above); then make
+   corpus-all.
 ```
 
 <a id="my-b-x71-pspawn-known-issues-md-found-2026-11-19"></a>
