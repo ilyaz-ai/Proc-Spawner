@@ -803,6 +803,13 @@ post-0.14
         with t/options.t is removed: the record
         (doc/test-results/wine-flavors-by-test.txt) is of 0.14,
         2026-11-26, with the seven Windows test files.
+      - X79 and X86 (ours; the corpus runner: a snippet can change its
+        own run's record; the runs see the machine's own files): a fix of
+        both is on the branch runner-x79-x86, with a test (t/runner.t
+        there).  Not merged: the stored runs, the records and the
+        documents' counts are of the runner as it is here; it is to be
+        merged right before the next make corpus-all (TODO, part B; the
+        two rows of pspawn-known-issues.md say so).
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
