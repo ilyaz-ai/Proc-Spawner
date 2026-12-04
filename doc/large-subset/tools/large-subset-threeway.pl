@@ -12,7 +12,8 @@
 # Proc::ShellSpawn::inproc).  -shellspawn DIR (post-0.11; -ours before post-0.13): a fourth answer, ShellSpawn alone (DIR holds blib/ and t/try.pl, as
 # large-subset-runcompare.pl's BASE/dist: it is copied, world-readable), the call's words single-quoted.
 # Calls made by another program (xargs printf ..., env echo ...) are left out: there every shell runs the program.
-# Each distinct call (name and arguments, as logged) is run three ways, as the user rc9, in an empty directory,
+# Each distinct call (name and arguments, as logged) is run three ways, as the user rc9, in an empty directory (its
+# output where rc9 cannot remove it, and /home, /root and /tmp empty: X79, X86, below),
 # stdin /dev/null, 5 seconds at most: dash -c '"$@"' sh NAME ARGS..., the same with bash --posix, and the program
 # itself (argv[0] = NAME).  Compared: status, standard output; and the messages, with the shells' prefix ("sh: 1: ",
 # "sh: line 1: ") and the program's path taken off.  -db keeps every call with its three answers (the "database");
@@ -44,16 +45,32 @@ for my $f (map glob("$_/run-*.jsonl"), @ARGV) { open my $in, '<', $f or die;
       $calls{$l}++; push @{$samples{$l}}, $s->{id} if @{$samples{$l} // []} < 3 } } }
 print STDERR scalar(keys %calls), " distinct calls by our shell; left out, made by other programs: ", join(', ', map "$_ $byprog{$_}", sort keys %byprog) || 'none', "\n";
 
-my $u = 'rc9'; my $W = '/var/tmp/runcompare/three';   # a user of its own: it may run beside large-subset-runcompare.pl
+my $u = 'rc9'; my $W = '/var/tmp/runcompare/three'; my $R = "$W.rec";   # a user of its own: it may run beside large-subset-runcompare.pl
 system("id $u >/dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u") == 0 or die "useradd $u\n";
+# X79, X86 (post-0.14), as large-subset-runcompare.pl does for every run: the run's standard output and errors are files
+# of rc9's in a directory only root enters ($R: rc9 writes them, and may open them again through /dev/stdout, but
+# cannot name, remove or replace them); and the run has a mount namespace of its own in which /home, /root and /tmp
+# are empty, so that no call sees, or leaves, the machine's own files there.  x86_64 Linux: the numbers of the system
+# calls unshare and mount.
+sub hide {
+  syscall(272, 0x00020000) == 0 or die "unshare(CLONE_NEWNS): $!\n";
+  my $m = sub { my ($dir, $type, $flags, $data) = @_; my $src = 'none';
+    syscall(165, $src, $dir, defined $type ? $type : 0, $flags + 0, defined $data ? $data : 0) == 0 or die "mount on $dir: $!\n" };
+  $m->('/', undef, 0x4000 | 0x40000);   # MS_REC | MS_PRIVATE: mount --make-rprivate /
+  for (['/home', 'mode=0755'], ['/root', 'mode=0700'], ['/tmp', 'mode=1777']) { $m->($_->[0], 'tmpfs', 0, $_->[1]) if -d $_->[0] } }
+{ require Config; $Config::Config{archname} =~ /^x86_64-linux/ or die "x86_64 Linux only: the numbers of the system calls unshare and mount\n";
+  my $p = fork // die; if (!$p) { hide(); require POSIX; POSIX::_exit(0) } waitpid $p, 0; $? == 0 or die "a mount namespace with /home, /root and /tmp empty cannot be made here\n" }
+my ($UID, $GID) = (getpwnam $u)[2, 3]; defined $UID or die "no user $u\n";
+sub outfiles { remove_tree($R); make_path($R); chmod 0700, $R;
+  for my $p (qw(out err)) { open my $o, '>', "$R/$p" or die "$R/$p: $!\n"; close $o; chown $UID, $GID, "$R/$p" or die "chown $R/$p: $!\n"; chmod 0600, "$R/$p" } }
 sub run1 { my @cmd = @_;
-  system('pkill', '-9', '-u', $u); remove_tree($W); make_path("$W/run"); system('chown', '-R', "$u:$u", $W);
+  system('pkill', '-9', '-u', $u); remove_tree($W); make_path("$W/run"); system('chown', '-R', "$u:$u", $W); outfiles();
   my $pid = fork // die;
-  unless ($pid) { chdir "$W/run"; %ENV = (PATH => '/usr/bin:/bin', LANG => 'C', LC_ALL => 'C', HOME => "$W/run");
-    open STDIN, '<', '/dev/null'; open STDOUT, '>', "$W/out"; open STDERR, '>', "$W/err";
+  unless ($pid) { hide(); chdir "$W/run"; %ENV = (PATH => '/usr/bin:/bin', LANG => 'C', LC_ALL => 'C', HOME => "$W/run");
+    open STDIN, '<', '/dev/null'; open STDOUT, '>', "$R/out"; open STDERR, '>', "$R/err";
     exec '/usr/bin/setpriv', "--reuid=$u", "--regid=$u", '--clear-groups', '--inh-caps=-all', '--', '/usr/bin/timeout', '-k', '1', '5', @cmd; exit 127 }
   waitpid $pid, 0; my $st = $? >> 8; system('pkill', '-9', '-u', $u);
-  my %r = (status => $st); for my $p (qw(out err)) { open my $i, '<:raw', "$W/$p"; local $/; $r{$p} = <$i> // '' }
+  my %r = (status => $st); for my $p (qw(out err)) { open my $i, '<:raw', "$R/$p"; local $/; $r{$p} = <$i> // '' }
   \%r }
 my $OD = "$W-dist";   # -shellspawn: a world-readable copy of the distribution (blib, t/try.pl)
 if ($SSDIR) { remove_tree($OD); make_path("$OD/t"); system('cp', '-a', "$SSDIR/blib", "$OD/") == 0 && system('cp', "$SSDIR/t/try.pl", "$OD/t/") == 0

@@ -176,6 +176,7 @@ t/sgraph/ex6.sg
 t/sgraph/graph2dot.pl
 t/sgraph/reporter
 t/sgraph/run-graph.pl
+t/runner.t
 t/spawner.t
 t/stress.t
 t/try.pl

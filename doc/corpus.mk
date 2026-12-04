@@ -296,6 +296,12 @@ probe-stress : pure_all
 #: probe-memory        the resident size over 1,500 runs of the large constructs stays flat (t/memory.t; Linux)
 probe-memory : pure_all
 	RELEASE_TESTING=1 $(PERL) -Iblib/lib -Iblib/arch t/memory.t
+#: probe-runner        (root) the corpus runner on snippets of the test's own: a run cannot change its record, and /home,
+#:                     /root and /tmp are empty in it (t/runner.t; X79, X86; a few seconds; never beside a corpus run:
+#:                     it uses the user rc0)
+probe-runner : pure_all
+	@$(CROOT)
+	PROC_SPAWNER_RUNNER=1 $(PERL) -Iblib/lib -Iblib/arch t/runner.t
 
 #: docs-check          the parts of the documents whose inputs (records, reports, scripts) changed since they were
 #:                     last brought in line, with what to redo (doc/docs-sync.tsv); and the records against the runs
@@ -321,4 +327,4 @@ corpus-clean :
 .PHONY : corpus-help corpora corpus-pool-a-check corpus-pool-a corpus-samples corpus-scan corpus-parse corpus-digest \
   corpus-shells corpus-provenance corpus-run corpus-qrun corpus-calls corpus-runreport corpus-threeway corpus-builtins \
   corpus-env-variants corpus-step2 corpus-step3 corpus-step3-class corpus-races corpus-endmodes corpus-match corpus-rejected corpus-rejected-envs corpus-rereport corpus-stamp corpus-html corpus-all corpus-clean docs-check docs-synced docs-map \
-  probe-fuzz probe-values probe-stress probe-memory
+  probe-fuzz probe-values probe-stress probe-memory probe-runner

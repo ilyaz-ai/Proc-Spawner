@@ -363,6 +363,39 @@ post-0.14
         with t/options.t is removed: the record
         (doc/test-results/wine-flavors-by-test.txt) is of 0.14,
         2026-11-26, with the seven Windows test files.
+      - Fixed X79 and X86 (ours; pspawn-known-issues.md; the corpus
+        runner, large-subset-runcompare.pl, and its two companions
+        large-subset-builtins.pl and large-subset-threeway.pl).
+        X79: a snippet could change or remove the record of its own run
+        (the recorders' log, the shell's standard output and errors lay
+        in the worker's directory, the run's user's own).  The record is
+        now in BASE/wK.rec, a directory of root's: the log (with -q also
+        the log of builtin calls) is a FIFO that the run's user may write
+        to and nothing more, read by a process of root's into a file in a
+        directory only root enters; standard output and errors are files
+        of the run's user in that directory, opened by root before the
+        run (still open to /dev/stdout and /dev/stderr, but no name leads
+        to them); a setup's standard input is a file of root's; the
+        recorders' temporary files have a directory of their own.  The
+        run sees RECLOG (and RECBUILTIN) name the new place.  A log line
+        of more than 4,096 bytes may now mix with another recorder's.
+        X86: a run saw the machine's own files; every run now has a mount
+        namespace of its own with /home, /root and /tmp empty (a tmpfs
+        each; until now only -env tmp emptied /tmp, and -env private the
+        other two); -base may not lie under them; the runner makes these
+        mounts by mount(2) itself, not by the mount command.
+        large-subset-builtins.pl runs ShellSpawn from a copy of blib/ and
+        t/try.pl, as the distribution's directory may lie under /home.
+        Test: t/runner.t (new; make probe-runner, as root, or
+        PROC_SPAWNER_RUNNER=1; x86_64 Linux): six snippets of its own in
+        the three shells, plain, with a setup's standard input, with -q,
+        and with the variants of step 3 (cowroot, pidns, ...): 73 checks,
+        42 of which fail with the runner as it was.
+        The corpus runs were not made again: the stored runs, the records
+        and the documents' counts are of the runner as it was (TODO, part
+        B; make docs-check names large-subset-environment.md, section 12,
+        until they are).  large-subset-state.md, section 7 (and its
+        .html), test-pools.md and CLAUDE.md say what the runner does now.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
