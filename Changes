@@ -925,7 +925,11 @@ post-0.14
         of é ends up in a variable), and read without -r after a
         backslash (the backslash protects one byte, the line is split at
         the other).  ShellSpawn does what it does with a delimiter of one
-        byte.  Not yet in upstream-reports-bash.md (Proc-Spawner-results).
+        byte.  bash 5.3.20 and 5.4-devel, built from source and run the
+        same day, still have the first two; the third is fixed in 5.3.
+        In upstream-reports-bash.md (Proc-Spawner-results): case 7, and
+        a third case under "Fixed in bash 5.3"; added after the report
+        was sent to the list, not reported yet.
       - Proc::ShellSpawn, D7: jobs shows a job ended by a signal by the
         system's description of the signal (Terminated, Killed: as dash
         and bash; XCU jobs: the state "shall indicate the name or
