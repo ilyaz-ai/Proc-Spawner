@@ -5,6 +5,7 @@
 # redir_strict (X4; run's option): "ambiguous redirect" for a file name from an unquoted expansion that gives a blank or
 # a pattern character, or nothing, where bash outside POSIX mode says so (and for every pattern, and for blanks at the
 # ends, where bash goes on); without the option the value is the name as it is, as in dash.
+# Last, a check that runs on every platform though it is about Windows: X77 (below).
 use strict; use warnings;
 use Test::More; use File::Temp 'tempdir'; use Cwd 'getcwd';
 use Proc::ShellSubset::Large; use Proc::ShellSpawn;   # (the large parser: run's default here; it has no option brace)
@@ -63,4 +64,10 @@ is_deeply $parser->('echo {a,""}'), [[[{ argv => ['echo', [['{', 'a', [["'", '']
     my ($s, $name, $with, $without) = @$_;
     is_deeply [$try->($s, 1, $name)], $with, "redir_strict: $s";
     is_deeply [$try->($s, 0, $name)], $without, "without it: $s" } }
+# X77: the search for Git for Windows' programs (BIN1, win_posix_bin: run when the module is loaded on Windows with
+# PROC_SHELLSPAWN_BIN unset) reads %ProgramFiles% and %ProgramW6432%; reading them must not create the unset ones in
+# %ENV, from where every child would get them, empty.  The function is plain Perl, so this runs on every platform.
+{ local %ENV = %ENV; delete @ENV{qw(ProgramFiles ProgramW6432 LOCALAPPDATA SystemDrive)};
+  my @before = sort keys %ENV; Proc::ShellSpawn::win_posix_bin();
+  is_deeply [sort keys %ENV], \@before, "the search for Git for Windows' programs leaves the names in %ENV as they were (X77)" }
 chdir $top; done_testing;

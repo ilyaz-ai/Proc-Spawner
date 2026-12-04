@@ -385,17 +385,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
-<a id="my-b-x107-readopt"></a>
-
-```text
- - X107 (pspawn-known-issues.md; found 2026-12-03): the detector
-   large-subset-features.pl names read -rpfoobar r readopt, as its
-   pattern takes the prompt's letters for options.  Fix: stop the
-   letters at p (-[A-Za-oq-z]*[nstadeiuN]); then make corpus-digest
-   and the parse results' record (large-subset-state.md, section 3),
-   and make corpus-shells for its line in large-subset-shells.tsv.
-```
-
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
 ```text
@@ -491,11 +480,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    "106 fewer" (109 against 24,600); large-subset-
    environment.md (its own places resolved 2026-11-18 by the reading
    test), NB:6259's orders, 16, 16 and 14 against the known list's 17, 16
-   and 20 (which round each is of is not recorded).  Also: the per-test record
-   under Wine (doc/test-results/wine-flavors-by-test.txt) is of post-0.12:
-   record it again (Linux's was, post-0.13, 2026-11-20), with t/options.t,
-   which passes there too: a seventh Windows test file for the records
-   and for README.md's "Where the tests ran".
+   and 20 (which round each is of is not recorded).
 ```
 
 <a id="my-b-the-large-subset-under-2"></a>
@@ -509,16 +494,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
    output files, as the Linux runner has (row (s1)).  Under Wine MSYS2's
    fork does not work (Git's xargs hangs, find -exec fails): for xargs
    and find keep the Linux programs behind the stand-ins.
-```
-
-<a id="my-b-x77-pspawn-known-issues-md-found-2026-11-19"></a>
-
-```text
- - X77 (pspawn-known-issues.md; found 2026-11-19; ours): BIN1's search
-   on Windows (win_posix_bin) reads grep defined, @ENV{qw(ProgramFiles
-   ProgramW6432)}, which creates the unset ones in %ENV as undef: children
-   get them empty, with warnings.  Fix: map $ENV{$_} instead of the slice,
-   and a test that %ENV keeps its keys.
 ```
 
 <a id="my-b-x79-pspawn-known-issues-md-found-2026-11-21"></a>

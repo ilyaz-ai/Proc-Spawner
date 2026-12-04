@@ -53,9 +53,10 @@ my $HEADER = <<'END';
 #   relation  made (written from the runs, by them or by a report on them) or read (a list the runs and reports read)
 #   runs      where the runs are stored: proc-spawner/LABEL in the repository github.com/ilyaz-ai/Proc-Spawner-results
 #   archive   the SHA-256 of that collection's corpus-work.tar.xz (its SHA256SUMS)
-#   run       the commit the runs were made with, in Proc-Spawner's own repository (not public)
+#   run       the commit the runs were made with, in Proc-Spawner's repository (for a collection older than
+#             2026-11-28: in the repository the work was done in until that day, which is not public)
 #   tools     the commit whose tools wrote the record (for read: whose runs and reports read this content); without
-#             that repository, the SHA-256 of each record and of each archive are what can be checked
+#             the commits, the SHA-256 of each record and of each archive are what can be checked
 #   redo      what rewrites the record; afterwards make corpus-stamp.  A step whose runs are done (CORPUS/.../.done)
 #             does not run again: make corpus-clean, or remove the .done, first.
 END

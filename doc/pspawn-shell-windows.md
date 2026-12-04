@@ -225,8 +225,8 @@ the `win_spawn.h` count, adding the snippets of the `win_spawn.h` row that are i
 
 
 ¹ The one snippet shows `ProgramFiles` and `ProgramW6432`.  The Windows runs keep these two only to work around
-[X77](pspawn-known-issues.md#my-x77), a known bug of `Proc::ShellSpawn` that is easy to fix: without them every start
-of a program warns.
+[X77](pspawn-known-issues.md#my-x77), a bug of `Proc::ShellSpawn` that was known when they were made (fixed since,
+post-0.14): without them every start of a program warned.
 
 ² The choices of [section 1](#my-section-1) of this document.
 

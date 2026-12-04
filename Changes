@@ -305,13 +305,64 @@ post-0.14
         (P3 done), large-subset-state.md section 7 (and its .html), TODO
         A13; the parts named only for the change of ShellSpawn.pm marked
         in line.
-      - X107 (ours, open; pspawn-known-issues.md, TODO part B): the
-        detector large-subset-features.pl names read -rpfoobar r readopt,
-        as its pattern takes the letters of -p's argument for options;
+      - Fixed X107 (ours; pspawn-known-issues.md; the measurement): the
+        detector large-subset-features.pl named read -rpfoobar r readopt,
+        as its pattern took the letters of -p's argument for options;
         found on the branch posix-first (its parser test LS:345).  The
-        corpus snippet of that form behaves alike in all three shells:
-        the match is not affected.  Not fixed yet: the parse results'
-        digest covers the detector.
+        option letters now stop at p (-[A-Za-oq-z]*[nstadeiuN]); checked
+        on 12 forms of read.  The parse results, measured again from a
+        new scan of the corpora (2026-12-04, 42,204 lines): with the
+        detector of 0.14 the table of large-subset-state.md, section 3,
+        count for count; with the new one the report differs in one line
+        (readopt 74, was 75) and the per-sample table in one sample,
+        SC:Analytics.hs:prop_checkArrayWithoutIndex11, which keeps its
+        other feature (sc3045) and its verdict; no count of section 3
+        changes; make corpus-shells changes nothing.  The corpus snippet
+        behaves alike in all three shells, so the match is as it was (the
+        corpus runs were not made again).  New digest of the parse
+        results:
+        a25668934e92db388f71b2e36059cce1b0f5fc220e32464749d0e43aed454c8a
+        (section 3, and its .html).
+      - Fixed X77 (ours; pspawn-known-issues.md; Windows): BIN1's search
+        for Git for Windows' programs (win_posix_bin, run when
+        Proc::ShellSpawn is loaded on Windows with PROC_SHELLSPAWN_BIN
+        unset) read %ProgramFiles% and %ProgramW6432% through grep over a
+        hash slice of %ENV, which created each one that was not set, with
+        an undefined value: every child then got it, empty, and each
+        start of a program warned.  The values are now read one by one
+        (map), which creates nothing.  Test: the last one of t/options.t
+        (the names in %ENV before and after the search, both variables
+        unset; it fails with the old expression; it runs on every
+        platform, the search being plain Perl; run on Linux and under
+        Wine).
+      - Fixed X108 (ours; pspawn-known-issues.md; the tests): in a clone
+        with the whole history (not a shallow one, not a distribution),
+        make test failed 3 tests of t/records.t, "a commit the table names
+        is not in this clone": the three records of the rejected snippets
+        (collections of 2026-11-26) name commits of the repository the
+        work was done in until 2026-11-28, which this repository, begun
+        on that day, does not have.  Such a commit (one the clone lacks,
+        named only by rows of collections dated before 2026-11-28) is now
+        skipped with a note; any other missing commit still fails, and a
+        shallow clone still skips.  The header of
+        large-subset-tables-used.tsv (large-subset-stamp.pl writes it) and
+        the test's comments no longer call the repository "not public".
+      - Fixed X109 (ours; pspawn-known-issues.md; the tests, Windows):
+        the test of X103 in t/programs.t handed its string to t/try.pl as
+        the argument "$CMD", which only a POSIX shell replaces by the
+        variable's value; on Windows it failed (found under Wine).  The
+        string now goes in a file (TRY_FILE), as in the file's other
+        tests.  Under Wine (Strawberry Perl 5.38.2.2, built with its own
+        gcc and gmake) the seven Windows test files pass: 294 tests.
+      - The document parts that docs-sync.tsv names for a change of
+        ShellSpawn.pm (9) marked in line: X77's fix changes one expression
+        that runs on Windows only, and no result shown in them; the
+        footnote of pspawn-shell-windows.md, section 2, on the settings
+        of its runs says that the bug they worked around is fixed.
+      - TODO: the sentence asking for a new per-test record under Wine
+        with t/options.t is removed: the record
+        (doc/test-results/wine-flavors-by-test.txt) is of 0.14,
+        2026-11-26, with the seven Windows test files.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
