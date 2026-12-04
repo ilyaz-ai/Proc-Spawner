@@ -10,6 +10,8 @@ use strict; use warnings;
 # break, continue), no brace expansion, no ${x:-w} forms, no commands with only settings, no ~ after NAME=
 # in arguments; ^ and $PWD accepted, no checker, an empty string accepted (an empty List), multi-digit fds
 # accepted (as bash reads them; dash reads '10>f' as the argument 10 and a redirection).
+# POSIX.1-2024 marks (D7): the code is Proc::ShellSubset's, and its marks there hold here; the few below are the choices
+# that differ (refused here; in Proc::ShellSubset an option).
 #
 # List     = [ AndOr, ... ]
 # AndOr    = [ Pipeline, '&&' | '||', Pipeline, ..., '&' (only if in background) ]
@@ -23,7 +25,7 @@ use strict; use warnings;
 #          | the same three with '"' in front ('"$' ...) when inside double quotes
 #          | [ '~', 'user' or '' ] | [ '*', 'pattern text' ]
 
-our ($M, @OPEN, $ATT, $LAST);   # position map of a backquote's inside; arrays being filled (for the
+our ($M, @OPEN, $ATT, $LAST);   # [XCU 2.4 ... 2.14: see Proc::ShellSubset]   # position map of a backquote's inside; arrays being filled (for the
     # partial tree); how many of them are in the tree; end of the last top-level chain
 my %KW = map +($_ => 1), qw(if then else elif fi case esac for while until do done in [[ ]] function select coproc !);
 my %BI = map +($_ => 1), qw(. break continue eval export readonly return set shift times trap unset alias
@@ -33,12 +35,13 @@ my %BI = map +($_ => 1), qw(. break continue eval export readonly return set shi
 my %SH = map +($_ => 1), qw(IFS PS1 PS2 PS4 OPTIND PPID OLDPWD LINENO _ BASH BASHOPTS BASHPID DIRSTACK
   EPOCHREALTIME EPOCHSECONDS EUID FUNCNAME GROUPS HISTCMD HOSTTYPE MACHTYPE OPTERR OSTYPE PIPESTATUS
   POSIXLY_CORRECT RANDOM SECONDS SHELLOPTS SHLVL SRANDOM UID);
-my $NM  = qr/[A-Za-z_][A-Za-z0-9_]*/;
+my $NM  = qr/[A-Za-z_][A-Za-z0-9_]*/;   # [XBD 3.216]
 my $END = qr/(?=[ \t\n;&|()<>]|\z)/;
 my $B   = qr/(?:[ \t]|\\\n|#.*)*+/;           # blanks, line continuations, a comment
 my $BN  = qr/(?:[ \t\n]|\\\n|#.*)*+/;        # the same, and newlines
 my $PIECE = qr/\G(?: '(?<sq>[^']*)' | (?<dq>") | \\(?<bs>.) | (?<ex>[\$`]) | (?<gl>[*?]) | (?<br>\[)
   | (?<ti>~) | (?<lit>(?:\{\}|[^ \t\n;&|()<>'"\\\$`*?\[{}~\x00-\x1f\x7f])+) | (?<bad>.) )/sx;   # {} is literal (C2)
+  # [XCU 2.2: { } may need quoting: an unquoted '{' or '}' refused (no brace expansion); ^ ordinary]
 my $ARITH = qr{(?(DEFINE)                    # the expression grammar of $((...))
   (?<w>   [ \t\n]* )
   (?<num> (?: 0[xX][0-9a-fA-F]+ | 0[0-7]* | [1-9][0-9]* ) (?![0-9A-Za-z_]) )
@@ -58,7 +61,7 @@ sub parse {
     local $_ = $s;
     E('NUL character', $-[0]) if /\0/;
     E(q{starts with - or +: sh would read it as options}, $-[1]) if /\A[ \t\n\r\f\cK]*([-+])/;   # Perl skips leading white space, then runs sh -c STRING (U1)
-    shell('', \@l) };
+    shell('', \@l) };   # (an empty string: an empty List) [XCU 2.10 program]
   $t // (ref $@ eq 'ARRAY' ? { error => $@->[0], pos => $@->[1], last => $LAST, tree => \@l } : die $@) }
 
 sub list {   # up to ')' (subshell, $()), '}' (group) or the end ('')
@@ -105,7 +108,7 @@ sub redir {   # a redirection, or nothing (pos unchanged) if none starts here
   E('target followed by a redirection operator (dash: a descriptor)', pos) if /\G[0-9]+[<>]/;   # x >&2>f (U4)
   my ($n, $op) = ($1, $2);
   E('here-document', $p) if $op eq '<<';
-  my $fd = length $n ? 0 + $n : $op =~ /^</ ? 0 : 1;
+  my $fd = length $n ? 0 + $n : $op =~ /^</ ? 0 : 1;   # multi-digit: as bash [XCU 2.7: one or more digits]
   return [$fd, $op, /\G([0-9-])$END/gc ? $1 : E("'$op' takes one digit or '-'", pos)] if $op =~ /&/;
   [$fd, $op, word('r')] }
 
@@ -129,7 +132,7 @@ sub simple {
     $c->{exec} = P($xp) }   # its position, until xc() has checked it and made it 1
   else {
     E("keyword '$n'", $ap[0]) if $KW{$n} && $kw eq $n;
-    E("builtin '$n'", $ap[0]) if $BI{$n};
+    E("builtin '$n'", $ap[0]) if $BI{$n};   # (read, break, continue too: no loops here) [subset: refused]
     if ($n eq 'cd') {
       @av <= 2 && !@env && !@r && !defined $ENV{CDPATH} && ($av[1] // '') !~ /^-/
         or E('unsupported cd form', $ap[0]);   # C8: the argument may have expansions; cd alone goes home
@@ -146,7 +149,7 @@ sub simple {
 sub word {   # $x: a(rgument), e(nv value), r(edirection target)
   my $x = shift; my $p0 = pos; my @s; local $ATT = $ATT // $#OPEN;
   return '[' if $x eq 'a' and /\G\[$END/gc;                   # '[' alone: literal
-  my $te = $x eq 'e' ? qr{(?=[/:])|$END} : qr{(?=/)|$END};    # ~ also before ':' in a setting
+  my $te = $x eq 'e' ? qr{(?=[/:])|$END} : qr{(?=/)|$END};    # ~ also before ':' in a setting [XCU 2.6.1; NAME=~ in an argument: no]
   my $p;
   my %do = (
     sq  => sub { push @s, [q => shift] },
@@ -172,7 +175,7 @@ sub word {   # $x: a(rgument), e(nv value), r(edirection target)
   my $k = join '', map $$_[0], @s; my @v;    # kinds: u(nquoted) q(uoted) g(lob char) x(pansion)
   push @v, defined $1 ? ['*', join '', map $$_[1], splice @s, 0, length $1] : (shift @s)->[1]
     while $k =~ /([ug]*g[ug]*)|./g;           # unquoted text next to a pattern character joins it
-  dots(@v) and E("pattern that may match '.' or '..'", $p0);   # dash: yes, bash 5.2: no (U2)
+  dots(@v) and E("pattern that may match '.' or '..'", $p0);   # dash: yes, bash 5.2: no (U2) [XCU 2.14.3: may be ignored: refused]
   mkword(@v) }
 
 sub dots {   # can a pattern in these Parts match a whole file name component '.' or '..'? (U2)
@@ -258,6 +261,14 @@ C<parse($string)> takes no options. It returns the same values as L<Proc::ShellS
 C<empty> and C<fdmulti> on and every other option off: simple commands, pipelines, C<&&> and C<||>, C<( )>,
 C<{ }>, C<$( )>, quoting, redirections. Nothing else. The test C<t/parsers.t> checks that the two agree on every
 test string. See F<doc/parsers/shell-subset-spec.md>, section 9.
+
+=head1 POSIX CONFORMANCE
+
+As L<Proc::ShellSubset/"POSIX CONFORMANCE">: a subset of the shell language of POSIX.1-2024, a string outside it
+refused (no departure). The code is that of L<Proc::ShellSubset>, whose comments cite the standard; only the
+choices that differ are marked here. It has no options, so neither of the base parser's options that bring in
+bash's ways. The whole account:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO
 

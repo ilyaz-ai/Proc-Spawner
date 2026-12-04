@@ -701,6 +701,17 @@ can hang the loop when the reader waits on Perl (known issue X32 in
 F<doc/pspawn-known-issues.md>; not observed).  Only Linux with glibc 2.39 has
 been tested (and Windows under Wine).
 
+=head1 POSIX CONFORMANCE
+
+Not reviewed.  This module, L<Proc::Spawner::Graph> and L<Proc::Spawner::Loop>
+have not been read against POSIX.1-2024: neither against its C<posix_spawn()>
+nor against the related pages of its volume System Interfaces (XSH).  Their
+code cites no section of the standard (unlike the shell layer), and nothing
+is claimed either way.  What they need from the C library, and what they do
+around the call where it lacks a setting: section 8 of
+F<doc/pspawn-spawner.md>.  The shell layer's conformance:
+L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
 =head1 AUTHOR
 
 Ilya Zakharevich

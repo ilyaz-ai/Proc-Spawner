@@ -70,6 +70,7 @@ NB:10280	one	unchanged	same	same	same same same
 NB:103	one	unchanged	same	same	same same same same same same same same same	files:glob:*
 NB:10303	one	changed	=dash	=dash	=dash =dash =dash same =dash =dash =dash =dash =dash =dash =dash =dash =dash =dash =dash	files:>:/tmp/mediaindex/$nn.dir files:glob:*/@eaDir* vars:read:nn vars:read:x
 NB:10324	one	unchanged	same	same	same same same	
+NB:1035	several	unchanged	=bash	=bash	=bash =bash =bash	
 NB:10364	one	changed	same	same	same =dash =dash	files:>:file1
 NB:10406	one	changed	same	same	same =dash =dash	files:>:found.lst
 NB:10413	one	unchanged	same	same	same same same	
@@ -392,7 +393,7 @@ NB:1885	several	unchanged	same	same	same same same same same same same same same
 NB:1886	one	unchanged	same	same	same same same	vars:read:url
 NB:1887	one	unchanged	same	same	same same same	vars:read:url
 NB:1888	one	unchanged	same	same	same same same	vars:read:url
-NB:1892	several	changed	same	same	same same =dash same =dash =dash same =dash =dash same same same	directory:cd:"${myarchive%.tar.gz}" vars:read:myarchive vars:read:myarchive
+NB:1892	several	changed	SHELLSPAWN	SHELLSPAWN	SHELLSPAWN same =dash same =dash =dash SHELLSPAWN =dash =dash SHELLSPAWN same SHELLSPAWN	directory:cd:"${myarchive%.tar.gz}" vars:read:myarchive vars:read:myarchive
 NB:1898	one	changed	same	same	same =dash =dash	files:>:out.sql
 NB:1912	one	unchanged	same	same	same same same	
 NB:1913	one	unchanged	same	same	same same same	
@@ -608,17 +609,17 @@ NB:3507	one	unchanged	same	same	same same same
 NB:3508	one	changed	same	same	same =dash =dash	files:>:usr.dups
 NB:3524	one	unchanged	same	same	same same same	
 NB:3528	one	unchanged	same	same	same same same	
-NB:353	one	changed	=dash	=dash	=dash =dash =dash same =dash =dash =dash =dash =dash	directory:cd:"$dir1" vars:read:dir1
+NB:353	one	changed	=bash	=bash	=bash =dash =dash same =dash =bash =dash =bash =dash	directory:cd:"$dir1" vars:read:dir1
 NB:355	one	changed	=dash	=dash	same =dash =dash	directory:cd:/path/to/pdf
 NB:3557	one	changed	=dash	=dash	same =dash =dash =dash =dash same =dash same =dash	files:<:path files:>:-type
-NB:358	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(find . -print0 | sort -z | tr '\0' '\n' | tail -1)"
+NB:358	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(find . -print0 | sort -z | tr '\0' '\n' | tail -1)"
 NB:3585	one	unchanged	same	same	same same same	
 NB:3596	one	unchanged	same	same	same same same	
 NB:3599	one	unchanged	same	same	same same same	
 NB:36	several	unchanged	same	same	same same same	
 NB:3602	one	unchanged	same	same	same same same	
 NB:361	several	changed	same	same	same =dash msg=dash same =dash =dash same same same same same same	directory:cd:"$(dirname "$1")" args:arg:1
-NB:362	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(dirname $(which oracle))"
+NB:362	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(dirname $(which oracle))"
 NB:3643	one	changed	=dash	=dash	same =dash =dash	directory:cd:/home/www
 NB:3675	one	unchanged	same	same	same same same	
 NB:3725	one	unchanged	same	same	same same same	
@@ -751,18 +752,19 @@ NB:4585	one	unchanged	same	same	same same same
 NB:4586	one	unchanged	same	same	same same same	
 NB:4590	one	unchanged	same	same	same same same	
 NB:4595	one	unchanged	same	same	same same same	
+NB:4618	one	unchanged	=bash	=bash	=bash =bash =bash	vars:read:data
 NB:4621	one	unchanged	same	same	same same same	vars:read:path
 NB:4686	several	unchanged	same	same	same same same	
 NB:4715	one	unchanged	same	same	same same same	
-NB:4728	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(xsel)"
-NB:4729	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(xsel)"
+NB:4728	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(xsel)"
+NB:4729	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(xsel)"
 NB:4733	one	changed	=dash	=dash	same =dash =dash	directory:cd:/the/project/root//data
 NB:4735	one	unchanged	=dash	=dash	=dash =dash =dash	directory:cd:'/cygdrive/c/Program Files (x86)'
 NB:4736	one	unchanged	=dash	=dash	=dash =dash =dash	directory:cd:'/cygdrive/c/Program Files (x86)'
 NB:4737	one	unchanged	=dash	=dash	=dash =dash =dash	directory:cd:'/cygdrive/c/Program Files (x86)/$dollarsign'
 NB:4738	one	changed	=dash	=dash	same =dash =dash	directory:cd:/some/where/long
 NB:4739	one	unchanged	=dash	=dash	=dash =dash =dash	directory:cd:'~'
-NB:4745	several	changed	same	same	same =dash msg=dash same =dash =dash same same same same same same	directory:cd:"$(ls -rd [0-9]*/ | tail --lines 1)" files:glob:[0-9]*/
+NB:4745	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash same =dash =dash SHELLSPAWN same same SHELLSPAWN SHELLSPAWN SHELLSPAWN	directory:cd:"$(ls -rd [0-9]*/ | tail --lines 1)" files:glob:[0-9]*/
 NB:4750	several	unchanged	same	same	same same same	
 NB:4751	several	unchanged	same	same	same same same same same same same same same	vars:read:filename
 NB:4771	one	unchanged	same	same	same same same	vars:read:c
@@ -797,7 +799,7 @@ NB:5039	one	unchanged	same	same	same same same
 NB:504	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(dirname "$(which oracle)")"
 NB:5044	several	changed	same	same	same =dash =dash	files:>:all-hidden-files.txt
 NB:5078	one	unchanged	same	same	same same same	
-NB:514	one	changed	same	same	same =dash =dash same =dash same =dash same =dash	directory:cd:"$TAG" vars:read:TAG
+NB:514	one	changed	SHELLSPAWN	SHELLSPAWN	SHELLSPAWN =dash =dash same =dash SHELLSPAWN =dash SHELLSPAWN =dash	directory:cd:"$TAG" vars:read:TAG
 NB:515	one	unchanged	same	same	same same same	
 NB:5150	several	unchanged	same	same	same same same	
 NB:5170	one	unchanged	same	same	same same same	
@@ -820,6 +822,8 @@ NB:5390	one	unchanged	same	same	same same same
 NB:5391	several	unchanged	same	same	same same same	
 NB:5392	several	changed	same	same	same same =bash	
 NB:5408	one	unchanged	same	same	same same same	
+NB:5422	several	unchanged	=bash	=bash	=bash =bash =bash =bash =bash =bash =bash =bash =bash	args:arg:1
+NB:5423	one	unchanged	=bash	=bash	=bash =bash =bash	
 NB:5426	one	changed	msg=dash	msg=dash	same same same	files:<:somefile.txt
 NB:5437	one	unchanged	same	same	same same same	
 NB:5448	one	unchanged	same	same	same same same	
@@ -897,6 +901,7 @@ NB:6075	one	unchanged	same	same	same same same
 NB:6078	one	unchanged	same	same	same same same	
 NB:6079	one	unchanged	same	same	same same same	
 NB:6083	several	changed	same	same	same same =bash same same same same same same same same =bash	vars:read:B vars:read:A
+NB:6110	one	unchanged	=bash	=bash	=bash =bash =bash	
 NB:6114	one	unchanged	same	same	same same same	
 NB:6127	one	unchanged	same	same	same same same	vars:read:FILE
 NB:6128	several	changed	same	same	same same =bash	
@@ -1002,6 +1007,7 @@ NB:6825	several	unchanged	same	same	same same same
 NB:6826	several	unchanged	same	same	same same same same same same same same same same same same same same same	files:glob:"$SEARCHPATH"/*."$EXTENSION" vars:read:SEARCHPATH vars:read:EXTENSION
 NB:6828	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./script.sh
 NB:6829	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./yourscript.ksh
+NB:6830	one	unchanged	=bash	=bash	=bash =bash =bash =bash =bash =bash =bash =bash =bash	vars:read:COMMANDS vars:read:ALIASES
 NB:6858	several	changed	same	same	same same =bash	
 NB:6876	several	unchanged	same	same	same same same same same same same same same	vars:read:FILE
 NB:688	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./ittp-update.sh
@@ -1039,6 +1045,7 @@ NB:734	several	unchanged	same	same	same same same same same same same same same	
 NB:7357	one	unchanged	same	same	same same same	
 NB:7358	one	unchanged	same	same	same same same	
 NB:737	several	unchanged	same	same	same same same same same same same same same	vars:read:var1
+NB:738	one	unchanged	=bash	=bash	=bash =bash =bash	
 NB:739	one	unchanged	same	same	same same same	
 NB:7408	one	unchanged	same	same	same same same	
 NB:7427	one	unchanged	same	same	same same same	
@@ -1107,7 +1114,7 @@ NB:7943	one	unchanged	same	same	same same same	vars:read:string
 NB:7946	several	changed	msg=dash	msg=dash	same same msg=dash same same same same msg=dash msg=dash	files:exec:./configure
 NB:7947	several	changed	msg=dash	msg=dash	same same msg=dash same same same same msg=dash msg=dash	files:exec:./configure
 NB:7949	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./myprogram
-NB:8021	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(node app)"
+NB:8021	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(node app)"
 NB:8023	several	changed	same	same	same same =bash	
 NB:8050	several	unchanged	same	same	same same same	
 NB:8063	several	unchanged	same	same	same same same	
@@ -1153,7 +1160,7 @@ NB:8244	one	unchanged	same	same	same same same
 NB:8291	one	unchanged	same	same	same same same	
 NB:8295	one	unchanged	same	same	same same same	
 NB:8309	one	changed	same	same	same =dash =dash	files:>:SurfsUp.txt
-NB:8326	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(find . -name config -type d | sed 1q)"
+NB:8326	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(find . -name config -type d | sed 1q)"
 NB:8335	one	changed	=dash	=dash	=dash =dash same same =dash =dash =dash same same =dash =dash =dash	files:>:$tempfile vars:read:tempfile vars:read:dirname
 NB:834	one	unchanged	same	same	same same same same same same same same same same same same	vars:read:j vars:read:i
 NB:8340	one	unchanged	same	same	same same same	
@@ -1168,7 +1175,7 @@ NB:8401	several	changed	same	same	same =dash =dash same same =dash =dash =dash =
 NB:8443	one	unchanged	same	same	same same same same same same same same same	files:glob:‘*.*’
 NB:8446	one	unchanged	same	same	same same same	
 NB:8447	one	unchanged	same	same	same same same same same same same same same	files:glob:*.zip
-NB:8449	several	changed	same	same	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(find . -name Subscription.java -printf '%h\n')"
+NB:8449	several	changed	SHELLSPAWN	SHELLSPAWN	same =dash msg=dash =dash msg=dash =dash msg=dash =dash =dash	directory:cd:"$(find . -name Subscription.java -printf '%h\n')"
 NB:8455	one	unchanged	same	same	same same same	
 NB:8467	one	unchanged	same	same	same same same	
 NB:8468	one	unchanged	same	same	same same same	
@@ -1279,7 +1286,7 @@ NB:9721	one	unchanged	same	same	same same same	files:exec:./a.out
 NB:9723	one	unchanged	same	same	same same same	files:exec:./aaa.sh
 NB:9726	one	changed	same	same	same =dash =dash	files:>:difference1.txt
 NB:9728	several	changed	same	same	same same =bash	
-NB:9729	several	changed	same	same	same =dash =bash	
+NB:9729	several	neither	same	same	same SHELLSPAWN =bash	
 NB:9733	one	unchanged	same	same	same same same	
 NB:9734	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./program
 NB:9741	one	unchanged	same	same	same same same	

@@ -1,5 +1,1 @@
 # large-subset-repeat.pl: id, environment, runs, results of dash, bash, ShellSpawn, verdict (same, race, shellspawn: ShellSpawn's own result), runs with ShellSpawn's own result, shells repeating (each, one, neither)
-TL:common/progress.md:20	base	20	1	1	1	shellspawn	20	each
-TL:common/progress.md:20	s1	20	1	1	1	shellspawn	20	each
-TL:common/progress.md:20	s2	20	1	1	1	shellspawn	20	each
-TL:common/progress.md:20	s3	20	1	1	1	shellspawn	20	each

@@ -51,6 +51,20 @@ sub ss { my $s = shift; $s->{shellspawn} //= delete $s->{ours} if ref $s eq 'HAS
 sub records {   # (post-0.11) a log's records: one per line, but an argument or a variable may hold a newline; a record
   my ($t, $start) = @_; my @r;   # starts as $start says, a line that does not continues the record before it
   for (split /\n/, $t // '') { if (/$start/ || !@r) { push @r, $_ } else { $r[-1] .= "\n$_" } } @r }
+use Config; my (%SIGNUM, %SIGNAME);   # as Proc::Spawner's tables, which b_kill uses (0: EXIT, as there)
+@SIGNUM{split ' ', $Config{sig_name}} = split ' ', $Config{sig_num}; @SIGNAME{split ' ', $Config{sig_num}} = split ' ', $Config{sig_name}; $SIGNAME{0} = 'EXIT';
+sub kill_program {   # X104 (post-0.14): does ShellSpawn's b_kill (Proc/ShellSpawn/Large.pm) hand this kill to the program?  Since D7
+  # the program is looked up in command -p's PATH, not through the runner's recorder on PATH, so rec no longer shows it;
+  # the builtins log has every kill.  b_kill answers itself a signal with no process ID (K0), and a signal that exists sent
+  # to process IDs among which is $$; the log lacks $$, so such IDs count as the shell's own where the text has $$ (on the
+  # runs of 2026-12-01, logged both ways, this gives exactly the 65 calls of rec).  Same in large-subset-threeway.pl
+  my ($text, $l) = @_; my (undef, @a) = split /\037/, $l, -1; my ($s, @ids) = ('TERM', @a);
+  if (@ids && $ids[0] eq '-s') { shift @ids; $s = shift @ids }
+  elsif (@ids && $ids[0] =~ /^-([0-9A-Za-z]+)\z/ && $ids[0] !~ /^-l/) { $s = $1; shift @ids }
+  shift @ids if @ids && $ids[0] eq '--';
+  return 0 if !@ids && "@a" ne '-s';
+  if (defined $s) { $s = $SIGNAME{$s} // $s if $s =~ /^[0-9]+\z/; $s =~ s/^SIG// }
+  !(defined $s && ($s eq 'EXIT' || $SIGNUM{$s}) && !grep(!/^-?[0-9]+\z/, @ids) && ($text // '') =~ /\$\$/) }
 my ($PROV, @SETUPS, $KNOWN, $OUT, $RECOUT, @RUNS, $CALLS, @QRUNS, $RAW, $STEP3, $CLASS, $AIF, $FULL);
 GetOptions('prov=s' => \$PROV, 'setups=s' => \@SETUPS, 'known=s' => \$KNOWN, 'o=s' => \$OUT, 'record=s' => \$RECOUT, 'run=s' => \@RUNS, 'calls=s' => \$CALLS, 'q=s' => \@QRUNS, 'raw' => \$RAW, 'step3' => \$STEP3, 'class=s' => \$CLASS, 'ai=s' => \$AIF, 'full' => \$FULL)
   && $PROV && @RUNS or die "usage: $0 -prov PROVENANCE.tsv [-setups SAMPLES.tsv] [-known KNOWN.tsv] [-o MATCH.tsv] [-record OUT.tsv [-full]] -run LABEL=DIR ...\n";
@@ -124,6 +138,7 @@ for my $q (@QRUNS) { my ($label, $dir) = $q =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} o
     for my $l (records($s->{shellspawn}{rec}, qr/^[^\035\037]*\035/)) { next unless $l =~ s/^perl[^\035\037]*\035//; my ($n) = split /[\036\037]/, $l;   # a program (kill)
       push @$c, $l if defined $n && $TOOL{$n} }
     for my $b (records($s->{shellspawn}{builtins}, qr/^[^\035\036\037]*\035/)) { my ($h, undef, $l) = split /\035/, $b, 3;   # inside Perl (IP1)
+      push @$c, $l if $h eq 'Proc::ShellSpawn::Large::b_kill' && defined $l && kill_program($s->{text}, $l);   # X104: kill's program
       next unless $h eq 'Proc::ShellSpawn::inproc' && defined $l; my ($n) = split /\037/, $l; push @$c, $l if defined $n && $TOOL{$n} } } } }
 my %BVC;   # id => label => 1 (applies), 0 (calls, none answers otherwise), 'nocall', 'unrecorded'
 sub bvc_of { my $v = $BVC{$_[0]} or return '-'; my @v = values %$v;   # over the environments where ShellSpawn is not as both shells

@@ -184,6 +184,13 @@ Perl's check of its messages.  C<$Proc::Spawner::Loop::Win32::CTRL = 0>
 leaves the console handler out.  C<Proc::Spawner::Loop::pipe>
 makes a pipe whose ends are overlapped where asked.
 
+=head1 POSIX CONFORMANCE
+
+Not reviewed: the loop (on POSIX, C<select> and SIGCHLD) has not been read
+against POSIX.1-2024, and its code cites no section of the standard; nothing
+is claimed either way.  The same holds for L<Proc::Spawner> and its graph:
+see L<Proc::Spawner/"POSIX CONFORMANCE">.
+
 =head1 SEE ALSO
 
 F<doc/pspawn-loop.md>: how the loop works on each platform, and what was

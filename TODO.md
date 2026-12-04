@@ -100,8 +100,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     before it ends and the run killed in the shells; decided (A18, the
     user, 2026-11-12): the runner waits for them too, up to 5 s (-after).
     Then 27 the same in every run, 6 races (chance); X55 found and fixed.  Partially decided now
-    3,507 of the 3,600 undecided (3,508 of 3,601 before X106's fix); the other 93, which the setups left out,
-    are classified by Claude reading them (item 19).
+    3,525 of the 3,622 undecided (on main 3,507 of 3,600; 3,508 of 3,601
+    before X106's fix); the other 97 (93 on main), which the setups left
+    out, are classified by Claude reading them (item 19).
 ```
 
 <a id="my-a3"></a>
@@ -182,6 +183,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
     calls are bash's without the empty field; nothing else.  (Until X87,
     a fault of the counting program, was fixed post-0.14, the record had
     22 more here: 19 covered by A5, 1 by B2, and 2 now in item 13.)
+    Decided by D7 (POSIX first, 2026-12-01; on the branch posix-first):
+    POSIX.1-2024 2.6.1, "If the word being expanded consists
+    of only the <tilde> character and HOME is set to the null string, this
+    produces an empty field (as opposed to zero fields)".  The row of
+    large-subset-match-known.tsv is a ruling D7 since 2026-12-02 (item D7
+    in part B); the branch's runs of 2026-12-02 count the 66 legalized, and
+    its documents say so.  On main the item stays open.
 ```
 
 <a id="my-a13"></a>
@@ -212,7 +220,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     accepted, D1); the zenity snippet done by D3 (A17).  Run again after
     these (large-subset-rerun.sh): 38 still have no ruling; the full runs
     of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
-    of 2026-12-01 the same 38 and TL:common/du.md:33.
+    of 2026-12-01 the same 38 and TL:common/du.md:33; on the branch
+    posix-first, the runs of 2026-12-02 the same less the 2 of fdmulti,
+    which a ruling D7 legalizes there (XCU 2.7).
     Decided 2026-12-03 as the ruling R3 (X54's question): cd with more
     than one operand, written in the text (NB:10012, cdargs) or made by an
     expansion (30 samples where a program's answer gives cd its operands,
@@ -220,8 +230,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     by default; PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore gives dash's way
     (the first operand); the 31 legalized by lines of
     large-subset-match-known.tsv in their environments as bash (not
-    legalized 41 -> 10).  Proposal for the rest: 8 are covered by decided
-    rows of rule E (caret: NB:5607, two ShellCheck tests and, since
+    legalized 41 -> 10; on posix-first 38 -> 7).  Proposal for the rest:
+    8 are covered by decided rows of rule E (caret: NB:5607, two
+    ShellCheck tests and, since
     the runs of 2026-12-01, TL:common/du.md:33 (.[^.]*);
     returnout 1; fdmulti 2, NB:6724 among them; lineno 1) that
     large-subset-match-known.tsv has no line for: confirm them, then a
@@ -269,12 +280,14 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-a19"></a>
 
 ```text
-19. X27, step 3: the 93 undecided samples the setups left out, classified
+19. X27, step 3: the 97 undecided samples the setups left out (93 on
+    main; on this branch 4 more among the samples the parser takes since
+    D7, cd -P -e . and NB:3300, NB:7580, NB:7581), classified
     by Claude (an AI) reading them (2026-11-13; the user's categories: AI- and a category used
     before, and AI-PATH-twister; large-subset-environment.md, section 12;
     record doc/large-subset/tools/large-subset-ai-classes.tsv): AI-strict
-    27 (an unmovable stone 18, a device working as expected 9), AI-names
-    with an expansion 26, AI-values passed on unchanged 7, AI-values passed
+    28 (an unmovable stone 19, a device working as expected 9), AI-names
+    with an expansion 29, AI-values passed on unchanged 7, AI-values passed
     on split 7, AI-tilde 6, AI-A5 5, AI-glob 4, AI-shells' own variables 4,
     AI-PATH-twister 4, AI-noise 3.  Act: accept each category, or move a
     sample (the work each takes: B).
@@ -383,17 +396,45 @@ and how to go on: doc/large-subset/large-subset-review.md.
     in one environment only; nothing is proposed for them.
 ```
 
+<a id="my-a28"></a>
+
+```text
+28. D7 (POSIX first, decided 2026-12-01): pwd, test, echo, printf, true,
+    false run in-process even when PATH lacks them; POSIX (XCU 2.9.1.4)
+    would give 127, as no shell does: decide (pspawn-known-issues.md,
+    X98; IP1 runs them so).
+    PROC_SHELLSPAWN_INPROC=none runs the programs, but test and [
+    comparing two strings with < or > (b_test, rule F) stay in-process
+    whatever PATH holds.  XCU 1.7 offers another way: an implementation
+    may make further utilities intrinsic, never looked up in PATH
+    (implementation-defined, though it "should not"); then command -v
+    would write their names, not the path PATH gives, as it does now.
+    What is known of the conformance: README.md, "POSIX conformance".
+```
+
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
 ```text
- - X89's rest (pspawn-known-issues.md; the interpreter's own work per
-   command): waits for the user's decision (the decision page of
-   2026-12-01, item F3, step 2).  X87 and X88 are fixed and run: make
-   corpus-all of 2026-12-01 (Proc-Spawner-results, collection
-   2026-12-01-post-0.14); X88 moved NB:11515 and NB:12383 in one setup
-   of step 3 each, as foreseen.
+ - X89's rest (pspawn-known-issues.md): step 2 (F3) is done, as far as
+   it goes (post-0.14, 2026-12-02: a loop round of builtins 12 to 29 us,
+   was 15 to 143; dash about 1).  What remains is the interpreter's own
+   work: a closure or two and a sub call per level of the tree for each
+   command, a turn of the event loop for each round, the general path
+   of each command (lookup, context, the in-process program's own
+   checks); going further would take another evaluator for loops of
+   builtins (e.g. a loop body compiled once into one Perl routine),
+   for the user to decide.  read still reads one byte at a time (88 us
+   for a line of 14 bytes): on a regular file a block read and a seek
+   back, as bash does, would be faster.  The writes and reads at once
+   are POSIX only (Windows: the loop, as before).  The branch's make
+   corpus-all of 2026-12-02 (c8492ca) covers X89 step 2, X101, X102: one
+   change shows, the order in which a pipeline's elements start (NB:5776,
+   a race; both outcomes are dash's and bash's too).
+   X87 and X88 are fixed and run: make corpus-all of 2026-12-01
+   (Proc-Spawner-results, collection 2026-12-01-post-0.14); X88 moved
+   NB:11515 and NB:12383 in one setup of step 3 each, as foreseen.
 ```
 
 <a id="my-b-parameter-word-unset-or-null"></a>
@@ -411,8 +452,45 @@ and how to go on: doc/large-subset/large-subset-review.md.
    5.4-devel (built from source, 2026-12-01): in the reports of
    Proc-Spawner-results (dash section 12, bash section 6), for the user
    to file.  On main the match
-   counts the snippet open (large-subset-match-known.tsv); under D7
-   (branch posix-first) a ruling legalizes it.
+   counts the snippet open (large-subset-match-known.tsv); on the branch
+   posix-first a ruling D7 legalizes it (2026-12-02).
+```
+
+<a id="my-b-d7-posix-first-the"></a>
+
+```text
+ - D7 (POSIX first, post-0.14): the departures left in the executor
+   (pspawn-known-issues.md, X98): $! for a job that starts no process
+   (X2, A5); characters counted as bytes in UTF-8 locales (${#x}, ? and
+   [[:alpha:]] in patterns, the order of a pattern's matches); read's
+   trailing non-blank delimiter (X61); redir_strict and
+   PROC_SHELLSPAWN_BIN (options, not the default); a job killed by a
+   signal shown by jobs as Done(143) rather than by the signal's name;
+   jobs leaving out a job's command (as dash in sh -c); at exit, the wait
+   of PROC_SHELLSPAWN_END's default, shell, until each job's last command
+   has started (XCU 2.9.3.1: the shell does not wait; X1's rest, below).
+   All of them, and A28: README.md, "POSIX conformance".
+   The parser pass is done (X100, X99), its parse results recorded
+   (40,465 accepted, 56 more).  The corpus runs of this branch: make
+   corpus-all of 2026-12-02 (c8492ca), stored as
+   proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
+   records stamped; the documents' run counts are of these runs, with
+   where they differ from main's (legalized 1,821, chance 48, not
+   legalized 38; since R3, 2026-12-03, 1,852 and 7).  Added to
+   large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
+   decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
+   (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,
+   42> (2.7: n is "one or more digits", item 13's fdmulti, NB:6724 and
+   prop_checkBashisms47); and from the review of the branch's runs: cd ""
+   an error (cd OPERANDS; 13 snippets), dot-dot after no directory (cd
+   8.b.i), . of a directory (2.15 dot, 2.8.1; 3), and the forms the parser
+   now takes, as bash: $'...' (2.2.4; 20, and NB:6670 with A5), read -d
+   (read; 2), ;& (2.9.4.3; 2), cd -e (1); NB:9680 chance; NB:5776's
+   evidence (X89 step 2 changed ShellSpawn's side of the race).  The 30
+   kill snippets counted again by X104 (the report tools).  POSIX leaves
+   the rest of item 13 open (XBD 12.1 for cd's extra operands; 2.14.1
+   for [^; return outside a function; LINENO in sh -c): there rule E's
+   rows decide.
 ```
 
 <a id="my-b-x86-the-runs-see"></a>
@@ -610,12 +688,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
    the real gaps alias :=, export ${foo?}, command -, unset -f ls /bin/ls.
 ```
 
-<a id="my-b-x76-cd-with-oldpwd"></a>
-
-```text
- - X76: cd with OLDPWD or PWD read-only ends the shell (both shells go on).
-```
-
 <a id="my-b-x1-s-rest-k5-post-0-12"></a>
 
 ```text
@@ -638,7 +710,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    _ECHO, _SH, _BIN, _INPROC, _ENVNAMES, _CD_EXTRA_OPERANDS;
    PROC_SPAWNER_MISSING): a stopgap (the user,
    2026-11-15); eventually each is an argument of the API, with no action
-   at a distance.
+   at a distance.  What each value means for POSIX conformance:
+   README.md, "POSIX conformance"; the POD of Proc::ShellSpawn,
+   ENVIRONMENT.
 ```
 
 <a id="my-b-x9-the-virtual-directory"></a>
@@ -722,11 +796,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-x27-step-3-the"></a>
 
 ```text
- - X27, step 3, the 93 classified by Claude reading them (A19), what each category
+ - X27, step 3, the 97 classified by Claude reading them (A19), what each category
    takes in the setups (large-subset-setups.pl): AI-names with an
    expansion, a value the text itself sets (a for or read variable, an
    assignment: for f in */; do cd "$f"; find | while read d; do cd "$d";
-   tmpdir=$(mktemp -d) && cd $tmpdir; 19): follow the value through the
+   tmpdir=$(mktemp -d) && cd $tmpdir; 22): follow the value through the
    text (a glob's matches, a stand-in's answer, the fixed word); a program
    at a fixed path not on PATH (2): a stand-in placed there; $HOME/... (5):
    as ~/...; AI-tilde: users added to the run's own /etc/passwd; AI-A5:
