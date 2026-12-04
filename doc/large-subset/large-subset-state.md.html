@@ -1,5 +1,7 @@
 <meta charset="utf-8">
-# The large subset: the state of the union (the parse results measured with post4-0.04, and the same with post-0.12 on 2026-11-17; the run counts those of 2026-12-02, the branch posix-first)
+# The large subset: the state of the union (the parse results measured with post4-0.04, and the same with post-0.12 on 2026-11-17; the run counts those of 2026-12-02, the branch posix-first, merged into main on 2026-12-04)
+
+*The branches.* Decision D7 (POSIX.1-2024 first) was made on the branch `posix-first`, which was merged into `main` on 2026-12-04. This document was written while the two were apart: "this branch" and "here", set against `main`, mean the code with D7, which is `main`'s since the merge; "on `main`" and "`main`'s runs of 2026-12-01" mean `main` before the merge, the code without D7.
 
 This document says where `Proc::ShellSubset::Large` (the large parser: the base parser `Proc::ShellSubset` and, where it rejects a text, a wider grammar) stands against dash and bash:
 
@@ -240,7 +242,7 @@ Sections 3 to 6 say only which samples the parser accepts. This section says whe
 - the batteries ([`t/batteries/`](../../t/batteries): shell snippets written by hand, which [`t/dash.t`](../../t/dash.t) runs in ShellSpawn and in dash, not in bash, and compares);
 - [`doc/parsers/tools/verify.pl`](../parsers/tools/verify.pl) (argv only, the base parser, 2026-10-29).
 
-Below, the *library* means the 40,465 samples the parser of the branch `posix-first` accepts since D7's parser pass ([section 3](#my-section-3)); on `main`, the 40,409 it accepts since post-0.13. The runs before 2026-11-22 (post4-0.04 to post-0.12) had 40,410.
+Below, the *library* means the 40,465 samples the parser accepts since D7's parser pass ([section 3](#my-section-3); made on the branch `posix-first`); before it, on `main` until the merge of 2026-12-04, the 40,409 it accepted since post-0.13. The runs before 2026-11-22 (post4-0.04 to post-0.12) had 40,410.
 
 **In this section** (each part names the code and the day it was measured on):
 - The run of every accepted sample in dash, `bash --posix` and ShellSpawn, in a controlled environment: how it is made, its table, and what the classes hold. The table counts the run of 2026-12-02 on the branch `posix-first` ("The run in the table", below). Its code had the review of the executor's code built in, the fixes of X88 and of part of X89, X89's second step, and decision D7 (POSIX.1-2024 first: the executor's departures from it fixed, known issue [X98](../pspawn-known-issues.md#my-x98), and the parser taking `$'...'`, `read -d`, `;&` and `cd -e`, [X100](../pspawn-known-issues.md#my-x100)); ShellSpawn ran the programs inside Perl (IP1) and waited at exit only while it had something left to start, leaving its background jobs running as the shells do (K5); a command run inside Perl that writes into a broken pipe ended its shell, as SIGPIPE does in the shells (D3). The runner waited for background jobs (A18), offered only the programs of its fixed list (A23), compared what a sample feeds a program that is only logged (IN1), and did not read the input of a program that never reads it (A24 (b)).

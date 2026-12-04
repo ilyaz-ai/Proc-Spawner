@@ -100,8 +100,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
     before it ends and the run killed in the shells; decided (A18, the
     user, 2026-11-12): the runner waits for them too, up to 5 s (-after).
     Then 27 the same in every run, 6 races (chance); X55 found and fixed.  Partially decided now
-    3,525 of the 3,622 undecided (on main 3,507 of 3,600; 3,508 of 3,601
-    before X106's fix); the other 97 (93 on main), which the setups left
+    3,525 of the 3,622 undecided (before D7 3,507 of 3,600; 3,508 of 3,601
+    before X106's fix); the other 97 (93 before D7), which the setups left
     out, are classified by Claude reading them (item 19).
 ```
 
@@ -183,13 +183,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
     calls are bash's without the empty field; nothing else.  (Until X87,
     a fault of the counting program, was fixed post-0.14, the record had
     22 more here: 19 covered by A5, 1 by B2, and 2 now in item 13.)
-    Decided by D7 (POSIX first, 2026-12-01; on the branch posix-first):
+    Decided by D7 (POSIX first, 2026-12-01; made on the branch
+    posix-first, merged into main on 2026-12-04):
     POSIX.1-2024 2.6.1, "If the word being expanded consists
     of only the <tilde> character and HOME is set to the null string, this
     produces an empty field (as opposed to zero fields)".  The row of
     large-subset-match-known.tsv is a ruling D7 since 2026-12-02 (item D7
-    in part B); the branch's runs of 2026-12-02 count the 66 legalized, and
-    its documents say so.  On main the item stays open.
+    in part B); the runs of 2026-12-02 count the 66 legalized, and
+    the documents say so.  (Decided; the item stays here because the
+    documents link to it.)
 ```
 
 <a id="my-a13"></a>
@@ -220,9 +222,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     accepted, D1); the zenity snippet done by D3 (A17).  Run again after
     these (large-subset-rerun.sh): 38 still have no ruling; the full runs
     of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
-    of 2026-12-01 the same 38 and TL:common/du.md:33; on the branch
-    posix-first, the runs of 2026-12-02 the same less the 2 of fdmulti,
-    which a ruling D7 legalizes there (XCU 2.7).
+    of 2026-12-01 the same 38 and TL:common/du.md:33; with D7,
+    the runs of 2026-12-02 the same less the 2 of fdmulti,
+    which a ruling D7 legalizes (XCU 2.7).
     Decided 2026-12-03 as the ruling R3 (X54's question): cd with more
     than one operand, written in the text (NB:10012, cdargs) or made by an
     expansion (30 samples where a program's answer gives cd its operands,
@@ -230,7 +232,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
     by default; PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore gives dash's way
     (the first operand); the 31 legalized by lines of
     large-subset-match-known.tsv in their environments as bash (not
-    legalized 41 -> 10; on posix-first 38 -> 7).  Proposal for the rest:
+    legalized 38 -> 7; before D7, 41 -> 10).  Proposal for the rest:
     8 are covered by decided rows of rule E (caret: NB:5607, two
     ShellCheck tests and, since
     the runs of 2026-12-01, TL:common/du.md:33 (.[^.]*);
@@ -280,8 +282,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-a19"></a>
 
 ```text
-19. X27, step 3: the 97 undecided samples the setups left out (93 on
-    main; on this branch 4 more among the samples the parser takes since
+19. X27, step 3: the 97 undecided samples the setups left out (93 before
+    D7; 4 more among the samples the parser takes since
     D7, cd -P -e . and NB:3300, NB:7580, NB:7581), classified
     by Claude (an AI) reading them (2026-11-13; the user's categories: AI- and a category used
     before, and AI-PATH-twister; large-subset-environment.md, section 12;
@@ -451,9 +453,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    BUG of dash and of bash, still in dash 0.5.13.6, bash 5.3.20 and
    5.4-devel (built from source, 2026-12-01): in the reports of
    Proc-Spawner-results (dash section 12, bash section 6), for the user
-   to file.  On main the match
-   counts the snippet open (large-subset-match-known.tsv); on the branch
-   posix-first a ruling D7 legalizes it (2026-12-02).
+   to file.  Before D7 the match
+   counted the snippet open (large-subset-match-known.tsv); a ruling D7
+   legalizes it (2026-12-02).
 ```
 
 <a id="my-b-d7-posix-first-the"></a>
@@ -471,11 +473,14 @@ and how to go on: doc/large-subset/large-subset-review.md.
    has started (XCU 2.9.3.1: the shell does not wait; X1's rest, below).
    All of them, and A28: README.md, "POSIX conformance".
    The parser pass is done (X100, X99), its parse results recorded
-   (40,465 accepted, 56 more).  The corpus runs of this branch: make
+   (40,465 accepted, 56 more).  D7 was made on the branch posix-first,
+   merged into main on 2026-12-04; in the documents, written before
+   that, "this branch" is the code with D7 and "main" the code without
+   it.  The corpus runs with D7: make
    corpus-all of 2026-12-02 (c8492ca), stored as
    proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
    records stamped; the documents' run counts are of these runs, with
-   where they differ from main's (legalized 1,821, chance 48, not
+   where they differ from main's of 2026-12-01 (legalized 1,821, chance 48, not
    legalized 38; since R3, 2026-12-03, 1,852 and 7).  Added to
    large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
    decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
@@ -499,10 +504,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
  - The runner after X79 and X86 (pspawn-known-issues.md: a run's record
    where the run cannot change it; /home, /root and /tmp empty in every
    run): the stored runs, the records and the documents' counts are of the
-   runner as it was.  Next: make corpus-clean corpus-all, on main and on
-   posix-first, a collection each in Proc-Spawner-results, the records
-   stamped, the documents' counts brought in line (make docs-check names
-   large-subset-environment.md, section 12, until then).
+   runner as it was (the branches runner-x79-x86 and posix-first were
+   merged into main on 2026-12-04; the corpus was not run then).  Next:
+   make corpus-clean corpus-all on main, a collection in
+   Proc-Spawner-results, the records stamped, the documents' counts
+   brought in line (make docs-check names large-subset-environment.md,
+   section 12, until then), and the documents' comparisons of "this
+   branch" with "main" turned into since and before D7.
    What to expect: on 12,929 snippets run with both runners (Changes,
    post-0.14) the records differ, chance apart, in 6; and the run was
    no slower (14 min 22 s against 18 min 34 s).

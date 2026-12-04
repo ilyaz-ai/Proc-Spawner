@@ -1,5 +1,7 @@
 # The match across environments, messages not compensated
 
+*The branches.* Decision D7 (POSIX.1-2024 first) was made on the branch `posix-first`, which was merged into `main` on 2026-12-04. This document was written while the two were apart: "this branch" and "here", set against `main`, mean the code with D7, which is `main`'s since the merge; "on `main`" and "`main`'s runs of 2026-12-01" mean `main` before the merge, the code without D7.
+
 *Not part of the analysis of [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).*
 
 [Section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11) compares, for every snippet the large parser accepts, what dash, `bash --posix` and `Proc::ShellSpawn` (*ShellSpawn*) did, over every environment the snippet ran in. There, messages are not compared at all, wherever a redirection sends them, since each shell words them its own way. This page shows the same comparison with messages compared as in the releases up to 0.11: a message that went to standard output (`2>&1`) or into a file (`2>file`) counts as a difference. So the shells' own prefixes and wordings (`dash: 1: x: not found`, `bash: line 1: x: command not found`, `sh: x: not found`, ShellSpawn's) make differences, which rulings for messages then have to legalize.

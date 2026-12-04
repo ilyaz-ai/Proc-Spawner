@@ -22,6 +22,10 @@ end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/l
   (for example in `doc/large-subset/tools/large-subset-tables-used.tsv`) are those of the repository the work was
   done in before 2026-11-28, which is not public; the SHA-256 sums of the records and of the stored runs are what
   anyone can check.
+- The branches `posix-first` (decision D7, POSIX.1-2024 first) and `runner-x79-x86` (X79, X86: the corpus runner) were merged into
+  `main` on 2026-12-04, in this order; neither is used any more.  Documents written before that say "this branch" for the code with D7
+  and "`main`" (with its runs of 2026-12-01) for the code without it.  The corpus was not run after the merges:
+  [`TODO.md`](TODO.md#my-b-the-runner-after-x79-and-x86).
 - Tags: `vN` on the commit of release N, so that GitHub's release page, and anyone who checks the tag out, gets
   exactly the code uploaded to CPAN as N.  They are made by the workflow [`.github/workflows/release-tags.yml`](.github/workflows/release-tags.yml),
   which the owner runs by hand (Actions, "Release tags", Run workflow): for each line of

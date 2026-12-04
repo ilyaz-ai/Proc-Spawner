@@ -508,7 +508,8 @@ post-0.14
         ::Large is loaded (only its grammar takes a name from an expansion).
         Test: t/programs.t (t/try.pl with PARSER=base).  The corpus runs
         load ::Large: no result changes.
-      - The corpus runs of this branch, 2026-12-02: make corpus-all at
+      - The corpus runs of the branch posix-first, 2026-12-02: make
+        corpus-all at
         c8492ca (D7, X89 step 2), 40,465 snippets (56 more than main's
         parser takes); restarted once after the container was reclaimed
         during corpus-builtins (the runs skip what they have).  Stored in
@@ -575,7 +576,7 @@ post-0.14
         (the corpus runs load ::Large: no result changes).  The Wine record
         regrouped with the new match (and Proc-Spawner-results' corrected
         regroup.pl, X105 of the branch posix-first): unchanged.
-      - This branch, posix-first, after X106's fix merged from main: the
+      - The branch posix-first, after X106's fix merged from main: the
         records of its corpus runs of 2026-12-02 made again from the
         stored runs (make corpus-rereport) and stamped, the tools of the
         merge: large-subset-provenance.tsv and -step3.tsv, the same 7
@@ -654,7 +655,7 @@ post-0.14
         (P3 done), large-subset-state.md section 7 (and its .html), TODO
         A13; the parts named only for the change of ShellSpawn.pm marked
         in line.
-        On this branch (merged from main): the variable in posix-first's
+        On the branch posix-first (merged from main): the variable in posix-first's
         cd (with ignore, an empty first operand is still D7's "cd: null
         directory", status 1; t/programs.t does not compare that one with
         dash).  The same 95 lines of the known list (this branch's runs
@@ -754,7 +755,7 @@ post-0.14
         results:
         a25668934e92db388f71b2e36059cce1b0f5fc220e32464749d0e43aed454c8a
         (section 3, and its .html).
-        On this branch (merged from main): the new scan reparsed with
+        On the branch posix-first (merged from main): the new scan reparsed with
         this branch's parsers (make corpus-parse OLDSCAN=...): with the
         detector as it was the table of section 3 here, count for count;
         with the new one the same one line (readopt 74, was 75) and the
@@ -860,6 +861,30 @@ post-0.14
         B; make docs-check names large-subset-environment.md, section 12,
         until they are).  large-subset-state.md, section 7 (and its
         .html), test-pools.md and CLAUDE.md say what the runner does now.
+      - The branches posix-first (decision D7, POSIX.1-2024 first: the
+        items above that name it or say "this branch") and
+        runner-x79-x86 (X79 and X86, above) are merged into main
+        (2026-12-04), in this order.  main had been merged into each, so
+        after the first merge main's tree is posix-first's, file for
+        file; the second met conflicts only in doc/docs-sync.tsv and in
+        the open rows of X79 and X86 of pspawn-known-issues.md.  The
+        parse results' digest is posix-first's (large-subset-state.md,
+        section 3).  The documents were written while posix-first was
+        apart: "this branch" and "here" in them mean the code with D7,
+        now main's, and "main" with its runs of 2026-12-01 the code
+        without it; large-subset-state.md, -environment.md, -match-raw.md
+        and -review.md say so at their head, and README.md, TODO.md,
+        pspawn-known-issues.md and CLAUDE.md are reworded (before D7,
+        since D7).  The corpus runs were not made again: the stored
+        runs, the records and the documents' counts are of posix-first's
+        runs of 2026-12-02, made with the runner as it was before X79
+        and X86 (TODO, part B; make docs-check names
+        large-subset-environment.md, section 12, until they are).
+        Tests of the merged tree: on Linux 25 files, 726 tests, the same
+        from the distribution's files alone (make disttest), and
+        t/runner.t (make probe-runner), 76; under Wine (Strawberry Perl
+        5.38.2.2, its gcc and gmake) the seven Windows test files, 312
+        tests.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from
