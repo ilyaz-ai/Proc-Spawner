@@ -6,9 +6,10 @@
 #   relation  made (written from the runs, by them or by a report on them) or read (a list the runs and reports read)
 #   runs      where the runs are stored: proc-spawner/LABEL in the repository github.com/ilyaz-ai/Proc-Spawner-results
 #   archive   the SHA-256 of that collection's corpus-work.tar.xz (its SHA256SUMS)
-#   run       the commit the runs were made with, in Proc-Spawner's own repository (not public)
+#   run       the commit the runs were made with, in Proc-Spawner's repository (for a collection older than
+#             2026-11-28: in the repository the work was done in until that day, which is not public)
 #   tools     the commit whose tools wrote the record (for read: whose runs and reports read this content); without
-#             that repository, the SHA-256 of each record and of each archive are what can be checked
+#             the commits, the SHA-256 of each record and of each archive are what can be checked
 #   redo      what rewrites the record; afterwards make corpus-stamp.  A step whose runs are done (CORPUS/.../.done)
 #             does not run again: make corpus-clean, or remove the .done, first.
 doc/large-subset/large-subset-provenance.tsv	72191c1a0c37d0e91ecee45329b9607dd139766c861d9f714b0d1d72300c50f4	made	proc-spawner/2026-12-02-posix-first	1b5f25dba8770565cceacbe4c1a1e5c059e6d7ea6cdfe93fb0d569f361ab7fa4	c8492caa8f9f590eacc387e783f29a20935ae3a5	1a7d6471db0daad1f022bc33c0d262fab07fea32	make corpus-provenance corpus-calls, or make corpus-rereport (the reports again from the stored runs)

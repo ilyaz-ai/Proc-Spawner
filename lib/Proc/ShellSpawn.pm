@@ -369,7 +369,7 @@ sub win_posix_bin {
   my $up = sub { $_[0] =~ s{[/\\][^/\\]+\z}{}r };   # the parent directory
   my @git = map { ($up->($_), $up->($up->($_))) } grep -f "$_\\git.exe", Proc::Spawner::path_split($ENV{PATH});   # Git\cmd,
     # Git\mingw64\bin
-  for my $d ((map "$_\\usr\\bin", @git), (map "$_\\Git\\usr\\bin", grep defined, @ENV{qw(ProgramFiles ProgramW6432)}),
+  for my $d ((map "$_\\usr\\bin", @git), (map "$_\\Git\\usr\\bin", grep defined, map $ENV{$_}, qw(ProgramFiles ProgramW6432)),
              (defined $ENV{LOCALAPPDATA} ? "$ENV{LOCALAPPDATA}\\Programs\\Git\\usr\\bin" : ()),
              "$sd\\msys64\\usr\\bin", "$sd\\cygwin64\\bin") {
     return $d if -f "$d\\cat.exe" } () }

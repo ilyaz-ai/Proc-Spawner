@@ -543,7 +543,10 @@ SKIP: { # JH4, part c (way A, provisionally; X63): kill's options are read once;
   local $ENV{CMD} = 'kill -TERM $$; echo after'; my $r = `$^X $try "\$CMD" 2>&1`;
   ok $r !~ /after/ && (($? >> 8) == 143 || ($? & 127) == 15), 'kill -TERM $$: the shell dies by the signal' or diag "$r ($?)" }
 { # X103: read with the default parser (Proc::ShellSubset; ::Large not loaded, so no Proc::ShellSubset::settable) died
-  # in the check of its names; t/try.pl with PARSER=base loads only Proc::ShellSubset
-  local $ENV{PARSER} = 'base'; local $ENV{CMD} = 'echo a b | { read x y; echo "got $x/$y $?"; }; read -r z </dev/null; echo "end $?"';
-  is scalar(`$^X $try "\$CMD" 2>&1`), "got a/b 0\nend 1\n", 'read with the default parser, ::Large not loaded (X103)' }
+  # in the check of its names; t/try.pl with PARSER=base loads only Proc::ShellSubset.  The string goes in a file
+  # (TRY_FILE), so that this runs on Windows too (X109: as an argument "$CMD", which only a POSIX shell expands, it failed there)
+  my $f = "$dir/x103-cmd"; open my $h, '>', $f or die "$f: $!"; binmode $h;
+  print $h 'echo a b | { read x y; echo "got $x/$y $?"; }; read -r z </dev/null; echo "end $?"'; close $h;
+  local $ENV{PARSER} = 'base'; local $ENV{TRY_FILE} = $f;
+  is scalar(`"$^X" "$try" 2>&1`), "got a/b 0\nend 1\n", 'read with the default parser, ::Large not loaded (X103)' }
 done_testing;
