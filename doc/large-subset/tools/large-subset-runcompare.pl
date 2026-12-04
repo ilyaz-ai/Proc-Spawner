@@ -9,12 +9,25 @@
 # OUTDIR gets run-K.jsonl per worker (one line per sample); a rerun skips the samples already there, so it can be
 # stopped and started again.  -only @FILE: the IDs one per line (the first field of a line; '#' lines skipped).
 #
-# Isolation (no sample can harm the machine or another sample; it can change its own run's record, X79):
+# Isolation (no sample can harm the machine or another sample, or take back what its run's record holds):
 # - each worker K runs as its own unprivileged user rcK (made if missing), with no network (unshare -n), CPU,
 #   file-size and process limits (prlimit), a 5-second timeout, and every process of rcK killed after each run;
 #   rcK has no capabilities (setpriv), so every command of a sample, kill and rm among them, reaches only what rcK
-#   owns or may write: its run directory BASE/wK, record files included (log, blog, out, err: known issue X79), and
-#   its own files in the sticky directories /tmp, /var/tmp, /dev/shm;
+#   owns or may write: its run directory BASE/wK and its own files in the sticky directories /var/tmp, /dev/shm and
+#   the run's own /tmp;
+# - the run's record is kept in BASE/wK.rec, a directory of root's (X79, post-0.14).  The recorders' log (log; with -q
+#   also blog, the log of builtin calls) is a FIFO there that rcK may write to and nothing more: a process of root's
+#   (collector, below) reads it into a file under p/, a directory only root enters.  So a sample can add lines to the
+#   log, as its recorders do, but cannot read, change or remove what is there.  The shell's standard output and errors
+#   are files of rcK's in p/, opened by root before the run: the shell and what it starts write them, and may open
+#   them again through /dev/stdout and /dev/stderr (and so empty or rewrite their own output, as with any file a
+#   program is given as its output), but cannot name, remove or replace them.  A setup's standard input (stdin) is a
+#   file of root's there, read-only; t/ is rcK's, for the recorders' temporary files;
+# - every run has a mount namespace of its own in which /home, /root and /tmp are empty (X86, post-0.14: a tmpfs
+#   each, with the modes 0755, 0700 and 1777), so that a sample that lists the file system (find /, ls -R /,
+#   echo /*/*) does not put the names of the machine's own files into the record, and nothing that one run leaves in
+#   /tmp meets the next.  Not hidden: /var/tmp and /dev/shm (-env tmp), the rest of the machine, and under BASE the
+#   other workers' directories;
 # - each run starts in a fresh copy of the same small directory (FIXTURE below), with HOME inside it;
 # - PATH is the programs of %QUIET (run, not logged), then one directory of recorders: one for every program name on the system's PATH.  A recorder appends
 #   its name and arguments to the run's log; for the names in %REAL (the programs we run in place of builtins,
@@ -28,9 +41,10 @@
 #
 # -env V,...: the run's environment changed for every run of the three shells (known issue X27: tries the other case of
 # an assumption, or fixes what the runs would otherwise share; large-subset-environment.md, section 9).  The variants
-# (%ENVV below) that mount do so as root in a mount namespace of each run's own, before dropping to rcK, so nothing
+# (%ENVV below) that mount do so as root in the run's mount namespace, before dropping to rcK, so nothing
 # outside the run sees them.  BASE (-base, default /var/tmp/runcompare) holds the recorders, the copy and the runs'
-# directories: it must not lie under what a variant hides (with tmp or private, use for instance -base /runcompare).
+# directories: it must not lie under /home, /root or /tmp, which every run hides, nor under what a variant hides (with
+# tmp or private, use for instance -base /runcompare).
 # The stand-in variants take their answer from this script's own environment, with a default: fail STANDIN_STATUS
 # (default 1), output STANDIN_OUTPUT (default "one  two\n*\n\nlast"), mtime FIXTURE_MTIME (seconds since 1970, default
 # 1577836800, 2020-01-01 00:00:00 UTC).  So  STANDIN_STATUS=2 perl large-subset-runcompare.pl -env fail ...  tries
@@ -119,6 +133,8 @@ my ($SJ, $ST, $OUT) = @ARGV; make_path($OUT); $OUT = abs_path($OUT);
 $> == 0 or die "run as root (it makes the users rcK and drops to them)\n";
 my $DIST = abs_path('.'); -e "$DIST/blib/arch/auto/Proc/Spawner/Spawner.so" or die "run make first\n";
 $BASE =~ m{^/} or die "-base: an absolute path\n";
+"$BASE/" =~ m{^\Q$_\E/} and die "-base $BASE lies under $_, which every run hides (X86): choose another (-base /runcompare)\n" for qw(/home /root /tmp);
+require Config; $Config::Config{archname} =~ /^x86_64-linux/ or die "x86_64 Linux only: the numbers of the system calls unshare and mount\n";
 for my $m (($ENV_ON{tmp} || $ENV_ON{private} ? qw(/tmp /var/tmp /dev/shm) : ()), ($ENV_ON{private} ? qw(/home /root /mnt /media /srv /var) : ()),
            ($ENV_ON{dev} ? '/dev' : ()), ($ENV_ON{noproc} ? '/proc' : ())) {
   "$BASE/" =~ m{^\Q$m\E/} and die "-base $BASE lies under $m, which -env $ENVL hides: choose another (-base /runcompare)\n" }
@@ -135,7 +151,7 @@ my $LIMIT = 4000;   # characters of each output kept
 # %QUIET: the programs Proc::ShellSpawn runs in place of the shells' builtins (R-program): run, not logged, since the
 # shells' builtins leave no log either.  %REAL: logged, then run (they only read, print or make files).  rm, mv, cp,
 # ln are only logged: a choice for the measurement, not for safety, since run as rcK they could reach no more than
-# the shells' own redirections already can (the isolation above; the run's record is within reach of both: X79).
+# the shells' own redirections already can (the isolation above).
 my %QUIET = map +($_ => 1), qw(echo printf test [ true false pwd kill);
 my %REAL = (%QUIET, map +($_ => 1), qw(cat grep egrep fgrep sed awk sort head tail wc tr cut uniq seq expr basename
   dirname printenv env xargs tee ls mkdir touch cmp diff od rev nl paste join fold comm tac realpath readlink stat
@@ -151,7 +167,7 @@ if [ -n "$RECPARENT" ]; then read p < /proc/$PPID/comm; l="$p$(printf '\035')$l"
 case " $REALNAMES " in *" $n "*) printf '%s\n' "$l" >> "$RECLOG"; exec "$REALDIR/$n" "$@";; esac   # %REAL: its input is its own
 # A stand-in (IN1, post-0.12): what the sample feeds it (a pipe, a file given by <, a here-document) is read, to the end
 # or to 64 KB, and its size and SHA-256 join the log line: \036 then "BYTES SHA256" ("65536+ ..." when it stopped at the
-# cap).  The run's own standard input (/dev/null, or a setup's file, BASE/wK/stdin beside RECLOG) is not read: a later
+# cap).  The run's own standard input (/dev/null, or a setup's file, BASE/wK.rec/stdin beside RECLOG) is not read: a later
 # read of the sample's would lose it.  Told apart by what descriptor 0 is: the same file (device and inode) as the run's
 # input (inherited, or <&0, or < /dev/stdin: nothing to log), or another (read).  test -ef through /dev/stdin, which is
 # /proc/self/fd/0; without /proc (-env noproc) stat's fstat of "-".  "\036closed": no descriptor 0; "\036unreadable":
@@ -171,7 +187,7 @@ if [ -n "$RECLOG" ] && [ -z "$noin" ]; then
   if [ -e /dev/stdin ]; then [ /dev/stdin -ef "$own" ]; s=$?   # 0: the run's own, 1: another
   elif i=$(/usr/bin/stat -L -c %d:%i - 2>/dev/null); then [ "$i" = "$(/usr/bin/stat -L -c %d:%i "$own")" ]; s=$?
   else s=2; fi
-  if [ $s = 1 ]; then t=$RECLOG.in$$
+  if [ $s = 1 ]; then t=${RECLOG%/*}; [ -d "$t/t" ] && t=$t/t; t=$t/in$$   # (BASE/wK.rec/t: RECLOG's own directory is root's)
     if /usr/bin/head -c 65537 > "$t" 2>/dev/null; then c=$(/usr/bin/wc -c < "$t")
       if [ "$c" -gt 65536 ]; then c=65536+; h=$(/usr/bin/head -c 65536 "$t" | /usr/bin/sha256sum); else h=$(/usr/bin/sha256sum < "$t"); fi
       l="$l$(printf '\036')$c ${h%% *}"
@@ -286,7 +302,8 @@ sub worker {
 
 sub run1 {   # one shell, one sample, in a fresh copy of the fixture
   my ($W, $u, $text, $xenv, @cmd) = @_;   # $xenv: variables for this shell alone (-run)
-  system('pkill', '-9', '-u', $u); remove_tree($W); make_path("$W/run");
+  my $R = "$W.rec";   # the run's record, where the run's user cannot change it (X79; the layout: the head of this file)
+  system('pkill', '-9', '-u', $u); remove_tree($W, $R); make_path("$W/run", "$R/p", "$R/t"); chmod 0755, $R; chmod 0700, "$R/p", "$R/t";
   for my $f (sort keys %FIXTURE) { my ($d) = $f =~ m{^(.*)/}; make_path("$W/run/$d") if $d;
     open my $o, '>', "$W/run/$f" or die; print $o $FIXTURE{$f}; close $o }
   if ($CURSETUP) { for my $f (sort grep !m{^/}, keys %{$CURSETUP->{files} // {}}) {   # -setup: the sample's files, then (below) its variables and input
@@ -295,26 +312,28 @@ sub run1 {   # one shell, one sample, in a fresh copy of the fixture
       eval { my ($d) = $p =~ m{^(.*)/}; make_path($d);   # (a setup that cannot be made, e.g. a file where it needs a directory:
         if ($what eq 'dir') { make_path($p) } else { open my $o, '>', $p or die "$p: $!\n"; print $o $text; close $o }   #  noted)
         chmod $mode, $p if defined $mode; 1 } or push @{$CURSETUP->{failed}}, "$f: $@" }
-    if (defined $CURSETUP->{stdin}) { open my $o, '>', "$W/stdin" or die; print $o $CURSETUP->{stdin}; close $o } }
-  system('chown', '-R', "$u:$u", $W); chmod 0755, $W;
+    if (defined $CURSETUP->{stdin}) { open my $o, '>', "$R/stdin" or die; print $o $CURSETUP->{stdin}; close $o; chmod 0444, "$R/stdin" } }
+  system('chown', '-R', "$u:$u", $W, "$R/t"); chmod 0755, $W;
   if ($ENV_ON{mtime}) { my $t = $STANDIN{FIXTURE_MTIME}; my @all = ("$W/run");   # after chown, which changes only ctime
     for (my $i = 0; $i < @all; $i++) { next if -l $all[$i] || !-d _; opendir my $dh, $all[$i] or die; push @all, map "$all[$i]/$_", grep !/^\.\.?\z/, readdir $dh }
     utime $t, $t, @all or die "utime: $!" }
-  for my $lf ("$W/log", "$W/blog", "$W/out", "$W/err") { open my $l, '>', $lf or die; close $l; system('chown', "$u:$u", $lf) } # out, err: the run's own, so that /dev/stdout, /dev/stderr (reopened by path on Linux) are writable
+  { my (undef, undef, $uid, $gid) = getpwnam $u or die "no user $u\n";   # out, err: the run's own files, so that /dev/stdout and /dev/stderr, which Linux opens
+    for my $lf ("$R/p/out", "$R/p/err") { open my $l, '>', $lf or die "$lf: $!\n"; close $l; chown $uid, $gid, $lf or die "chown $lf: $!\n"; chmod 0600, $lf } }   # anew by the file itself, are writable; in root's p/, so that no name leads to them
+  my ($coll, $collw) = collector($R, 'log', $Q ? 'blog' : ());
   utime $STANDIN{FIXTURE_MTIME}, $STANDIN{FIXTURE_MTIME}, $W if $ENV_ON{mtime};   # also the worker's directory, the run's ".." (post-0.10: ls -la showed the day of the run)
-  my %env = (($Q ? (RECPARENT => 1, RECBUILTIN => "$W/blog") : ()), PATH => $Q ? $REC : "$QDIR:$REC", HOME => "$W/run/home", LANG => 'C', LC_ALL => 'C', USER => $u, LOGNAME => $u, TERM => 'dumb',
-             SHELL => '/bin/sh', RECLOG => "$W/log", REALDIR => $REALDIR, TMPDIR => "$W/run",
+  my %env = (($Q ? (RECPARENT => 1, RECBUILTIN => "$R/blog") : ()), PATH => $Q ? $REC : "$QDIR:$REC", HOME => "$W/run/home", LANG => 'C', LC_ALL => 'C', USER => $u, LOGNAME => $u, TERM => 'dumb',
+             SHELL => '/bin/sh', RECLOG => "$R/log", REALDIR => $REALDIR, TMPDIR => "$W/run",
              REALNAMES => join(' ', sort grep { my $n = $_; !$CURSETUP || !grep $_ eq $n, @{$CURSETUP->{standin} // []} } keys %REAL),
              ($ENV_ON{posix} ? (POSIXLY_CORRECT => 1) : ()), ($ENV_ON{utf8} ? (LANG => 'C.UTF-8', LC_ALL => 'C.UTF-8') : ()),
              ($ENV_ON{fail} ? (STANDIN_STATUS => $STANDIN{STANDIN_STATUS}) : ()), ($ENV_ON{output} ? (STANDIN_OUTPUT => $STANDIN{STANDIN_OUTPUT}) : ()),
              ($CURSETUP ? %{$CURSETUP->{env} // {}} : ()), %$xenv);
   delete $env{$_} for grep !defined $env{$_}, keys %env;   # -setup: a variable given as null is unset
   my $pid = fork // die;
-  unless ($pid) {
-    if ((%ENV_ON || $CUREXTRA) && !eval { environment($W, $u) if %ENV_ON; standins($W) if $CUREXTRA; 1 }) { open my $f, '>', "$W/envfail"; print $f $@; close $f; require POSIX; POSIX::_exit(125) }
+  unless ($pid) { close $collw;
+    if (!eval { environment($W, $u); standins($W) if $CUREXTRA; 1 }) { open my $f, '>', "$R/p/envfail"; print $f $@; close $f; POSIX::_exit(125) }
     chdir "$W/run" or die; %ENV = %env;
     $SIG{PIPE} = 'IGNORE' if $ENV_ON{sigpipe};   # inherited through exec by prlimit, setpriv, timeout and the shell
-    open STDIN, '<', $CURSETUP && defined $CURSETUP->{stdin} ? "$W/stdin" : '/dev/null'; open STDOUT, '>', "$W/out"; open STDERR, '>', "$W/err";
+    open STDIN, '<', $CURSETUP && defined $CURSETUP->{stdin} ? "$R/stdin" : '/dev/null'; open STDOUT, '>', "$R/p/out" or POSIX::_exit(126); open STDERR, '>', "$R/p/err" or POSIX::_exit(126);
     exec '/usr/bin/prlimit', '--cpu=10', '--fsize=20000000', '--nproc=400', '--',
          '/usr/bin/setpriv', "--reuid=$u", "--regid=$u", '--clear-groups', '--inh-caps=-all', '--',
          '/usr/bin/timeout', '-k', '1', '5',
@@ -326,15 +345,16 @@ sub run1 {   # one shell, one sample, in a fresh copy of the fixture
   my $hung;   # X85 (post-0.13): a sample that stops its own process group (bash's suspend -f) stops timeout with it, which
   { local $SIG{ALRM} = sub { $hung = 1; system('pkill', '-KILL', '-u', $u) };   # then never ends the run: after 15 s every
     alarm 15; waitpid $pid, 0; alarm 0 }                                        # process of the run is killed (status 124)
-  if (-e "$W/envfail") {   # (a setup that cannot be made there: recorded, the run goes on)
-    die "-env failed in the run's child: ", slurp("$W/envfail") unless $CURSETUP; push @{$CURSETUP->{failed}}, 'env: ' . slurp("$W/envfail") }
+  if (-e "$R/p/envfail") {   # (a setup that cannot be made there: recorded, the run goes on)
+    die "the run's environment could not be made in the run's child: ", slurp("$R/p/envfail") unless $CURSETUP; push @{$CURSETUP->{failed}}, 'env: ' . slurp("$R/p/envfail") }
   my $st = $? >> 8; $st = 'signal ' . ($? & 127) if $? & 127; $st = 124 if $hung;   # (as timeout reports its own end)
   my $after;   # -after: the run's processes still there when the shell ended get up to $AFTER seconds (A18)
-  if ($ENV_ON{pidns}) { $after = 'killed' if unlink "$W/killed" }   # (process 1 of the namespace waited, and says so)
+  if ($ENV_ON{pidns}) { $after = 'killed' if unlink "$R/p/killed" }   # (process 1 of the namespace waited, and says so)
   elsif ($AFTER > 0) { require Time::HiRes; my $end = Time::HiRes::time() + $AFTER;
     while (system("pgrep -u $u > /dev/null") == 0) { if (Time::HiRes::time() >= $end) { $after = 'killed'; last } Time::HiRes::sleep(0.05) } }
   system('pkill', '-9', '-u', $u);
-  my %r = (status => $st, out => slurp("$W/out"), err => slurp("$W/err"), rec => slurp("$W/log"), $Q ? (builtins => slurp("$W/blog")) : (),
+  close $collw; waitpid $coll, 0; $? == 0 or die "the collector of $R failed (status $?)\n";   # no writer is left: it takes what the FIFOs still hold, and ends
+  my %r = (status => $st, out => slurp("$R/p/out"), err => slurp("$R/p/err"), rec => slurp("$R/p/log"), $Q ? (builtins => slurp("$R/p/blog")) : (),
            $after ? (after => $after) : (), $hung ? (hung => 'killed after 15 s') : ());
   my (@files, @nomsg); my $walk; $walk = sub { no warnings "recursion"; my ($d, $p) = @_; opendir my $dh, $d or return;
     for my $n (sort grep !/^\.\.?\z/, readdir $dh) { my $f = "$d/$n";
@@ -348,26 +368,28 @@ sub run1 {   # one shell, one sample, in a fresh copy of the fixture
 sub standins {   # X84, in the run's child, as root, after environment(): the sample's stand-ins join the recorders' directory
   my ($W) = @_;
   if ($ENV_ON{cowroot}) { symlink "$BASE/rec", "$REC/$_" or die "$REC/$_: $!\n" for @$CUREXTRA; return }   # (the run's own root)
-  unless (grep $ENV_ON{$_}, qw(private dev tmp random noproc pidns)) {   # (else environment() made the namespace)
-    syscall(272, 0x00020000) == 0 or die "unshare(CLONE_NEWNS): $!\n";
-    system('mount', '--make-rprivate', '/') == 0 or die "mount --make-rprivate /: failed\n" }
   system('mount', '-t', 'overlay', '-o', "lowerdir=$W.standin:$REC", 'overlay', $REC) == 0 or die "overlay on $REC: failed\n" }
 
-sub environment {   # -env, in the run's child, as root: a mount namespace of its own, then the variants' mounts
-  my ($W, $u) = @_;
-  my @m = grep $ENV_ON{$_}, qw(cowroot private dev tmp random noproc pidns); @m or return;
+sub sys_mount {   # mount(2) itself, for the mounts every run makes (the mount command would cost each run an exec apiece); x86_64 Linux: SYS_mount
+  my ($src, $dir, $type, $flags, $data) = @_;   # (copies: syscall takes no read-only string)
+  syscall(165, $src, $dir, defined $type ? $type : 0, $flags + 0, defined $data ? $data : 0) == 0 or die "mount " . ($type // 'flags') . " on $dir: $!\n" }
+
+sub environment {   # in the run's child, as root: a mount namespace of its own (every run: X86), then -env's mounts
+  my ($W, $u) = @_; my $R = "$W.rec";
   syscall(272, 0x00020000) == 0 or die "unshare(CLONE_NEWNS): $!\n";   # x86_64 Linux: SYS_unshare, CLONE_NEWNS
   my $mt = sub { system('mount', @_) == 0 or die "mount @_: failed\n" };
-  $mt->('--make-rprivate', '/');
+  sys_mount('none', '/', undef, 0x4000 | 0x40000);   # MS_REC | MS_PRIVATE: mount --make-rprivate /
   if ($ENV_ON{cowroot}) {   # first: the other variants mount inside the new root
     my $c = "$W.cow"; make_path($c); $mt->('-t', 'tmpfs', '-o', 'mode=0755', 'none', $c); make_path("$c/u", "$c/w", "$c/r");
     $mt->('-t', 'overlay', '-o', "lowerdir=/,upperdir=$c/u,workdir=$c/w", 'overlay', "$c/r");
     $mt->('--rbind', '/dev', "$c/r/dev"); $mt->('-t', 'proc', 'proc', "$c/r/proc"); $mt->('--rbind', '/sys', "$c/r/sys");
-    $mt->('--bind', $W, "$c/r$W");   # the run's directory, its logs: the real ones
+    $mt->('--bind', $W, "$c/r$W"); $mt->('--bind', $R, "$c/r$R");   # the run's directory and its record: the real ones
     chroot("$c/r") or die "chroot: $!\n"; chdir '/' or die }
   elsif ($CURSETUP && grep m{^/}, keys %{$CURSETUP->{files} // {}}) { die "a setup with absolute names needs -env cowroot\n" }
-  my $empty = sub { make_path($_[0]); $mt->('-t', 'tmpfs', '-o', "mode=$_[1]", 'none', $_[0]) };   # make_path: /var/tmp under private's /var
+  my $empty = sub { make_path($_[0]); sys_mount('none', $_[0], 'tmpfs', 0, "mode=$_[1]") };   # make_path: /var/tmp under private's /var
   if ($ENV_ON{private}) { for (qw(/home /root /mnt /media /srv /var)) { $empty->($_, '0755') if -d $_ } }
+  else { for (['/home', '0755'], ['/root', '0700']) { $empty->(@$_) if -d $_->[0] } }   # X86: what is the machine's own, hidden in every run;
+  $empty->('/tmp', '1777') if -d '/tmp' && !$ENV_ON{tmp};                                # (tmp, below, makes its own /tmp)
   if ($ENV_ON{dev}) {
     my $keep = "$BASE/devkeep$$"; make_path($keep); $mt->('--rbind', '/dev', $keep);
     $empty->('/dev', '0755');
@@ -388,7 +410,7 @@ sub environment {   # -env, in the run's child, as root: a mount namespace of it
     syscall(272, 0x20000000) == 0 or die "unshare(CLONE_NEWPID): $!\n";   # CLONE_NEWPID: the next child is its process 1
     my $p = fork // die "fork: $!\n";
     if ($p) { waitpid $p, 0; my $st = $?; require POSIX;
-      if (open my $f, '<', "$W/pid1-status") { $st = 0 + (<$f> // 0); close $f; unlink "$W/pid1-status" }   # the shell's, from process 1
+      if (open my $f, '<', "$R/p/pid1-status") { $st = 0 + (<$f> // 0); close $f; unlink "$R/p/pid1-status" }   # the shell's, from process 1
       if (my $sig = $st & 127) { $SIG{$_} = 'DEFAULT' for keys %SIG; kill $sig, $$; sleep 1 } POSIX::_exit($st >> 8) }
     $mt->('-t', 'proc', 'proc', '/proc');   # its own /proc
     # process 1 (post-0.11, -after): the run goes on in its child; this one reaps every process of the namespace (orphans
@@ -399,9 +421,32 @@ sub environment {   # -env, in the run's child, as root: a mount namespace of it
       if ($w == $c) { $cst = $?; $end = Time::HiRes::time() + $AFTER; next }
       last if $w < 0;   # no process left
       next if $w > 0;
-      if (Time::HiRes::time() >= $end) { kill 'KILL', -1; open my $k, ">", "$W/killed"; close $k; $end = 9e99 }
+      if (Time::HiRes::time() >= $end) { kill 'KILL', -1; open my $k, ">", "$R/p/killed"; close $k; $end = 9e99 }
       else { Time::HiRes::sleep(0.05) } }
-    open my $f, '>', "$W/pid1-status" or POSIX::_exit(126); print $f $cst; close $f; POSIX::_exit(0) } }
+    open my $f, '>', "$R/p/pid1-status" or POSIX::_exit(126); print $f $cst; close $f; POSIX::_exit(0) } }
+
+# X79: the run's logs.  Each name is a FIFO in the record directory that the run's user may write to (mode 0622, root's:
+# no reading, and in a directory of root's no removing or renaming); this process of root's copies what arrives into
+# p/NAME, where the run cannot go.  Opened for reading and writing, so that a writer's open never waits and no end of
+# file comes while writers come and go.  A line of up to 4,096 bytes (PIPE_BUF) arrives whole, as one write did in the
+# file the log was before; a longer one may mix with another writer's.  Past 1 MiB a log is read on and dropped (4,000
+# characters of it are kept in the record, $LIMIT), so that no writer ever waits for room.  It ends when the worker
+# closes its end of the pipe, after the run's last process is killed: what the FIFOs still hold is taken first.
+sub collector {
+  my ($R, @names) = @_; my (%in, %o, %got);
+  for my $n (@names) { POSIX::mkfifo("$R/$n", 0622) or die "mkfifo $R/$n: $!\n"; chmod 0622, "$R/$n" or die "chmod $R/$n: $!\n";   # (chmod: whatever the umask)
+    sysopen $in{$n}, "$R/$n", POSIX::O_RDWR() | POSIX::O_NONBLOCK() or die "$R/$n: $!\n" }
+  pipe my $cr, my $cw or die "pipe: $!\n";
+  my $pid = fork // die "fork: $!\n";
+  if ($pid) { close $cr; close $_ for values %in; return ($pid, $cw) }
+  close $cw; $SIG{$_} = 'DEFAULT' for qw(ALRM PIPE);
+  for my $n (@names) { open $o{$n}, '>:raw', "$R/p/$n" or POSIX::_exit(3); $got{$n} = 0 }
+  my $take = sub { for my $n (@names) { while (sysread $in{$n}, my $b, 65536) {
+      if ($got{$n} < 1 << 20) { defined syswrite $o{$n}, $b or POSIX::_exit(4) } $got{$n} += length $b } } };
+  my $rin = ''; vec($rin, fileno $_, 1) = 1 for $cr, values %in;
+  while (1) { my $n = select(my $r = $rin, undef, undef, undef); next if $n < 0;
+    $take->(); last if vec($r, fileno $cr, 1) }
+  $take->(); close $_ or POSIX::_exit(5) for values %o; POSIX::_exit(0) }
 
 sub slurp { my $f = shift; open my $i, '<:raw', $f or return ''; local $/; my $t = <$i> // ''; length $t > $LIMIT ? substr($t, 0, $LIMIT) . "\n[...cut]" : $t }
 # A shell's message line (post-0.11): a line starting with dash's, bash's or our prefix, whichever shell wrote it (the

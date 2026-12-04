@@ -14,7 +14,9 @@
 #   unshare -n perl large-subset-builtins.pl [-l LIST.tsv] [-db DB.jsonl] QDIR
 # Each distinct call (NAME=VALUE settings before it, the name, the arguments) becomes a text: the settings and
 # arguments single-quoted (a plain name stays bare).  It runs as the user rc9, in a fresh copy of large-subset-runcompare.pl's directory, stdin
-# /dev/null, 5 seconds at most: dash -c TEXT, bash --posix -c TEXT, perl t/try.pl TEXT.  Compared: status, standard
+# /dev/null, 5 seconds at most: dash -c TEXT, bash --posix -c TEXT, perl t/try.pl TEXT (ShellSpawn from a copy of blib/
+# and t/try.pl that every user can read, since post-0.14; the run's output where rc9 cannot remove it, and /home,
+# /root and /tmp empty: X79, X86, below).  Compared: status, standard
 # output, the files left; and the messages, as in large-subset-runreport.pl (the shells' prefixes taken off,
 # compared as a multiset of characters).  Calls of functions are counted, not run (the commands of their bodies are
 # taken one by one); a name a function may have (b_late) is taken where it runs: as the builtin, or as the function.
@@ -46,19 +48,38 @@ print STDERR scalar(keys %calls), " distinct calls; left out: ", join(', ', map 
 
 my %FIXTURE = ('a.txt' => "alpha\nbeta\n", 'b.txt' => "one two\n", 'file.txt' => "hello world\n", 'c.log' => "x\n",
   '.hidden' => "h\n", 'dir/x.txt' => "in dir\n", 'dir/sub/y.sh' => "echo y\n", 'home/.profile' => '', 'empty' => '');
-my $u = 'rc9'; my $W = '/var/tmp/runcompare/builtins';
+my $u = 'rc9'; my $W = '/var/tmp/runcompare/builtins'; my $R = "$W.rec";
 system("id $u >/dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u") == 0 or die "useradd $u\n";
+# X79, X86 (post-0.14), as large-subset-runcompare.pl does for every run: the run's standard output and errors are files
+# of rc9's in a directory only root enters ($R: rc9 writes them, and may open them again through /dev/stdout, but
+# cannot name, remove or replace them); and the run has a mount namespace of its own in which /home, /root and /tmp
+# are empty, so that no call sees, or leaves, the machine's own files there.  x86_64 Linux: the numbers of the system
+# calls unshare and mount.
+sub hide {
+  syscall(272, 0x00020000) == 0 or die "unshare(CLONE_NEWNS): $!\n";
+  my $m = sub { my ($dir, $type, $flags, $data) = @_; my $src = 'none';
+    syscall(165, $src, $dir, defined $type ? $type : 0, $flags + 0, defined $data ? $data : 0) == 0 or die "mount on $dir: $!\n" };
+  $m->('/', undef, 0x4000 | 0x40000);   # MS_REC | MS_PRIVATE: mount --make-rprivate /
+  for (['/home', 'mode=0755'], ['/root', 'mode=0700'], ['/tmp', 'mode=1777']) { $m->($_->[0], 'tmpfs', 0, $_->[1]) if -d $_->[0] } }
+{ require Config; $Config::Config{archname} =~ /^x86_64-linux/ or die "x86_64 Linux only: the numbers of the system calls unshare and mount\n";
+  my $p = fork // die; if (!$p) { hide(); require POSIX; POSIX::_exit(0) } waitpid $p, 0; $? == 0 or die "a mount namespace with /home, /root and /tmp empty cannot be made here\n" }
+my ($UID, $GID) = (getpwnam $u)[2, 3]; defined $UID or die "no user $u\n";
+sub outfiles { remove_tree($R); make_path($R); chmod 0700, $R;
+  for my $p (qw(out err)) { open my $o, '>', "$R/$p" or die "$R/$p: $!\n"; close $o; chown $UID, $GID, "$R/$p" or die "chown $R/$p: $!\n"; chmod 0600, "$R/$p" } }
+my $COPY = "$W.dist";   # ShellSpawn runs from this copy: the distribution's own directory may lie under what the runs do not see
+remove_tree($COPY); make_path("$COPY/t"); system('cp', '-a', "$DIST/blib", "$COPY/") == 0 && system('cp', "$DIST/t/try.pl", "$COPY/t/") == 0
+  or die "cannot copy blib/ and t/try.pl to $COPY\n"; system('chmod', '-R', 'a+rX', $COPY) == 0 or die;
 sub run1 { my ($path, @cmd) = @_;   # $path: the run's PATH (the run's list of programs for a call not found in the run, A23)
   system('pkill', '-9', '-u', $u); remove_tree($W); make_path("$W/run");
   for my $f (sort keys %FIXTURE) { my ($d) = $f =~ m{^(.*)/}; make_path("$W/run/$d") if $d;
     open my $o, '>', "$W/run/$f" or die; print $o $FIXTURE{$f}; close $o }
-  system('chown', '-R', "$u:$u", $W); chmod 0755, $W;
+  system('chown', '-R', "$u:$u", $W); chmod 0755, $W; outfiles();
   my $pid = fork // die;
-  unless ($pid) { chdir "$W/run"; %ENV = (PATH => $path, LANG => 'C', LC_ALL => 'C', HOME => "$W/run/home", USER => $u);
-    open STDIN, '<', '/dev/null'; open STDOUT, '>', "$W/out"; open STDERR, '>', "$W/err";
+  unless ($pid) { hide(); chdir "$W/run"; %ENV = (PATH => $path, LANG => 'C', LC_ALL => 'C', HOME => "$W/run/home", USER => $u);
+    open STDIN, '<', '/dev/null'; open STDOUT, '>', "$R/out"; open STDERR, '>', "$R/err";
     exec '/usr/bin/setpriv', "--reuid=$u", "--regid=$u", '--clear-groups', '--inh-caps=-all', '--', '/usr/bin/timeout', '-k', '1', '5', @cmd; exit 127 }
   waitpid $pid, 0; my $st = $? >> 8; $st = 'signal ' . ($? & 127) if $? & 127; system('pkill', '-9', '-u', $u);
-  my %r = (status => $st); for my $p (qw(out err)) { open my $i, '<:raw', "$W/$p"; local $/; $r{$p} = <$i> // '' }
+  my %r = (status => $st); for my $p (qw(out err)) { open my $i, '<:raw', "$R/$p"; local $/; $r{$p} = <$i> // '' }
   my @files; my $walk; $walk = sub { my ($d, $p) = @_; opendir my $dh, $d or return;
     for my $n (sort grep !/^\.\.?\z/, readdir $dh) { my $f = "$d/$n"; push @files, -d $f ? "$p$n/" : "$p$n " . (-s $f // '?');
       $walk->($f, "$p$n/") if -d $f && !-l $f } };
@@ -80,7 +101,7 @@ if (open my $pf, '<', "$ARGV[0]/programs.txt") { my $l = <$pf> // ''; if ($l =~ 
 for my $t (sort keys %calls) {
   my $path = $kind{$t} eq 'not found' ? $NOPATH : '/usr/bin:/bin';
   my %r = %{ $old{$t} // { dash => run1($path, '/usr/bin/dash', '-c', $t), bash => run1($path, '/usr/bin/bash', '--posix', '-c', $t),
-           shellspawn => run1($path, $^X, "-I$DIST/blib/lib", "-I$DIST/blib/arch", "$DIST/t/try.pl", $t) } };
+           shellspawn => run1($path, $^X, "-I$COPY/blib/lib", "-I$COPY/blib/arch", "$COPY/t/try.pl", $t) } };
   my ($d, $b, $o) = @r{qw(dash bash shellspawn)};
   my $eq = sub { my ($x, $y) = @_; $x->{status} eq $y->{status} && $x->{out} eq $y->{out} && $x->{files} eq $y->{files} };
   my ($db_, $do, $bo) = ($eq->($d, $b), $eq->($d, $o), $eq->($b, $o));

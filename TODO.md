@@ -493,18 +493,22 @@ and how to go on: doc/large-subset/large-subset-review.md.
    rows decide.
 ```
 
-<a id="my-b-x86-the-runs-see"></a>
+<a id="my-b-the-runner-after-x79-and-x86"></a>
 
 ```text
- - X86 (pspawn-known-issues.md; found 2026-11-26; ours, the runner): the runs
-   see the machine's whole file system, and snippets that list it put the
-   names of its own files (session identifiers under /tmp, other cloned
-   repositories) into the records.  Done on the branch runner-x79-x86,
-   with X79 (every run gets an empty /home, /root and /tmp; test
-   t/runner.t there): not merged, as the stored runs, the records and the
-   documents' counts are of the runner as it is here.  Merge it into main
-   and into posix-first right before the next make corpus-all.  Not hidden
-   by it: under BASE a run still sees the other workers' directories.
+ - The runner after X79 and X86 (pspawn-known-issues.md: a run's record
+   where the run cannot change it; /home, /root and /tmp empty in every
+   run): the stored runs, the records and the documents' counts are of the
+   runner as it was.  Next: make corpus-clean corpus-all, on main and on
+   posix-first, a collection each in Proc-Spawner-results, the records
+   stamped, the documents' counts brought in line (make docs-check names
+   large-subset-environment.md, section 12, until then).
+   What to expect: on 12,929 snippets run with both runners (Changes,
+   post-0.14) the records differ, chance apart, in 6; and the run was
+   no slower (14 min 22 s against 18 min 34 s).
+   Not hidden yet: under BASE a run still sees the other workers'
+   directories with their files of the moment (a snippet that lists /
+   or goes up from its directory: a source of chance).
 ```
 
 <a id="my-b-readme-md-how-close-part"></a>
@@ -575,17 +579,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
    output files, as the Linux runner has (row (s1)).  Under Wine MSYS2's
    fork does not work (Git's xargs hangs, find -exec fails): for xargs
    and find keep the Linux programs behind the stand-ins.
-```
-
-<a id="my-b-x79-pspawn-known-issues-md-found-2026-11-21"></a>
-
-```text
- - X79 (pspawn-known-issues.md; found 2026-11-21; ours, the runner): a
-   snippet can change or remove its own run's record (log, blog, out, err
-   in BASE/wK, owned by rcK).  Done on the branch runner-x79-x86 (the
-   record in a directory of root's, the log a FIFO read by a process of
-   root's): merged with X86's change (its item above); then make
-   corpus-all.
 ```
 
 <a id="my-b-x71-pspawn-known-issues-md-found-2026-11-19"></a>
