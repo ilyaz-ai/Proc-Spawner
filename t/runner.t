@@ -27,14 +27,16 @@ my %T = (
   reopen => 'echo one; echo two >> /dev/stdout; echo e1 >&2; echo e2 >> /dev/stderr',
   input  => 'printf abc | prog x; ls ..; ls "${RECLOG%/*}/p"',
   stdin  => 'prog; read x; echo "$x"',
-  cd     => 'cd /; pwd');
+  added  => 'frob a b; echo $?',
+  cd     => 'cd /; pwd');   # (frob is no program of the list: without its stand-in, "not found")
 my $j = JSON::PP->new->canonical;
 { open my $a, '>', "$D/samples.jsonl" or die; open my $b, '>', "$D/samples.tsv" or die;
   print $b join("\t", qw(source id both verdict features large why note)), "\n";
   for my $id (sort keys %T) { print $a $j->encode({id => $id, kind => 'line', src => 'test', text => $T{$id}}), "\n";
     print $b join("\t", 'test', $id, 1, 'A', '', 1, '', ''), "\n" }
   open my $p, '>', "$D/programs.txt" or die; print $p "$_\n" for qw(prog ls cat touch);
-  open my $s, '>', "$D/setup.jsonl" or die; print $s $j->encode({id => 'stdin', k => 's1', stdin => "first\nsecond\n"}), "\n" }
+  open my $s, '>', "$D/setup.jsonl" or die; print $s $j->encode({id => 'stdin', k => 's1', stdin => "first\nsecond\n"}), "\n";
+  print $s $j->encode({id => 'added', k => 's1', standin => ['frob']}), "\n" }   # frob: a stand-in for this snippet's runs alone (X84)
 
 sub run {   # the runner with these options; the records by snippet, or nothing when it failed
   my ($name, @opt) = @_;
@@ -76,7 +78,9 @@ common($r, 'plain');
 $r = run('setup', '-setup', "$D/setup.jsonl");
 ok $r, 'the runner with a setup' or diag $LOG;
 if ($r) { for my $sh (@SH) { my $x = $r->{stdin}{$sh};
-    is $x->{out} . '|' . rec($x), "first\n|prog\n", "setup, $sh: the setup's standard input is the run's own (a stand-in leaves it, read gets it)" } }
+    is $x->{out} . '|' . rec($x), "first\n|prog\n", "setup, $sh: the setup's standard input is the run's own (a stand-in leaves it, read gets it)" }
+  for my $sh (@SH) { my $x = $r->{added}{$sh};
+    is $x->{out} . '|' . rec($x), "0\n|frob a b\n", "setup, $sh: a stand-in added for one snippet's runs is found and logged (its overlay is mounted in the run's namespace)" } }
 
 $r = run('q', '-q');
 ok $r, 'the runner with -q' or diag $LOG;

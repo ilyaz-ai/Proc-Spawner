@@ -425,6 +425,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    posix-first, a collection each in Proc-Spawner-results, the records
    stamped, the documents' counts brought in line (make docs-check names
    large-subset-environment.md, section 12, until then).
+   What to expect: on 12,929 snippets run with both runners (Changes,
+   post-0.14) the records differ, chance apart, in 6; and the run was
+   no slower (14 min 22 s against 18 min 34 s).
    Not hidden yet: under BASE a run still sees the other workers'
    directories with their files of the moment (a snippet that lists /
    or goes up from its directory: a source of chance).

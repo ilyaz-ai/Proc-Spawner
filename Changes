@@ -387,10 +387,34 @@ post-0.14
         large-subset-builtins.pl runs ShellSpawn from a copy of blib/ and
         t/try.pl, as the distribution's directory may lie under /home.
         Test: t/runner.t (new; make probe-runner, as root, or
-        PROC_SPAWNER_RUNNER=1; x86_64 Linux): six snippets of its own in
-        the three shells, plain, with a setup's standard input, with -q,
-        and with the variants of step 3 (cowroot, pidns, ...): 73 checks,
-        42 of which fail with the runner as it was.
+        PROC_SPAWNER_RUNNER=1; x86_64 Linux): seven snippets of its own in
+        the three shells, plain, with a setup (standard input, a stand-in
+        of one snippet), with -q, and with the variants of step 3
+        (cowroot, pidns, ...): 76 checks, 42 of which fail with the
+        runner as it was.
+        The old runner against the new one, measured (2026-12-04): 12,929
+        of the accepted snippets (the 3,768 whose text names a place or a
+        word the change may touch: /tmp, /home, /root, .., ~, $HOME,
+        /dev/std*, env, set, pwd, find /, ls -R, /*; and every fourth of
+        the others) were run with each, with the base run's options (-j 4
+        -env tmp,random,mtime), and the three shells' records compared
+        (status, output, messages, the log, the files left, the processes
+        left, hung).  11,591 are the same; 1,303 differ only in the order
+        of the log's lines or of the messages' characters (the programs
+        of one pipeline write at the same time); 1 only in the record's
+        path; 34 otherwise.  The 34 were run once more with each runner:
+        28 differ between two runs of one runner too (the process id,
+        times, races, the order of env's lines, listings of / with the
+        other workers' files of the moment); 6 do not: 3 by /home being
+        empty, as meant (for d in /home/*/...; stat -c %i /home; rm -fr
+        /home/$(whoami)/*), 2 by the record's new place (RECLOG's longer
+        value in env's output, which the runner cuts at 4,000 characters;
+        readlink /proc/self/fd/1), 1 a measured time (time sleep 1).
+        large-subset-runreport.pl puts 3 snippets into another class (all
+        three among the 28, races); "ShellSpawn alone differs" is 0 in
+        both runs.  The run took 18 min 34 s with the old runner and 14
+        min 22 s with the new one (one after the other, the old one
+        first; 4 workers).
         The corpus runs were not made again: the stored runs, the records
         and the documents' counts are of the runner as it was (TODO, part
         B; make docs-check names large-subset-environment.md, section 12,
