@@ -913,8 +913,9 @@ post-0.14
         alike; of the other 4, in 1 bash counts bytes because the locale
         named (en_US.UTF-8) is not installed, and 3 are bash's own
         (X111, next).  The order of the matches, in an en_US.UTF-8 built
-        for the comparison and in C: 6 strings in each, all alike.  dash
-        goes by bytes in every locale.  t/posix-shellspawn.t, item 20
+        for the comparison and in C: 6 strings in each, all alike.  Ubuntu's
+        dash 0.5.12 goes by bytes in every locale (dash 0.5.13.6, built
+        later that day, knows UTF-8).  t/posix-shellspawn.t, item 20
         (20 tests; the one of the order is skipped where no installed
         locale collates a before B, as here).
       - X111 (a bug of bash 5.2.21, found by that comparison;

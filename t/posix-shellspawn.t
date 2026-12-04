@@ -160,7 +160,7 @@ is_sh('c=break; for i in 1; do $c 0; echo no; done; echo no', "sh: break: Illega
 # "?: A <question-mark> is a pattern that shall match any character"; a bracket expression: one character) and pathname
 # expansion (XCU 2.14.3); a byte outside any UTF-8 sequence is a character of its own.  The matches come in the order of
 # LC_COLLATE (XCU 2.14.3 "sorted according to the collating sequence in effect in the current locale").  What bash --posix
-# 5.2 did in C.utf8 and en_US.UTF-8 on 2026-12-04 (dash counts bytes in every locale).  The locale is known by its name,
+# 5.2 did in C.utf8 and en_US.UTF-8 on 2026-12-04 (dash 0.5.12 counts bytes in every locale; dash 0.5.13.6 counts characters).  The locale is known by its name,
 # so C.UTF-8 need not be installed for these; the order needs a locale that is.
 { my %u = (env => { LC_ALL => 'C.UTF-8' }); my $w = 'item 20 (XCU 2.6.2; 2.14.1; 2.14.3)';
   my ($e, $ya, $ni, $hon, $go) = ("\xc3\xa9", "\xd1\x8f", "\xe6\x97\xa5", "\xe6\x9c\xac", "\xe8\xaa\x9e");   # é я 日 本 語

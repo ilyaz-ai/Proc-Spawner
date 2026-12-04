@@ -575,7 +575,7 @@ sub active { $_[0] =~ /(?:^|[^\\])(?:\\\\)*[*?\[]/ }   # X52: an expansion's tex
 # sequence, and a byte that belongs to none is a character of its own (as bash): ${#x} counts characters, and in the
 # patterns of case, of ${x#p} and its like and of pathname expansion ? and a bracket expression match one character,
 # with the classes ([:alpha:], ...) as Unicode has them.  In any other locale all of this goes by bytes, as before (and
-# as dash does in every locale): right for the POSIX locale, not for one with another character set (ISO 8859: the
+# as dash 0.5.12 does in every locale; dash 0.5.13 knows UTF-8): right for the POSIX locale, not for one with another character set (ISO 8859: the
 # classes hold their ASCII members only; EUC, Shift-JIS, GB18030: a character of several bytes counts as its bytes)
 # [≠POSIX XCU 2.5.3 LC_CTYPE in a locale whose character set is neither UTF-8 nor the POSIX locale's: bytes].
 sub shell_locale { my ($c, $cat) = @_; (grep defined && length, map $c->{sh}{vars}{$_}, 'LC_ALL', $cat, 'LANG')[0] // '' }
