@@ -162,6 +162,7 @@ t/parser/shell-subset-corpus-tests.pl
 t/parser/shell-subset-tests.pl
 t/parser/shellsubset-small-compare.pl
 t/parsers.t
+t/pod.t
 t/portable.t
 t/posix-builtins.t
 t/posix-large.t

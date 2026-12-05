@@ -2,14 +2,8 @@ package Proc::ShellSubset::Small;  # Proc::ShellSubset with its options frozen (
 our $VERSION = '0.14';
 use strict; use warnings;
 
-# Proc::ShellSubset::Small::parse($string) returns a List, or { error => '...', pos => N, last => N, tree => List }:
-# 'last' is the position after the last top-level ';', '&' or newline, 'tree' the part parsed so far, with
-# { ERROR => 1 } where parsing failed (an 'exec' in the wrong place gets ERROR => 1 in its own hash; an 'exec'
-# not checked yet when parsing failed has exec => its position, which may be 0: test the key with exists).
-# Frozen options, each at the value that leaves the least code: no if, while, until, for, case, read (so no
-# break, continue), no brace expansion, no ${x:-w} forms, no commands with only settings, no ~ after NAME=
-# in arguments; ^ and $PWD accepted, no checker, an empty string accepted (an empty List), multi-digit fds
-# accepted (as bash reads them; dash reads '10>f' as the argument 10 and a redirection).
+# Proc::ShellSubset::Small::parse($string): what it returns and what it takes are described in the POD at the end, and only
+# there.  The options of Proc::ShellSubset are frozen here, each at the value that leaves the least code.
 # POSIX.1-2024 marks (D7): the code is Proc::ShellSubset's, and its marks there hold here; the few below are the choices
 # that differ (refused here; in Proc::ShellSubset an option).
 #
@@ -248,30 +242,61 @@ __END__
 
 =head1 NAME
 
-Proc::ShellSubset::Small - the Proc::ShellSubset grammar with its options frozen (EXPERIMENTAL)
+Proc::ShellSubset::Small - the Proc::ShellSubset grammar with its options fixed (EXPERIMENTAL)
 
 =head1 SYNOPSIS
 
   use Proc::ShellSubset::Small;
   my $t = Proc::ShellSubset::Small::parse('grep -c x file >count');
+  if (ref $t eq 'ARRAY') { ... }                        # the tree
+  else { warn "$t->{error} at $t->{pos}\n" }            # outside the subset
 
 =head1 DESCRIPTION
 
-C<parse($string)> takes no options. It returns the same values as L<Proc::ShellSubset/parse> called with
-C<empty> and C<fdmulti> on and every other option off: simple commands, pipelines, C<&&> and C<||>, C<( )>,
-C<{ }>, C<$( )>, quoting, redirections. Nothing else. The test C<t/parsers.t> checks that the two agree on every
-test string. See F<doc/parsers/shell-subset-spec.md>, section 9.
+The smallest of the three parsers: a copy of L<Proc::ShellSubset> from which
+the code of the options was taken out, for a program that wants to load as
+little code as possible.  It takes what L<Proc::ShellSubset/THE SUBSET>
+lists as taken, without what the options add: simple commands, pipelines,
+lists, C<( )>, C<{ }>, quoting, redirections, C<$NAME>, C<$( )>, C<$(( ))>,
+C<~>, patterns, and the commands C<cd>, C<:>, C<exit> and C<exec>.  It is
+part of the distribution Proc-Spawner, whose L<Proc::ShellSpawn> runs the
+trees.
+
+=head1 FUNCTIONS
+
+=head2 parse
+
+  my $tree_or_error = Proc::ShellSubset::Small::parse($string);
+
+It takes no options; further arguments are ignored.  It returns what
+L<Proc::ShellSubset/parse> returns when that is called with the options
+C<empty> and C<fdmulti> on and every other option off: the tree, or the
+error hash.  Both are described on that page.
+
+So, in the words of that page's options: no C<if>, C<while>, C<until>,
+C<for>, C<case>, C<read>, C<break> or C<continue>; no command of assignments
+only; no C<${x:-w}> forms; no brace expansion; C<~> after C<NAME=> in an
+argument is an ordinary character; C<^> and C<$PWD> are taken; there is no
+checker; an empty string gives an empty tree; descriptor numbers of several
+digits are taken, and read as bash reads them (dash reads C<< 10>f >> as the
+argument C<10> and a redirection).
+
+The test F<t/parsers.t> checks that the two parsers agree on every test
+string.
 
 =head1 POSIX CONFORMANCE
 
-As L<Proc::ShellSubset/"POSIX CONFORMANCE">: a subset of the shell language of POSIX.1-2024, a string outside it
-refused (no departure). The code is that of L<Proc::ShellSubset>, whose comments cite the standard; only the
-choices that differ are marked here. It has no options, so neither of the base parser's options that bring in
-bash's ways. The whole account:
+As L<Proc::ShellSubset/"POSIX CONFORMANCE">: a subset of the shell language
+of POSIX.1-2024, with a string outside it refused, which is no departure.
+The code is a copy of that of L<Proc::ShellSubset>, whose comments cite the
+standard; here only the choices that differ are marked.  It has no options,
+so neither of the base parser's two options that bring in bash's ways.  The
+whole account:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO
 
-L<Proc::ShellSubset>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>.
+L<Proc::ShellSubset>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>;
+F<doc/parsers/shell-subset-spec.md>, section 9.
 
 =cut

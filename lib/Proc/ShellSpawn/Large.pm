@@ -438,3 +438,83 @@ sub b_kill {   # kill ... $$: the shell takes the signal itself (F9); every othe
   ProcSS::spawn($c, $c->{map}, ['kill', "-$s", (defined $dd ? '--' : ()), @other], $env, sub { $self->() }, $look) }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Proc::ShellSpawn::Large - the part of Proc::ShellSpawn that runs what only the parser Proc::ShellSubset::Large takes (EXPERIMENTAL)
+
+=head1 SYNOPSIS
+
+  use Proc::ShellSubset::Large;
+  use Proc::ShellSpawn;            # loads this module when it is needed
+  my ($status) = Proc::ShellSpawn::run('f() { echo "$#"; }; f a b');
+
+=head1 DESCRIPTION
+
+This module is not for direct use.  L<Proc::ShellSpawn>, which runs shell
+command strings, loads it when a string needs it, and calls its functions by
+name, through its tables of commands (C<@Proc::ShellSpawn::CMDS>).  Three
+parsers read the strings; this module has the code for what the parse trees
+of the largest, L<Proc::ShellSubset::Large>, hold beyond those of the two
+smaller ones:
+
+=over 4
+
+=item *
+
+function definitions and calls;
+
+=item *
+
+C<export>, C<readonly> and C<local>;
+
+=item *
+
+C<exec> with redirections only;
+
+=item *
+
+the built-in commands C<.>, C<command>, C<eval>, C<getopts>, C<return>,
+C<set>, C<shift>, C<trap>, C<umask>, C<unset> and C<wait>;
+
+=item *
+
+a part of three commands that are otherwise programs.  A C<kill> whose
+target is C<$$>, the shell itself, is done here; every other C<kill> runs
+the program.  Of C<test> and C<[>, the comparisons C<< s1 < s2 >> and
+C<< s1 > s2 >>, which the programs do not know, are done here; every other form
+goes on to L<Proc::ShellSpawn::Programs> or to the program.  For C<pwd> the
+shell's own directory is set here, and the rest goes on likewise.
+
+=back
+
+The other built-in commands are in L<Proc::ShellSpawn::Builtins>.  What each
+does: F<doc/large-subset/large-subset-spec.md>, sections 3 and 5.
+
+=head1 VARIABLES
+
+=over 4
+
+=item C<$Proc::ShellSpawn::Large::UNSUPPORTED>
+
+248: the exit status with which the shell stops when something outside the
+subset shows up only while the string runs (the text of C<eval> that the
+parser refuses, say).  The message on the standard error is
+C<Proc::ShellSubset::Large: ... is not supported>.  (sh gives the status 2
+for a syntax error; 2 is common among commands, so a number that commands
+rarely use was taken, 250 less that 2.)  A program may change the variable.
+
+=item C<$Proc::ShellSpawn::Large::DEFPATH>
+
+F</usr/bin:/bin>: the directories that C<command -p> searches.  A program
+may change it.
+
+=back
+
+=head1 SEE ALSO
+
+L<Proc::ShellSpawn>, L<Proc::ShellSpawn::Builtins>, L<Proc::ShellSubset::Large>.
+
+=cut

@@ -2,12 +2,8 @@ package Proc::ShellSpawn::Programs;
 # echo, printf, test and [ (and true, false) as GNU coreutils 9.4 does them, inside the Perl process (X21; the user,
 # 2026-11-08).  The subset runs them as programs, and their behaviour is part of the subset's meaning
 # (large-subset-state.md, section 2), so these follow coreutils, not the shells' builtins; POSIX.1-2024 first (D7).
-# Each function takes (ARGV, ENV, OPT) and returns (STDOUT, STDERR, STATUS, ORDER), ORDER (printf only; else undef) the
-# same text as [FD, TEXT] pieces in the order coreutils writes them:
-#   ARGV  the command's words, ARGV->[0] its name as written (the messages name it so, as coreutils does)
-#   ENV   the command's environment (a hash): POSIXLY_CORRECT for echo, LC_ALL/LC_CTYPE/LC_MESSAGES/LANG for quotes
-#   OPT   { isatty => CODE } for test -t FD (the command's FD, not Perl's); { cwd => DIR }: test's relative file names
-#         are taken from DIR (the shell's directory, not Perl's)
+# Each function takes (ARGV, ENV, OPT) and returns (STDOUT, STDERR, STATUS, ORDER): the POD at the end describes them, and
+# only it.
 # Differences known (doc/pspawn-known-issues.md, X21): --help and --version print a short text (echo's are operands: D7);
 # printf's floating conversions use Perl's double (coreutils: long double); %q follows gnulib's fixed rule (decision IP2).
 # Integers go through Perl's own sprintf, so a perl with 64-bit integers is assumed (ivsize 8: Strawberry, Linux).
@@ -433,51 +429,154 @@ __END__
 
 =head1 NAME
 
-Proc::ShellSpawn::Programs - echo, printf, test and [ as GNU coreutils 9.4 does them, inside the Perl process (EXPERIMENTAL)
+Proc::ShellSpawn::Programs - echo, printf, test, [, pwd, true and false as GNU coreutils 9.4 does them, inside the Perl process (EXPERIMENTAL)
 
 =head1 SYNOPSIS
 
-  my ($out, $err, $status) = Proc::ShellSpawn::Programs::printf(['printf', '%s|%5.2f\n', 'x', 3.14159], { LC_ALL => 'C' });
+  use Proc::ShellSpawn::Programs;
+  my ($out, $err, $status) =
+    Proc::ShellSpawn::Programs::printf(['printf', '%s|%5.2f\n', 'x', 3.14159], { LC_ALL => 'C' });
+  # $out is "x| 3.14\n", $err is '', $status is 0
+
+  ($out, $err, $status) = Proc::ShellSpawn::Programs::test(['test', '-d', '/tmp'], {});
+  # $status is 0 if /tmp is a directory, 1 if not, 2 for a wrong expression (with a message in $err)
 
 =head1 DESCRIPTION
 
-C<echo>, C<printf>, C<test> (also for C<[>), C<true> and C<false> take
-C<(\@ARGV, \%ENV, \%OPT)> and return C<(STDOUT, STDERR, STATUS)>; C<printf>
-also returns, fourth, the same text as C<[FD, TEXT]> pieces in the order
-coreutils writes them.  C<ARGV-E<gt>[0]> is the name as written (messages use
-it).  C<ENV> gives C<POSIXLY_CORRECT> (echo) and the locale (C<LC_ALL>,
-C<LC_CTYPE>, C<LC_MESSAGES>, C<LANG>: UTF-8 or not, for quotes and C<%q>).
-C<OPT>: C<cwd> (test's relative file names), C<isatty> (a code ref for
-C<test -t FD>), C<echo> (whose C<echo>: C<coreutils>, the default, which heeds
-C<POSIXLY_CORRECT>; C<dash> or C<bash>, their builtins as dash 0.5.12 and
-bash 5.2.21 do them, which do not).
+Each function does the work of the program of the same name without
+starting a process, and returns what the program would write and its exit
+status.  It writes nothing itself and reads nothing: the caller does with
+the text what it wants.  The model is GNU coreutils 9.4, not the built-in
+commands of dash or bash.
 
-L<Proc::ShellSpawn> runs them in place of the programs (by default; see
-C<PROC_SHELLSPAWN_INPROC> there; C<PROC_SHELLSPAWN_ECHO> gives C<OPT>'s
-C<echo>, and C<$Proc::ShellSpawn::ECHO> holds it).  The known differences from coreutils 9.4
-are listed as X21 in F<doc/pspawn-known-issues.md>.
+The module is part of the distribution Proc-Spawner.  There
+L<Proc::ShellSpawn>, which runs shell command strings, calls these functions
+in place of the programs, unless the environment variable
+C<PROC_SHELLSPAWN_INPROC> says otherwise (L<Proc::ShellSpawn/ENVIRONMENT>).
+Nothing is exported.
 
-Where POSIX.1-2024 specifies what coreutils 9.4 does otherwise, they follow
-POSIX (decision D7): C<echo --help> and C<--version> are operands;
-C<printf>'s C<'c> is the character's code point in a UTF-8 locale, and more
-characters after it are an error; C<printf> takes C<%n$> and C<%b> with flags,
-a width and a precision, and heeds C<LC_NUMERIC>; C<test> has C<E<lt>> and
-C<E<gt>> (by C<LC_COLLATE>), and C<-t> of what is no descriptor number is
-false; C<pwd> is C<pwd -L> by default, and fails when the directory is gone.
+=head1 FUNCTIONS
+
+=head2 echo, printf, test, pwd, true, false
+
+  my ($stdout, $stderr, $status) = Proc::ShellSpawn::Programs::echo(\@argv, \%env, \%opt);
+
+All six are called in this way; C<\%env> and C<\%opt> may be left out.
+C<test> also does the work of C<[>, when C<< $argv[0] >> is C<[> or ends in
+C</[>.  None of them dies for a wrong command line: as the program would,
+it returns a message for the standard error and a status (C<test> 2, the
+others 1).
+
+=over 4
+
+=item C<\@argv>
+
+The command's words.  The first is the command's name as it was written;
+the messages name the command by it, as coreutils does.
+
+=item C<\%env>
+
+The command's environment, a hash; without it the environment is empty
+(C<%ENV> is not read).  Of it are read: C<POSIXLY_CORRECT> (C<echo>,
+C<pwd>); the locale, from C<LC_ALL>, C<LC_CTYPE>, C<LC_MESSAGES>, C<LC_NUMERIC>,
+C<LC_COLLATE> and C<LANG> (whether it is UTF-8, for the quotes in messages
+and for C<printf>'s C<%q>; the decimal point; the order of strings); and
+C<PWD> (C<pwd>).
+
+=item C<\%opt>
+
+C<< cwd => DIR >>: the directory from which C<test> takes relative file
+names, and which C<pwd> reports; default: the Perl process's.  It is only a
+name that is put in front; the Perl process does not change its directory.
+C<< isatty => CODE >>: called as C<< CODE->(FD) >>, with a descriptor's number,
+for C<test -t FD>; it returns true for a terminal.  So the caller can answer
+for the command's descriptor and not Perl's.
+C<< echo => 'coreutils' | 'dash' | 'bash' >>: whose C<echo> to be:
+C<coreutils> (the default), which heeds C<POSIXLY_CORRECT>; or the built-in
+command of dash 0.5.12 or of bash 5.2.21, which do not.
+
+=back
+
+They return a list of three: the text for the standard output, the text
+for the standard error, and the exit status.  C<printf> may return a fourth
+element: the same text as a list of C<[FD, TEXT]> pieces, FD being 1 or 2,
+in the order in which coreutils writes them, for a caller that sends both to
+one place.  Where it is absent, all the text is in the first element.
+
+=head2 help, version
+
+  my $text = Proc::ShellSpawn::Programs::help('printf');
+  my $text = Proc::ShellSpawn::Programs::version('printf');
+
+The short texts that C<printf>, C<test>, C<[> and C<pwd> give for C<--help>
+and for C<--version>; the argument is the command's name.
+
+=head1 DIFFERENCES FROM COREUTILS
+
+Where POSIX.1-2024 specifies something that coreutils 9.4 does otherwise,
+these functions follow POSIX:
+
+=over 4
+
+=item *
+
+C<echo --help> and C<echo --version> write their operand;
+
+=item *
+
+for a number, C<printf> takes an argument that starts with a quote (C<'c> or
+C<"c>): it gives the code point of the character C<c> in a UTF-8 locale, and
+further characters after C<c> are an error; C<printf> takes C<%n$>, and C<%b>
+with flags, a width and a precision, and it heeds C<LC_NUMERIC>;
+
+=item *
+
+C<test> has C<< < >> and C<< > >>, which compare by C<LC_COLLATE>, and C<-t> with
+something that is no descriptor number is false;
+
+=item *
+
+C<pwd> is C<pwd -L> by default (in coreutils: C<pwd -P>), and fails when the
+directory is gone.
+
+=back
+
+The other known differences are listed under the number X21 in
+F<doc/pspawn-known-issues.md>.  Among them: C<--help> and C<--version> print a
+short text of their own, and C<true> and C<false> ignore them; C<printf>
+computes with Perl's floating-point numbers (a C<double>, where coreutils
+has a C<long double>); integers need a Perl with 64-bit integers.
 
 =head1 POSIX CONFORMANCE
 
-Where POSIX.1-2024 specifies what coreutils 9.4 does otherwise, these follow POSIX (above). Where POSIX leaves the
-choice to the implementation, they do as coreutils 9.4 does, and C<echo> as C<OPT>'s C<echo> says. All three
-C<echo>s conform: they differ only where XCU echo makes the results implementation-defined (a first operand C<-n>,
-C<-e>, C<-E> or a combination of these letters; a backslash in any operand). None is the C<echo> of XSI, an option
-of POSIX that is not claimed here. Extensions, as in coreutils: C<printf --help> and C<[ --help> (with no closing
-C<]>), and C<--version> likewise, print a short text. This is permitted: for a utility whose OPTIONS section reads
-"None", as C<printf>'s and C<test>'s do, XCU 1.4 says that the implementation "need not support any options".
-C<echo --help> and C<echo --version> write their operand, as XCU echo requires ("Implementations shall not
-support any options"). Other extensions, such as C<test>'s C<==>, C<printf>'s C<%q> and C<pwd>'s long options,
-are marked C<[not POSIX: coreutils]> in the code. L<Proc::ShellSpawn> runs these inside Perl whatever C<PATH>
-holds, which departs from XCU 2.9.1.4 (its C<PROC_SHELLSPAWN_INPROC>). The whole account:
+Where POSIX.1-2024 specifies what coreutils 9.4 does otherwise, these
+functions follow POSIX (above).  Where POSIX leaves the choice to the
+implementation, they do as coreutils 9.4 does, and C<echo> as the option
+C<echo> says.
+
+All three C<echo>s conform: they differ only where XCU echo (the page of
+C<echo> in the standard's volume Shell & Utilities) makes the results
+implementation-defined, that is, for a first operand C<-n>, C<-e>, C<-E> or a
+combination of these letters, and for a backslash in any operand.  None is
+the C<echo> of XSI, an option of POSIX that is not claimed here.
+
+Extensions, as in coreutils: C<printf --help> and C<[ --help> (with no
+closing C<]>), and C<--version> likewise, print a short text.  This is
+permitted: for a utility whose OPTIONS section reads "None", as C<printf>'s
+and C<test>'s do, XCU 1.4 says that the implementation "need not support any
+options".  C<echo --help> and C<echo --version> write their operand, as XCU
+echo requires ("Implementations shall not support any options").  Other
+extensions, such as C<test>'s C<==>, C<printf>'s C<%q> and C<pwd>'s long
+options, are marked C<[not POSIX: coreutils]> in the code.
+
+L<Proc::ShellSpawn> runs these functions whatever C<PATH> holds, also when
+C<PATH> has another program of the name or none.  That departs from XCU
+2.9.1.4; its setting C<PROC_SHELLSPAWN_INPROC> turns it off.  The whole
+account:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
+=head1 SEE ALSO
+
+L<Proc::ShellSpawn>.
 
 =cut

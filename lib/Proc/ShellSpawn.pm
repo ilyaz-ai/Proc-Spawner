@@ -345,7 +345,8 @@ sub sh_main {   # sh -c TEXT [NAME [ARGS]], sh FILE [ARGS], sh [-s] [ARGS] (the 
   elsif (!$opt_s && @a) {   # a file not found: 127, as bash (D7; dash: 2); another error: 2, as dash [XCU sh EXIT STATUS 127; 1-125: A5]
     $name = shift @a;
     open my $f, '<', $name or do { my $nf = $!{ENOENT} || $!{ENOTDIR}; $bad->("0: cannot open $name: $!"); return $nf ? 127 : 2 };
-    binmode $f; local $/; $text = <$f> }
+    binmode $f; local $/; $text = <$f> // '' }   # (X114: nothing can be read, as from a directory: an empty text, status 0, as
+                                                # dash and bash; it gave Perl's warnings for an undefined text)
   else { binmode STDIN; local $/; $text = <STDIN> // '' }
   local $NAME = $name // 'sh';
   my ($st, $err) = run($text, args => \@a, arg0 => $NAME, opt => \%opt);
@@ -1327,13 +1328,10 @@ sub start_pwd {
     # the environment, if it names where we are, without . or .. (D7; dash takes them, bash removes them) [XCU 2.5.3 PWD]
   $phys }
 
-# run(STRING or TREE, parser => CODE, interactive => 'nop' or 'dash', args => [$1 ...], arg0 => $0, opt => {e => 1, ...}):
-# sh's status, or (undef, ERROR) if STRING is
-# outside the subset.  The parser also reads the text of eval, . and trap actions (with the aliases defined so far:
-# parser->(TEXT, aliases => {NAME => VALUE})).  interactive: what history, fc, bind, help, compopt, logout and
-# set -o history do (B2): nothing (nop, the default; give the parser the same option) or as in dash (not found).
-# redir_strict => 1 (X4; Q1): a redirection whose file name comes from an unquoted expansion fails with "ambiguous redirect"
-# (status 2) when that expansion gives a blank (a character of IFS) or a pattern character, or the name is empty.
+# run(STRING or TREE, %options): its arguments, options and results are described in the POD at the end, and only there
+# (FUNCTIONS, run); a new option gets its entry there (t/pod.t checks it).  For the code: the parser also reads the text
+# of eval, . and trap actions, as parser->(TEXT, aliases => {NAME => VALUE}); interactive is B2's choice (nop: the default;
+# dash); redir_strict is X4 (Q1).
 require Proc::ShellSpawn::Builtins;
 # The variables a shell starts with: %ENV's.  On Windows Perl gives %ENV's names in upper case, so a shell started there
 # would see only Z for an inherited z (X65).  The names there (post-0.12, the user, 2026-11-15, A22 (a)): as the process's
@@ -1351,8 +1349,9 @@ our $PATH0 = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';   #
                            # none: dash's own default (bash's as Debian and Ubuntu build it).  $PATH itself is then outside the subset (V8) [XBD 8.3 impl-def: as both]
 sub run {
   my ($s, %o) = @_; my $parse = $o{parser} // default_parser(); a4();
+  $SIGNALLED = undef;   # (X115: also when the string is refused; it kept an earlier run's signal then)
   my $tree = ref $s ? $s : $parse->($s);
-  return (undef, $tree) if ref $tree eq 'HASH';
+  return wantarray ? (undef, $tree) : undef if ref $tree eq 'HASH';   # (X112: in scalar context undef, not the hash)
   my $cwd = start_pwd();
   # dash sets OPTIND and IFS when it starts (L3) [XCU 2.5.3 IFS; getopts]
   my %env = env_vars();
@@ -1423,148 +1422,732 @@ Proc::ShellSpawn - run shell command strings from Perl, without /bin/sh and with
 
 =head1 SYNOPSIS
 
-  use Proc::ShellSubset::Large;   # run() uses the largest parser loaded
+  use Proc::ShellSubset::Large;   # the parser; run() uses the largest one that is loaded
   use Proc::ShellSpawn;
-  my ($status, $error) = Proc::ShellSpawn::run('printf "%s\n" a b | wc -l; echo "$1"', args => ['x']);
-  defined $status or warn "outside the subset: $error->{error} at $error->{pos}\n";
+
+  $| = 1;                         # see "The Perl program's own output" below
+  my $string = 'printf "%s\n" a b | wc -l; echo "$1"';
+  my ($status, $error) = Proc::ShellSpawn::run($string, args => ['x']);
+  if (defined $status) { print "exit status $status\n" }
+  else {                          # the string is outside what the parser takes: nothing has run
+    warn "not run here: $error->{error} at character $error->{pos}\n";
+    system '/bin/sh', '-c', $string, 'sh', 'x' }
 
 =head1 DESCRIPTION
 
-C<run(STRING, %OPTIONS)> runs STRING as C<sh -c STRING> would, and returns the shell's exit status. STRING is
-parsed first, by the largest parser loaded: L<Proc::ShellSubset::Large>, else L<Proc::ShellSubset>, else
-L<Proc::ShellSubset::Small>; with none loaded, L<Proc::ShellSubset> is loaded (C<< parser => CODE >> chooses
-another). If STRING is outside that parser's subset, nothing runs, and C<run> returns C<(undef, ERROR)>, ERROR
-being the parser's error hash. Loops, subshells, C<$( )> and pipelines of compound commands run inside the Perl
-process; every program is a child of this process, started by L<Proc::Spawner>. Background jobs go on after
-C<run> returns. The other options (C<args>, C<arg0>, C<opt>, C<interactive>, C<redir_strict>) are described in the
-comment above C<run> in the module.
+C<run(STRING)> runs a shell command string as C<sh -c STRING> would, and
+returns its exit status.  No shell is started for it.  The string is parsed
+in Perl, and what it asks for is done by this Perl process: loops, C<if>,
+functions, pipelines, subshells, command substitution and the shell's
+built-in commands run inside Perl.  Every program that the string names is
+started as a child of this process, by L<Proc::Spawner>, which uses
+posix_spawn(3) where the system has it.  Neither Perl nor a child calls
+C<fork>.  It is meant for systems that have no F</bin/sh> or no C<fork>
+(Windows), and for programs that want to do without the shell's process.
 
-C<use Proc::ShellSpawn 'sh'> runs the module as C<sh> with C<@ARGV> (C<-c TEXT [NAME [ARGS]]>, a file, or the
-standard input), then exits. A command C<sh> of a string may run so (C<PROC_SHELLSPAWN_SH>, below).
+So what a shell would run in a process of its own (a subshell, an element of
+a pipeline, a command substitution, a background job) is here not a process:
+this process does the work of each, a step at a time, and reads and writes
+their pipes itself without blocking, through the event loop of
+L<Proc::Spawner>.
 
-The documentation for users: F<README.md> (what the distribution is, how close it comes to dash and bash, and its
-section "POSIX conformance"); F<doc/parsers/shell-subset-spec.md> and F<doc/large-subset/large-subset-spec.md>
-(what the subsets mean when they run); F<doc/pspawn-design.md> (the design; its section 6, background jobs and
-the exit); F<doc/pspawn-shell-windows.md> (Windows); F<doc/pspawn-known-issues.md>. The map of all the documents:
-L<Proc::Spawner::Docs>.
+The module does not take every string.  A I<parser> reads the string
+first; each parser takes a part of the shell language, its I<subset>
+(L</THE LANGUAGE>).  A string outside the subset is refused before anything
+has run, and C<run> says why; the caller can then give the string to
+F</bin/sh>.  The subsets are chosen so that an accepted string does the same
+in dash and in bash, and the module does that too.  There are exceptions:
+where POSIX.1-2024 specifies the behaviour, the module follows POSIX, in the
+few cases too where dash or bash does not (L</POSIX CONFORMANCE>).
+
+Nothing is exported: call the functions by their full names.  The module is
+EXPERIMENTAL: its interface may still change.  A function or variable that
+this page does not describe is internal.  The module is part of the
+distribution Proc-Spawner, and needs Perl 5.20 or later.
+
+=head1 FUNCTIONS
+
+=head2 run
+
+  my ($status, $error) = Proc::ShellSpawn::run($string, %options);
+  my ($status, $error) = Proc::ShellSpawn::run($tree,   %options);
+
+Runs a command string, or a parse tree that one of the parsers returned (an
+array reference, L<Proc::ShellSubset/THE TREE>; a first argument that is a
+reference is taken for a tree).
+
+It returns one value, the exit status that C<sh -c> would end with: a number
+from 0 to 255.  As in a shell, a command that a signal ended counts as 128
+plus the signal's number, 127 means that a command was not found, and 126
+that its file could not be run.  One status is the module's own: 248, for
+something outside the subset that shows up only while the string runs
+(L</THE LANGUAGE>).  A command that fails, and one that cannot be started,
+is reported as a shell reports it, by a message on the standard error and
+by the status; C<run> does not die for it.
+
+If the string is outside the parser's subset, nothing runs.  C<run> then
+returns the list C<(undef, $error)> (C<undef> in scalar context).  C<$error>
+is the parser's error hash: C<< $error->{error} >> is the reason, in words, and
+C<< $error->{pos} >> the character position in the string where parsing failed.
+The other keys are described in L<Proc::ShellSubset/parse>.
+
+C<run> cannot be called while another C<run> is going on (from a trace
+routine, say): it dies there.
+
+The options:
+
+=over 4
+
+=item C<< args => [STRINGS] >>
+
+The positional parameters C<$1>, C<$2>, ...: what follows the name in
+C<sh -c STRING NAME ARGS>.  Default: none.
+
+=item C<< arg0 => STRING >>
+
+The parameter C<$0>.  Default: C<sh>.
+
+=item C<< opt => { LETTER => 1, ... } >>
+
+Shell options that are on at the start, by the letters of C<set>, with the
+meaning they have in sh: C<e> (stop when a command fails, with sh's
+exceptions), C<u> (an unset variable is an error), C<f> (no file name
+patterns), C<C> (C<< > >> does not overwrite a file), C<a> (every variable is
+exported).  So C<< opt => { e => 1 } >> is C<sh -e -c STRING>.
+
+=item C<< parser => CODE >>
+
+The parser to use: C<< CODE->($text) >> returns a parse tree, or an error hash
+for a string outside its subset.  It is also called for the text of C<eval>,
+of C<.> and of a trap's action, and for text that was left unparsed after an
+alias.  Then options may follow the text, as L<Proc::ShellSubset::Large/parse>
+takes them: C<< aliases => { NAME => VALUE, ... } >> (the aliases defined so
+far), C<< nolineno => 1 >> and C<< lineoff => N >>.  Default: see L</The parser
+that run uses>.
+
+=item C<< interactive => 'nop' | 'dash' >>
+
+What the commands do that make sense only in an interactive shell
+(C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>, and
+C<set -o history>): C<nop> (the default), nothing, with status 0, as bash
+mostly does; C<dash>, what dash does.  dash has none of these commands, so
+each is looked for as a program: it runs if C<PATH> has a program of that
+name, and otherwise the result is "not found", status 127.  Give the parser
+L<Proc::ShellSubset::Large> the same option.
+
+=item C<< redir_strict => 1 >>
+
+A redirection whose file name comes from an unquoted expansion (C<< >$f >>)
+fails with the message "ambiguous redirect" and status 2 when the
+expansion's value is empty or has a blank or a pattern character in it.
+bash does so; without the option the value is used as the name as it is, as
+dash does and as POSIX specifies.
+
+=back
+
+B<What the string sees.>  Its variables start as those of C<%ENV>, with
+what a shell sets when it starts: C<IFS> (blank, tab, newline), C<OPTIND>
+(1), C<PWD> and C<PPID>, and a default C<PATH> if C<%ENV> has none.  Its
+directory is the Perl process's, its standard input, output and error are
+the process's descriptors 0, 1 and 2, and C<$$> is the Perl process's ID.
+The programs it starts also inherit every other descriptor of the Perl
+process that lacks the close-on-exec flag; Perl sets that flag on the files
+it opens above descriptor 2.
+
+B<What the string leaves behind.>  Nothing in the Perl program: C<cd>,
+assignments, C<export>, C<umask> and C<trap> in the string change the
+shell's own state, which ends with C<run>.  C<%ENV>, the directory and the
+umask of the Perl process are as before, and each C<run> starts afresh.
+
+Three commands that would end or replace a shell's process do not touch the
+Perl process.  C<exit> ends the string.  C<exec PROGRAM> starts the program
+as a child, and the string ends with the program's status.  A C<kill> of
+C<$$> ends the string as if the signal had ended the shell: C<run> returns
+128 plus the signal's number, and C<$Proc::ShellSpawn::SIGNALLED> has the
+signal's name without C<SIG> (C<TERM>).  The same happens with SIGPIPE when
+a command that runs inside Perl (C<echo>, say) writes to the string's own
+output and nobody reads it: the string ends, C<run> returns 141, and
+C<$SIGNALLED> is C<PIPE>.
+
+B<The Perl program's own output.>  The string's output goes to descriptor 1
+directly.  What the Perl program printed before and Perl still keeps in its
+buffer would come out after it: set C<$| = 1>, or flush, before C<run>.
+
+B<Signals.>  While C<run> runs, SIGINT, SIGQUIT and SIGPIPE are ignored in
+the Perl process, as Perl's C<system> ignores the first two.  A command in
+the foreground gets their default actions back; a background job keeps
+SIGINT and SIGQUIT ignored, as POSIX asks.  A C<trap> in the string is set
+in C<%SIG> for the time of the C<run>.
+
+B<Background jobs.>  A job started with C<&> goes on after C<run> has
+returned.  If the job has further commands to start (C<sleep 1 && echo x &>),
+they are started from a SIGCHLD handler that the module installs between
+runs while jobs remain.  As long as it is installed, the program's own
+C<sleep> and C<select> return early whenever a child ends; a Perl handler
+for SIGCHLD that the program had before is still called.  The handler is
+removed when no job remains.  (On Windows, which has no SIGCHLD, the jobs
+move on at the next C<run> or L</wait_all>.)
+
+A later C<run> does not know the jobs of an earlier one: its C<jobs> and
+C<wait> do not see them.  The Perl program waits for them with L</wait_all>.
+What happens to jobs that still run when the Perl program exits:
+C<PROC_SHELLSPAWN_END> under L</ENVIRONMENT>.
+
+=head2 wait_all
+
+  Proc::ShellSpawn::wait_all();
+
+Waits until every background job of the earlier runs has ended: it returns
+at once if there is none.
+
+=head2 The parser that run uses
+
+C<run> does not load a parser if one is there.  It uses the largest that
+the program has loaded: L<Proc::ShellSubset::Large>, else
+L<Proc::ShellSubset>, else L<Proc::ShellSubset::Small>.  If none is loaded,
+it loads L<Proc::ShellSubset>.  It calls the first two with the options
+C<assign>, C<param_ops>, C<if>, C<while>, C<for>, C<case>, C<read> and
+C<empty> on (what each does: L<Proc::ShellSubset/parse>); the third has no
+options.  To parse with other options, parse the string yourself and give
+C<run> the tree, or give it the option C<parser>.
+
+=head2 sh_main, and the module as sh
+
+  perl -MProc::ShellSubset::Large -MProc::ShellSpawn=sh -e0 -- -c 'echo "$1"' name arg
+
+  my $status = Proc::ShellSpawn::sh_main('-c', 'echo "$1"', 'name', 'arg');
+
+C<use Proc::ShellSpawn 'sh'> makes the Perl program behave as the program
+C<sh>: it reads C<@ARGV> as sh reads its arguments, runs the text, and
+exits with its status.  All of that happens at the C<use>, while the module
+is loaded; so in the command above C<-e0> only gives Perl an empty program,
+and C<--> ends Perl's own options.  C<sh_main(ARGUMENTS)> does the same
+without exiting, and returns the status.  In one case it does not return:
+if a signal to its own shell ended the text (C<$SIGNALLED> under
+L</VARIABLES>), C<sh_main> sends that signal to the Perl process, which dies
+of it as sh would.
+
+The arguments are C<-c TEXT [NAME [ARGS]]>; or C<FILE [ARGS]>, where the
+text is read from the file; or C<-s [ARGS]>, or nothing, where the text is
+read from the standard input.  Before them may come the options of C<set>
+that C<opt> above lists, as letters (C<-e>, C<+e>) or by name
+(C<-o errexit>, C<nounset>, C<noglob>, C<noclobber>, C<allexport>).
+
+A text outside the subset gives the message C<NAME: outside the subset:
+REASON at POSITION> on the standard error, and the status 255.  A file that
+does not exist gives 127, another failure to open it 2, and an unknown
+option 2.  A file from which nothing can be read (a directory) counts as an
+empty text, status 0, as in dash and bash.  An option which sh has and this
+module lacks gives 248: C<-x>, C<-v>, C<-n>, C<-h>, C<-i>, C<-m>, the same
+by their names after C<-o>, C<-o pipefail>, and C<-o> without a name.
+
+A command C<sh> inside a string can be run this way instead of as a program:
+C<PROC_SHELLSPAWN_SH> under L</ENVIRONMENT>.
+
+=head1 THE LANGUAGE
+
+What a string may hold depends on the parser.  The three parsers are nested:
+each takes what the one before takes, and more.  The full rules are in two
+files of the distribution, named at the end of this section; this is the
+outline.
+
+B<With L<Proc::ShellSubset::Small>:>
+
+=over 4
+
+=item *
+
+commands with arguments, with settings in front (C<A=1 cmd>) and with the
+redirections C<< < >>, C<< > >>, C<<< >> >>>, C<< <> >>, C<< >| >>, C<< <& >> and C<< >& >>,
+also with a descriptor's number in front (C<< 2>&1 >>);
+
+=item *
+
+pipelines (C<|>), also negated (C<!>); lists with C<&&>, C<||>, C<;>, C<&>
+and newlines; subshells C<( )> and groups C<{ }>; comments;
+
+=item *
+
+quoting with C<'>, C<"> and C<\>;
+
+=item *
+
+C<$NAME>, C<${NAME}>, C<$?> and C<$!>; arithmetic C<$(( ))> without
+assignments; command substitution C<$( )> and with backquotes; C<~> and
+C<~user>; the file name patterns C<*>, C<?> and C<[...]>;
+
+=item *
+
+the built-in commands C<cd> with one directory, C<:>, C<exit> with a number,
+and C<exec PROGRAM> as the last command, where no command of the string
+could run after it.
+
+=back
+
+B<With L<Proc::ShellSubset>,> as C<run> calls it, also:
+
+=over 4
+
+=item *
+
+C<if>, C<while>, C<until>, C<for NAME in WORDS> and C<case>, with C<break>
+and C<continue>;
+
+=item *
+
+assignments (C<x=1> alone), and C<read [-r] NAME...>;
+
+=item *
+
+C<${NAME:-word}>, C<${NAME-word}>, C<${NAME:+word}>, C<${NAME+word}> and
+C<${#NAME}>.
+
+=back
+
+B<With L<Proc::ShellSubset::Large>,> also:
+
+=over 4
+
+=item *
+
+functions, with C<local> and C<return>;
+
+=item *
+
+the positional parameters and C<$#>, C<$@>, C<$*>, C<$$>, C<$0>, with
+C<shift> and C<set>;
+
+=item *
+
+every parameter form of POSIX: C<${x:=w}>, C<${x:?w}>, C<${x%p}>, C<${x%%p}>,
+C<${x#p}>, C<${x##p}>;
+
+=item *
+
+here-documents (C<<< << >>> and C<<< <<- >>>);
+
+=item *
+
+assignments in arithmetic (C<$((x += 1))>);
+
+=item *
+
+redirections without a command (C<< >file >>), and C<exec> with redirections
+only;
+
+=item *
+
+a command name that comes from an expansion (C<$cmd args>);
+
+=item *
+
+aliases;
+
+=item *
+
+C<$'...'>, and C<;&> in C<case>;
+
+=item *
+
+the other built-in commands of L</THE BUILT-IN COMMANDS>.
+
+=back
+
+B<Refused by all three,> so that the caller gives the string to F</bin/sh>:
+
+=over 4
+
+=item *
+
+what only bash has: C<[[ ]]>, C<(( ))> as a command, arrays, C<< <( ) >>,
+C<<<< <<< >>>>, C<< &> >>, C<|&>, C<;;&>, C<function f>, C<select>, C<coproc>,
+C<${x/a/b}>, C<${x:1:2}>, C<${!x}>, C<$"...">, C<$[ ]>, and brace expansion
+(C<{a,b}>; L<Proc::ShellSubset/parse> has an option for it);
+
+=item *
+
+C<++> and C<--> in arithmetic;
+
+=item *
+
+the built-in commands listed last in the next section;
+
+=item *
+
+C<set -x>, C<-v>, C<-n>, C<-m> and C<-o pipefail>; C<wait %1>; C<ulimit>
+that sets a limit; C<trap> for a signal other than EXIT, HUP, INT, QUIT,
+ABRT, FPE, PIPE, ALRM, TERM, USR1, USR2, KILL and STOP (each by its name or
+by its number);
+
+=item *
+
+a construct that dash and bash run differently, unless one of the two ways
+is plainly the logical one or POSIX.1-2024 decides.
+
+=back
+
+Whether a string is taken also depends on the environment of the Perl
+process at that moment.  C<cd> is refused while C<CDPATH> is set.  C<$PATH>,
+C<$SHELL>, C<$TERM> and C<$HOSTNAME> are refused when the variable is not in
+the environment: each shell then gives it a default of its own.  With the
+two smaller parsers C<~>, and C<cd> without a directory, are refused when
+C<HOME> is not set.
+
+Some things can be seen only when the string runs: the text given to
+C<eval>, or a command name made by an expansion.  If such a thing turns out
+to be outside the subset, the shell stops at that point with the status 248
+and the message C<Proc::ShellSubset::Large: ... is not supported> on the
+standard error.  The commands before it have run, so such a string cannot
+simply be given to F</bin/sh> afterwards.  The status alone does not tell
+this case from a command that itself ended with 248; the message does.
+
+The full rules: F<doc/parsers/shell-subset-spec.md> for the first two
+parsers, F<doc/large-subset/large-subset-spec.md> for the third.  How many
+of the command strings found in real programs each parser takes, and how
+often the result equals that of dash and bash: F<README.md>.
+
+=head1 THE BUILT-IN COMMANDS
+
+These commands run inside the Perl process.  The first group and the
+programs of the fourth work with every parser; the others need the parser
+L<Proc::ShellSubset::Large>, and the smaller parsers refuse a string that
+names one of them.
+
+=over 4
+
+=item With every parser
+
+C<:>, C<cd>, C<exit>, C<exec>; with L<Proc::ShellSubset> also C<break>,
+C<continue> and C<read>.
+
+=item The special built-in commands of POSIX
+
+C<.>, C<:>, C<break>, C<continue>, C<eval>, C<exec>, C<exit>, C<export>,
+C<readonly>, C<return>, C<set>, C<shift>, C<times>, C<trap>, C<unset>.
+
+=item The other built-in commands
+
+C<alias>, C<bg>, C<cd>, C<command>, C<fg>, C<getopts>, C<hash>, C<jobs>,
+C<local>, C<read>, C<type>, C<ulimit> (it reports a limit; it cannot set
+one), C<umask>, C<unalias>, C<wait>; and C<kill>, but only where it names
+C<$$>, the shell itself.  Every other C<kill> runs the program C<kill>.  That
+serves for a background job by its process ID (C<kill $!>), the job being an
+ordinary process; the program does not know job numbers (C<kill %1>).
+
+=item Programs whose work is done inside Perl
+
+By default C<echo>, C<printf>, C<test>, C<[>, C<true>, C<false> and C<pwd>
+do what the programs of GNU coreutils 9.4 do, without a process being
+started (L<Proc::ShellSpawn::Programs>).  Under L</ENVIRONMENT>,
+C<PROC_SHELLSPAWN_INPROC> turns this off, for all or for some, and
+C<PROC_SHELLSPAWN_ECHO> chooses another C<echo>.
+
+=item Commands of an interactive shell
+
+C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>: see the option
+C<interactive> of L</run>.
+
+=item Left to sh
+
+C<builtin>, C<caller>, C<chdir>, C<compgen>, C<complete>, C<declare>,
+C<dirs>, C<disown>, C<enable>, C<let>, C<mapfile>, C<popd>, C<pushd>,
+C<readarray>, C<shopt>, C<source>, C<suspend>, C<typeset>.  A string that
+names one of them is refused; one that is named only when the string runs
+(C<$cmd> with the value C<let>) stops the shell with the status 248.
+
+=back
+
+Which forms of each command are taken (which options, how many arguments)
+is in the table "Builtins" of F<doc/large-subset/large-subset-spec.md>.
+What the commands of L<Proc::ShellSpawn::Builtins> do is on that page.
+
+=head1 VARIABLES
+
+All are variables of the package C<Proc::ShellSpawn>.  Those that are
+settings (C<$END_WAIT>, C<$ECHO>, C<$SH>, C<@BIN>, C<%INPROC>,
+C<$CD_EXTRA_OPERANDS>, C<$ENV_NAMES>) are described with their environment
+variables, under L</ENVIRONMENT>.
+
+=over 4
+
+=item C<$Proc::ShellSpawn::SIGNALLED>
+
+After C<run>: the name, without C<SIG>, of the signal that ended the
+string's own shell, or C<undef> if none did.  The string sent it itself
+(C<kill -TERM $$>), or it is C<PIPE> (L</run>, "What the string leaves
+behind").  Each C<run> sets it anew.
+
+=item C<$Proc::ShellSpawn::NAME>
+
+The word that starts the shell's own error messages, as in C<sh: nosuch: not
+found>.  Default: C<sh>.
+
+=item C<$Proc::ShellSpawn::TRACE>
+
+C<undef>, or a code reference that is called with one line of text for each
+pipe made, descriptor closed, child started and child ended.  It is the same
+variable as C<$Proc::Spawner::TRACE>.  Set it by assignment, and set it back
+by assignment.  A C<local> on C<$Proc::ShellSpawn::TRACE> would be seen by
+this module's code only, and not by L<Proc::Spawner>'s, which writes most of
+the lines.
+
+=item C<$Proc::ShellSpawn::ONBUILTIN>
+
+C<undef>, or a code reference, for measurements: it is called as
+C<< CODE->($what, \@argv, \%settings) >> for each command for which no program
+is started.  C<$what> is the name of the function that does the command's
+work; or C<not found>, for a command that could not be found; on Windows
+also C<denied>, for a file that may not be run.
+
+=item C<@Proc::ShellSpawn::CMDS>
+
+EXPERIMENTAL.  The tables in which the built-in commands are looked up, in
+order; each is a hash from a command's name to C<[FUNCTION_NAME]>.  A module
+adds commands by putting its own table in front, as
+L<Proc::ShellSpawn::Builtins> does.  How such a function is called is in
+F<doc/pspawn-extensions.md>.
+
+=back
 
 =head1 ENVIRONMENT
 
-Each variable is read when the module is loaded, and each has a Perl variable of the module, which a program may
-change later (a stopgap until such choices are arguments of C<run>). A value that a variable does not know makes
-the module die when it is loaded, naming it, but for C<PROC_SHELLSPAWN_INPROC> and C<PROC_SHELLSPAWN_BIN>. The
-lines "POSIX:" say what each value means for conformance to POSIX.1-2024 (L</POSIX CONFORMANCE>).
+Each variable is read when the module is loaded.  Each has a Perl variable
+of the module, named in parentheses, which a program may change later.  (This
+is a stopgap: such choices are to become arguments of C<run>.)  A program
+that gives C<$ECHO> or C<$CD_EXTRA_OPERANDS> a value which the setting does
+not know makes C<run> die when the setting is next used.  A value that
+a variable does not know makes the module die when it is loaded, except for
+C<PROC_SHELLSPAWN_INPROC> and C<PROC_SHELLSPAWN_BIN>, which take any words (a
+name that is none of the seven has no effect; a directory that does not exist
+finds nothing).  The lines "POSIX:" say
+what each value means for conformance to POSIX.1-2024 (L</POSIX CONFORMANCE>);
+XCU and XBD are the volumes of the standard, Shell & Utilities and Base
+Definitions.
 
 =over 4
 
 =item C<PROC_SHELLSPAWN_INPROC> (C<%Proc::ShellSpawn::INPROC>)
 
-Which of C<echo>, C<printf>, C<test>, C<[>, C<true>, C<false> and C<pwd> run inside Perl, as the GNU coreutils
-programs of those names behave (L<Proc::ShellSpawn::Programs>), instead of as the programs: C<all> (the default),
-C<none>, or names separated by blanks.
+Which of C<echo>, C<printf>, C<test>, C<[>, C<true>, C<false> and C<pwd> run
+inside Perl, doing what the GNU coreutils programs of those names do
+(L<Proc::ShellSpawn::Programs>), instead of as programs: C<all> (the
+default), C<none>, or names separated by blanks.  One thing stays inside Perl
+with any value: C<test> and C<[> comparing two strings with C<< < >> or
+C<< > >>, which the programs do not know.
 
-POSIX: C<all> departs. XCU 2.9.1.4 runs a built-in only when the search through C<PATH> finds the directory it
-belongs to, and otherwise the program found, or fails with status 127; these run whatever C<PATH> holds (an open
-decision: TODO A28). C<none> conforms, except that C<test> and C<[> comparing two strings with C<< < >> or
-C<< > >> are still done inside Perl. A list: as C<all> for the names listed, as C<none> for the others.
+POSIX: C<all> departs.  By XCU 2.9.1.4 a shell that has such a command built
+in still searches C<PATH> for it: it runs its own version only if the search
+finds the command where the shell expects it, runs another program of that
+name if the search finds that, and fails with status 127 if the search finds
+nothing.  Here the seven run whatever C<PATH> holds.  (Whether this stays so
+is an open decision: item A28 of F<TODO.md>.)  C<none> conforms, except for
+the comparisons just named.  A list: as C<all> for the names listed, as
+C<none> for the others.
 
 =item C<PROC_SHELLSPAWN_END> (C<$Proc::ShellSpawn::END_WAIT>)
 
-What the Perl program does when it exits while background jobs of a string remain: C<MODE[:SECONDS]>. MODE is
-C<shell> (the default: wait while a job has a command still to start, then exit and leave the running ones),
-C<all> (wait until every job has ended) or C<none> (exit at once); C<:SECONDS> caps the wait, after which the
-program exits as with C<none>.
+What the Perl program does when it exits while background jobs of a string
+remain (the module does it in an C<END> block): C<MODE> or C<MODE:SECONDS>.
+MODE is C<shell> (the default: wait while a job has a command still to
+start, then exit; the processes that still run go on running, as a shell
+leaves them), C<all> (wait until every job has ended) or C<none> (exit at
+once).  C<:SECONDS> limits the wait; after that the program exits as with
+C<none>.
 
-POSIX (XCU 2.9.3.1: the shell "shall not wait" for its background jobs before exiting): C<shell> departs only in
-timing (the exit comes once the last command of each job has started; the output is the same). C<all> departs.
-C<none>, and any MODE once its SECONDS are up, depart: commands of a job not yet started never run.
+POSIX (XCU 2.9.3.1: the shell "shall not wait" for its background jobs
+before exiting): C<shell> departs only in timing (the exit comes once the
+last command of each job has started; the output is the same).  C<all>
+departs.  C<none>, and any MODE once its SECONDS are up, depart: commands of
+a job that were not yet started never run.
 
 =item C<PROC_SHELLSPAWN_ECHO> (C<$Proc::ShellSpawn::ECHO>)
 
-Whose C<echo> the one inside Perl is: C<coreutils> (the default; it heeds C<POSIXLY_CORRECT>), C<dash> or C<bash>
-(their builtins).
+Whose C<echo> the one inside Perl is: C<coreutils> (the default; it heeds
+C<POSIXLY_CORRECT>), C<dash> or C<bash> (their built-in commands).
 
-POSIX: all three conform. They differ only where XCU echo makes the results implementation-defined: a first
-operand C<-n>, C<-e>, C<-E> or a combination of these letters, and a backslash in any operand. None is the echo of
-XSI, an option of POSIX that is not claimed here.
+POSIX: all three conform.  They differ only where XCU echo makes the results
+implementation-defined: a first operand C<-n>, C<-e>, C<-E> or a combination
+of these letters, and a backslash in any operand.  None is the echo of XSI,
+an option of POSIX that is not claimed here.
 
 =item C<PROC_SHELLSPAWN_SH> (C<$Proc::ShellSpawn::SH>)
 
-When a command C<sh> (named with no directory) runs Perl with this module instead of a program: C<auto> (the
-default: when neither the directories of C<PROC_SHELLSPAWN_BIN> nor C<PATH> has a C<sh>), C<perl> (always) or
-C<program> (never).
+When a command C<sh> (named with no directory) runs Perl with this module
+(L</sh_main, and the module as sh>) instead of a program: C<auto> (the
+default: when neither the directories of C<PROC_SHELLSPAWN_BIN> nor C<PATH>
+has a C<sh>; so on a system that has C<sh> it is the same as C<program>),
+C<perl> (always) or C<program> (never).
 
-POSIX: C<program> conforms. C<auto> departs only where POSIX gives an error (no C<sh> found: "not found", status
-127); it is meant for Windows. C<perl> departs: Perl stands in for C<sh> even when C<PATH> has one, and takes only
+POSIX: C<program> conforms.  C<auto> departs only where POSIX gives an error
+(no C<sh> found: "not found", status 127); it is meant for Windows.  C<perl>
+departs: Perl stands in for C<sh> even when C<PATH> has one, and takes only
 the parser's subset.
 
 =item C<PROC_SHELLSPAWN_BIN> (C<@Proc::ShellSpawn::BIN>)
 
-A temporary workaround (BIN1): directories, written as in C<PATH>, searched before C<PATH> for every command;
-C<none> for none. Unset: none, except on Windows, where it is the first of Git for Windows', MSYS2's and Cygwin's
-directories of programs that has C<cat.exe>.
+A temporary workaround, for Windows, which has no C<cat>, C<sort> or C<grep>
+of its own: directories, written as in C<PATH>, that are searched before
+C<PATH> for every command; C<none> for none.  Unset: none, except on Windows,
+where it is the first of the program directories of Git for Windows, MSYS2
+and Cygwin that has C<cat.exe>.
 
-POSIX: unset (except on Windows) and C<none> conform. Directories given depart, as they are searched before
-C<PATH> (XBD 8.3; XCU 2.9.1.4). POSIX does not cover Windows.
+POSIX: unset (except on Windows) and C<none> conform.  Directories given
+depart, as they are searched before C<PATH> (XBD 8.3; XCU 2.9.1.4).  POSIX
+does not cover Windows.
 
 =item C<PROC_SHELLSPAWN_CD_EXTRA_OPERANDS> (C<$Proc::ShellSpawn::CD_EXTRA_OPERANDS>)
 
-What C<cd> does when it gets more than one operand: C<error> (the default: "cd: too many arguments", status 1, as
-bash) or C<ignore> (it takes the first and ignores the others, as dash).
+What C<cd> does when it gets more than one operand: C<error> (the default:
+"cd: too many arguments", status 1, as bash) or C<ignore> (it takes the first
+and ignores the others, as dash).
 
-POSIX: both conform. POSIX's C<cd> takes one operand at most, and a utility's synopsis binds the application (XBD
-12.1), so C<cd a b> is outside POSIX.
+POSIX: both conform.  POSIX's C<cd> takes one operand at most, and a
+utility's synopsis binds the application (XBD 12.1), so C<cd a b> is outside
+POSIX.
 
-=item C<PROC_SHELLSPAWN_ENVNAMES> (C<$Proc::ShellSpawn::ENV_NAMES>, before C<run>)
+=item C<PROC_SHELLSPAWN_ENVNAMES> (C<$Proc::ShellSpawn::ENV_NAMES>, to be set before C<run>)
 
-On Windows, how a string sees the names of the variables it inherits: C<block> (the default: as the process's
-environment block spells them, but C<PATH>) or C<upper> (as C<%ENV> gives them, in upper case).
+On Windows, how a string sees the names of the variables it inherits:
+C<block> (the default: as the process's environment block spells them,
+except that the search path is always named C<PATH>, which Windows spells
+C<Path>) or C<upper> (as C<%ENV> gives them, in upper case).
 
 POSIX: no effect elsewhere; POSIX does not cover Windows.
 
 =item C<TRACE=dot>, C<TRACE_DIR>
 
-EXPERIMENTAL: a Graphviz picture of the spawn graph at each event, as F<trace-001.dot>, ... in the directory
-C<TRACE_DIR> (default: the current one). It changes nothing that the string does.
+EXPERIMENTAL: with the environment variable C<TRACE> set to C<dot> when the
+module is loaded, a picture of the running processes and their pipes is
+written at each event, in the language of Graphviz, as F<trace-001.dot>, ...
+in the directory that the variable C<TRACE_DIR> names (default: the current
+one); see L<Proc::Spawner::Graph/new>.  It changes nothing that the string
+does.
 
 =item C<PROC_SPAWNER_MISSING>
 
-Not a setting of the shell: L<Proc::Spawner> reads it, for tests, to start children in a less capable way.
+Not a setting of the shell: L<Proc::Spawner> reads it, for tests, to start
+children in a less capable way.
 
 =back
 
+=head1 LIMITATIONS
+
+Some state belongs to the whole process, and the module changes it for a
+short while.  So it is safe only in a program with one thread:
+
+=over 4
+
+=item *
+
+Perl's umask is set to the shell's while a redirection's file is opened;
+
+=item *
+
+SIGINT, SIGQUIT and SIGPIPE are ignored while C<run> runs, and the string's
+traps are in C<%SIG> for that time;
+
+=item *
+
+SIGCHLD has a handler of the module's between runs while background jobs
+remain;
+
+=item *
+
+and what L<Proc::Spawner/LIMITATIONS> lists.
+
+=back
+
+While background jobs of a string remain, the program must not wait for
+"any child" (C<wait>, or C<waitpid> with C<-1>): that would take the statuses
+of the jobs' processes.  Waiting for a process of its own by its process ID,
+as C<system> and backticks do, is safe.
+
+Only Linux has been tested, and Windows under Wine
+(F<doc/pspawn-shell-windows.md>).  The known faults:
+F<doc/pspawn-known-issues.md>.
+
 =head1 POSIX CONFORMANCE
 
-Where POSIX.1-2024 specifies what the shell or a utility does, this module does that, even where dash and bash
-both do otherwise (decision D7). Where POSIX leaves the behaviour unspecified or implementation-defined, the
-author's rulings decide (mostly: as dash). Strings outside the parsers' subset are refused before anything runs,
-so that the caller can give them to C</bin/sh>; a refusal is not counted as a departure.
+Where POSIX.1-2024 specifies what the shell or a utility does, this module
+does that, even where dash and bash both do otherwise.  Where POSIX leaves
+the behaviour unspecified or implementation-defined, the author's rulings
+decide (mostly: as dash).  Strings outside the parsers' subset are refused
+before anything runs, so that the caller can give them to F</bin/sh>; a
+refusal is not counted as a departure.
 
-With the default settings, it departs from POSIX in these known ways: C<echo>, C<printf>, C<test>, C<[>, C<true>,
-C<false> and C<pwd> run inside Perl whatever C<PATH> holds (C<PROC_SHELLSPAWN_INPROC>, above; TODO A28); at exit
-the program waits until the last command of each background job has started (C<PROC_SHELLSPAWN_END>, above); and
-a few smaller ones, each marked in the code: C<$!> empty after a background job that started no process;
-characters taken as bytes in a locale whose character set is neither UTF-8 nor the POSIX locale's (below);
-C<read> dropping, in some cases, a final delimiter that is not white space; C<jobs> leaving out a job's
-command. The settings that depart: L</ENVIRONMENT>, the
-option C<redir_strict> of C<run>, and the parsers' option C<tilde_args>.
+With the default settings, the module departs from POSIX in these known
+ways:
 
-Characters: where the shell's C<LC_ALL>, else its C<LC_CTYPE>, else its C<LANG> names UTF-8 (the name decides; the
-locale need not be installed), C<${#x}>, the patterns (C<?>, a bracket expression, the classes such as
-C<[:alpha:]>) and the characters of C<IFS> go by characters, and a byte that belongs to no UTF-8 sequence is a
-character of its own; in every other locale they go by bytes, and the classes hold their ASCII members only
-(right for the POSIX locale; a departure in a locale of ISO 8859, EUC and the like). The names that a pattern matches come in the order of
-C<LC_COLLATE> where that locale is installed, and in the order of their bytes otherwise.
+=over 4
 
-The comments in the code cite the standard at each choice: C<[XCU 2.9.1.4]> done as that section specifies;
-C<[XCU echo impl-def: EC1]> or C<[... unspec: RULE]> left open there, and decided by the ruling named;
-C<[not POSIX: who]> an extension; C<[≠POSIX ...]> a departure. Known issue X98 lists the departures that the review
-against POSIX.1-2024 found and fixed, and those left. The whole account:
+=item *
+
+C<echo>, C<printf>, C<test>, C<[>, C<true>, C<false> and C<pwd> run inside
+Perl whatever C<PATH> holds (C<PROC_SHELLSPAWN_INPROC>, above);
+
+=item *
+
+at exit the program waits until the last command of each background job has
+started (C<PROC_SHELLSPAWN_END>, above);
+
+=item *
+
+the shell's C<$!> (the process ID of the last background job) is empty
+after a job that has started no process by then (C<: & echo $!>);
+
+=item *
+
+characters are taken as bytes in a locale whose character set is neither
+UTF-8 nor that of the POSIX locale (next paragraph);
+
+=item *
+
+C<read> drops a delimiter at the end of the line, which POSIX keeps, when
+only one field is left for its last variable (C<echo a: | { IFS=: read x; }>
+sets C<x> to C<a>, where POSIX gives C<a:>);
+
+=item *
+
+C<jobs> prints each job's number and state, and leaves out its command.
+
+=back
+
+The settings that depart: those under L</ENVIRONMENT> whose "POSIX:" line
+says so, the option C<redir_strict> of C<run>, and the option C<tilde_args>
+of L<Proc::ShellSubset/parse>.
+
+Characters: where the shell's C<LC_ALL>, else its C<LC_CTYPE>, else its
+C<LANG> names UTF-8 (the name decides; the locale need not be installed),
+C<${#x}>, the patterns (C<?>, a bracket expression, the classes such as
+C<[:alpha:]>) and the characters of C<IFS> go by characters, and a byte that
+belongs to no UTF-8 sequence is a character of its own.  In every other
+locale they go by bytes, and the classes hold their ASCII members only; this
+is right for the POSIX locale, and a departure in a locale of ISO 8859, EUC
+and the like.  The names that a pattern matches come in the order of
+C<LC_COLLATE> where that locale is installed, and in the order of their
+bytes otherwise.
+
+The comments in the code cite the standard at each choice.  C<[XCU 2.9.1.4]>
+marks what is done as that section specifies.  C<[XCU echo impl-def: NAME]>
+and C<[... unspec: NAME]> mark what the standard leaves open; NAME is the
+project's name for the ruling that decided it.  C<[not POSIX: who]> marks an
+extension, and C<[≠POSIX ...]> a departure.  The departures that a review
+against POSIX.1-2024 found, those that were fixed and those that are left,
+are listed under the number X98 in F<doc/pspawn-known-issues.md>.  The whole
+account:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO
 
-L<Proc::Spawner>, L<Proc::ShellSubset>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn::Programs>,
-L<Proc::ShellSpawn::Builtins>, L<Proc::Spawner::Docs>.
+L<Proc::ShellSubset>, L<Proc::ShellSubset::Small>,
+L<Proc::ShellSubset::Large>: the parsers.  L<Proc::ShellSpawn::Large>,
+L<Proc::ShellSpawn::Builtins>, L<Proc::ShellSpawn::Programs>: parts of this
+module.  L<Proc::Spawner>, L<Proc::Spawner::Graph>: what starts the
+children.
+
+F<README.md>: what the distribution is, and how close it comes to dash and
+bash.  F<doc/pspawn-design.md>: the design; its section 6, background jobs
+and the exit.  F<doc/pspawn-shell-windows.md>: Windows.  L<Proc::Spawner::Docs>:
+the map of all the documents.
 
 =cut

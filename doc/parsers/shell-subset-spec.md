@@ -183,7 +183,7 @@ The parser rejects the whole snippet at the first construct outside these rules.
 { error => 'unquoted ( outside a subshell', pos => 17 }   # pos: character offset in the original string
 ```
 
-In the current code, `Proc::ShellSubset::parse` returns `{ error, pos, last, tree }`: also `last`, the position after the last top-level `;`, `&` or newline, and `tree`, the part parsed so far (the comment at the top of [`lib/Proc/ShellSubset.pm`](../../lib/Proc/ShellSubset.pm), and its POD).
+In the current code, `Proc::ShellSubset::parse` returns `{ error, pos, last, tree }`: also `last`, the position after the last top-level `;`, `&` or newline, and `tree`, the part parsed so far (the POD of [`lib/Proc/ShellSubset.pm`](../../lib/Proc/ShellSubset.pm), "parse").
 
 The caller then runs the snippet with `/bin/sh -c` (Q2).
 

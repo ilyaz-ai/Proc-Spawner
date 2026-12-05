@@ -90,6 +90,16 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
 ## Conventions
 - Mark bugs found in others' code **❰BUG❱** (and ours too, with "ours"); a bug of ours goes into
   [`doc/pspawn-known-issues.md`](doc/pspawn-known-issues.md) with an X number.
+- The modules' POD is their reference (since 2026-12-05): a function's arguments, options and results, a variable, an
+  environment variable, a built-in command, a parser's tree are described there and only there; the comments keep what
+  the code's reader needs (why, the history, the project's labels) and point to the POD.  A new function, option,
+  variable or built-in command gets its POD entry in the same change; `t/pod.t` checks the lists against the code
+  (start's, run's and the parsers' options, the environment variables, the executor's command tables; a new public
+  function: add it to the test's `%public`) and runs four SYNOPSIS sections.  In POD a project label never stands alone
+  (D7, W4, BIN1, `post-0.12`): words, the number of a released version, or a pointer that names the file ("known issue
+  X32 in `doc/pspawn-known-issues.md`").  A change of comments or POD in the parsers changes the parse results' digest
+  though not the results: show that the code is the same (`perl -Mblib -MO=Deparse FILE` before and after), record the
+  new digest (section 3 of `large-subset-state.md`, its `.html`, `Changes`), then `make docs-synced` for that part.
 - After any change: tests, `Changes` (under the `post-...` entry), commit, push (the stop hook insists).  After a record,
   report or measuring script changed: `make docs-check`, bring the named parts in line, `make docs-synced DOC=...`; a new
   document part that shows results gets its lines in [`doc/docs-sync.tsv`](doc/docs-sync.tsv).

@@ -70,4 +70,22 @@ is_deeply $parser->('echo {a,""}'), [[[{ argv => ['echo', [['{', 'a', [["'", '']
 { local %ENV = %ENV; delete @ENV{qw(ProgramFiles ProgramW6432 LOCALAPPDATA SystemDrive)};
   my @before = sort keys %ENV; Proc::ShellSpawn::win_posix_bin();
   is_deeply [sort keys %ENV], \@before, "the search for Git for Windows' programs leaves the names in %ENV as they were (X77)" }
+# X112: a refused string gives (undef, ERROR) in list context and undef in scalar context (it gave the error hash there,
+# a true value where a caller expects the exit status)
+{ my @r = Proc::ShellSpawn::run('echo $((');
+  is scalar(@r), 2, 'run of a refused string, list context: two values';
+  ok !defined $r[0] && ref $r[1] eq 'HASH' && defined $r[1]{error} && defined $r[1]{pos}, '... undef and the error hash';
+  my $st = Proc::ShellSpawn::run('echo $((');
+  is $st, undef, 'run of a refused string, scalar context: undef (X112)' }
+# X115: $SIGNALLED is of the last run, also when that run's string was refused (it kept the signal of the run before)
+{ my ($st) = Proc::ShellSpawn::run('kill -TERM $$');
+  is $Proc::ShellSpawn::SIGNALLED, 'TERM', "a string that kills its own shell: \$SIGNALLED names the signal (status $st)";
+  Proc::ShellSpawn::run('echo $((');
+  is $Proc::ShellSpawn::SIGNALLED, undef, '... and a refused string after it sets it back to undef (X115)' }
+# X114: sh FILE with a directory for FILE: nothing can be read; status 0 and no message, as dash and bash, and no warning of Perl
+SKIP: { skip 'on Windows a directory cannot be opened: the error of a file that cannot be opened', 2 if $^O eq 'MSWin32';
+  my @warn; local $SIG{__WARN__} = sub { push @warn, @_ };
+  my $st = Proc::ShellSpawn::sh_main($top);
+  is $st, 0, 'sh_main with a directory as the file: status 0 (as dash and bash)';
+  is "@warn", '', '... and no warning (X114)' }
 chdir $top; done_testing;

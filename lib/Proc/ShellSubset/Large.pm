@@ -2,24 +2,11 @@ package Proc::ShellSubset::Large;  # The large subset (doc/large-subset/large-su
 our $VERSION = '0.14';
 use strict; use warnings; use Proc::ShellSubset; use List::Util qw(pairs pairvalues);
 
-# Proc::ShellSubset::Large::parse($string, %opt) returns a List, or { error, pos, last, tree } as Proc::ShellSubset::parse does.
-# It first asks Proc::ShellSubset (with if while for case read assign param_ops on); only if that rejects the string does
-# it parse it again by the large grammar: Proc::ShellSubset's own code with some of its subs and tables replaced for the
-# time of the parse. %opt: as for Proc::ShellSubset, except brace (dropped: brace expansion is bash only).
-# Tree, in addition to Proc::ShellSubset's (keys only when non-empty):
-# Command  = { func => NAME, body => Command }                    f() { ...; } and the like, with the body's redir
-#          | { export => [NAME, Word or undef, ...] } | { readonly => [...] } | { local => [NAME, Word, ...] }
-#          | { exec => 1, redir => [Redir, ...] }                  exec with redirections only
-#          | { argv => [], redir => [...] }                        redirections alone (> file)
-#          | { set => [...], redir => [...] }   settings with redirections (no $ or ` in them): redirect, then set
-#          | { argv => [...], ... }: argv->[0] may now be a Word with expansions; exec => 1 may stand anywhere
-# Redir    = [ fd, '<<', Word ]   a here-document: the Word is its body (tabs already removed for <<-); no splitting
-# Part     = [ '$', N ] and [ '${', N, OP, Word ] also for N = 0-9, @ * # $ (and 10... braced)
-#          | [ '${', NAME, OP, Word ]   OP also = := ? :? % %% # ##   (in a % or # Word, ['*', ...] parts are pattern)
-#          | [ "'", 'text' ]   quoted text in the Word of an unquoted ${x:-word}: not split
-#          $((...)) text may hold assignments (= += ... >>=) and $1, ${10}, $#, $$
-# Command  = { case => ..., in => [...], fall => [N, ...] }   the items (from 0) that end in ';&' (D7)
-# Word     = ... ["'", ''] ...   in a word with "$@": an empty quoted piece, kept apart (a quoted null, D7)
+# Proc::ShellSubset::Large::parse($string, %opt): what it returns, its options and what it adds to the tree are described
+# in the POD at the end, and only there (FUNCTIONS, parse; THE TREE).  A new option or a new kind of node gets its entry
+# there.  It first asks Proc::ShellSubset (with if while for case read assign param_ops on); only if that rejects the
+# string does it parse it again by the large grammar: Proc::ShellSubset's own code with some of its subs and tables
+# replaced for the time of the parse.
 # POSIX.1-2024 marks: as in Proc::ShellSubset.
 
 my @OPTS = qw(if while for case read assign param_ops);
@@ -457,41 +444,257 @@ Proc::ShellSubset::Large - parse as much of POSIX sh as dash and bash run alike 
 
   use Proc::ShellSubset::Large;
   my $t = Proc::ShellSubset::Large::parse('f() { local x=$1; echo "${x%.c}"; }; for a; do f "$a"; done');
+  if (ref $t eq 'ARRAY') { ... }                        # the tree
+  else { warn "$t->{error} at $t->{pos}\n" }            # outside the subset
 
 =head1 DESCRIPTION
 
-C<parse($string, %options)> returns a tree or an error hash, as L<Proc::ShellSubset/parse> does. It first asks
-L<Proc::ShellSubset> (with C<if>, C<while>, C<for>, C<case>, C<read>, C<assign> and C<param_ops> on); only if
-that rejects the string does it parse it again by a wider grammar. It adds, among others: function
-definitions, C<local>, C<export>, C<readonly>, C<unset>, C<set>, C<shift>, C<eval>, C<.>, C<trap>, C<wait>,
-C<umask>, C<command>, C<getopts>, C<return>, C<exec> with redirections only, positional parameters and all
-POSIX parameter forms, here-documents, command names from expansions, assignments in arithmetic, redirections
-without a command, and backslash-newline anywhere.
+The largest of the three parsers.  It takes what L<Proc::ShellSubset> takes
+with all its options for compound commands on, and a much wider grammar
+besides: most of the shell language of POSIX, as far as dash and bash run it
+alike, and two forms of POSIX.1-2024 that dash 0.5.12 does not have yet.  It
+is part of the distribution Proc-Spawner, whose L<Proc::ShellSpawn> runs the
+trees: C<Proc::ShellSpawn::run($tree)>, or C<run($string)>, which calls the
+parser itself.  Nothing is exported.
 
-Where dash and bash differ, the subset takes the plainly logical behaviour where there is one, and rejects
-the construct otherwise, so that the caller can hand the string to C</bin/sh> (rule E, with the list of
-choices in F<doc/large-subset/large-subset-logical.md>). A construct outside the subset that shows up only at run time makes
-L<Proc::ShellSpawn> stop that shell with status 248 (rule A4); differences that show up only at run time
-follow dash (rule A5).
+Where dash and bash run a construct differently, the parser takes it only if
+one of the two ways is plainly the logical one, or if POSIX.1-2024 decides;
+then that way is what L<Proc::ShellSpawn> does.  Otherwise it refuses the
+construct, so that the caller can give the string to F</bin/sh>.  The
+choices are listed, one by one, in
+F<doc/large-subset/large-subset-logical.md>.
 
-Options: those of L<Proc::ShellSubset>, except C<brace> (brace expansion is bash only).
+=head1 FUNCTIONS
 
-The specification, with the tree additions, is F<doc/large-subset/large-subset-spec.md>; the corpus
-measurements are in F<doc/large-subset/large-subset-state.md>.
+=head2 parse
+
+  my $tree_or_error = Proc::ShellSubset::Large::parse($string, %options);
+
+Returns the tree, or the error hash, as L<Proc::ShellSubset/parse> does.
+It first gives the string to L<Proc::ShellSubset>, always with C<if>,
+C<while>, C<for>, C<case>, C<read>, C<assign> and C<param_ops> on, whatever
+the caller gives for these.  Only if that parser refuses the string does it
+parse the string again, by the wider grammar.  So a string that the smaller
+parser takes has, as a rule, the same tree here.  There are three
+exceptions:
+
+=over 4
+
+=item *
+
+Either tree is checked once more: the arguments of C<test>, C<[>, C<kill> and
+C<pwd>, where they are written in the string, for forms that dash and bash
+run differently.  So a few strings that the smaller parser takes are refused
+here (C<< test a \< b -a c >>).
+
+=item *
+
+A string that has the word C<alias>, and any string when the option
+C<aliases> is given, goes to the wider grammar at once.
+
+=item *
+
+A redirection to or from a name under F</dev/tcp/> or F</dev/udp/> is
+refused: bash would open a network connection.
+
+=back
+
+The options are those of L<Proc::ShellSubset/parse>, with two differences:
+C<brace> is ignored (brace expansion is bash's alone), and C<fdmulti> is on
+unless the caller gives it as C<0>.  The parser has five more options; the
+second, third and fourth are for the use of L<Proc::ShellSpawn>, and a
+program that only parses does not need them.
+
+=over 4
+
+=item C<< interactive => 'nop' | 'dash' | 'reject' >>
+
+What to do with the commands that make sense only in an interactive shell
+(C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>, and
+C<set -o history>): C<reject> refuses them; C<nop> (the default) and C<dash>
+both take them.  The last two differ only in what the commands then do when
+the tree is run, and L<Proc::ShellSpawn/run> must be given the same word.
+
+=item C<< aliases => { NAME => VALUE, ... } >>
+
+Aliases that are already defined when the string starts.  L<Proc::ShellSpawn>
+gives them when it parses the text of C<eval> or of C<.>.
+
+=item C<< nolineno => 1 >>
+
+Refuses C<$LINENO>.  L<Proc::ShellSpawn> sets it for the text of C<eval> and
+of a trap's action.
+
+=item C<< lineoff => N >>
+
+The number of lines that come before the string in a longer text, so that
+C<$LINENO> counts from there.  L<Proc::ShellSpawn> gives it when it parses
+the rest of a text (the node C<rest> under L</THE TREE>).
+
+=item C<< test_lt_gt => 1 >>
+
+The programs C<test> and C<[> do not know C<< < >> and C<< > >>; dash and bash
+compare two strings with them.  So the parser looks at the arguments of
+C<test> and C<[>, and without this option takes these two only in the plain
+comparisons C<< s1 < s2 >> and C<< s1 > s2 >> (also after C<!>), which
+L<Proc::ShellSpawn> does itself.  With the option every form is taken.
+
+=back
+
+=head1 THE SUBSET
+
+In outline; the rules in full are in
+F<doc/large-subset/large-subset-spec.md>, section 3.
+
+Taken, besides what L<Proc::ShellSubset> takes:
+
+=over 4
+
+=item *
+
+function definitions (C<f() { ...; }>), with C<local> and C<return>;
+
+=item *
+
+the positional parameters and C<$#>, C<$@>, C<$*>, C<$$>, C<$0>, with
+C<shift> and C<set>; C<for NAME> without C<in>;
+
+=item *
+
+every parameter form of POSIX: C<${x:=w}>, C<${x:?w}>, C<${x%p}>, C<${x%%p}>,
+C<${x#p}>, C<${x##p}>, also for the positional parameters;
+
+=item *
+
+here-documents (C<<< << >>> and C<<< <<- >>>);
+
+=item *
+
+assignments in arithmetic (C<$((x += 1))>);
+
+=item *
+
+redirections without a command (C<< >file >>), and C<exec> with redirections
+only;
+
+=item *
+
+a command name that comes from an expansion (C<$cmd args>);
+
+=item *
+
+aliases: an C<alias NAME=VALUE> written as a command of its own holds from
+the next line on, and the parser puts VALUE in place of NAME;
+
+=item *
+
+C<$'...'>, and C<;&> in C<case>, which POSIX.1-2024 added;
+
+=item *
+
+a backslash before a newline anywhere outside single quotes and comments;
+
+=item *
+
+the built-in commands C<.>, C<alias>, C<bg>, C<command>, C<eval>,
+C<export>, C<fg>, C<getopts>, C<hash>, C<jobs>, C<kill>, C<local>,
+C<readonly>, C<return>, C<set>, C<shift>, C<times>, C<trap>, C<type>,
+C<ulimit>, C<umask>, C<unalias>, C<unset> and C<wait>, each in the forms that
+dash and bash run alike (the table "Builtins" of the file named above).
+
+=back
+
+Still refused: what only bash has (C<[[ ]]>, C<(( ))> as a command, arrays,
+C<< <( ) >>, C<<<< <<< >>>>, C<< &> >>, C<function f>, C<${x/a/b}>, C<${!x}>, ...);
+C<++> and C<--> in arithmetic; the commands C<builtin>, C<caller>, C<chdir>,
+C<compgen>, C<complete>, C<declare>, C<dirs>, C<disown>, C<enable>, C<let>,
+C<mapfile>, C<popd>, C<pushd>, C<readarray>, C<shopt>, C<source>,
+C<suspend> and C<typeset>.
+
+What can be known only when the string runs (the text of C<eval>, a command
+name from an expansion) cannot be refused here.  If it turns out to be
+outside the subset, L<Proc::ShellSpawn> stops that shell with the status
+248.
+
+=head1 THE TREE
+
+The tree of L<Proc::ShellSubset/THE TREE>, with these additions.
+
+  Command  = { func => NAME, body => Command }
+           | { export => [NAME, Word, ...] } | { readonly => [NAME, Word, ...] } | { local => [NAME, Word, ...] }
+           | { exec => 1, redir => [Redir, ...] }
+           | { argv => [], redir => [Redir, ...] }
+           | { set => [...], redir => [Redir, ...] }
+           | { case => Word, in => [...], fall => [N, ...] }
+           | { rest => TEXT, lineoff => N }
+  Redir    = [ FD, '<<', Word ]
+  Part     = [ '$', N ] | [ '${', N, OP, Word ]
+           | [ "'", 'text' ]
+
+=over 4
+
+=item Command
+
+C<func> is a function definition; its C<body> is the compound command, with
+the body's redirections.  In C<export> and C<readonly> a name without a value
+has C<undef> in the place of the Word.  C<exec> with only C<redir> is C<exec>
+with redirections and no command; C<argv> empty with C<redir> is redirections
+alone (C<< >file >>); C<set> with C<redir> is assignments with redirections.
+C<fall> lists the items of a C<case> (its pairs of patterns and List),
+counted from 0, that end in C<;&>.
+
+In a simple command, C<< argv->[0] >> may now be a Word with expansions, and
+a simple command with C<< exec => 1 >> may stand anywhere in the string.  A
+simple command in which C<$LINENO> is used has C<< line => N >>, the number of
+its line.  A C<cd> command may also have C<< cd_p => 1 >> (C<cd -P>),
+C<< cd_dd => 1 >> (a C<--> was written) and C<< cd_more => [Word, ...] >> (further
+operands; what C<cd> does with them is a setting of L<Proc::ShellSpawn>,
+C<PROC_SHELLSPAWN_CD_EXTRA_OPERANDS>).
+
+C<rest> is the last command of a tree whose text defines an alias in a way
+that the parser cannot follow (C<alias $1=...>, or C<alias> inside a
+function).  The parser then stops at the end of the line on which that
+command ends: TEXT is the unparsed rest of the string, from the next line
+on, and N the number of lines before it.  L<Proc::ShellSpawn> parses TEXT
+when it gets there, with the aliases that are defined by then.
+
+=item Redir
+
+A here-document: the Word is its body, with the leading tabs already removed
+for C<<< <<- >>>.
+
+=item Part
+
+In C<< ['$', N] >> and C<< ['${', N, OP, Word] >>, N may also be a digit, a
+number in braces (C<${10}>), or one of C<@>, C<*>, C<#>, C<$>; OP may also be
+C<=>, C<:=>, C<?>, C<:?>, C<%>, C<%%>, C<#>, C<##>.  In the Word after C<%> or
+C<#> a C<< ['*', TEXT] >> part is a pattern.  C<< ["'", TEXT] >> is quoted text
+in the Word of an unquoted C<${x:-word}>, which is not split into fields.
+The same Part with empty text stands for an empty quoted piece (C<''>)
+written beside C<"$@"> in a word; the executor needs to know of it there.
+The text of C<$(( ))> may also hold assignments and C<$1>, C<${10}>, C<$#>,
+C<$$>.
+
+=back
 
 =head1 POSIX CONFORMANCE
 
-As L<Proc::ShellSubset/"POSIX CONFORMANCE">: where POSIX.1-2024 decides how a text is read, the parser reads it
-so (decision D7); a string outside the subset is refused, which is not counted as a departure; each choice cites
-the standard in the code. Beyond POSIX it takes a few forms that dash and bash share, such as C<local>. Since D7
-it also takes two forms that POSIX.1-2024 added and dash 0.5.12 lacks: C<$'...'> (XCU 2.2.4) and C<;&> in
-C<case> (XCU 2.9.4.3). A form outside the subset that shows up only at run time (a command name made by an
-expansion, say) makes L<Proc::ShellSpawn> stop with status 248 (rule A4), after the commands before it have run.
-Known issue X100 lists what the review against POSIX.1-2024 found and fixed. The whole account:
+As L<Proc::ShellSubset/"POSIX CONFORMANCE">: where POSIX.1-2024 decides how a
+text is read, the parser reads it so; a string outside the subset is
+refused, which is not counted as a departure; each choice cites the standard
+in the code.  Beyond POSIX the parser takes a few forms that dash and bash
+share, such as C<local>.  It also takes two forms that POSIX.1-2024 added and
+dash 0.5.12 lacks: C<$'...'> (XCU 2.2.4) and C<;&> in C<case> (XCU 2.9.4.3).
+What a review of the parsers against POSIX.1-2024 found and fixed is listed
+under the number X100 in F<doc/pspawn-known-issues.md>.  The whole account:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO
 
-L<Proc::ShellSubset>, L<Proc::ShellSpawn>, F<doc/large-subset/README.md>.
+L<Proc::ShellSubset>, L<Proc::ShellSpawn>;
+F<doc/large-subset/large-subset-spec.md>, the rules and the tree in full;
+F<doc/large-subset/README.md>, the map of the documents on this parser,
+among them the counts of how many command strings from real programs it
+takes.
 
 =cut

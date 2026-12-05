@@ -2,39 +2,15 @@ package Proc::ShellSubset;  # Parser for the Bourne-shell subset of doc/parsers/
 our $VERSION = '0.14';
 use strict; use warnings; use List::Util qw(pairs pairvalues);
 
-# Proc::ShellSubset::parse($string, %opt) returns a List, or { error => '...', pos => N, last => N, tree => List }:
-# 'last' is the position after the last top-level ';', '&' or newline, 'tree' the part parsed so far, with
-# { ERROR => 1 } where parsing failed (an 'exec' in the wrong place gets ERROR => 1 in its own hash; an 'exec'
-# not checked yet when parsing failed has exec => its position, which may be 0: test the key with exists).
-# %opt: nocaret (reject ^, as the Bourne shell reads it as |), nopwd (reject $PWD), check (sub: returns a reason to reject), empty (accept
-# an empty string), fdmulti (multi-digit fds), tilde_args (~ after NAME= in arguments),
-# brace (parse brace expansion), assign (commands with only settings), param_ops (${x:-w} ${x-w} ${x:+w} ${x+w} ${#x}),
-# if (if/elif/else), while (while, until; break and continue inside), for (for NAME in ...; break, continue), case, read.
+# Proc::ShellSubset::parse($string, %opt): what it returns (the tree, or the error hash { error, pos, last, tree }), every
+# option and the format of the tree are described in the POD at the end, and only there (FUNCTIONS, parse; THE TREE).  A
+# new option or a new kind of node gets its entry there.
 #
 # POSIX.1-2024 marks (D7), as in Proc::ShellSpawn: [XCU 2.x] specified, done as specified; [XCU x unspec: RULE] and
 # [... impl-def: RULE] left open there, RULE decides ('refused': the string goes to sh); [subset: refused] specified but
 # outside this grammar (sh runs it); [not POSIX: who] an extension; [≠POSIX x] a departure.  A refusal is no departure.
 #
-# List     = [ AndOr, ... ]
-# AndOr    = [ Pipeline, '&&' | '||', Pipeline, ..., '&' (only if in background) ]
-# Pipeline = [ '!' (only if negated), Command, ... ]
-# Command  = { argv => [Word, ...], env => [NAME, Word, ...], redir => [Redir, ...], exec => 1 }
-#          | { sub => List, redir => [...] } | { group => List, redir => [...] } | { cd => Word | undef }
-#          (Proc::ShellSubset::Large adds cd_p => 1 for 'cd -P', cd_dd => 1 after '--', cd_more => [Word...] for more operands)
-#          | { set => [NAME, Word, NAME, Word, ...] }   (option assign)
-#          | { if => [Cond, Then, Cond, Then, ..., Else (if present)] }   (Cond, Then, Else: Lists; option if)
-#          | { while => Cond, do => List } | { until => Cond, do => List }   (option while)
-#          | { for => NAME, in => [Word, ...], do => List }   (option for)
-#          | { case => Word, in => [[Word, ...], List, [Word, ...], List, ...] }   (patterns, body; option case)
-#            (all compound commands may also have redir => [...]; break, continue and read are simple commands)
-#            (keys only when non-empty; argv->[0] is a plain string; cd alone has cd => undef)
-# Redir    = [ fd, op, Word ]   (for <& and >&: [ fd, op, 'digit or -' ])
-# Word     = 'literal text' | [ Part, ... ]
-# Part     = 'literal text' | [ '$', NAME or '?' or '!' ] | [ '$((', 'expr' ] | [ '$(', List ]
-#          | [ '${', NAME, ':-' | '-' | ':+' | '+', Word ] | [ '${#', NAME ]   (option param_ops)
-#          | the same five with '"' in front ('"$' ...) when inside double quotes
-#          | [ '~', 'user' or '' ] | [ '*', 'pattern text' ]
-#          | [ '{', Word, Word, ... ] | [ '{..', from, to ]   (option brace; an alternative of empty quotes is [[ "'", '' ]])
+# (The tree: List, AndOr, Pipeline, Command, Redir, Word, Part, as the POD's section THE TREE defines them.)
 
 our ($CUT, $SRC, $LOFF, @ASH) = (0, '', 0);   # P1, set by Proc::ShellSubset::Large: stop after this line; the text; lines before
 sub opos { my $q = shift; $q -= $$_[1] for grep $$_[0] <= $q, @ASH; P($q) }   #   it; [where, how much] alias values moved the rest (B1)
@@ -409,41 +385,303 @@ Proc::ShellSubset - parse a Bourne-shell subset into a tree (EXPERIMENTAL)
 
   use Proc::ShellSubset;
   my $t = Proc::ShellSubset::parse('ls -l | wc -l > out', if => 1, while => 1);
-  if (ref $t eq 'ARRAY') { ... }                         # the tree
+  if (ref $t eq 'ARRAY') { ... }                        # the tree
   else { warn "$t->{error} at $t->{pos}\n" }            # outside the subset
 
 =head1 DESCRIPTION
 
-C<parse($string, %options)> returns the parse tree of a shell one-liner (an array reference), or, when the
-string is outside the subset, a hash C<{ error, pos, last, tree }>: the reason, the position where parsing
-failed, the position after the last top-level C<;>, C<&> or newline, and the part parsed so far.
-L<Proc::ShellSpawn> runs the trees.
+C<parse> reads a shell command string and returns its parse tree, a
+structure of Perl arrays and hashes.  It takes only a part of the shell
+language, its I<subset>; for a string outside the subset it returns the
+reason instead, so that the caller can give the string to F</bin/sh>.  It
+runs nothing and changes nothing.
 
-Options, each off by default: C<if>, C<while> (also C<until>, C<break>, C<continue>), C<for>, C<case>,
-C<read>, C<assign> (commands with settings only), C<param_ops> (C<${x:-w}> and the like), C<brace> (brace
-expansion), C<tilde_args> (C<~> after C<NAME=> in arguments), C<fdmulti> (descriptor numbers of two or more
-digits), C<empty> (accept an empty string), C<nocaret> (reject C<^>), C<nopwd> (reject C<$PWD>), and C<check>
-(a code reference returning a reason to reject).
+The module is part of the distribution Proc-Spawner, whose
+L<Proc::ShellSpawn> runs the trees: C<Proc::ShellSpawn::run($tree)>, or
+C<run($string)>, which calls a parser itself.
 
-The tree format and the grammar are described in the comments at the top of the module and in
-F<doc/parsers/shell-subset-spec.md>. L<Proc::ShellSubset::Small> is the same grammar with the options frozen;
-L<Proc::ShellSubset::Large> accepts much more.
+The subset is meant for the command strings that programs give to
+C<system>.  A string that it takes does the same in dash and in bash; three
+options, each off by default, take strings for which that does not hold, and
+read them as bash does: C<brace>, C<tilde_args> and C<fdmulti>.
+L<Proc::ShellSubset::Small> is the same grammar with its options fixed;
+L<Proc::ShellSubset::Large> takes much more.  Nothing is exported.
+
+=head1 FUNCTIONS
+
+=head2 parse
+
+  my $tree_or_error = Proc::ShellSubset::parse($string, %options);
+
+Returns an array reference, the tree (L</THE TREE>), if the string is in the
+subset.  The string is taken as Perl has it, character by character; only
+ASCII characters have a meaning to the parser.  Otherwise it returns a hash
+reference with four keys:
+
+=over 4
+
+=item C<error>
+
+The reason, in words: C<keyword 'if'>, C<unsupported parameter form>.  The
+words are for a person to read; they may change, and are no code for a
+program to test.
+
+=item C<pos>
+
+The position in the string (counted in characters, from 0) where parsing
+failed.
+
+=item C<last>
+
+The position after the last C<;>, C<&> or newline that is not inside a
+compound command: up to there the string was read as whole commands.  It is
+0 when the first command already fails.
+
+=item C<tree>
+
+The tree of the part that was parsed.  The hash C<< { ERROR => 1 } >> stands
+where parsing failed.  A command with C<exec> in a place where C<exec> is not
+taken keeps its hash, with C<< ERROR => 1 >> added to it.  If parsing failed
+before an C<exec> was checked, that command has C<exec> set to the position
+of the word instead of to 1.  The position may be 0; so in the tree of a
+refused string, test the key C<exec> with C<exists>, not for truth.
+
+=back
+
+The options.  Each is off unless the caller gives it a true value.  An
+option of another name is ignored.
+
+=over 4
+
+=item C<if>
+
+Takes C<if>, with C<elif> and C<else>.
+
+=item C<while>
+
+Takes C<while> and C<until>, with C<break> and C<continue> inside them.
+
+=item C<for>
+
+Takes C<for NAME in WORDS>, with C<break> and C<continue> inside it.
+
+=item C<case>
+
+Takes C<case>.
+
+=item C<read>
+
+Takes the command C<read [-r] NAME...>.
+
+=item C<assign>
+
+Takes a command that only sets variables (C<x=1>).
+
+=item C<param_ops>
+
+Takes C<${x:-w}>, C<${x-w}>, C<${x:+w}>, C<${x+w}> and C<${#x}>.
+
+=item C<brace>
+
+Takes bash's brace expansion (C<{a,b}>, C<{1..3}>) and puts it into the tree.
+
+=item C<tilde_args>
+
+Reads a C<~> after C<NAME=> in an argument (C<make PREFIX=~/x>) as the home
+directory, as bash does; without the option it is an ordinary character.
+
+=item C<fdmulti>
+
+Takes descriptor numbers of two or more digits (C<< 10>f >>).  dash and bash
+read such a word differently, so without the option it is refused.
+
+=item C<empty>
+
+Takes a string that has no command (empty, blank, or only a comment), and
+returns an empty tree, C<[]>.  Without the option such a string is refused
+(C<empty command>).
+
+=item C<nocaret>
+
+Refuses an unquoted C<^>, which the original Bourne shell reads as C<|>.
+
+=item C<nopwd>
+
+Refuses C<$PWD>.
+
+=item C<< check => CODE >>
+
+C<< CODE->($string) >> is called before parsing; if it returns a true value,
+the string is refused with that value, a text, as the reason.
+
+=back
+
+=head1 THE SUBSET
+
+In outline; the rules in full are in F<doc/parsers/shell-subset-spec.md>,
+sections 2 to 7.
+
+Taken: simple commands with settings in front and with the redirections
+C<< < >>, C<< > >>, C<<< >> >>>, C<< <> >>, C<< >| >>, C<< <& >> and C<< >& >>; pipelines,
+also negated with C<!>; lists with C<&&>, C<||>, C<;>, C<&> and newlines;
+subshells C<( )> and groups C<{ }>; comments; quoting with C<'>, C<"> and
+C<\>; C<$NAME>, C<${NAME}>, C<$?> and C<$!>; arithmetic C<$(( ))>; command
+substitution; C<~> and C<~user>; the patterns C<*>, C<?> and C<[...]>; C<cd>
+with one directory, C<:>, C<exit> with a number, and C<exec PROGRAM> as the
+last command, where no command of the string could run after it; and what
+the options add.
+
+Arithmetic has parentheses, the operators C<+ - * / % E<lt>E<lt> E<gt>E<gt>
+E<lt> E<lt>= E<gt> E<gt>= == != & ^ | && || ! ~ ?:>, numbers in decimal, octal
+(C<017>) and hexadecimal (C<0x1f>), and the names of variables; it has no
+assignments, no C<++> and no C<-->.
+
+Refused, among others: function definitions; here-documents; the positional
+parameters (C<$1>, C<$@>, C<$#>, C<$$>); the other forms of C<${...}>; the
+shell's built-in commands other than those above (C<export>, C<set>,
+C<eval>, C<trap> and so on); the names of variables that a shell sets itself
+(C<IFS>, C<PPID>, C<LINENO>, C<RANDOM>, ...); what only bash has (C<[[ ]]>,
+arrays, C<< <( ) >>, C<< &> >>, C<$'...'>); and every construct that dash and bash
+run differently.
+
+Whether a string is taken also depends on the environment of the process at
+that moment, since the shells' behaviour does.  C<cd> is refused while
+C<CDPATH> is set.  C<~>, and C<cd> without a directory, are refused when
+C<HOME> is not set.  C<$PATH>, C<$SHELL>, C<$TERM> and C<$HOSTNAME> are
+refused when the variable is not in the environment: each shell then gives
+it a default of its own.
+
+=head1 THE TREE
+
+The tree is made of array references, hash references and strings.  In the
+description below, C<|> separates alternatives, and C<...> means "more of
+the same".  A key of a hash is present only when its value is not empty
+(C<cd> is the exception).  The C<'&'> of an AndOr and the C<'!'> of a
+Pipeline are present only where the text below says so.
+
+  List     = [ AndOr, ... ]
+  AndOr    = [ Pipeline, '&&' | '||', Pipeline, ..., '&' ]
+  Pipeline = [ '!', Command, ... ]
+  Command  = { argv => [Word, ...], env => [NAME, Word, ...], redir => [Redir, ...], exec => 1 }
+           | { sub => List, redir => [...] }
+           | { group => List, redir => [...] }
+           | { cd => Word }
+           | { set => [NAME, Word, NAME, Word, ...] }
+           | { if => [Cond, Then, Cond, Then, ..., Else], redir => [...] }
+           | { while => Cond, do => List, redir => [...] }
+           | { until => Cond, do => List, redir => [...] }
+           | { for => NAME, in => [Word, ...], do => List, redir => [...] }
+           | { case => Word, in => [[Word, ...], List, [Word, ...], List, ...], redir => [...] }
+  Cond, Then, Else = List
+  Redir    = [ FD, OP, Word ]
+  Word     = 'literal text' | [ Part, ... ]
+  Part     = 'literal text'
+           | [ '$', NAME ]
+           | [ '$((', 'expression' ]
+           | [ '$(', List ]
+           | [ '${', NAME, OP, Word ] | [ '${#', NAME ]
+           | [ '~', 'user' ]
+           | [ '*', 'pattern text' ]
+           | [ '{', Word, Word, ... ] | [ '{..', FROM, TO ]
+
+=over 4
+
+=item List
+
+The commands of a string, of a subshell or of a part of a compound command:
+one and-or chain for each C<;>, C<&> or newline.
+
+=item AndOr
+
+Pipelines joined by C<&&> and C<||>, which stand between them as strings.
+The last element is the string C<'&'> if, and only if, the chain runs in the
+background.
+
+=item Pipeline
+
+Its commands, in order.  The first element is the string C<'!'> if, and only
+if, the pipeline is negated.
+
+=item Command
+
+A simple command has C<argv>, its words; C<< argv->[0] >>, the command's name,
+is always a plain string.  C<env> has the settings in front of it, names and
+values in turn.  C<< exec => 1 >> marks a command that was written after
+C<exec>.
+
+C<sub> is a subshell C<( )>, C<group> is C<{ }>.  C<cd> has the directory;
+it is C<undef> for C<cd> alone.  C<set> is a command of assignments only
+(option C<assign>).  In C<if>, the conditions and the branches are Lists, and
+a last element without a partner is the C<else> branch.  In C<case>, each
+list of patterns is followed by the List to run.  C<break>, C<continue> and
+C<read> are simple commands.
+
+=item Redir
+
+FD is the descriptor's number, also when the string does not write one: 0
+for C<< < >>, C<< <& >> and C<< <> >>, and 1 for the others.  OP is the operator as
+written (C<< < >>, C<< > >>, C<<< >> >>>, C<< <> >>, C<< >| >>, C<< <& >>, C<< >& >>).  After
+C<< <& >> and C<< >& >> the third element is a digit or C<-> as a string.
+
+=item Word
+
+A word that is only literal text is a string, with its quotes removed.
+Otherwise it is a list of Parts, which the executor expands and joins (by
+the rules of F<doc/parsers/shell-subset-spec.md>, section 5).
+
+=item Part
+
+C<< ['$', NAME] >> is C<$NAME>; NAME may also be C<?> or C<!>.  C<< ['$((', TEXT] >>
+is arithmetic, with the expression as text.  C<< ['$(', List] >> is a command
+substitution (backquotes too).  C<< ['${', NAME, OP, Word] >> is
+C<${NAME:-word}> and the like, with OP one of C<:->, C<->, C<:+>, C<+>.
+C<< ['${#', NAME] >> is C<${#NAME}>.  Each of these five has a twin for use
+inside double quotes, with C<"> in front of its first element: C<'"$'>,
+C<'"$(('>, C<'"$('>, C<'"${'> and C<'"${#'>.
+C<< ['~', USER] >> is a tilde, with the empty string for C<~> alone.
+C<< ['*', TEXT] >> is text with unquoted pattern characters.  The last two are
+brace expansion (option C<brace>).
+
+=back
+
+For example, C<< ls -l "$HOME" | wc -l > out >> gives
+
+  [ [ [ { argv => ['ls', '-l', ['', ['"$', 'HOME']]] },
+        { argv => ['wc', '-l'], redir => [[1, '>', 'out']] } ] ] ]
+
+that is: a List of one AndOr, which has one Pipeline, which has two
+Commands.  The third word of C<ls> is a list of two Parts: the literal text
+between the opening quote and the expansion, which is empty here, and the
+expansion.
+
+L<Proc::ShellSubset::Large> adds to the tree; see its page.
 
 =head1 POSIX CONFORMANCE
 
-The grammar is a subset of the shell language of POSIX.1-2024 (XCU, chapter 2). A string outside it is refused,
-so that the caller can give it to C</bin/sh>; a refusal is not counted as a departure from POSIX. Where
-POSIX.1-2024 decides how a text is read, the parser reads it so (decision D7); where it leaves that open, the
-author's rulings decide. The comments in the code cite the standard at each choice: C<[XCU 2.x]> as specified;
-C<[XCU x unspec: RULE]> or C<[XCU x impl-def: RULE]> left open there, and decided by the ruling RULE;
-C<[subset: refused]> specified, but outside this grammar; C<[not POSIX: who]> an extension. Known issue X100 lists
-what the review of the parsers against POSIX.1-2024 found and fixed. Two options, off by default, bring in bash's
-ways: C<brace> (brace expansion, which XCU 2.6 allows as an implementation-defined expansion) and C<tilde_args>,
-which departs (XCU 2.6.1 expands C<~> after C<NAME=> only in assignments). The whole account:
+The grammar is a subset of the shell language of POSIX.1-2024 (XCU, the
+volume Shell & Utilities, chapter 2).  A string outside it is refused, so
+that the caller can give it to F</bin/sh>; a refusal is not counted as a
+departure from POSIX.  Where POSIX.1-2024 decides how a text is read, the
+parser reads it so; where it leaves that open, the author's rulings decide.
+
+The comments in the code cite the standard at each choice: C<[XCU 2.x]>
+marks what is done as specified; C<[XCU x unspec: NAME]> and
+C<[XCU x impl-def: NAME]> what the standard leaves open, with the project's
+name for the ruling that decided it; C<[subset: refused]> what is specified
+but outside this grammar; C<[not POSIX: who]> an extension.  What a review of
+the parsers against POSIX.1-2024 found and fixed is listed under the number
+X100 in F<doc/pspawn-known-issues.md>.
+
+Two options, off by default, bring in bash's ways: C<brace> (brace
+expansion, which XCU 2.6 allows as an implementation-defined expansion) and
+C<tilde_args>, which departs (XCU 2.6.1 expands C<~> after C<NAME=> only in
+assignments).  The whole account:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO
 
-L<Proc::ShellSubset::Small>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>, F<doc/README.md>.
+L<Proc::ShellSubset::Small>, L<Proc::ShellSubset::Large>, L<Proc::ShellSpawn>;
+F<doc/parsers/shell-subset-spec.md>, the rules and the tree in full;
+F<doc/README.md>, the map of the documents.
 
 =cut

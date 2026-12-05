@@ -998,6 +998,83 @@ post-0.14
         until the next make corpus-all (TODO, part B).  The runs have
         LANG and LC_ALL C, so the characters change only what runs in
         the environment utf8.
+      - Documentation (2026-12-05): the POD of the modules is now their
+        reference, and none of it sends the reader to the comments of the
+        source any more.  Written anew, for the four modules that had no
+        POD: Proc::Spawner::Graph, Proc::Spawner::Loop::POSIX and ::Win32,
+        Proc::ShellSpawn::Large; and for Proc::Spawner (start, with its
+        table of descriptors and every option; spawn; actions; reaped;
+        the loop's functions; the variables; PROC_SPAWNER_MISSING).
+        Completed: Proc::ShellSpawn (run's options and results, what a
+        string sees and what it leaves behind, sh_main, an outline of the
+        language by parser, the built-in commands, the variables),
+        Proc::Spawner::Loop (cancel, pending, queued, the watches, the
+        variables), Proc::ShellSubset and ::Large (every option; the
+        tree), ::Small, Proc::ShellSpawn::Builtins and ::Programs.  The
+        project's labels (decision D7, W4, BIN1, post-0.12) are replaced
+        by words, by the number of a released version, or by a pointer
+        that names the file.  The comments that held the reference (the
+        top of Spawner.pm, above run, the parsers' headers, Graph.pm,
+        Programs.pm) now point to the POD.  No code changed with it: perl
+        -MO=Deparse prints the same text for each of the 12 modules
+        before and after.
+        The pages were then read and checked (2026-12-05).  Five
+        readers without the code, one per group of pages, restated each
+        paragraph and reported what they could not follow: about 290
+        points.  Two checkers with the code, told that a finding counts
+        only with a run or a line of code, checked about 400 statements
+        and found 33 that the code did not bear out or that the pages
+        left out; each was run again before the page was changed.  From
+        these: what an end is as a Perl value; which errors make start
+        die and which return undef; that a write's error callback needs
+        SIGPIPE ignored or caught; the order rule for file actions where
+        a part is made by this process; that Large refuses a few strings
+        which the base parser takes, and has fdmulti on; that whether a
+        string is taken depends on CDPATH, HOME, PATH, SHELL, TERM and
+        HOSTNAME in the environment; that 248 cannot be told from a
+        command's own 248 but by the message; and the faults X112 to
+        X116 below.  Proc::ShellSpawn::wait_all, which was in the code,
+        is now documented and tested (t/between.t).
+        New test t/pod.t (108 tests): each page is well-formed POD with
+        NAME, SYNOPSIS and DESCRIPTION; the documented functions exist;
+        every option that start, run and the parsers read, every
+        environment variable and every built-in command of the
+        executor's tables is named on its page; the SYNOPSIS of
+        Proc::Spawner, ::Graph, Proc::ShellSpawn and ::Programs runs and
+        prints what it says.  The outline of the language was checked
+        against the three parsers (88 strings: which parser takes each).
+        The parsers' files changed in comments and POD only, so the
+        digest of the parse results is now
+        68bb8bdc77a10a921a0c4e818be8e9c77635ad4236082426cb9bed8892693335
+        (was ebc2aa33...; section 3 of large-subset-state.md, and its
+        .html); nothing was measured again.
+      - X112 (ours; found writing the POD): for a string outside the
+        subset Proc::ShellSpawn::run gave the parser's error hash in
+        scalar context, a true value where a status is expected; now
+        undef there ((undef, ERROR) in list context, as before).
+        t/options.t.
+      - X113 (ours; found writing the POD): a Proc::Spawner::start that
+        failed gave two undefs in list context, so that "my ($pid, $fd) =
+        start(...) or die" went on; now the empty list (undef in scalar
+        context, as before), and $! is kept across the trace routine.
+        t/spawner.t.
+      - X114 (ours; found by the check of the POD): sh FILE through
+        sh_main with a directory for FILE gave six warnings of Perl
+        (status 0); now it is an empty text, status 0 and no message, as
+        dash.  t/options.t.
+      - X115 (ours; the same check): $Proc::ShellSpawn::SIGNALLED kept an
+        earlier run's signal when the next string was refused; every run
+        now sets it back.  t/options.t.
+      - X116 (ours; the same check): with pidfd, Proc::Spawner::spawn in
+        scalar context gave the pidfd instead of the process ID, and
+        spawn and start in scalar context left the pidfd open; now the
+        process ID, and the pidfd closed.  t/spawner.t.
+        Tests of this tree (2026-12-05): on Linux 26 files, 900 tests
+        (137 more: t/pod.t 108, the rest for X112 to X116 and wait_all),
+        and the same from the distribution's files alone (make disttest).
+        Not run again: t/runner.t, the spawn primitive's other approaches
+        (t/flavors.pl) and the Windows files under Wine; of the code only
+        the lines of X112 to X116 changed.  The corpus was not run.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

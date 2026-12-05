@@ -414,6 +414,34 @@ and how to go on: doc/large-subset/large-subset-review.md.
     What is known of the conformance: README.md, "POSIX conformance".
 ```
 
+<a id="my-a29"></a>
+
+```text
+29. The interface, as the POD now describes it (2026-12-05): six places
+    where writing it down, or its readers, showed a wart.  Each is
+    documented as it is; whether it stays so is the user's decision.
+    (a) Proc::Spawner::start ignores an option of an unknown name without
+        a message (a misspelt chdir is not noticed): die instead?
+    (b) Proc::Spawner::spawn: \%attr cannot be left out where nothing is
+        done around the call (the XSUB's usage error), though undef is
+        taken where something is: take undef everywhere?
+    (c) Proc::Spawner::Graph::start leaves N => parent_end(N) out of the
+        child's table, so a descriptor of ours with the close-on-exec
+        flag is not passed under its own number, unlike { 5 => 5 } of
+        Proc::Spawner::start.
+    (d) A write's error comes to perl_write's handler in $!, a read's to
+        perl_read's handler as an argument; the loop gives both as
+        arguments.
+    (e) The status 248 (outside the subset, found at run time) cannot be
+        told from a command's own 248 but by the message on fd 2; and
+        the string cannot be given to /bin/sh then, its first commands
+        having run.  A variable set by run, as $SIGNALLED is?
+    (f) An error callback of a write (loop, graph) needs SIGPIPE ignored
+        or caught by the caller; with its default action the process
+        dies.  Proc::ShellSpawn ignores it while run runs; Proc::Spawner
+        and the graph leave it to the caller.
+```
+
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>

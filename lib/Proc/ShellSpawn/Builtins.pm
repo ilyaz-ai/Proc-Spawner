@@ -159,52 +159,119 @@ __END__
 
 =head1 NAME
 
-Proc::ShellSpawn::Builtins - builtins of the large shell subset: alias, the job builtins, and the interactive ones (EXPERIMENTAL)
+Proc::ShellSpawn::Builtins - built-in commands of Proc::ShellSpawn: alias, the job commands, and those of an interactive shell (EXPERIMENTAL)
+
+=head1 SYNOPSIS
+
+  use Proc::ShellSubset::Large;
+  use Proc::ShellSpawn;            # loads this module
+  my ($status) = Proc::ShellSpawn::run('type ls; sleep 1 & jobs');   # they write to the standard output
 
 =head1 DESCRIPTION
 
-Loaded by L<Proc::ShellSpawn>. Each builtin is one function; it counts as implemented when this module's
-table C<%Proc::ShellSpawn::Builtins::CMD> has an entry for it. The table is put first in
-C<@Proc::ShellSpawn::CMDS>, the list of tables in which the executor looks command names up; another module
-can add its own table the same way (C<unshift @Proc::ShellSpawn::CMDS, \%mine>).
+This module is not for direct use: L<Proc::ShellSpawn>, which runs shell
+command strings (its function C<run>), loads it.  Each of its built-in
+commands is one function.  A command counts as built in when the module's
+table C<%Proc::ShellSpawn::Builtins::CMD> has an entry for its name: the
+name, with C<[FUNCTION_NAME]> as its value.  The module puts that table
+first in C<@Proc::ShellSpawn::CMDS>, the list of tables in which
+L<Proc::ShellSpawn> looks command names up.  Another module can add its own
+table the same way:
+
+  unshift @Proc::ShellSpawn::CMDS, \%mine;
+
+The first table that has a name wins, so such a table can add commands and
+replace these.  How a command's function is called is described in
+F<doc/pspawn-extensions.md>.
+
+The commands need the parser L<Proc::ShellSubset::Large>.  The smaller
+parsers refuse a string that names one of them: C<run> then runs nothing,
+and returns C<undef> and the reason.
 
 =over 4
 
 =item C<alias>, C<unalias>
 
-Kept for the text of C<eval> and C<.>; the parser L<Proc::ShellSubset::Large> expands aliases in the lines
-after a definition, as dash and bash do. The listing is sorted by name (dash lists in the order of its hash
-table, bash sorted). Defining or removing an alias inside C<eval> or C<.> text stops with status 248.
+An alias holds from the line after its definition on, as in dash and bash
+(a shell reads a whole line before it runs it).  The parser
+L<Proc::ShellSubset::Large> itself puts the alias's value in place of its
+name there.  What is left to these two commands is to keep the table of
+aliases, for the text of C<eval> and of C<.>, which is parsed later, and to
+print it.  The listing is sorted by name (dash lists in the order of its
+hash table, bash sorted).  Defining or removing an alias inside the text of
+C<eval> or of C<.> stops the shell with status 248, the status for what is
+outside the subset (L<Proc::ShellSpawn/THE LANGUAGE>): the lines after it
+were already parsed, without the change.
 
-=item C<jobs>, C<bg>, C<fg>, C<hash>, C<type>, C<times>, C<ulimit> (reading only)
+=item C<jobs>, C<bg>, C<fg>, C<hash>, C<type>, C<times>, C<ulimit>
 
-As dash 0.5.12 does in C<sh -c>, texts and statuses included, except where POSIX.1-2024 specifies otherwise
-(D7): a first C<--> is discarded (C<alias>, C<type>, C<bg>, C<fg>) or ends the options (C<unalias>, C<hash>,
-C<jobs>, C<ulimit>); C<type> writes "not found" to standard error (status 127). C<jobs> reports a job that has
-ended once, as C<Done> or C<Done(N)>, and the job then leaves the list (C<wait> no longer knows its process ID),
-as dash; a job's number is the lowest one free, as dash's. Of C<ulimit -H> and C<-S>, the last one given counts,
-as in dash. C<ulimit> asks getrlimit (through L<Proc::Spawner>).
+They do what dash 0.5.12 does in C<sh -c>, the messages and statuses
+included, except where POSIX.1-2024 specifies otherwise:
+
+=over 4
+
+=item *
+
+a first argument C<--> is discarded (C<alias>, C<type>, C<bg>, C<fg>) or
+ends the options (C<unalias>, C<hash>, C<jobs>, C<ulimit>);
+
+=item *
+
+C<type> writes "not found" to the standard error, with status 127.
+
+=back
+
+A job is a command list that the string started with C<&>.  There is no
+job control, as there is none in C<sh -c>: C<bg> and C<fg> only give dash's
+message for that case, and status 2.
+
+C<jobs> reports a job that has ended once, as C<Done> (it ended with status
+0) or C<Done(N)> (with status N); the job then leaves the list, and C<wait>
+no longer knows its process ID.  A new job gets the lowest number that is
+free.  In both it does as dash.
+
+C<ulimit> only reports a limit.  A string that sets one is refused by the
+parser, since that would change the limits of the Perl process.  Of C<-H>
+and C<-S> the last one given counts, as in dash.
 
 =item C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>
 
-Only meaningful in an interactive shell. By default they do nothing and return 0, as bash mostly does, and
-C<type> calls them built-ins; with the option C<< interactive => 'dash' >> of L<Proc::ShellSpawn/run> they run as
-dash would (it has none of them: a program of that name, or "not found", 127), except C<fc>, an intrinsic utility
-in POSIX, which is never looked up in C<PATH>: "not found", 127. The parser takes the same option (C<reject>
-rejects them).
+They have a meaning only in an interactive shell.  By default all six do
+nothing and return 0, as bash mostly does, and C<type> calls them built in.
+With the option C<< interactive => 'dash' >> of L<Proc::ShellSpawn/run> they
+do what dash does, which has none of them: a program of that name is run if
+C<PATH> has one, and otherwise the result is "not found", status 127.  With
+that option C<fc> is the exception: POSIX never looks it up in C<PATH>, so it
+is always "not found", 127.  The parser, L<Proc::ShellSubset::Large/parse>,
+takes the same option; with its value C<reject> it refuses the six.
 
 =back
 
 =head1 POSIX CONFORMANCE
 
-Where POSIX.1-2024 specifies what these builtins do, they do that (decision D7); where it leaves the choice open,
-they mostly do as dash (rule A5). The comments in the code cite the sections. One departure is left, in C<jobs>
-(XCU jobs): it leaves out a job's command, as dash does in C<sh -c>. (A job ended by a signal is shown by the
-system's description of the signal, C<Terminated> for SIGTERM, as dash and bash show it; where the system has
-none, on Windows, by C<Signal N>.) The interactive builtins doing nothing (ruling B2) is within what POSIX
-allows: it leaves C<history>, C<bind>, C<help> and C<logout> unspecified (XCU 2.9.1.4, step 1.b); C<fc> acts on the
-commands entered to an interactive shell; C<compopt>, which POSIX does not name, is an intrinsic utility here,
-never looked up in C<PATH> (XCU 1.7 leaves further intrinsic utilities to the implementation). The whole account:
+Where POSIX.1-2024 specifies what these commands do, they do that; where it
+leaves the choice open, they mostly do as dash.  The comments in the code
+cite the sections.
+
+One departure is left, in C<jobs> (XCU jobs): it leaves out a job's command,
+as dash does in C<sh -c>.  (A job that a signal ended is shown by the
+system's description of the signal, C<Terminated> for SIGTERM, as dash and
+bash show it; where the system has none, on Windows, by C<Signal N>.)
+
+That the commands of an interactive shell do nothing is within what POSIX
+allows.  It leaves C<history>, C<bind>, C<help> and C<logout> unspecified
+(XCU 2.9.1.4, step 1.b).  C<fc> acts on the commands entered to an
+interactive shell.  C<compopt>, which POSIX does not name, is run here
+without a search of C<PATH>; XCU 1.7 leaves such further commands to the
+implementation.
+
+The whole account:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
+
+=head1 SEE ALSO
+
+L<Proc::ShellSpawn>, L<Proc::ShellSpawn::Large>;
+F<doc/large-subset/large-subset-spec.md>, the table "Builtins": which forms
+of each command are taken.
 
 =cut
