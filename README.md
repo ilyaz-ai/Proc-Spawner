@@ -12,7 +12,7 @@ A snippet is parsed by one of the `Proc::ShellSubset` parsers and run by `Proc::
 | [`Proc::ShellSpawn`](lib/Proc/ShellSpawn.pm) | runs the parsers' trees (the shell's expansions, redirections, builtins, control flow) by building the spawn graph |
 | [`Proc::ShellSubset`](lib/Proc/ShellSubset.pm), [`::Small`](lib/Proc/ShellSubset/Small.pm), [`::Large`](lib/Proc/ShellSubset/Large.pm) | parsers of three sizes of the shell language: `Small`, the base parser `Proc::ShellSubset`, and `Large`, the *large parser*, whose language is the *large subset* |
 
-The documents: [`Proc::Spawner::Docs`](lib/Proc/Spawner/Docs.pod), and their map, [`doc/README.md`](doc/README.md).
+How to call a module is on its own page, the POD at the end of its file (`perldoc Proc::ShellSpawn`): its functions with their arguments, results and failures, its variables and its settings. For the full rules of the shell language that the parsers take, and for the design, the pages point to the documents: [`Proc::Spawner::Docs`](lib/Proc/Spawner/Docs.pod), and their map, [`doc/README.md`](doc/README.md).
 
 ## <a id="my-posix-conformance"></a>POSIX conformance
 

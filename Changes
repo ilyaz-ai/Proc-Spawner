@@ -1045,7 +1045,8 @@ post-0.14
         loop back ends).  Their points are in the pages too (how to catch
         a string's output, what holds an end during a read, which errno a
         refused setting gives, that a hard limit below ours is refused);
-        the pages were not read a third time.
+        the pages were not read a third time.  README.md says where the
+        reference of each module is (its POD).
         New test t/pod.t (108 tests): each page is well-formed POD with
         NAME, SYNOPSIS and DESCRIPTION; the documented functions exist;
         every option that start, run and the parsers read, every
@@ -1086,6 +1087,7 @@ post-0.14
         t/flavors.pl: 900 tests in each of the three approaches that this
         machine has (as built; posix_spawn with the redirections only;
         fork); the fourth, system1 through Run, was not run (no Run here).
+        Under Wine the seven Windows test files, 333 tests (7 more).
         Not run again: t/runner.t; of the code only the lines of X112 to
         X116 changed.  The corpus was not run.
 
