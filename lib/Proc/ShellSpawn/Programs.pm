@@ -485,12 +485,13 @@ C<PWD> (C<pwd>).
 
 =item C<\%opt>
 
-C<< cwd => DIR >>: the directory from which C<test> takes relative file
-names, and which C<pwd> reports; default: the Perl process's.  It is only a
-name that is put in front; the Perl process does not change its directory.
+C<< cwd => DIR >>: the command's directory: C<test> takes relative file names
+from it, and C<pwd> reports it.  Default: the Perl process's.  The Perl
+process does not change its own directory.
 C<< isatty => CODE >>: called as C<< CODE->(FD) >>, with a descriptor's number,
 for C<test -t FD>; it returns true for a terminal.  So the caller can answer
-for the command's descriptor and not Perl's.
+for the command's descriptor; without it the answer is for the Perl
+process's descriptor of that number.
 C<< echo => 'coreutils' | 'dash' | 'bash' >>: whose C<echo> to be:
 C<coreutils> (the default), which heeds C<POSIXLY_CORRECT>; or the built-in
 command of dash 0.5.12 or of bash 5.2.21, which do not.
@@ -501,7 +502,8 @@ They return a list of three: the text for the standard output, the text
 for the standard error, and the exit status.  C<printf> may return a fourth
 element: the same text as a list of C<[FD, TEXT]> pieces, FD being 1 or 2,
 in the order in which coreutils writes them, for a caller that sends both to
-one place.  Where it is absent, all the text is in the first element.
+one place.  It may be absent when there is nothing for the standard error.
+The words of C<\@argv> and the texts returned are strings of bytes.
 
 =head2 help, version
 
@@ -527,12 +529,14 @@ C<echo --help> and C<echo --version> write their operand;
 for a number, C<printf> takes an argument that starts with a quote (C<'c> or
 C<"c>): it gives the code point of the character C<c> in a UTF-8 locale, and
 further characters after C<c> are an error; C<printf> takes C<%n$>, and C<%b>
-with flags, a width and a precision, and it heeds C<LC_NUMERIC>;
+with flags, a width and a precision, both of which coreutils 9.4 refuses,
+and it heeds C<LC_NUMERIC>;
 
 =item *
 
-C<test> has C<< < >> and C<< > >>, which compare by C<LC_COLLATE>, and C<-t> with
-something that is no descriptor number is false;
+C<test> has C<< < >> and C<< > >>, which the program of coreutils does not know;
+they compare two strings by C<LC_COLLATE>.  And C<-t> with something that is
+no descriptor number is false;
 
 =item *
 

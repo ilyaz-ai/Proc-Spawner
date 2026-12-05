@@ -1460,7 +1460,9 @@ in dash and in bash, and the module does that too.  There are exceptions:
 where POSIX.1-2024 specifies the behaviour, the module follows POSIX, in the
 few cases too where dash or bash does not (L</POSIX CONFORMANCE>).
 
-Nothing is exported: call the functions by their full names.  The module is
+Nothing is exported: call the functions by their full names.  (The word
+C<sh> after C<use Proc::ShellSpawn> imports nothing either: it makes the
+program behave as sh, L</sh_main, and the module as sh>.)  The module is
 EXPERIMENTAL: its interface may still change.  A function or variable that
 this page does not describe is internal.  The module is part of the
 distribution Proc-Spawner, and needs Perl 5.20 or later.
@@ -1476,8 +1478,9 @@ Runs a command string, or a parse tree that one of the parsers returned (an
 array reference, L<Proc::ShellSubset/THE TREE>; a first argument that is a
 reference is taken for a tree).
 
-It returns one value, the exit status that C<sh -c> would end with: a number
-from 0 to 255.  As in a shell, a command that a signal ended counts as 128
+For a string that it runs, it returns one value, the exit status that
+C<sh -c> would end with: a number from 0 to 255.  As in a shell, a command
+that a signal ended counts as 128
 plus the signal's number, 127 means that a command was not found, and 126
 that its file could not be run.  One status is the module's own: 248, for
 something outside the subset that shows up only while the string runs
@@ -1486,13 +1489,15 @@ is reported as a shell reports it, by a message on the standard error and
 by the status; C<run> does not die for it.
 
 If the string is outside the parser's subset, nothing runs.  C<run> then
-returns the list C<(undef, $error)> (C<undef> in scalar context).  C<$error>
+returns the list C<(undef, $error)>; in scalar context it returns C<undef>
+alone, so call it in list context to learn the reason.  C<$error>
 is the parser's error hash: C<< $error->{error} >> is the reason, in words, and
 C<< $error->{pos} >> the character position in the string where parsing failed.
 The other keys are described in L<Proc::ShellSubset/parse>.
 
-C<run> cannot be called while another C<run> is going on (from a trace
-routine, say): it dies there.
+C<run> cannot be called while another C<run> is going on, that is, from a
+routine that the module itself calls during a run (C<$TRACE>, C<$ONBUILTIN>,
+a parser): it dies there.
 
 The options:
 
@@ -1505,7 +1510,8 @@ C<sh -c STRING NAME ARGS>.  Default: none.
 
 =item C<< arg0 => STRING >>
 
-The parameter C<$0>.  Default: C<sh>.
+The parameter C<$0>.  Default: C<sh>.  (The word that starts the shell's own
+error messages is another thing: C<$Proc::ShellSpawn::NAME>.)
 
 =item C<< opt => { LETTER => 1, ... } >>
 
@@ -1513,7 +1519,8 @@ Shell options that are on at the start, by the letters of C<set>, with the
 meaning they have in sh: C<e> (stop when a command fails, with sh's
 exceptions), C<u> (an unset variable is an error), C<f> (no file name
 patterns), C<C> (C<< > >> does not overwrite a file), C<a> (every variable is
-exported).  So C<< opt => { e => 1 } >> is C<sh -e -c STRING>.
+exported).  So C<< opt => { e => 1 } >> is C<sh -e -c STRING>.  Other letters
+are not checked, and do nothing.
 
 =item C<< parser => CODE >>
 
@@ -1532,8 +1539,9 @@ What the commands do that make sense only in an interactive shell
 C<set -o history>): C<nop> (the default), nothing, with status 0, as bash
 mostly does; C<dash>, what dash does.  dash has none of these commands, so
 each is looked for as a program: it runs if C<PATH> has a program of that
-name, and otherwise the result is "not found", status 127.  Give the parser
-L<Proc::ShellSubset::Large> the same option.
+name, and otherwise the result is "not found", status 127.  (The parser
+L<Proc::ShellSubset::Large> has an option of the same name; its third value,
+C<reject>, refuses a string that has one of these commands.)
 
 =item C<< redir_strict => 1 >>
 
@@ -1572,15 +1580,21 @@ C<$SIGNALLED> is C<PIPE>.
 B<The Perl program's own output.>  The string's output goes to descriptor 1
 directly.  What the Perl program printed before and Perl still keeps in its
 buffer would come out after it: set C<$| = 1>, or flush, before C<run>.
+C<run> has no option that catches the output.  To get it, redirect in the
+string (C<< cmd > file >>), or give the Perl process another descriptor 1 for
+the time of the call.
 
 B<Signals.>  While C<run> runs, SIGINT, SIGQUIT and SIGPIPE are ignored in
 the Perl process, as Perl's C<system> ignores the first two.  A command in
 the foreground gets their default actions back; a background job keeps
 SIGINT and SIGQUIT ignored, as POSIX asks.  A C<trap> in the string is set
-in C<%SIG> for the time of the C<run>.
+in C<%SIG> for the time of the C<run>; what the program had there is put
+back afterwards.
 
 B<Background jobs.>  A job started with C<&> goes on after C<run> has
-returned.  If the job has further commands to start (C<sleep 1 && echo x &>),
+returned; as in sh, its standard input is F</dev/null>, and starting it gives
+the status 0.  If the job has further commands to start
+(C<sleep 1 && echo x &>),
 they are started from a SIGCHLD handler that the module installs between
 runs while jobs remain.  As long as it is installed, the program's own
 C<sleep> and C<select> return early whenever a child ends; a Perl handler
@@ -1597,8 +1611,9 @@ C<PROC_SHELLSPAWN_END> under L</ENVIRONMENT>.
 
   Proc::ShellSpawn::wait_all();
 
-Waits until every background job of the earlier runs has ended: it returns
-at once if there is none.
+Waits until every background job of the earlier runs has ended; it returns
+at once if there is none.  It returns nothing: a job's status is known only
+to the string that started it (C<wait>).
 
 =head2 The parser that run uses
 
@@ -1786,6 +1801,10 @@ is plainly the logical one or POSIX.1-2024 decides.
 
 =back
 
+To learn whether a string is taken, without running it, call the parser:
+C<Proc::ShellSubset::Large::parse($string)> returns a tree, or the error
+hash with the reason.
+
 Whether a string is taken also depends on the environment of the Perl
 process at that moment.  C<cd> is refused while C<CDPATH> is set.  C<$PATH>,
 C<$SHELL>, C<$TERM> and C<$HOSTNAME> are refused when the variable is not in
@@ -1817,8 +1836,9 @@ names one of them.
 
 =item With every parser
 
-C<:>, C<cd>, C<exit>, C<exec>; with L<Proc::ShellSubset> also C<break>,
-C<continue> and C<read>.
+C<:>, C<cd>, C<exit>, C<exec>, in the forms that L</THE LANGUAGE> gives for
+the parser; with L<Proc::ShellSubset> also C<break>, C<continue> and
+C<read>.
 
 =item The special built-in commands of POSIX
 
@@ -1897,7 +1917,8 @@ C<undef>, or a code reference, for measurements: it is called as
 C<< CODE->($what, \@argv, \%settings) >> for each command for which no program
 is started.  C<$what> is the name of the function that does the command's
 work; or C<not found>, for a command that could not be found; on Windows
-also C<denied>, for a file that may not be run.
+also C<denied>, for a file that may not be run.  C<\@argv> has the command's
+words, and C<\%settings> the variable settings written in front of it.
 
 =item C<@Proc::ShellSpawn::CMDS>
 
@@ -1911,8 +1932,12 @@ F<doc/pspawn-extensions.md>.
 
 =head1 ENVIRONMENT
 
-Each variable is read when the module is loaded.  Each has a Perl variable
-of the module, named in parentheses, which a program may change later.  (This
+Each variable is read when the module is loaded; so a program that wants to
+set one itself does it before the C<use> (in a C<BEGIN> block), or changes
+the Perl variable instead.  Each has a Perl variable of the module, named in
+parentheses, which a program may change later: a word for the scalars, the
+list of directories for C<@BIN>, and the names as keys with true values for
+C<%INPROC>.  (This
 is a stopgap: such choices are to become arguments of C<run>.)  A program
 that gives C<$ECHO> or C<$CD_EXTRA_OPERANDS> a value which the setting does
 not know makes C<run> die when the setting is next used.  A value that

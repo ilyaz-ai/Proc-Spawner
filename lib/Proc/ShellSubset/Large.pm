@@ -473,7 +473,9 @@ F<doc/large-subset/large-subset-logical.md>.
 Returns the tree, or the error hash, as L<Proc::ShellSubset/parse> does.
 It first gives the string to L<Proc::ShellSubset>, always with C<if>,
 C<while>, C<for>, C<case>, C<read>, C<assign> and C<param_ops> on, whatever
-the caller gives for these.  Only if that parser refuses the string does it
+the caller gives for these (an C<< if => 0 >> has no effect).  The caller's
+other options hold for both grammars.  Only if that parser refuses the
+string does it
 parse the string again, by the wider grammar.  So a string that the smaller
 parser takes has, as a rule, the same tree here.  There are three
 exceptions:
@@ -484,8 +486,10 @@ exceptions:
 
 Either tree is checked once more: the arguments of C<test>, C<[>, C<kill> and
 C<pwd>, where they are written in the string, for forms that dash and bash
-run differently.  So a few strings that the smaller parser takes are refused
-here (C<< test a \< b -a c >>).
+run differently (the table "Builtins" of
+F<doc/large-subset/large-subset-spec.md> has them).  So a few strings that
+the smaller parser takes are refused here (C<< test a \< b -a c >>, unless the
+option C<test_lt_gt> is given).
 
 =item *
 
@@ -512,8 +516,9 @@ program that only parses does not need them.
 What to do with the commands that make sense only in an interactive shell
 (C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>, and
 C<set -o history>): C<reject> refuses them; C<nop> (the default) and C<dash>
-both take them.  The last two differ only in what the commands then do when
-the tree is run, and L<Proc::ShellSpawn/run> must be given the same word.
+both take them.  For the parser the last two are the same; what the
+commands then do when the tree is run is decided by the option of the same
+name of L<Proc::ShellSpawn/run>.
 
 =item C<< aliases => { NAME => VALUE, ... } >>
 
@@ -537,7 +542,9 @@ The programs C<test> and C<[> do not know C<< < >> and C<< > >>; dash and bash
 compare two strings with them.  So the parser looks at the arguments of
 C<test> and C<[>, and without this option takes these two only in the plain
 comparisons C<< s1 < s2 >> and C<< s1 > s2 >> (also after C<!>), which
-L<Proc::ShellSpawn> does itself.  With the option every form is taken.
+L<Proc::ShellSpawn> does itself.  With the option every form is taken; that
+suits an executor whose C<test> knows the two, as the one inside Perl of
+L<Proc::ShellSpawn::Programs> does.
 
 =back
 
@@ -646,7 +653,7 @@ counted from 0, that end in C<;&>.
 In a simple command, C<< argv->[0] >> may now be a Word with expansions, and
 a simple command with C<< exec => 1 >> may stand anywhere in the string.  A
 simple command in which C<$LINENO> is used has C<< line => N >>, the number of
-its line.  A C<cd> command may also have C<< cd_p => 1 >> (C<cd -P>),
+its line (counted from 1, plus the option C<lineoff>).  A C<cd> command may also have C<< cd_p => 1 >> (C<cd -P>),
 C<< cd_dd => 1 >> (a C<--> was written) and C<< cd_more => [Word, ...] >> (further
 operands; what C<cd> does with them is a setting of L<Proc::ShellSpawn>,
 C<PROC_SHELLSPAWN_CD_EXTRA_OPERANDS>).
@@ -656,7 +663,9 @@ that the parser cannot follow (C<alias $1=...>, or C<alias> inside a
 function).  The parser then stops at the end of the line on which that
 command ends: TEXT is the unparsed rest of the string, from the next line
 on, and N the number of lines before it.  L<Proc::ShellSpawn> parses TEXT
-when it gets there, with the aliases that are defined by then.
+when it gets there, with the aliases that are defined by then.  A program
+that only parses can do the same: parse TEXT in turn, with the options
+C<aliases> and C<< lineoff => N >>.
 
 =item Redir
 

@@ -165,7 +165,8 @@ Proc::ShellSpawn::Builtins - built-in commands of Proc::ShellSpawn: alias, the j
 
   use Proc::ShellSubset::Large;
   use Proc::ShellSpawn;            # loads this module
-  my ($status) = Proc::ShellSpawn::run('type ls; sleep 1 & jobs');   # they write to the standard output
+  # type and jobs write to the standard output of the Perl process
+  my ($status) = Proc::ShellSpawn::run('type ls; sleep 1 & jobs');
 
 =head1 DESCRIPTION
 
@@ -173,7 +174,8 @@ This module is not for direct use: L<Proc::ShellSpawn>, which runs shell
 command strings (its function C<run>), loads it.  Each of its built-in
 commands is one function.  A command counts as built in when the module's
 table C<%Proc::ShellSpawn::Builtins::CMD> has an entry for its name: the
-name, with C<[FUNCTION_NAME]> as its value.  The module puts that table
+name, and as its value an array reference that holds the full name of the
+function (C<< mycmd => ['My::Module::mycmd'] >>).  The module puts that table
 first in C<@Proc::ShellSpawn::CMDS>, the list of tables in which
 L<Proc::ShellSpawn> looks command names up.  Another module can add its own
 table the same way:
@@ -184,9 +186,11 @@ The first table that has a name wins, so such a table can add commands and
 replace these.  How a command's function is called is described in
 F<doc/pspawn-extensions.md>.
 
-The commands need the parser L<Proc::ShellSubset::Large>.  The smaller
-parsers refuse a string that names one of them: C<run> then runs nothing,
-and returns C<undef> and the reason.
+The commands need the parser L<Proc::ShellSubset::Large>; C<run> uses the
+largest parser that the program has loaded.  The two smaller parsers,
+L<Proc::ShellSubset> and L<Proc::ShellSubset::Small>, refuse a string that
+names one of these commands: C<run> then runs nothing, and returns the list
+C<(undef, $error)>.
 
 =over 4
 
@@ -199,9 +203,9 @@ name there.  What is left to these two commands is to keep the table of
 aliases, for the text of C<eval> and of C<.>, which is parsed later, and to
 print it.  The listing is sorted by name (dash lists in the order of its
 hash table, bash sorted).  Defining or removing an alias inside the text of
-C<eval> or of C<.> stops the shell with status 248, the status for what is
-outside the subset (L<Proc::ShellSpawn/THE LANGUAGE>): the lines after it
-were already parsed, without the change.
+C<eval> or of C<.> stops the shell, and C<run> returns 248, the status for
+what is outside the subset (L<Proc::ShellSpawn/THE LANGUAGE>): the lines
+after it were already parsed, without the change.
 
 =item C<jobs>, C<bg>, C<fg>, C<hash>, C<type>, C<times>, C<ulimit>
 
@@ -221,14 +225,15 @@ C<type> writes "not found" to the standard error, with status 127.
 
 =back
 
-A job is a command list that the string started with C<&>.  There is no
+A job is a command list that the string started with C<&>.  Its programs
+are ordinary processes, which run while the string goes on.  There is no
 job control, as there is none in C<sh -c>: C<bg> and C<fg> only give dash's
 message for that case, and status 2.
 
 C<jobs> reports a job that has ended once, as C<Done> (it ended with status
-0) or C<Done(N)> (with status N); the job then leaves the list, and C<wait>
-no longer knows its process ID.  A new job gets the lowest number that is
-free.  In both it does as dash.
+0) or C<Done(N)> (with status N), in a line such as C<[1] - Done(3)>; the job
+then leaves the list, and C<wait> no longer knows its process ID.  A new job
+gets the lowest number that is free.  In both it does as dash.
 
 C<ulimit> only reports a limit.  A string that sets one is refused by the
 parser, since that would change the limits of the Perl process.  Of C<-H>
@@ -236,9 +241,10 @@ and C<-S> the last one given counts, as in dash.
 
 =item C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>
 
-They have a meaning only in an interactive shell.  By default all six do
-nothing and return 0, as bash mostly does, and C<type> calls them built in.
-With the option C<< interactive => 'dash' >> of L<Proc::ShellSpawn/run> they
+They have a meaning only in an interactive shell.  By default (the option
+C<interactive> of L<Proc::ShellSpawn/run> is C<nop>) all six do nothing and
+return 0, as bash mostly does, and C<type> calls them built in.  With
+C<< interactive => 'dash' >> they
 do what dash does, which has none of them: a program of that name is run if
 C<PATH> has one, and otherwise the result is "not found", status 127.  With
 that option C<fc> is the exception: POSIX never looks it up in C<PATH>, so it

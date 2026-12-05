@@ -134,9 +134,12 @@ Stop watching.
 =item C<wait(TIMEOUT)>
 
 Waits for at most TIMEOUT seconds (C<undef>: as long as it takes) and returns
-the events that happened, the oldest first.  Each is an array reference: the
-watch's ID, then the arguments for its callback (see the methods of the same
-names in L<Proc::Spawner::Loop>).  A watch whose event is returned is over.
+the events that happened, the oldest first; the empty list if none did.
+Each is an array reference: the watch's ID, then the arguments for its
+callback.  For a read these are the bytes, or C<undef> at the end of the
+file, or C<undef> and the error's number; for a write nothing, or the
+error's number; for a child its wait status, or C<undef>.  A watch whose
+event is returned is over.
 
 =item C<pipe(%options)>
 

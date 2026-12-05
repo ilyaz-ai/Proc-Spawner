@@ -456,9 +456,11 @@ Proc::ShellSpawn::Large - the part of Proc::ShellSpawn that runs what only the p
 This module is not for direct use.  L<Proc::ShellSpawn>, which runs shell
 command strings, loads it when a string needs it, and calls its functions by
 name, through its tables of commands (C<@Proc::ShellSpawn::CMDS>).  Three
-parsers read the strings; this module has the code for what the parse trees
-of the largest, L<Proc::ShellSubset::Large>, hold beyond those of the two
-smaller ones:
+parsers can read the strings: L<Proc::ShellSubset::Small>,
+L<Proc::ShellSubset> and L<Proc::ShellSubset::Large>; L<Proc::ShellSpawn>
+uses the largest that the program has loaded.  This module has the code for
+what the parse trees of the largest hold beyond those of the two smaller
+ones:
 
 =over 4
 
@@ -472,7 +474,8 @@ C<export>, C<readonly> and C<local>;
 
 =item *
 
-C<exec> with redirections only;
+C<exec> with redirections and no command (C<< exec >log >>): the redirections
+then hold for the rest of the string;
 
 =item *
 
@@ -484,9 +487,11 @@ C<set>, C<shift>, C<trap>, C<umask>, C<unset> and C<wait>;
 a part of three commands that are otherwise programs.  A C<kill> whose
 target is C<$$>, the shell itself, is done here; every other C<kill> runs
 the program.  Of C<test> and C<[>, the comparisons C<< s1 < s2 >> and
-C<< s1 > s2 >>, which the programs do not know, are done here; every other form
-goes on to L<Proc::ShellSpawn::Programs> or to the program.  For C<pwd> the
-shell's own directory is set here, and the rest goes on likewise.
+C<< s1 > s2 >>, which the programs of coreutils do not know, are done here, by
+the order of the command's locale (C<LC_COLLATE>), as the functions of
+L<Proc::ShellSpawn::Programs> do them.  Every other form goes on to those
+functions or to the program.  For C<pwd> the variable C<PWD> is given the
+shell's own directory here, and the rest goes on likewise.
 
 =back
 
@@ -502,14 +507,15 @@ does: F<doc/large-subset/large-subset-spec.md>, sections 3 and 5.
 248: the exit status with which the shell stops when something outside the
 subset shows up only while the string runs (the text of C<eval> that the
 parser refuses, say).  The message on the standard error is
-C<Proc::ShellSubset::Large: ... is not supported>.  (sh gives the status 2
-for a syntax error; 2 is common among commands, so a number that commands
-rarely use was taken, 250 less that 2.)  A program may change the variable.
+C<Proc::ShellSubset::Large: ... is not supported>, and it is what
+C<Proc::ShellSpawn::run> then returns.  (sh gives the status 2 for a syntax
+error; since 2 is common among commands, 248 was chosen, a number that
+commands rarely use.)  A program may change the variable.
 
 =item C<$Proc::ShellSpawn::Large::DEFPATH>
 
-F</usr/bin:/bin>: the directories that C<command -p> searches.  A program
-may change it.
+F</usr/bin:/bin>: the directories that C<command -p> searches; it has no
+other use.  A program may change it.
 
 =back
 

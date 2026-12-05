@@ -132,9 +132,10 @@ A callback must not wait: C<wait_until> called from a callback dies.
 The loop changes state that belongs to the whole process (the action of
 SIGCHLD on POSIX, the console control handler on Windows) only while
 C<wait_until> runs, and puts it back when C<wait_until> returns.  A handler
-for SIGCHLD that the program has is not called in between.  C<poll> changes
-no such state: it asks, for each child that is watched, whether it has
-ended.
+for SIGCHLD that the program has is not called in between: if a child of the
+program's own ends in that time, its status stays to be taken, but the
+program's handler is not told.  C<poll> changes no such state: it asks, for
+each child that is watched, whether it has ended.
 
 =back
 
@@ -176,8 +177,10 @@ process, as at any write into a pipe which nobody reads.
 On POSIX a handle is made non-blocking, and stays so; a descriptor given as
 a number is left as it is.  The option C<chunk>, which may be left out,
 limits one write to N bytes; without it a write is given all the bytes that
-are left.  With C<< chunk => POSIX::PIPE_BUF() >> a write to a blocking pipe
-which C<select> reports as writable does not block.
+are left.  A write to a descriptor that blocks can then stop the whole
+loop until the reader has taken the bytes.  With
+C<< chunk => POSIX::PIPE_BUF() >> a write to a blocking pipe which C<select>
+reports as writable does not block.
 
 =item C<child(PID, CODE)>
 
@@ -270,9 +273,9 @@ C<timer>.
 
 =item C<$Proc::Spawner::Loop::TRACE>
 
-C<undef>, or a code reference that is called with one line of text for each
-child the loop has waited for.  C<$Proc::Spawner::TRACE> is the same
-variable.
+C<undef>, or a code reference that is called with one line of text, without
+a newline, for each child the loop has waited for (C<reaped 593: wait status
+0>).  C<$Proc::Spawner::TRACE> is the same variable.
 
 =item C<$Proc::Spawner::Loop::BACKEND>
 

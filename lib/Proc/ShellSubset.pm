@@ -398,14 +398,16 @@ runs nothing and changes nothing.
 
 The module is part of the distribution Proc-Spawner, whose
 L<Proc::ShellSpawn> runs the trees: C<Proc::ShellSpawn::run($tree)>, or
-C<run($string)>, which calls a parser itself.
+C<run($string)>, which calls a parser itself (L<Proc::ShellSpawn/run> says
+what it returns).
 
 The subset is meant for the command strings that programs give to
 C<system>.  A string that it takes does the same in dash and in bash; three
 options, each off by default, take strings for which that does not hold, and
 read them as bash does: C<brace>, C<tilde_args> and C<fdmulti>.
 L<Proc::ShellSubset::Small> is the same grammar with its options fixed;
-L<Proc::ShellSubset::Large> takes much more.  Nothing is exported.
+L<Proc::ShellSubset::Large> takes much more.  (Both of these have
+C<fdmulti> on.)  Nothing is exported.
 
 =head1 FUNCTIONS
 
@@ -416,7 +418,7 @@ L<Proc::ShellSubset::Large> takes much more.  Nothing is exported.
 Returns an array reference, the tree (L</THE TREE>), if the string is in the
 subset.  The string is taken as Perl has it, character by character; only
 ASCII characters have a meaning to the parser.  Otherwise it returns a hash
-reference with four keys:
+reference with four keys; it does not die for a string that it refuses.
 
 =over 4
 
@@ -440,7 +442,8 @@ compound command: up to there the string was read as whole commands.  It is
 =item C<tree>
 
 The tree of the part that was parsed.  The hash C<< { ERROR => 1 } >> stands
-where parsing failed.  A command with C<exec> in a place where C<exec> is not
+in the place of the piece (a word, a command) at which the parser stopped.
+A command with C<exec> in a place where C<exec> is not
 taken keeps its hash, with C<< ERROR => 1 >> added to it.  If parsing failed
 before an C<exec> was checked, that command has C<exec> set to the position
 of the word instead of to 1.  The position may be 0; so in the tree of a
@@ -512,7 +515,8 @@ Refuses C<$PWD>.
 =item C<< check => CODE >>
 
 C<< CODE->($string) >> is called before parsing; if it returns a true value,
-the string is refused with that value, a text, as the reason.
+the string is refused with that value, a text, as the reason (C<pos> and
+C<last> are then 0, and C<tree> is empty).
 
 =back
 
@@ -544,8 +548,8 @@ C<eval>, C<trap> and so on); the names of variables that a shell sets itself
 arrays, C<< <( ) >>, C<< &> >>, C<$'...'>); and every construct that dash and bash
 run differently.
 
-Whether a string is taken also depends on the environment of the process at
-that moment, since the shells' behaviour does.  C<cd> is refused while
+Whether a string is taken also depends on the environment of the process
+(C<%ENV>) at the moment of the call, since the shells' behaviour does.  C<cd> is refused while
 C<CDPATH> is set.  C<~>, and C<cd> without a directory, are refused when
 C<HOME> is not set.  C<$PATH>, C<$SHELL>, C<$TERM> and C<$HOSTNAME> are
 refused when the variable is not in the environment: each shell then gives
@@ -555,8 +559,8 @@ it a default of its own.
 
 The tree is made of array references, hash references and strings.  In the
 description below, C<|> separates alternatives, and C<...> means "more of
-the same".  A key of a hash is present only when its value is not empty
-(C<cd> is the exception).  The C<'&'> of an AndOr and the C<'!'> of a
+the same".  The keys C<argv>, C<env> and C<redir> of a hash are present only
+when their value is not empty.  The C<'&'> of an AndOr and the C<'!'> of a
 Pipeline are present only where the text below says so.
 
   List     = [ AndOr, ... ]

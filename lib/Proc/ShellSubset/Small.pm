@@ -256,7 +256,8 @@ Proc::ShellSubset::Small - the Proc::ShellSubset grammar with its options fixed 
 The smallest of the three parsers: a copy of L<Proc::ShellSubset> from which
 the code of the options was taken out, for a program that wants to load as
 little code as possible.  It takes what L<Proc::ShellSubset/THE SUBSET>
-lists as taken, without what the options add: simple commands, pipelines,
+lists as taken, without the constructs that the options add: simple
+commands, pipelines,
 lists, C<( )>, C<{ }>, quoting, redirections, C<$NAME>, C<$( )>, C<$(( ))>,
 C<~>, patterns, and the commands C<cd>, C<:>, C<exit> and C<exec>.  It is
 part of the distribution Proc-Spawner, whose L<Proc::ShellSpawn> runs the
@@ -281,8 +282,10 @@ checker; an empty string gives an empty tree; descriptor numbers of several
 digits are taken, and read as bash reads them (dash reads C<< 10>f >> as the
 argument C<10> and a redirection).
 
-The test F<t/parsers.t> checks that the two parsers agree on every test
-string.
+The test F<t/parsers.t> of the distribution checks that this parser and
+L<Proc::ShellSubset> with those options agree on every test string.  A
+program that needs another choice (C<check>, C<nocaret>, C<nopwd>) uses
+L<Proc::ShellSubset>.
 
 =head1 POSIX CONFORMANCE
 

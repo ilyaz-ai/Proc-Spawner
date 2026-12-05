@@ -503,8 +503,10 @@ Proc::Spawner starts programs as child processes without C<fork>.  It calls
 posix_spawn(3) and gives access to every setting which that call has: the
 child's open files, its directory, its signals, its process group and
 session, its scheduling.  It adds a few settings which posix_spawn lacks:
-resource limits, ignored signals, the nice value and the umask.  On Windows
-the same interface is built on C<CreateProcessW>.
+resource limits, ignored signals, the nice value and the umask.  Where the
+system's C library lacks a setting, the module makes it another way or says
+that it cannot (L</SETTINGS THAT posix_spawn LACKS>).  On Windows the same
+interface is built on C<CreateProcessW>.
 
 There are two ways to start a child.  A program may use both; each child is
 started by one of them:
@@ -553,7 +555,9 @@ child's process ID.
 If the child cannot be started, C<start> returns C<undef> (in list context
 the empty list) and sets C<$!>.  That is the case when the file does not
 exist or cannot be executed (the error of C<exec> comes back to the caller),
-when a file of C<\%fds> cannot be opened, and when a setting is refused.
+when a file of C<\%fds> cannot be opened, and when a setting is refused:
+C<ENOTSUP> for one that this system cannot make, C<EINVAL> for settings that
+contradict each other (a signal both ignored and set to its default).
 C<start> dies for an argument of the wrong kind, and for the name of a signal
 or of a resource that it does not know.
 
@@ -583,7 +587,8 @@ The files that the child has open.  Each key is a file descriptor number
 
 =item a number
 
-This process's fd of that number: the child's fd is a duplicate of it.
+This process's fd of that number: the child's fd is a duplicate of it.  It
+must be the number, not a handle: C<fileno $handle>.
 
 =item C<[PATH, FLAGS, MODE]>
 
@@ -625,8 +630,11 @@ child's wait status, as C<$?> after C<waitpid>: the exit code is
 C<<< $status >> 8 >>>, and C<$status & 127> is the signal that ended the
 child, if one did.  It is C<undef> if other code took the status before the
 loop could (a C<wait> elsewhere in the program, or C<$SIG{CHLD}> set to
-C<'IGNORE'>).  The callback is called by the event loop, so only while
-L<wait_until|/The event loop> or L<poll|/The event loop> runs.
+C<'IGNORE'>); so test it with C<defined> before taking it apart.  The
+callback is called by the event loop, so only while
+L<wait_until|/The event loop> or L<poll|/The event loop> runs.  The loop asks
+for exactly the children it was given; it never waits for "any child", so it
+takes no status from the program's other children.
 
 With or without C<on_exit>, the child is handed to the loop, which waits for
 it the next time it runs; so no ended child stays behind as a zombie once
@@ -698,8 +706,9 @@ kept.
 
 =item C<< umask => N >>
 
-The child's file mode creation mask, a number (C<< umask => 022 >>).
-posix_spawn has no such setting:
+The child's file mode creation mask, a number (C<< umask => 022 >>); it also
+holds for the files of C<\%fds> that the child creates.  posix_spawn has no
+such setting:
 C<start> sets this process's mask just before the call and puts it back
 right after (see L</LIMITATIONS>).
 
@@ -709,8 +718,12 @@ The child's resource limits.  NAME is a resource as getrlimit(2) names it,
 with or without C<RLIMIT_> (C<'NOFILE'>, C<'RLIMIT_CORE'>), or its number;
 C<__rlimits()>, below, lists the names.  A limit is a number, or
 C<'unlimited'> (also written C<'infinity'>); C<undef> keeps this process's
-value.  A name that the system does not have, and a limit that is none of
-these, make C<start> die.
+value; with a single limit, the soft one, the hard limit stays as it is.  A
+name that the system does not have, and a limit that is none of these, make
+C<start> die.  A hard limit below this process's own is refused unless the
+process has the privilege to raise it again
+(L</Settings that posix_spawn has no option for>): the limit is set in this
+process for a moment, and must be put back.
 
 =item C<< nice => INCREMENT >>
 
@@ -723,8 +736,8 @@ Windows' own settings; see L</WINDOWS>.
 
 =item C<< unsupported => { SETTING => 'drop' | 'fail', ... } >>
 
-What to do with a setting that this system cannot make; see L</SETTINGS THAT
-A SYSTEM LACKS>.
+What to do with a setting that this system cannot make; see L</Unsupported
+settings: drop or fail>.
 
 =back
 
@@ -867,7 +880,8 @@ ran out first.  C<< CODE->() >> is called before each step of the loop.  This is
 where the callbacks run (C<on_exit> and those of the functions below).  It
 must not be called from a callback: there it dies.  It also dies when there
 is nothing left that could make C<< CODE->() >> true: no callback queued, no
-child, read, write or timer waited for.
+child, read, write or timer waited for.  (Both are Perl exceptions, with
+messages that start with C<Proc::Spawner:>.)
 
 =item C<poll()>
 
@@ -892,13 +906,14 @@ Writes all of BYTES to FD as the reader takes them, then calls
 C<< CODE->() >>; if a write fails (the reader is gone), the rest is dropped and
 C<< CODE->($errno) >> is called.  For that the process must ignore or catch
 SIGPIPE: with its default action that signal ends the process, as at any
-write into a pipe which nobody reads.  It is the loop's C<write>; CHUNK,
-which may be left out, is that method's option C<chunk>, the most bytes for
-one write.
+write into a pipe which nobody reads.  A handle given as FD is made
+non-blocking, and stays so; a number is left as it is.  It is the loop's
+C<write>; CHUNK, which may be left out, is that method's option C<chunk>,
+the most bytes for one write.
 
 =back
 
-=head1 SETTINGS THAT A SYSTEM LACKS
+=head1 SETTINGS THAT posix_spawn LACKS
 
 =head2 Settings that posix_spawn has no option for
 
@@ -1022,7 +1037,8 @@ Where there is no C<fork> either (Windows built without its posix_spawn,
 OS/2, VMS), the child is started by Perl's own C<system { FILE } 1, ARGV>,
 and the redirections are made around that call by L<Run>, a module from CPAN
 by the same author, version 0.07 or later.  It is loaded only in this case,
-and must then be installed.  Then:
+and must then be installed: without it the first call dies (C<Can't locate
+Run.pm>).  Then:
 
 =over 4
 

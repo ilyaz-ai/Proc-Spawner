@@ -1020,7 +1020,7 @@ post-0.14
         before and after.
         The pages were then read and checked (2026-12-05).  Five
         readers without the code, one per group of pages, restated each
-        paragraph and reported what they could not follow: about 290
+        paragraph and reported what they could not follow: about 300
         points.  Two checkers with the code, told that a finding counts
         only with a run or a line of code, checked about 400 statements
         and found 33 that the code did not bear out or that the pages
@@ -1035,6 +1035,17 @@ post-0.14
         command's own 248 but by the message; and the faults X112 to
         X116 below.  Proc::ShellSpawn::wait_all, which was in the code,
         is now documented and tested (t/between.t).
+        Five new readers then read the corrected pages, each limited to
+        the 25 points that would stop a user or mislead him: 124 points,
+        and summaries of each module that were right.  Their verdicts: the
+        page of Proc::Spawner::Loop can be used alone; eight pages "with
+        difficulty" (most of what is still asked for is in the documents
+        under doc/, which a reader of one page does not have); three "could
+        not", all of modules that are not for direct use (Builtins, the two
+        loop back ends).  Their points are in the pages too (how to catch
+        a string's output, what holds an end during a read, which errno a
+        refused setting gives, that a hard limit below ours is refused);
+        the pages were not read a third time.
         New test t/pod.t (108 tests): each page is well-formed POD with
         NAME, SYNOPSIS and DESCRIPTION; the documented functions exist;
         every option that start, run and the parsers read, every
@@ -1045,7 +1056,7 @@ post-0.14
         against the three parsers (88 strings: which parser takes each).
         The parsers' files changed in comments and POD only, so the
         digest of the parse results is now
-        68bb8bdc77a10a921a0c4e818be8e9c77635ad4236082426cb9bed8892693335
+        285be30b4b85de0cfea893cdc0ade7fc189457c2b5e1b84c7f6043ae5571b742
         (was ebc2aa33...; section 3 of large-subset-state.md, and its
         .html); nothing was measured again.
       - X112 (ours; found writing the POD): for a string outside the
@@ -1072,9 +1083,11 @@ post-0.14
         Tests of this tree (2026-12-05): on Linux 26 files, 900 tests
         (137 more: t/pod.t 108, the rest for X112 to X116 and wait_all),
         and the same from the distribution's files alone (make disttest).
-        Not run again: t/runner.t, the spawn primitive's other approaches
-        (t/flavors.pl) and the Windows files under Wine; of the code only
-        the lines of X112 to X116 changed.  The corpus was not run.
+        t/flavors.pl: 900 tests in each of the three approaches that this
+        machine has (as built; posix_spawn with the redirections only;
+        fork); the fourth, system1 through Run, was not run (no Run here).
+        Not run again: t/runner.t; of the code only the lines of X112 to
+        X116 changed.  The corpus was not run.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

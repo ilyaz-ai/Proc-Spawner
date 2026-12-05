@@ -82,7 +82,9 @@ Here C<begin> and C<end> install and remove the console control handler.
 True (the default): while the loop's C<wait_until> runs, the wait wakes up
 for Ctrl-C and the other console control events, so that Perl can run the
 program's C<%SIG> handler.  Set it to C<0> to leave the console control
-handler out.  It is read each time a C<wait_until> starts.
+handler out: such an event then does not wake the wait, and the program's
+handler runs only when the wait ends for another reason.  It is read each
+time a C<wait_until> starts.
 
 =back
 

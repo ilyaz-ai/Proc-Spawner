@@ -331,7 +331,7 @@ Proc::Spawner::Graph - child processes and the pipes and files they share, close
 
 =head1 SYNOPSIS
 
-  use Proc::Spawner::Graph;
+  use Proc::Spawner::Graph;                           # loads Proc::Spawner too
 
   # "echo hello | tr a-z A-Z", the output read by Perl
   my $g = Proc::Spawner::Graph->new;
@@ -496,7 +496,9 @@ Starting a process takes no hold: the child gets its own copy of the
 descriptor from the system.  So the usual order is: make the ends, start
 every process that uses them, then release them.  For a process that is to
 be started later, from a handler, keep a hold on its ends until it has been
-started.
+started.  The reads and writes of this process (L</perl_read>,
+L</perl_write>) take no hold either: keep a hold on an end until its last
+read or write has been reported to the handler, as the SYNOPSIS does.
 
 =head2 start
 
@@ -526,7 +528,8 @@ The options:
 
 Called as C<< HANDLER->($g, $proc, $status) >> when the child has ended.
 C<$status> is the wait status (as C<$?>), or C<undef> if other code took
-it first.
+it first (a C<wait> or C<waitpid(-1, ...)> elsewhere in the program, or
+C<$SIG{CHLD}> set to C<'IGNORE'>).
 
 =item C<< node => $proc >>
 
@@ -554,17 +557,18 @@ does not make the graph grow.
 
 =head2 perl_read
 
-  my $id = $g->perl_read($end, $max, HANDLER);
+  $g->perl_read($end, $max, HANDLER);
 
 One read by this process itself: when the end has something to read, at
 most C<$max> bytes are read and the handler is called, once, as
 C<< HANDLER->($g, $bytes) >>; at the end of the file as
 C<< HANDLER->($g, undef) >>; on an error as C<< HANDLER->($g, undef, $errno) >>.
-To read more, call it again.
+To read more, call it again.  A read that was asked for cannot be taken
+back.
 
 =head2 perl_write
 
-  my $id = $g->perl_write($end, $bytes, HANDLER);
+  $g->perl_write($end, $bytes, HANDLER);
 
 Writes all of C<$bytes> to the end, as fast as the reader takes them, then
 calls C<< HANDLER->($g) >> with C<$!> set to C<0>.  If a write fails (the
@@ -573,7 +577,7 @@ with C<$!> set to that error.  (So a write's error comes in C<$!>, a read's
 as an argument.)  For this the process must ignore or catch SIGPIPE: with
 its default action that signal ends the process.  The write does not block
 this process; and the pipe that the children share is not made
-non-blocking for them.
+non-blocking for them.  A write that was asked for cannot be taken back.
 
 =head2 perl_read_now, perl_write_now
 
@@ -622,7 +626,8 @@ In a line of a process the parts are separated by C<|>.  The first is ARGV,
 the second the EDGES, which may be empty; the others are told by their first
 word, and may be left out.  PROC is the process's name, a word; the name
 C<Perl> is kept for the last kind of line, where WHAT is a text for the
-picture and one or more ends may follow.
+picture and one or more ends follow, separated by blanks:
+C<< Perl: reading | <p.r <q.r >>.
 
 A file is opened by L</run>, as its MODE says: C<< > >> and C<< >| >> empty it,
 C<<< >> >>> appends to it, and all but C<< < >> create it if need be.
@@ -675,7 +680,9 @@ C<never>).  C<run> dies if a program cannot be started.
 
 It returns a hash reference: for each process that ran, its name and its
 exit code, or, if a signal ended it, the signal's number (the result does
-not tell the two apart).  If the graph has a line C<Perl:>, the entry
+not tell the two apart; each node's field C<wait> has the full status).  A
+process that was never started has no entry.  If the graph has a line
+C<Perl:>, the entry
 C<Perl> is a hash reference with all that this process read from each end,
 under the pipe's name or the file's path.
 
@@ -710,8 +717,9 @@ for these writes and then unlinked.  To be read only.
 
 The notation has no quoting: an argument cannot contain a blank.
 
-What L<Proc::Spawner/LIMITATIONS> says holds here too.  Only Linux has been
-tested, and Windows under Wine.
+What L<Proc::Spawner/LIMITATIONS> says holds here too; in short, the module
+is for a program with one thread, and the action of SIGCHLD belongs to the
+loop while it waits.  Only Linux has been tested, and Windows under Wine.
 
 =head1 SEE ALSO
 
