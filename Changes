@@ -1,6 +1,19 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
 post-0.14
+      - Branch corpus-parts (work, not merged): the corpus runs of corpus-all
+        cut into parts of the samples for several machines at once
+        (doc/large-subset/tools/parts/: parts.mk, a part per make target;
+        part-run.pl in place of CRUN: the part's samples only, each in the
+        worker the unsplit run gives it, one runner at a time; merge.pl,
+        compare.pl; worker.sh for a cloud session; prep.tar.xz, the parse
+        outputs and 40 parts for this commit).  Checked: a part of 408
+        samples against its two halves run apart and joined: the same
+        records but the order of log lines and messages (pipelines), and
+        the worker of 3 of step 3's 4 q samples (their selection comes from
+        each part's own match).  Not cut: corpus-env-variants and
+        corpus-endmodes (jobs of their own), the threeway and builtins
+        databases and the reports (after the join).
       - Makefile.PL: the metadata names the repository on GitHub and its
         Issues as the bug tracker (resources), so that MetaCPAN links them.
       - README.md cut back to summaries with links (7,775 words to about
