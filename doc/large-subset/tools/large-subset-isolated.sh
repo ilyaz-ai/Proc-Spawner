@@ -4,7 +4,10 @@
 # (make -j N with doc/corpus.mk), and with what a serial run has:
 #   - no network (as the unshare -n before it);
 #   - process ids of its own: the tools kill every process of their run's user (rc0..rc3, rc9) after each run, and
-#     would otherwise kill another tool's runs under the same user;
+#     would otherwise kill another tool's runs under the same user.  Process 1 of the namespace is a small reaper that
+#     runs COMMAND as its child and reaps every process that ends: the orphans of the runs are its children, and a
+#     zombie of rcK would keep the runner's wait for the run's processes (-after) going to its end, 5 s, and mark the
+#     record "after: killed";
 #   - BASE (the runner's -base) of its own: a fresh directory, bound at the same path, so that the paths the records
 #     show stay the same (the runner removes and makes BASE/dist, BASE/bin, ... at its start, and BASE/wK for every
 #     run); it lies in /root/.corpus-isolated (every run hides /root: X86) and is removed at the end;
@@ -30,6 +33,7 @@ unshare --net --mount --pid --fork --mount-proc --propagation private sh -c '
   mount -t tmpfs -o mode=1777 none /var/tmp
   mount -t tmpfs -o mode=1777 none /dev/shm
   if test -n "$d"; then mkdir -p "$base"; mount --bind "$d" "$base"; fi
-  exec "$@"' sh "$d" "$base" "$@" || rc=$?
+  exec perl -e '"'"'my $p = fork // die "fork: $!\n"; unless ($p) { exec @ARGV; die "$ARGV[0]: $!\n" }
+    my $st = 0; while ((my $w = waitpid -1, 0) > 0) { $st = $? if $w == $p } exit($st & 127 ? 128 + ($st & 127) : $st >> 8)'"'"' "$@"' sh "$d" "$base" "$@" || rc=$?
 if test -n "$d"; then rm -rf -- "$d"; fi
 exit $rc

@@ -413,7 +413,8 @@ sub environment {   # in the run's child, as root: a mount namespace of its own 
     my $c = "$W.cow"; make_path($c); $mt->('-t', 'tmpfs', '-o', 'mode=0755', 'none', $c); make_path("$c/u", "$c/w", "$c/r");
     $mt->('-t', 'overlay', '-o', "lowerdir=/,upperdir=$c/u,workdir=$c/w", 'overlay', "$c/r");
     $mt->('--rbind', '/dev', "$c/r/dev"); $mt->('-t', 'proc', 'proc', "$c/r/proc"); $mt->('--rbind', '/sys', "$c/r/sys");
-    $mt->('--bind', $BASE, "$c/r$BASE");   # BASE too (the recorders, the copy of ShellSpawn): it may be a mount, which the overlay of / leaves out
+    make_path("$c/bu", "$c/bw");   # BASE too, copy-on-write as the rest (a stand-in made in BASE/bin stays the run's own): it may be a mount
+    $mt->('-t', 'overlay', '-o', "lowerdir=$BASE,upperdir=$c/bu,workdir=$c/bw", 'overlay', "$c/r$BASE");   # (isolated.sh), which the overlay of / leaves out
     $mt->('--bind', $W, "$c/r$W"); $mt->('--bind', $R, "$c/r$R");   # the run's directory and its record: the real ones
     chroot("$c/r") or die "chroot: $!\n"; chdir '/' or die }
   elsif ($CURSETUP && grep m{^/}, keys %{$CURSETUP->{files} // {}}) { die "a setup with absolute names needs -env cowroot\n" }
