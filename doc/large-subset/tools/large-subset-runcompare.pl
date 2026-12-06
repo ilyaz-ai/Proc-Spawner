@@ -7,7 +7,8 @@
 #        samples.jsonl samples.tsv OUTDIR
 # samples.tsv is large-subset-yardsticks.pl -o's output (its column 'large' says which samples the parser accepts).
 # OUTDIR gets run-K.jsonl per worker (one line per sample); a rerun skips the samples already there, so it can be
-# stopped and started again.  -only @FILE: the IDs one per line (the first field of a line; '#' lines skipped).
+# stopped and started again.  -only @FILE: the IDs one per line (the first field of a line; '#' lines skipped); none:
+# nothing runs.
 #
 # Isolation (no sample can harm the machine or another sample, or take back what its run's record holds):
 # - each worker K runs as its own unprivileged user rcK (made if missing), with no network (unshare -n), CPU,
@@ -84,14 +85,27 @@
 # ("standin_added").  Without -calls only a setup's "standin" names are taken.  OUTDIR/calls.txt names FILE.
 # -workers-from DIR (post-0.10): each sample runs in the worker K (directory BASE/wK, user rcK) that ran it in the earlier
 # run DIR (its run-K.jsonl), so that paths, $PWD and $USER are those of that run; samples not there are spread as usual.
+# Spread as usual (post-0.14): the samples of the selection (accepted, within -only and -setup) are numbered in the order of
+# samples.jsonl, done or not, and the sample numbered N runs in the worker N mod -j: a restart, or a part, runs each
+# sample where the whole run would.
+# -part FILE (post-0.14; repeatable: the samples every FILE names): of the selection, only the samples FILE names (one id
+# a line, as -only); each in the worker the whole selection gives it (so -only can name a larger selection than is run:
+# corpus.mk runs each variant of corpus-env-variants with its base run's -only and the variant's samples as -part).  So the corpus can be run in parts, on several machines or several at once on one, and the
+# parts' run-K.jsonl joined line by line give the records of the whole run.  A part that holds none of the selection
+# leaves empty run-K.jsonl files, as does an empty -only list (which never means every sample).
+# Several runners at once on one machine (post-0.14): each in namespaces of its own (large-subset-isolated.sh: its own
+# BASE, /var/tmp, /dev/shm and process ids, so that its pkill -u rcK reaches only its own runs); and a run waits for one
+# of CORPUS_SLOTS (default: the processors) CPU slots, flock'ed files in /run/lock/corpus-slots that every runner of the
+# machine shares, so that the runs at once are never more than the processors (the samples' 5-second limits).
 use strict; use warnings; use JSON::PP; use File::Path qw(make_path remove_tree); use Cwd 'abs_path'; use Getopt::Long;
 use POSIX ();
 my ($J, $MAX, $ONLY, $Q, $ENVL, $BASE, $RUNLIB, $SHELLS, $WFROM, $SETUPF, $STANDIN, $AFTER, $ENDW) = (4, 0, '', 0, '', '/var/tmp/runcompare', '', 'dash,bash,shellspawn', '', '', '', 5, '');
 my $CALLSF = '';   # -calls
+my @PARTF;         # -part (repeatable)
 my $PROGS = do { (my $d = abs_path($0)) =~ s{/[^/]*\z}{}; "$d/large-subset-programs.txt" };   # -q: run ShellSpawn only, and log the programs of %QUIET too, each line headed by its caller's name and \035 (for large-subset-threeway.pl),
 #     and every builtin call (t/try.pl, RECBUILTIN; for large-subset-builtins.pl)
-GetOptions('j=i' => \$J, 'n=i' => \$MAX, 'only=s' => \$ONLY, 'q' => \$Q, 'env=s' => \$ENVL, 'base=s' => \$BASE, 'run=s' => \$RUNLIB, 'shells=s' => \$SHELLS, 'workers-from=s' => \$WFROM, 'standin=s' => \$STANDIN, 'setup=s' => \$SETUPF, 'after=f' => \$AFTER, 'end=s' => \$ENDW, 'programs=s' => \$PROGS, 'calls=s' => \$CALLSF) && @ARGV == 3
-  or die "usage: $0 [-j N] [-n MAX] [-only IDS|\@FILE] [-q] [-env V,...] [-base DIR] [-run RUNLIB] [-shells LIST] [-workers-from DIR] [-standin LIST] [-setup FILE] [-after SECONDS] [-end MODE] [-programs FILE|system] [-calls FILE] samples.jsonl samples.tsv OUTDIR\n";
+GetOptions('j=i' => \$J, 'n=i' => \$MAX, 'only=s' => \$ONLY, 'q' => \$Q, 'env=s' => \$ENVL, 'base=s' => \$BASE, 'run=s' => \$RUNLIB, 'shells=s' => \$SHELLS, 'workers-from=s' => \$WFROM, 'standin=s' => \$STANDIN, 'setup=s' => \$SETUPF, 'after=f' => \$AFTER, 'end=s' => \$ENDW, 'programs=s' => \$PROGS, 'calls=s' => \$CALLSF, 'part=s' => \@PARTF) && @ARGV == 3
+  or die "usage: $0 [-j N] [-n MAX] [-only IDS|\@FILE] [-q] [-env V,...] [-base DIR] [-run RUNLIB] [-shells LIST] [-workers-from DIR] [-standin LIST] [-setup FILE] [-after SECONDS] [-end MODE] [-programs FILE|system] [-calls FILE] [-part FILE] samples.jsonl samples.tsv OUTDIR\n";
 my %SETUP;   # -setup: sample id => its setup
 if (length $SETUPF) { open my $in, '<', $SETUPF or die "$SETUPF: $!"; while (<$in>) { my $s = decode_json($_); $SETUP{$s->{id}} = $s }
   %SETUP or die "-setup $SETUPF: no setups\n" }
@@ -222,11 +236,19 @@ my %acc; { open my $in, '<', $ST or die "$ST: $!"; my $h = <$in>; chomp $h; my @
   while (<$in>) { chomp; my @f = split /\t/, $_, -1; $acc{$f[$c{id}]} = [$f[$c{verdict}], $f[$c{features}]] if $f[$c{large}] } }
 my %only = map +($_ => 1), grep length, $ONLY =~ /^\@(.*)/s ? do { open my $in, '<', $1 or die "$1: $!"; map { /^([^#\t\n][^\t\n]*)/ ? $1 : () } <$in> }
                                                          : split /,/, $ONLY;
-length $ONLY && !%only and die "-only $ONLY: no snippet IDs (an empty list would mean every sample)\n";
-my @todo; { open my $in, '<', $SJ or die "$SJ: $!";
-  while (<$in>) { my $s = decode_json($_); next unless $acc{$s->{id}} && !$done{$s->{id}} && (!%only || $only{$s->{id}}) && (!%SETUP || $SETUP{$s->{id}});
-    push @todo, $s; last if $MAX && @todo >= $MAX } }
-print STDERR scalar(@todo), " samples to run, ", scalar(keys %done), " done before", (%ENV_ON ? ", -env " . join(',', sort keys %ENV_ON) : ''), "\n";
+my $NONE = length $ONLY && !%only;   # (post-0.14: an empty list selects nothing; it was an error, lest it mean every sample:
+print STDERR "-only $ONLY: no snippet IDs: nothing to run\n" if $NONE;   #  a part's list of samples to run again may be empty)
+my %part;   # -part FILE ...: the samples every FILE names (an empty FILE: none)
+for my $i (0 .. $#PARTF) { open my $in, '<', $PARTF[$i] or die "-part $PARTF[$i]: $!\n";
+  my %f = map +($_ => 1), grep length, map { /^([^#\t\n][^\t\n]*)/ ? $1 : () } <$in>;
+  %part = $i ? map +($_ => 1), grep $f{$_}, keys %part : %f }
+my (@todo, %IDX);   # %IDX: a sample's number in the whole selection, done or not, in or out of -part: its worker is that mod -j
+{ open my $in, '<', $SJ or die "$SJ: $!"; my $n = 0;
+  while (<$in>) { my ($id) = /^\{"id":"([^"\\]*)"/; $id //= decode_json($_)->{id};   # (the line decoded only for a sample run: 2 s for all)
+    next unless !$NONE && $acc{$id} && (!%only || $only{$id}) && (!%SETUP || $SETUP{$id});
+    $IDX{$id} = $n++; next if $done{$id} || @PARTF && !$part{$id};
+    push @todo, decode_json($_); last if $MAX && @todo >= $MAX } }
+print STDERR scalar(@todo), " samples to run, ", scalar(keys %done), " done before", (@PARTF ? ", -part " . scalar(keys %part) : ''), (%ENV_ON ? ", -env " . join(',', sort keys %ENV_ON) : ''), "\n";
 if (length $RUNLIB) { require Digest::SHA; open my $e, '>', "$OUT/run.txt" or die;
   print $e "ShellSpawn through Run: PROC_SPAWNER_MISSING=\"posix_spawn fork\"; Run.pm sha256 ", Digest::SHA->new(256)->addfile("$COPY/run/Run.pm")->hexdigest, "\n"; close $e }
 if (length $ENDW) { open my $e, '>', "$OUT/end.txt" or die; print $e "ShellSpawn at exit: PROC_SHELLSPAWN_END=$ENDW\n"; close $e }
@@ -276,7 +298,7 @@ my @kids;
 for my $k (0 .. $J - 1) {
   my $u = "rc$k"; system("id $u >/dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u") == 0 or die "useradd $u\n";
   my $pid = fork // die; if ($pid) { push @kids, $pid; next }
-  worker($k, $u, [@todo[grep { defined $WK{$todo[$_]{id}} ? $WK{$todo[$_]{id}} == $k : $_ % $J == $k } 0 .. $#todo]]); exit 0 }
+  worker($k, $u, [grep { defined $WK{$_->{id}} ? $WK{$_->{id}} == $k : $IDX{$_->{id}} % $J == $k } @todo]); exit 0 }
 waitpid $_, 0 for @kids;
 print STDERR "finished\n";
 
@@ -284,6 +306,7 @@ sub worker {
   my ($k, $u, $list) = @_; my $W = "$BASE/w$k"; my $j = JSON::PP->new->utf8->canonical; my $n = 0;
   open my $out, '>>', "$OUT/run-$k.jsonl" or die; select((select($out), $| = 1)[0]);
   for my $s (@$list) {
+    my $slot = slot($k);   # a CPU slot for this sample's three runs (released when $slot goes)
     my %rec = (id => $s->{id}, src => $s->{src}, text => $s->{text}, verdict => $acc{$s->{id}}[0], features => $acc{$s->{id}}[1]);
     local $CURSETUP = $SETUP{$s->{id}} && { %{$SETUP{$s->{id}}}, failed => [] }; $rec{setup} = $CURSETUP->{k} if $CURSETUP;
     local $CUREXTRA = $EXTRA{$s->{id}}; remove_tree("$W.standin");   # X84: its stand-ins, for its runs alone
@@ -299,6 +322,13 @@ sub worker {
     remove_tree("$W.standin");
     print $out $j->encode(\%rec), "\n"; $n++ }
   close $out }
+
+sub slot {   # one of CORPUS_SLOTS CPU slots, shared by every runner of the machine (see the head): a flock'ed file, freed when its handle
+  my ($k) = @_;   # goes or the process ends; the slot k mod N first, then any free one, else wait for k mod N
+  require Fcntl; my $d = '/run/lock/corpus-slots'; mkdir $d, 0755 unless -d $d;
+  our $NSLOT //= $ENV{CORPUS_SLOTS} || ((`nproc 2> /dev/null` // '') =~ /(\d+)/ ? $1 : 4);
+  for my $i (map { ($k + $_) % $NSLOT } 0 .. $NSLOT - 1) { open my $f, '>', "$d/$i" or die "$d/$i: $!\n"; return $f if flock $f, Fcntl::LOCK_EX() | Fcntl::LOCK_NB() }
+  open my $f, '>', "$d/" . ($k % $NSLOT) or die "$d: $!\n"; flock $f, Fcntl::LOCK_EX() or die "flock: $!\n"; $f }
 
 sub run1 {   # one shell, one sample, in a fresh copy of the fixture
   my ($W, $u, $text, $xenv, @cmd) = @_;   # $xenv: variables for this shell alone (-run)
@@ -383,6 +413,7 @@ sub environment {   # in the run's child, as root: a mount namespace of its own 
     my $c = "$W.cow"; make_path($c); $mt->('-t', 'tmpfs', '-o', 'mode=0755', 'none', $c); make_path("$c/u", "$c/w", "$c/r");
     $mt->('-t', 'overlay', '-o', "lowerdir=/,upperdir=$c/u,workdir=$c/w", 'overlay', "$c/r");
     $mt->('--rbind', '/dev', "$c/r/dev"); $mt->('-t', 'proc', 'proc', "$c/r/proc"); $mt->('--rbind', '/sys', "$c/r/sys");
+    $mt->('--bind', $BASE, "$c/r$BASE");   # BASE too (the recorders, the copy of ShellSpawn): it may be a mount, which the overlay of / leaves out
     $mt->('--bind', $W, "$c/r$W"); $mt->('--bind', $R, "$c/r$R");   # the run's directory and its record: the real ones
     chroot("$c/r") or die "chroot: $!\n"; chdir '/' or die }
   elsif ($CURSETUP && grep m{^/}, keys %{$CURSETUP->{files} // {}}) { die "a setup with absolute names needs -env cowroot\n" }

@@ -69,7 +69,14 @@ sub outfiles { remove_tree($R); make_path($R); chmod 0700, $R;
 my $COPY = "$W.dist";   # ShellSpawn runs from this copy: the distribution's own directory may lie under what the runs do not see
 remove_tree($COPY); make_path("$COPY/t"); system('cp', '-a', "$DIST/blib", "$COPY/") == 0 && system('cp', "$DIST/t/try.pl", "$COPY/t/") == 0
   or die "cannot copy blib/ and t/try.pl to $COPY\n"; system('chmod', '-R', 'a+rX', $COPY) == 0 or die;
+sub slot {   # one of CORPUS_SLOTS CPU slots (default: the processors), shared with the corpus runners of the machine (large-subset-
+  # runcompare.pl, its head): a flock'ed file in /run/lock/corpus-slots, freed when its handle goes
+  require Fcntl; my $d = '/run/lock/corpus-slots'; mkdir $d, 0755 unless -d $d;
+  our $NSLOT //= $ENV{CORPUS_SLOTS} || ((`nproc 2> /dev/null` // '') =~ /(\d+)/ ? $1 : 4);
+  for my $i (0 .. $NSLOT - 1) { open my $f, '>', "$d/$i" or die "$d/$i: $!\n"; return $f if flock $f, Fcntl::LOCK_EX() | Fcntl::LOCK_NB() }
+  open my $f, '>', "$d/0" or die "$d: $!\n"; flock $f, Fcntl::LOCK_EX() or die "flock: $!\n"; $f }
 sub run1 { my ($path, @cmd) = @_;   # $path: the run's PATH (the run's list of programs for a call not found in the run, A23)
+  my $slot = slot();   # a CPU slot for the call's run (post-0.14: several may run at once)
   system('pkill', '-9', '-u', $u); remove_tree($W); make_path("$W/run");
   for my $f (sort keys %FIXTURE) { my ($d) = $f =~ m{^(.*)/}; make_path("$W/run/$d") if $d;
     open my $o, '>', "$W/run/$f" or die; print $o $FIXTURE{$f}; close $o }

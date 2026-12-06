@@ -79,7 +79,14 @@ sub hide {
 my ($UID, $GID) = (getpwnam $u)[2, 3]; defined $UID or die "no user $u\n";
 sub outfiles { remove_tree($R); make_path($R); chmod 0700, $R;
   for my $p (qw(out err)) { open my $o, '>', "$R/$p" or die "$R/$p: $!\n"; close $o; chown $UID, $GID, "$R/$p" or die "chown $R/$p: $!\n"; chmod 0600, "$R/$p" } }
+sub slot {   # one of CORPUS_SLOTS CPU slots (default: the processors), shared with the corpus runners of the machine (large-subset-
+  # runcompare.pl, its head): a flock'ed file in /run/lock/corpus-slots, freed when its handle goes
+  require Fcntl; my $d = '/run/lock/corpus-slots'; mkdir $d, 0755 unless -d $d;
+  our $NSLOT //= $ENV{CORPUS_SLOTS} || ((`nproc 2> /dev/null` // '') =~ /(\d+)/ ? $1 : 4);
+  for my $i (0 .. $NSLOT - 1) { open my $f, '>', "$d/$i" or die "$d/$i: $!\n"; return $f if flock $f, Fcntl::LOCK_EX() | Fcntl::LOCK_NB() }
+  open my $f, '>', "$d/0" or die "$d: $!\n"; flock $f, Fcntl::LOCK_EX() or die "flock: $!\n"; $f }
 sub run1 { my @cmd = @_;
+  my $slot = slot();   # a CPU slot for the call's run (post-0.14: several may run at once)
   system('pkill', '-9', '-u', $u); remove_tree($W); make_path("$W/run"); system('chown', '-R', "$u:$u", $W); outfiles();
   my $pid = fork // die;
   unless ($pid) { hide(); chdir "$W/run"; %ENV = (PATH => '/usr/bin:/bin', LANG => 'C', LC_ALL => 'C', HOME => "$W/run");
