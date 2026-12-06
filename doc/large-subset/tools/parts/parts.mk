@@ -60,4 +60,4 @@ $(PW)/end-%/.job-done :
 	$(call job,end-$*,$(PW)/end-$*/endmodes/$(firstword $(subst -, ,$*))/$(lastword $(subst -, ,$*))/.done)
 
 .PHONY : prep jobs
-.PRECIOUS : $(PW)/%/.job-done
+.SECONDARY :   # (never remove a job's .job-done: make took them for intermediate files, .PRECIOUS with a pattern did not keep them)

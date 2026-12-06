@@ -13,7 +13,8 @@ set -e
 C=${1:-corpus-work}; PERL=${PERL:-perl}; CT=doc/large-subset/tools; CPROV=doc/large-subset/large-subset-provenance.tsv
 KNOWN=$CT/large-subset-match-known.tsv; TH="sh $CT/large-subset-isolated.sh - $PERL $CT/large-subset-threeway.pl"
 test "`id -u`" = 0 || { echo "$0: run as root"; exit 1; }
-for d in run q step2 step3 step3-affects-shell match env endmodes races; do test -d $C/$d || { echo "$0: no $C/$d (merge first)"; exit 2; }; done
+mkdir -p $C/races   # (none: no part had a race)
+for d in run q step2 step3 step3-affects-shell match env endmodes; do test -d $C/$d || { echo "$0: no $C/$d (merge first)"; exit 2; }; done
 test -f $C/provenance.done || { echo "$0: no $C/provenance.done (prep's)"; exit 2; }
 t() { echo "== `date -u +%T` $*"; }
 

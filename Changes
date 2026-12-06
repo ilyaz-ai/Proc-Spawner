@@ -1,24 +1,37 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
 post-0.14
-      - Branch corpus-parts (work, not merged): the corpus runs of corpus-all
-        cut into parts of the samples for several machines at once
-        (doc/large-subset/tools/parts/: parts.mk, a part per make target;
-        part-run.pl in place of CRUN: the part's samples only, each in the
-        worker the unsplit run gives it, one runner at a time; merge.pl,
-        compare.pl; worker.sh for a cloud session; prep.tar.xz, the parse
-        outputs and 40 parts for this commit).  Checked: a part of 408
-        samples against its two halves run apart and joined: the same
-        records but the order of log lines and messages (pipelines), and
-        the worker of 3 of step 3's 4 q samples (their selection comes from
-        each part's own match).  Not cut: corpus-env-variants and
-        corpus-endmodes (jobs of their own), the threeway and builtins
-        databases, the races and the reports (central.sh, after the join).
-        Tried with two cloud sessions running two parts each: 17 minutes
-        from their start to the last part (a part 423 to 518 s there, 352 s
-        on one machine); the four parts joined, with the two jobs, went
-        through central.sh (7.6 minutes).  The 40 parts and the two jobs
-        are about 6 hours of machine time.
+      - Branch corpus-parts (work, not merged): corpus-all in parallel, on
+        one machine and on several.  make -j N corpus-all runs every step as
+        soon as what it needs is there: each tool that runs samples (the
+        runner, large-subset-threeway.pl, -builtins.pl) runs in namespaces of
+        its own (large-subset-isolated.sh: its own BASE at the same path,
+        /var/tmp, /dev/shm and process ids, process 1 a reaper), so that
+        several meet neither in their directories nor through pkill -u rcK;
+        the runs at once never outnumber the processors (CPU slots, flock'ed
+        files in /run/lock/corpus-slots, one per sample run); the order the
+        steps need is in corpus.mk now (the users first, corpus-calls before
+        every reader of -calls, step 3 before the races; pure_all only an
+        order prerequisite, so that a finished step is not run again);
+        corpus-env-variants, -endmodes and -races are one target per run.
+        The runner: -part FILE (repeatable) runs only those samples, each in
+        the worker the whole selection gives it (numbered done or not, so a
+        restart keeps the workers too); an empty -only list selects nothing
+        (it was an error); a cowroot run sees BASE copy-on-write.  The runs
+        now see their own process ids: /proc lists the runner's namespace,
+        process 1 is the reaper (cat /proc/1/sched: perl, not the machine's
+        init), and $$ is small.  CREC=DIR puts the records elsewhere, CPART
+        runs a part.  doc/large-subset/tools/parts/: parts.mk (70 jobs
+        none of which waits for another: 40 parts of the samples, the 15
+        runs of corpus-env-variants, the 15 of corpus-endmodes), worker.sh
+        (a cloud session's jobs at once, each pushed when done), merge.pl,
+        central.sh (the three-way calls and the reports, after the join),
+        prep.tar.xz.  Checked: four parts at once against one after another,
+        the same records but chance (the order of log lines and messages,
+        bash's time), 245 s against 739 s on 4 processors; a runner isolated
+        against one not, on 200 samples, the same records but chance, 10 s
+        against 12 s; the runs of corpus-env-variants as 15 jobs, each
+        sample in the worker of its base run.
       - Makefile.PL: the metadata names the repository on GitHub and its
         Issues as the bug tracker (resources), so that MetaCPAN links them.
       - README.md cut back to summaries with links (7,775 words to about
