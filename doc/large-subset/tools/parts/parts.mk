@@ -22,6 +22,7 @@ PARTS = 40
 PDIR = $(CORPUS)/parts
 PW = corpus-parts-work
 PSTEPS = corpus-run corpus-qrun corpus-calls corpus-step2 corpus-step3 corpus-match
+PUSERS = rc0 rc1 rc2 rc3 rc9
 PINPUTS = corpora samples.jsonl large-scan.jsonl samples.tsv drops.tsv parse.txt
 
 prep :
@@ -34,6 +35,9 @@ part-% : $(PW)/%/.part-done
 $(PW)/%/.part-done :
 	@test -f $(PDIR)/$*.ids || { echo "$*: no $(PDIR)/$*.ids (make -f parts.mk prep)"; exit 2; }
 	mkdir -p $(PW)/$*
+	@# the runs' users, made in one order before any run, so that every part in every container sees the same /etc/passwd
+	@# (a sample that reads it, sort -t : -k 3n /etc/passwd, showed rc9 where an earlier part's threeway had made it)
+	for u in $(PUSERS); do id $$u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $$u || exit 1; done
 	for f in $(PINPUTS); do test -e $(CORPUS)/$$f && ln -sfn $(abspath $(CORPUS))/$$f $(PW)/$*/$$f; done; true
 	s=`date +%s`; echo "$* start `date -u +%FT%TZ`" >> $(PW)/$*.log; \
 	flock /var/lock/corpus-part.lock $(MAKE) -j1 -f Makefile CORPUS=$(PW)/$* \
@@ -53,6 +57,7 @@ job-env-variants : $(PDIR)/envvar.ids
 job-endmodes : $(PW)/endmodes/.part-done
 $(PW)/endmodes/.part-done :
 	mkdir -p $(PW)/endmodes
+	for u in $(PUSERS); do id $$u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $$u || exit 1; done
 	for f in $(PINPUTS); do test -e $(CORPUS)/$$f && ln -sfn $(abspath $(CORPUS))/$$f $(PW)/endmodes/$$f; done; true
 	flock /var/lock/corpus-part.lock $(MAKE) -j1 -f Makefile CORPUS=$(PW)/endmodes corpus-endmodes > $(PW)/endmodes.log 2>&1
 	touch $@
