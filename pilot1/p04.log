@@ -1,0 +1,381 @@
+p04 start 2026-12-06T12:14:38Z
+make[1]: warning: -j1 forced in submake: resetting jobserver mode.
+make[1]: Entering directory '/home/user/ps-work'
+"/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- Spawner.bs blib/arch/auto/Proc/Spawner/Spawner.bs 644
+perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -j 4 -env tmp,random,mtime -base /runcompare corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/run && touch corpus-parts-work/p04/run/.done
+1012 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/run: 1012 of 40465 selected, 65 s, status 0
+perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -q -j 4 -env tmp,random,mtime -base /runcompare corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/q && touch corpus-parts-work/p04/q/.done
+1012 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/q: 1012 of 40465 selected, 36 s, status 0
+"/usr/bin/perl" doc/large-subset/tools/large-subset-calls.pl doc/large-subset/large-subset-provenance.tsv corpus-parts-work/p04/run
+40465 samples, 1012 of them in the run corpus-parts-work/p04/run
+mkdir -p corpus-parts-work/p04/step2
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-blocks.pl -d corpus-parts-work/p04/step2/deps.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv > /dev/null
+40465 samples cut into blocks in 9.2 s
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-setups.pl -all -full 2 -one corpus-parts-work/p04/step2/deps.jsonl corpus-parts-work/p04/step2/setup
+2904 samples with setups (one block or more); left out: 19 a name with .. or an absolute path, 88 a name with an expansion, 16 a pattern without a usable example, 104 an absolute pattern (outside the run's directory), 2 cd - (OLDPWD), 26 cd to an absolute path, . or .., 1 the run's directory itself, 101 the run's own variable, 5 ~user (the user database)
+grep -v '^#' corpus-parts-work/p04/step2/setup-samples.tsv | cut -f1 > corpus-parts-work/p04/step2/setup.ids
+for r in base base2; do perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env tmp,random,mtime -base /runcompare -only @corpus-parts-work/p04/step2/setup.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/step2/$r || exit 1; done
+82 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/base: 82 of 2904 selected, 8 s, status 0
+82 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/base2: 82 of 2904 selected, 8 s, status 0
+k=1; while test -e corpus-parts-work/p04/step2/setup-$k.jsonl; do \
+  perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env tmp,random,mtime -base /runcompare -setup corpus-parts-work/p04/step2/setup-$k.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/step2/s$k || exit 1; k=`expr $k + 1`; done
+82 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s1: 82 of 2904 selected, 9 s, status 0
+82 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s2: 82 of 2904 selected, 9 s, status 0
+82 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s3: 82 of 2904 selected, 9 s, status 0
+7 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s4: 7 of 309 selected, 4 s, status 0
+7 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s5: 7 of 309 selected, 4 s, status 0
+7 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s6: 7 of 309 selected, 4 s, status 0
+7 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s7: 7 of 309 selected, 4 s, status 0
+7 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s8: 7 of 309 selected, 4 s, status 0
+7 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s9: 7 of 309 selected, 5 s, status 0
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s10: 0 of 41 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s11: 0 of 41 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s12: 0 of 41 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s13: 0 of 7 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s14: 0 of 7 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s15: 0 of 7 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s16: 0 of 3 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s17: 0 of 3 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s18: 0 of 3 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s19: 0 of 2 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s20: 0 of 2 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s21: 0 of 2 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s22: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s23: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s24: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s25: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s26: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s27: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s28: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s29: 0 of 1 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step2/s30: 0 of 1 selected, skipped
+touch corpus-parts-work/p04/step2/.done
+mkdir -p corpus-parts-work/p04/step3
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-blocks.pl -d corpus-parts-work/p04/step3/deps.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv > /dev/null
+40465 samples cut into blocks in 11.6 s
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-setups.pl -all -full 2 -one -step3 doc/large-subset/tools/large-subset-step3.tsv corpus-parts-work/p04/step3/deps.jsonl corpus-parts-work/p04/step3/setup
+2486 samples with setups (one block or more); left out: none
+for r in base base2; do perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -setup corpus-parts-work/p04/step3/setup-0.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/step3/$r || exit 1; done
+58 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/base: 58 of 2486 selected, 10 s, status 0
+58 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/base2: 58 of 2486 selected, 9 s, status 0
+k=1; while test -e corpus-parts-work/p04/step3/setup-$k.jsonl; do \
+  perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -setup corpus-parts-work/p04/step3/setup-$k.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/step3/s$k || exit 1; k=`expr $k + 1`; done
+58 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s1: 58 of 2468 selected, 10 s, status 0
+58 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s2: 58 of 2468 selected, 9 s, status 0
+58 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s3: 58 of 2468 selected, 10 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s4: 1 of 285 selected, 3 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s5: 1 of 285 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s6: 1 of 285 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s7: 1 of 285 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s8: 1 of 285 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s9: 1 of 285 selected, 3 s, status 0
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s10: 0 of 38 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s11: 0 of 38 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s12: 0 of 38 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s13: 0 of 3 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s14: 0 of 3 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/s15: 0 of 3 selected, skipped
+R="-run base=corpus-parts-work/p04/step3/base -run base2=corpus-parts-work/p04/step3/base2"; Q="-q base=corpus-parts-work/p04/step3/qbase -q base2=corpus-parts-work/p04/step3/qbase"; \
+k=1; while test -d corpus-parts-work/p04/step3/s$k; do R="$R -run s$k=corpus-parts-work/p04/step3/s$k"; Q="$Q -q s$k=corpus-parts-work/p04/step3/qs$k"; k=`expr $k + 1`; done; \
+P="-step3 -prov doc/large-subset/large-subset-provenance.tsv -setups corpus-parts-work/p04/step3/setup-samples.tsv -known doc/large-subset/tools/large-subset-match-known.tsv"; \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o corpus-parts-work/p04/step3/match0.tsv $R > /dev/null && \
+grep -v '^#' corpus-parts-work/p04/step3/match0.tsv | cut -f1 | sort -u > corpus-parts-work/p04/step3/q.ids && \
+perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -q -setup corpus-parts-work/p04/step3/setup-0.jsonl -only @corpus-parts-work/p04/step3/q.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/step3/qbase && \
+k=1; while test -e corpus-parts-work/p04/step3/setup-$k.jsonl; do \
+  perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -q -setup corpus-parts-work/p04/step3/setup-$k.jsonl -only @corpus-parts-work/p04/step3/q.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/step3/qs$k || exit 1; k=`expr $k + 1`; done; \
+unshare -n "/usr/bin/perl" doc/large-subset/tools/large-subset-threeway.pl -shellspawn . -db doc/large-subset/tools/large-subset-env-control-calls.jsonl \
+  corpus-parts-work/p04/step3/qbase corpus-parts-work/p04/step3/qs* > corpus-parts-work/p04/step3/threeway.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -record doc/large-subset/tools/large-subset-env-control.tsv -calls doc/large-subset/tools/large-subset-env-control-calls.jsonl $Q $R > corpus-parts-work/p04/step3/match.txt
+22 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qbase: 22 of 22 selected, 4 s, status 0
+22 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs1: 22 of 22 selected, 4 s, status 0
+22 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs2: 22 of 22 selected, 5 s, status 0
+22 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 19 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs3: 22 of 22 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs4: 1 of 1 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs5: 1 of 1 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs6: 1 of 1 selected, 3 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs7: 1 of 1 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs8: 1 of 1 selected, 3 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs9: 1 of 1 selected, 3 s, status 0
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs10: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs11: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs12: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs13: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs14: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3/qs15: 0 of 0 selected, skipped
+9 distinct calls by our shell; left out, made by other programs: none
+make -f Makefile corpus-step3-class C=affects-shell E=cowroot,tmp,random,mtime,samearg0,pidns
+make[2]: Entering directory '/home/user/ps-work'
+D=corpus-parts-work/p04/step3-affects-shell; mkdir -p $D && \
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-setups.pl -all -full 2 -one -step3 doc/large-subset/tools/large-subset-step3.tsv -class affects-shell corpus-parts-work/p04/step3/deps.jsonl $D/setup && \
+for r in base base2; do perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -setup $D/setup-0.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv $D/$r || exit 1; done && \
+k=1; while test -e $D/setup-$k.jsonl; do perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -setup $D/setup-$k.jsonl corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv $D/s$k || exit 1; k=`expr $k + 1`; done; \
+R="-run base=$D/base -run base2=$D/base2"; Q="-q base=$D/qbase -q base2=$D/qbase"; \
+k=1; while test -d $D/s$k; do R="$R -run s$k=$D/s$k"; Q="$Q -q s$k=$D/qs$k"; k=`expr $k + 1`; done; \
+P="-step3 -class affects-shell -prov doc/large-subset/large-subset-provenance.tsv -setups $D/setup-samples.tsv -known doc/large-subset/tools/large-subset-match-known.tsv"; \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o $D/match0.tsv $R > /dev/null && \
+grep -v '^#' $D/match0.tsv | cut -f1 | sort -u > $D/q.ids && \
+perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -q -setup $D/setup-0.jsonl -only @$D/q.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv $D/qbase && \
+k=1; while test -e $D/setup-$k.jsonl; do perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls doc/large-subset/large-subset-provenance.tsv -q -setup $D/setup-$k.jsonl -only @$D/q.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv $D/qs$k || exit 1; k=`expr $k + 1`; done; \
+rm -f doc/large-subset/tools/large-subset-env-affects-shell-calls.jsonl; \
+unshare -n "/usr/bin/perl" doc/large-subset/tools/large-subset-threeway.pl -shellspawn . -db doc/large-subset/tools/large-subset-env-affects-shell-calls.jsonl $D/qbase $D/qs* > $D/threeway.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o $D/match.tsv -record doc/large-subset/tools/large-subset-env-affects-shell.tsv -calls doc/large-subset/tools/large-subset-env-affects-shell-calls.jsonl $Q $R > $D/match.txt
+1039 samples with setups (one block or more); left out: none
+23 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/base: 23 of 1039 selected, 6 s, status 0
+23 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/base2: 23 of 1039 selected, 6 s, status 0
+23 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s1: 23 of 928 selected, 6 s, status 0
+23 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s2: 23 of 928 selected, 6 s, status 0
+23 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s3: 23 of 928 selected, 6 s, status 0
+8 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s4: 8 of 293 selected, 5 s, status 0
+8 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s5: 8 of 293 selected, 5 s, status 0
+8 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s6: 8 of 293 selected, 4 s, status 0
+8 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s7: 8 of 293 selected, 5 s, status 0
+8 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s8: 8 of 293 selected, 4 s, status 0
+8 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s9: 8 of 293 selected, 5 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s10: 1 of 78 selected, 4 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s11: 1 of 78 selected, 3 s, status 0
+1 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s12: 1 of 78 selected, 3 s, status 0
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s13: 0 of 7 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s14: 0 of 7 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/s15: 0 of 7 selected, skipped
+10 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qbase: 10 of 10 selected, 4 s, status 0
+10 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs1: 10 of 10 selected, 4 s, status 0
+10 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs2: 10 of 10 selected, 4 s, status 0
+10 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs3: 10 of 10 selected, 4 s, status 0
+3 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs4: 3 of 3 selected, 4 s, status 0
+3 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs5: 3 of 3 selected, 3 s, status 0
+3 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs6: 3 of 3 selected, 4 s, status 0
+3 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs7: 3 of 3 selected, 3 s, status 0
+3 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs8: 3 of 3 selected, 4 s, status 0
+3 samples to run, 0 done before, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs9: 3 of 3 selected, 4 s, status 0
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs10: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs11: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs12: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs13: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs14: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/step3-affects-shell/qs15: 0 of 0 selected, skipped
+1 distinct calls by our shell; left out, made by other programs: none
+make[2]: Leaving directory '/home/user/ps-work'
+touch corpus-parts-work/p04/step3/.done
+mkdir -p corpus-parts-work/p04/match
+R="-run base=corpus-parts-work/p04/run -run base=corpus-parts-work/p04/step2/base -run base2=corpus-parts-work/p04/step2/base2"; \
+Q="-q base=corpus-parts-work/p04/match/qbase -q base2=corpus-parts-work/p04/match/qbase"; k=1; \
+while test -d corpus-parts-work/p04/step2/s$k; do R="$R -run s$k=corpus-parts-work/p04/step2/s$k"; Q="$Q -q s$k=corpus-parts-work/p04/match/qs$k"; k=`expr $k + 1`; done; \
+S=; T3=; for f in control:step3 affects-shell:step3-affects-shell; do F=${f%%:*}; D=corpus-parts-work/p04/${f#*:}; \
+  S="$S -setups $F=$D/setup-samples.tsv"; T3="$T3 $D/qbase $D/qs*"; \
+  R="$R -run $F/base=$D/base -run $F/base2=$D/base2"; Q="$Q -q $F/base=$D/qbase -q $F/base2=$D/qbase"; k=1; \
+  while test -d $D/s$k; do R="$R -run $F/s$k=$D/s$k"; test -d $D/qs$k && Q="$Q -q $F/s$k=$D/qs$k"; k=`expr $k + 1`; done; done; \
+P="-prov doc/large-subset/large-subset-provenance.tsv -setups corpus-parts-work/p04/step2/setup-samples.tsv $S -known doc/large-subset/tools/large-subset-match-known.tsv -ai doc/large-subset/tools/large-subset-ai-classes.tsv"; \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o corpus-parts-work/p04/match/match0.tsv $R > /dev/null && \
+grep -v '^#' corpus-parts-work/p04/match/match0.tsv | cut -f1 | sort -u > corpus-parts-work/p04/match/q.ids && \
+perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env tmp,random,mtime -base /runcompare -q -workers-from corpus-parts-work/p04/run -only @corpus-parts-work/p04/match/q.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/match/qbase && \
+k=1; while test -e corpus-parts-work/p04/step2/setup-$k.jsonl; do \
+  perl /home/user/ps-work/doc/large-subset/tools/parts/part-run.pl /home/user/ps-work/corpus-work/parts/p04.ids -env tmp,random,mtime -base /runcompare -q -setup corpus-parts-work/p04/step2/setup-$k.jsonl -only @corpus-parts-work/p04/match/q.ids corpus-parts-work/p04/samples.jsonl corpus-parts-work/p04/samples.tsv corpus-parts-work/p04/match/qs$k || exit 1; k=`expr $k + 1`; done; \
+unshare -n "/usr/bin/perl" doc/large-subset/tools/large-subset-threeway.pl -shellspawn . -db doc/large-subset/tools/large-subset-match-calls.jsonl \
+  corpus-parts-work/p04/match/qbase corpus-parts-work/p04/match/qs* $T3 > corpus-parts-work/p04/match/threeway.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o doc/large-subset/tools/large-subset-match.tsv -calls doc/large-subset/tools/large-subset-match-calls.jsonl $Q $R > corpus-parts-work/p04/match.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -raw -record doc/large-subset/tools/large-subset-env-setups.tsv -calls doc/large-subset/tools/large-subset-match-calls.jsonl $Q $R > corpus-parts-work/p04/match-raw.txt
+40 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qbase: 40 of 40 selected, 6 s, status 0
+28 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs1: 28 of 28 selected, 4 s, status 0
+28 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs2: 28 of 28 selected, 4 s, status 0
+28 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs3: 28 of 28 selected, 4 s, status 0
+3 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs4: 3 of 3 selected, 3 s, status 0
+3 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs5: 3 of 3 selected, 3 s, status 0
+3 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs6: 3 of 3 selected, 3 s, status 0
+3 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs7: 3 of 3 selected, 3 s, status 0
+3 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs8: 3 of 3 selected, 4 s, status 0
+3 samples to run, 0 done before, -env mtime,random,tmp
+finished
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs9: 3 of 3 selected, 3 s, status 0
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs10: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs11: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs12: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs13: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs14: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs15: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs16: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs17: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs18: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs19: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs20: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs21: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs22: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs23: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs24: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs25: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs26: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs27: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs28: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs29: 0 of 0 selected, skipped
+part-run: /home/user/ps-work/corpus-work/parts/p04.ids corpus-parts-work/p04/match/qs30: 0 of 0 selected, skipped
+12 distinct calls by our shell; left out, made by other programs: none
+make[1]: Leaving directory '/home/user/ps-work'
+p04 end 2026-12-06T12:22:41Z rc=0 secs=483
