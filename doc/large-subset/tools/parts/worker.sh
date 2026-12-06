@@ -7,8 +7,8 @@
 # the same commit for a whole run: pass COMMIT=... in the environment to pin it) in /home/user/ps-work, outside the
 # session's clone (so that its stop hook sees a clean tree, and every container uses the same path, which the runs
 # record), unpacks the prepared inputs (prep.tar.xz beside this script, checked by prep.sha256), then for each part, in
-# order: make -j4 -f parts.mk part-PART; pushes RUN/PART.tar.xz (the part's directory, the shared inputs left out as
-# links), RUN/PART.log and RUN/PART.result ("PART ok rc=0 secs=N" or "PART fail rc=N secs=N") in one commit to branch
+# order: make -j4 -f parts.mk part-PART; pushes RUN/PART.tar.xz (the part's directory without its links to the shared
+# inputs), RUN/PART.log and RUN/PART.result ("PART ok rc=0 secs=N" or "PART fail rc=N secs=N") in one commit to branch
 # corpus-parts-results (plumbing only; retried when another worker pushed first).  Prints one line per part.
 set -u
 run=$1; shift
@@ -52,7 +52,8 @@ for p in "$@"; do
   esac
   rc=$? secs=$(( $(date +%s) - s ))
   [ "$rc" = 0 ] && line="$p ok rc=0 secs=$secs commit=$commit" || line="$p fail rc=$rc secs=$secs commit=$commit"
-  tar -cJf "/home/user/$p.tar.xz" -C corpus-parts-work "$p" 2>/dev/null   # links (the shared inputs) stay links
+  x=; for f in corpora samples.jsonl large-scan.jsonl samples.tsv drops.tsv parse.txt; do x="$x --exclude=$p/$f"; done
+  tar -cJf "/home/user/$p.tar.xz" $x -C corpus-parts-work "$p" 2>/dev/null   # without the links to the shared inputs
   cp "corpus-parts-work/$p.log" "/home/user/$p.log" 2>/dev/null || echo "(no log)" > "/home/user/$p.log"
   if push "$p" "$line" "/home/user/$p.tar.xz" "/home/user/$p.log"; then echo "reported: $line"; else echo "push failed: $line"; fi
 done

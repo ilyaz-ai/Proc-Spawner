@@ -3,7 +3,7 @@
 #   make -f PATH/parts.mk prep                 corpus-parse, corpus-provenance, and the parts (PARTS=40)
 #   make -j4 -f PATH/parts.mk part-p07         one part: every per-sample run of corpus-all for its samples
 #   make -f PATH/parts.mk job-endmodes         corpus-endmodes whole (44 samples; not worth cutting)
-#   make -f PATH/parts.mk job-env-variants     corpus-env-variants whole (below)
+#   make -f PATH/parts.mk job-env-variants     corpus-env-variants whole (below; about 7,700 samples)
 # A part runs corpus-run, corpus-qrun, corpus-calls, corpus-step2, corpus-step3 and corpus-match
 # with CORPUS=PW/pNN and CRUN=part-run.pl (the part's samples only, each in the worker the unsplit run gives it, one
 # runner at a time), in that order and one at a time (make -j1 inside: corpus-all's own order matters, see below);
@@ -13,8 +13,15 @@
 # corpus-env-variants, -step3 and -match read through -calls; corpus-env-variants removes rc0..rc3's files from
 # /tmp, /var/tmp and /dev/shm between its runs; threeway (inside corpus-step3 and corpus-match) uses rc9 and
 # /var/tmp/runcompare/three alone.
-# Left for the central step after the merge (merge.pl): corpus-runreport, corpus-threeway, corpus-builtins, the
-# reports, corpus-races (its samples come from step 3's match over every sample).
+# Left for the central step after the merge (merge.pl, then central.sh): corpus-calls, corpus-runreport,
+# corpus-threeway, corpus-builtins, the calls databases of step 3 and match, corpus-races (its samples come from step
+# 3's match over every sample), the reports (large-subset-rereport.sh).
+# Several machines: worker.sh, one list of parts per cloud session (results to branch corpus-parts-results).
+# Times measured on 2026-12-06 (4 processors): a part (1/40) 352 s here, 423 to 518 s in four child sessions;
+# job-env-variants 41 min with its base run of all its samples (now of its 1,266 sbase samples only); job-endmodes
+# 18 min; the central step on a tenth of the corpus 7.6 min, of which builtins 4.5 (45 min on the whole, 2026-11).
+# So 40 parts and the two jobs make about 6 hours of machine time: with N sessions about 6 h / N, but never under
+# job-env-variants' half hour; the central step after them, about 80 minutes.
 PD := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 PERL = perl
 CORPUS = corpus-work
@@ -45,14 +52,28 @@ $(PW)/%/.part-done :
 	echo "$* end `date -u +%FT%TZ` rc=$$rc secs=$$((`date +%s` - s))" >> $(PW)/$*.log; test $$rc = 0
 	touch $@
 
-# corpus-env-variants whole (its selections, 8,300 samples, are small: cut 40 ways most are empty, and its reports die on
-# an empty run): a part of its own, the samples of its codes, whose base run marks their CALLS for its -calls
+# corpus-env-variants whole (its selections, 7,721 samples in all, are small: cut 40 ways most are empty, and its
+# reports die on an empty run).  Its sbase runs read the CALLS marks of their samples (-calls): so first corpus-run and
+# corpus-calls for those samples (1,266) alone, then corpus-env-variants for all of its samples, in the same directory.
+CT = doc/large-subset/tools
+CPROVF = doc/large-subset/large-subset-provenance.tsv
 $(PDIR)/envvar.ids : $(CORPUS)/samples.tsv
-	{ $(PERL) doc/large-subset/tools/large-subset-ids.pl doc/large-subset/large-subset-provenance.tsv echo locale pipeline devfd \
-	    path-tmp path-random path-home path-mnt path-var path-dev; $(PERL) doc/large-subset/tools/large-subset-ids.pl \
-	    doc/large-subset/large-subset-provenance.tsv prog-status prog-output time; } | sort -u > $@
-job-env-variants : $(PDIR)/envvar.ids
-	$(MAKE) -f $(firstword $(MAKEFILE_LIST)) PSTEPS='corpus-run corpus-calls corpus-env-variants' part-envvar
+	{ $(PERL) $(CT)/large-subset-ids.pl $(CPROVF) echo locale pipeline devfd path-tmp path-random path-home path-mnt path-var path-dev; \
+	  $(PERL) $(CT)/large-subset-ids.pl $(CPROVF) prog-status prog-output time; } | sort -u > $@
+$(PDIR)/envvar-sbase.ids : $(CORPUS)/samples.tsv
+	$(PERL) $(CT)/large-subset-ids.pl $(CPROVF) prog-status prog-output time | sort -u > $@
+job-env-variants : $(PW)/envvar/.part-done
+$(PW)/envvar/.part-done : $(PDIR)/envvar.ids $(PDIR)/envvar-sbase.ids
+	mkdir -p $(PW)/envvar
+	for u in $(PUSERS); do id $$u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $$u || exit 1; done
+	for f in $(PINPUTS); do test -e $(CORPUS)/$$f && ln -sfn $(abspath $(CORPUS))/$$f $(PW)/envvar/$$f; done; true
+	s=`date +%s`; echo "envvar start `date -u +%FT%TZ`" >> $(PW)/envvar.log; \
+	flock /var/lock/corpus-part.lock sh -c "$(MAKE) -j1 -f Makefile CORPUS=$(PW)/envvar \
+	    CRUN='$(PERL) $(PD)part-run.pl $(abspath $(PDIR))/envvar-sbase.ids' corpus-run corpus-calls && \
+	  $(MAKE) -j1 -f Makefile CORPUS=$(PW)/envvar \
+	    CRUN='$(PERL) $(PD)part-run.pl $(abspath $(PDIR))/envvar.ids' corpus-env-variants" >> $(PW)/envvar.log 2>&1; rc=$$?; \
+	echo "envvar end `date -u +%FT%TZ` rc=$$rc secs=$$((`date +%s` - s))" >> $(PW)/envvar.log; test $$rc = 0
+	touch $@
 
 job-endmodes : $(PW)/endmodes/.part-done
 $(PW)/endmodes/.part-done :

@@ -13,7 +13,12 @@ post-0.14
         the worker of 3 of step 3's 4 q samples (their selection comes from
         each part's own match).  Not cut: corpus-env-variants and
         corpus-endmodes (jobs of their own), the threeway and builtins
-        databases and the reports (after the join).
+        databases, the races and the reports (central.sh, after the join).
+        Tried with two cloud sessions running two parts each: 17 minutes
+        from their start to the last part (a part 423 to 518 s there, 352 s
+        on one machine); the four parts joined, with the two jobs, went
+        through central.sh (7.6 minutes).  The 40 parts and the two jobs
+        are about 6 hours of machine time.
       - Makefile.PL: the metadata names the repository on GitHub and its
         Issues as the bug tracker (resources), so that MetaCPAN links them.
       - README.md cut back to summaries with links (7,775 words to about
