@@ -21,12 +21,23 @@ post-0.14
         now see their own process ids: /proc lists the runner's namespace,
         process 1 is the reaper (cat /proc/1/sched: perl, not the machine's
         init), and $$ is small.  CREC=DIR puts the records elsewhere, CPART
-        runs a part.  doc/large-subset/tools/parts/: parts.mk (70 jobs
-        none of which waits for another: 40 parts of the samples, the 15
-        runs of corpus-env-variants, the 15 of corpus-endmodes), worker.sh
-        (a cloud session's jobs at once, each pushed when done), merge.pl,
-        central.sh (the three-way calls and the reports, after the join),
-        prep.tar.xz.  Checked: four parts at once against one after another,
+        runs a part.  The reports also save what they read from the runs
+        (large-subset-runreport.pl, -matchreport.pl, -threeway.pl,
+        -builtins.pl: -save FILE; -load FILE... adds up several parts' in
+        place of reading the runs; threeway: -reuse DB, no call run again;
+        threeway and builtins: -order samples.jsonl, a call's examples the
+        first in the corpus's order).  doc/large-subset/tools/parts/:
+        parts.mk (70 jobs none of which waits for another: 40 parts of the
+        samples, the 15 runs of corpus-env-variants, the 15 of
+        corpus-endmodes), worker.sh (a cloud session's jobs at once, each
+        pushed when done), dispatch.sh (each job joined as it arrives,
+        merge.pl -a; each report started as soon as its runs are in),
+        central.mk (the reports, at once, from the parts' saves),
+        prep.tar.xz.  The whole corpus on 8 cloud sessions: 24 minutes 45
+        seconds from the start to the last job joined, then 15 seconds for
+        the reports (on 4 sessions: 47 minutes, then 159 seconds reading the
+        joined runs); the reports from the saves and from the joined runs
+        the same, all 27, byte for byte.  Checked: four parts at once against one after another,
         the same records but chance (the order of log lines and messages,
         bash's time), 245 s against 739 s on 4 processors; a runner isolated
         against one not, on 200 samples, the same records but chance, 10 s
