@@ -1,0 +1,11 @@
+env-v-private start 2026-12-07T06:22:09Z
+make[1]: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+make[1]: Entering directory '/home/user/ps-work'
+mkdir -p corpus-parts-work/env-v-private && flock /run/lock/corpus-users.lock sh -c 'for u in rc0 rc1 rc2 rc3 rc9; do \
+  id $u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u || exit 1; done' && touch corpus-parts-work/env-v-private/users.done
+"/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- Spawner.bs blib/arch/auto/Proc/Spawner/Spawner.bs 644
+D=corpus-parts-work/env-v-private/env; r=v-private; mkdir -p $D/$r; codes=; for v in posix:echo utf8:locale sigpipe:pipeline noproc:devfd tmp:path-tmp random:path-random private:path-home,path-mnt,path-var dev:path-dev; do codes="$codes `echo $v | cut -d: -f2 | tr , ' '`"; done; "/usr/bin/perl" doc/large-subset/tools/large-subset-ids.pl doc/large-subset/large-subset-provenance.tsv $codes > $D/ids-$r.txt && e= && case $r in v-*) n=${r#v-}; c=`for v in posix:echo utf8:locale sigpipe:pipeline noproc:devfd tmp:path-tmp random:path-random private:path-home,path-mnt,path-var dev:path-dev; do case $v in $n:*) echo $v | cut -d: -f2 | tr , ' ';; esac; done`; "/usr/bin/perl" doc/large-subset/tools/large-subset-ids.pl doc/large-subset/large-subset-provenance.tsv $c > $D/ids-$r-part.txt && e="-env $n -part $D/ids-$r-part.txt";; esac && sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl  -j 4 -base /runcompare  $e -only @$D/ids-$r.txt corpus-parts-work/env-v-private/samples.jsonl corpus-parts-work/env-v-private/samples.tsv $D/$r && touch corpus-parts-work/env-v-private/env/v-private/.done
+576 samples to run, 0 done before, -part 576, -env private
+finished
+make[1]: Leaving directory '/home/user/ps-work'
+env-v-private end 2026-12-07T06:24:54Z rc=0 secs=165
