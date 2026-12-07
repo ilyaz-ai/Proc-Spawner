@@ -57,6 +57,12 @@ post-0.16
         t/parsers.t has 1,139 snippets, not 1,117 (also in
         test-pools.md).  One test is TODO on Linux (X118).  No count of a
         record changes.  CLAUDE.md: how the three parsers share their code.
+        Reworded, where the readers could not restate the text: the
+        paragraph on the code the runs were made with (a list of ten
+        known issues; they are in this file, under 0.15); "the stand-ins
+        of decision D6" (said in words); TODO's item A5 told apart from
+        the ruling A5; the 1,543 rejected snippets against the 1,487
+        rejected now, said where the part begins.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
