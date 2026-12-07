@@ -1,6 +1,6 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
-post-0.14
+0.15  2026-12-07
       - The corpus runs of 2026-12-07 (main after the merges of 2026-12-04,
         in parts on 8 machines) are the records now: collection
         proc-spawner/2026-12-07-post-0.14-parts of Proc-Spawner-results,
@@ -1172,6 +1172,39 @@ post-0.14
         Under Wine the seven Windows test files, 333 tests (7 more).
         Not run again: t/runner.t; of the code only the lines of X112 to
         X116 changed.  The corpus was not run.
+      - Tests of the release (2026-12-07): make disttest, 27 files, 903
+        tests, PASS; the same with /proc hidden, 900 tests, PASS;
+        t/flavors.pl, 903 tests in each of the four approaches (as built;
+        posix_spawn with the redirections only; fork; system1 through Run
+        0.07), all PASS (doc/test-results/linux-flavors.txt, and per test
+        linux-flavors-by-test.txt).  Under Wine 9 with Strawberry Perl
+        5.38.2.2 (built with its own gcc and gmake): the seven Windows test
+        files, 333 tests, PASS; t/flavors.pl, 3 of 3 approaches pass
+        (wine-flavors.txt, wine-flavors-by-test.txt: system1 has the same 5
+        TODO failures as 0.14).  Not run again: t/missing-matrix.pl (its
+        records are 0.14's), t/runner.t (root; its 76 tests passed
+        on 2026-12-07 before the version change).
+      - The parse results' digest (large-subset-state.md, section 3) is
+        fdd8b2d7dbf3fb4af2505c850b26606fc5f425274b3b50bce9c6455f69257283;
+        it differs from post-0.14's (285be30b...) only in $VERSION.
+      - Since 0.14: decision D7, POSIX.1-2024 first: where POSIX.1-2024
+        specifies a behaviour, ShellSpawn follows it (cd "" an error, . of a
+        directory ends the shell, kill from command -p's PATH, ...), and
+        the large parser takes $'...', ;&, read -d and cd -e (40,465
+        snippets of the corpus accepted, 56 more); the rulings R2 and R3; in
+        ShellSpawn characters, not bytes, in UTF-8 locales, jobs naming a
+        signal, read from a file by blocks, loops of builtins faster (X89),
+        X88, X101, X102, X103, X110, X112 to X115; in Proc::Spawner X113,
+        X116; on Windows X77; the modules' POD is their reference, with a
+        part on POSIX conformance; the corpus runner keeps each run's
+        record out of its reach and gives it an empty /home, /root and
+        /tmp (X79, X86), and runs every step at once on one machine or in
+        parts on several (25 minutes on 8 machines); the measurement tools'
+        faults X87, X104, X106, X107, X117 fixed; the corpus run again
+        (2026-12-07, collection proc-spawner/2026-12-07-post-0.14-parts of
+        Proc-Spawner-results): 38,545 of the 40,465 snippets alike in
+        every environment, 1,851 legalized, 49 chance, 7 open; every
+        document states these runs' counts.
 
 0.14  2026-11-27
       - Six records no longer ship a column that the tools make again from

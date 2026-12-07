@@ -478,7 +478,7 @@ what system1 gives a child there:
 
 ### <a id="my-the-test-records"></a>The test records
 
-- **Checked again** (2026-11-17, post-0.12), and recorded: [`t/flavors.pl`](../t/flavors.pl) and
+- **Recorded** (the approaches: 0.15; the matrices: 0.14): [`t/flavors.pl`](../t/flavors.pl) and
   [`t/missing-matrix.pl`](../t/missing-matrix.pl), run with `-o` at each release, record only what did not pass, so a
   record of just its header means every one passed. All pass:
   - on Linux, the four approaches ([`test-results/linux-flavors.txt`](test-results/linux-flavors.txt)) and the matrix's 23
@@ -491,32 +491,34 @@ what system1 gives a child there:
   [`t/flavors-compare.pl`](../t/flavors-compare.pl) puts the flavors side by side
   ([`test-results/linux-flavors-by-test.txt`](test-results/linux-flavors-by-test.txt),
   [`test-results/wine-flavors-by-test.txt`](test-results/wine-flavors-by-test.txt); the test files only). No test
-  failed in any flavor. Both are of 2026-11-26 (0.14); under Wine the seven Windows test files, `t/options.t` among them.
+  failed in any flavor. Both are of 2026-12-07 (0.15); under Wine the seven Windows test files, `t/options.t` among them.
 
   | Flavor | Linux: ok | Linux: skipped | Wine: ok | Wine: skipped | Wine: TODO failing |
   |---|---|---|---|---|---|
-  | as built | 330 | 4 | 219 | 25 | 0 |
-  | the redirections only | 318 | 16 | 219 | 25 | 0 |
-  | fork | 316 | 18 | – | – | – |
-  | system1 | 306 | 28 | 214 | 29 | 5 |
+  | as built | 883 | 20 | 300 | 33 | 0 |
+  | the redirections only | 866 | 37 | 300 | 33 | 0 |
+  | fork | 856 | 47 | – | – | – |
+  | system1 | 846 | 57 | 295 | 37 | 5 |
 
-  - On Linux no TODO test applies, and each flavor has 334 tests. 4 are skipped in every flavor (3 are for Windows; 1
-    is not for root). fork skips `pgroup => 0` and `setsid` (2 tests; refused: the child does nothing between fork
-    and exec, F1 in [`TODO`](../TODO.md)), and the 12 tests of `closefrom` taken as missing, which need a posix_spawn
-    that does `dup2`, `close` and `open` itself: 4+2+12=18. system1 skips those 14 and `sigignore`, `rlimit`, `nice`
-    (10 tests; also refused: their wrappers in C, M1, are around `posix_spawn` and fork only): 4+14+10=28. The approach
-    with the redirections only, which marks every other setting missing, skips `pgroup => 0`, `setsid` and those 10:
-    4+2+10=16; the 12 tests of `closefrom` run there.
+  - On Linux no TODO test applies, and each flavor has 903 tests (7 test files more are skipped whole: for Windows,
+    or for a release or a root run). 20 are skipped in every flavor: 13 need a locale that this machine lacks, 3 are
+    for Windows, 3 check commits of the repository the work was done in before 2026-11-28, which is not public, and 1
+    is not for root. The redirections only, which marks every other setting missing, skips also `sigignore` 4,
+    `nice` 4, `rlimit` 2, `setsid` 1, `pgroup => 0` 1 and the 5 tests of `pidfd` (pidfd_spawn): 20+17=37. fork skips
+    `setsid`, `pgroup => 0` (refused: the child does nothing between fork and exec, F1 in [`TODO`](../TODO.md)), the
+    5 of `pidfd`, the 12 of `closefrom` taken as missing, which need a posix_spawn that does `dup2`, `close` and
+    `open` itself, and the 8 examples of the modules' SYNOPSIS, which need posix_spawn: 20+1+1+5+12+8=47. system1
+    skips those and `sigignore`, `nice`, `rlimit` (10 tests; also refused: their wrappers in C, M1, are around
+    `posix_spawn` and fork only): 47+10=57.
   - Under Wine, system1's 5 TODO failures all come from Perl's own spawn: exact argv and a batch file
     ([`t/windows.t`](../t/windows.t)), and three lines of [`t/portable.t`](../t/portable.t) with `"` in an argument of
-    `sh` ([`perl-win32-system-bugs.md`](perl-win32-system-bugs.md), 1). Its skips: `kill_with_parent` (no job) and
-    `new_group` (always a new group). Its other differing tests: fd 3 is unsupported, and at most 60 children ran at
-    once there (Perl's table has 64 places; the other 4 under Wine: not traced). The flavors do not run the same
-    tests (some exist in one flavor only), so their sums differ: 244, 244 and 248 under Wine.
+    `sh` ([`perl-win32-system-bugs.md`](perl-win32-system-bugs.md), 1). Its skips beyond the others' 33:
+    `kill_with_parent` (no job) and `new_group` (always a new group), 2 each. Its other differing tests: fd 3 is
+    unsupported, and at most 60 children ran at once there (Perl's table has 64 places; the other 4 under Wine: not
+    traced). The flavors do not run the same tests (some exist in one flavor only), so their sums differ: 333, 333
+    and 337 under Wine.
 - **Under Wine** the tests must run with Windows' own standard handles (`cmd /c "perl t\windows.t > out.txt"`): Wine's
-  handles for a Linux stdout cannot be fdopened (EINVAL), which Run's saving of fd 1 needs. The earlier counts
-  (2026-11-14: 179, 179 and 181 under Wine, 156 per approach on Linux; post-0.08: the suite through Run, and
-  [`t/windows.t`](../t/windows.t) through both primitives) are in [`Changes`](../Changes). OS/2 and VMS are not tested.
+  handles for a Linux stdout cannot be fdopened (EINVAL), which Run's saving of fd 1 needs. OS/2 and VMS are not tested.
 
 ### <a id="my-the-windows-primitive"></a>The Windows primitive
 
