@@ -10,9 +10,8 @@ use strict; use warnings; use Proc::ShellSubset::Small;
 # module's %ALSO (which its command, redir, simple and xc call), wraps three of its word handlers (%DO), its
 # shell, pipeline and name, and its '$' (%EX).  Proc::ShellSubset::Large adds its own in the same way, inside middle().
 #
-# POSIX.1-2024 marks (D7), as in Proc::ShellSpawn: [XCU 2.x] specified, done as specified; [XCU x unspec: RULE] and
-# [... impl-def: RULE] left open there, RULE decides ('refused': the string goes to sh); [subset: refused] specified but
-# outside this grammar (sh runs it); [not POSIX: who] an extension; [≠POSIX x] a departure.  A refusal is no departure.
+# POSIX.1-2024 marks (D7): as in Proc::ShellSubset::Small, which says how to read them and holds those of its own code; here
+# are those of what the options add.
 #
 # (The tree: List, AndOr, Pipeline, Command, Redir, Word, Part, as the POD's section THE TREE defines them.)
 

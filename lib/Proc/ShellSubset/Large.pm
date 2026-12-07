@@ -7,7 +7,7 @@ use strict; use warnings; use Proc::ShellSubset; use List::Util qw(pairs pairval
 # there.  It first asks Proc::ShellSubset (with if while for case read assign param_ops on); only if that rejects the
 # string does it parse it again by the large grammar: Proc::ShellSubset's own code with some of its subs and tables
 # replaced for the time of the parse.
-# POSIX.1-2024 marks: as in Proc::ShellSubset.
+# POSIX.1-2024 marks: as in Proc::ShellSubset::Small.
 
 my @OPTS = qw(if while for case read assign param_ops);
 sub parse {
