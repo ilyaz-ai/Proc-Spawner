@@ -71,7 +71,7 @@ my %PFX = (dash => qr/(?:\/\S*\/)?dash: \d+: /, bash => qr/(?:\/\S*\/)?bash: (?:
 sub norm { my ($r, $sh) = @_; my %n = %$r;
   $n{err} =~ s/$PFX{$sh}//g;                   # dash and bash: also inside a line, where pipeline elements' messages mixed
   $n{err} = join '', sort split //, $n{err} =~ s/\n//gr;   # so the messages compare as a multiset of characters
-  $n{rec} = join "\n", sort split /\n/, $n{rec};   # pipeline elements log in any order
+  $n{rec} = join "\n", sort split /\n/, ($n{rec} // '') =~ s/\n\z//r, -1;   # pipeline elements log in any order; empty lines kept (X117)
   \%n }
 sub classify { my $s = shift;   # the class of one sample, and the parts that differ
   my ($d, $b, $o) = map norm($s->{$_}, $_), qw(dash bash shellspawn);

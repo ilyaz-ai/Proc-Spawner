@@ -1,6 +1,19 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
 post-0.14
+      - Fixed X117 (ours, the base run's report): large-subset-runreport.pl
+        lost the empty line that an argument's newline makes in the calls'
+        log when that call was logged last in one shell only, so NB:738 (in
+        the runs of 2026-12-02 too) and NB:976 counted as ShellSpawn as
+        neither where it is as bash; the empty lines are kept now, as the
+        match report already did.  Test: t/runreport.t.
+        large-subset-rereport.sh gives builtins -order, as corpus.mk does,
+        so that the stored runs give the record as the run wrote it (the
+        examples named first in the corpus's order).
+        large-subset-match-known.tsv: NB:12523 in step 3's setup control/s3
+        is chance (find's * against the file that sort's >> creates in the
+        same pipeline; by hand, 100 runs each: dash saw it 19 times, bash
+        13, ShellSpawn 0).
       - corpus-all in parallel (branch corpus-parts, merged), on one
         machine and on several.  make -j N corpus-all runs every step as
         soon as what it needs is there: each tool that runs samples (the
