@@ -151,7 +151,7 @@ Wine only; not on Windows before 8, nor on ReFS or FAT.
 | `perl Makefile.PL`, `gmake`, `gmake test` of [`t/loop.t`](../t/loop.t), [`t/windows.t`](../t/windows.t), [`t/parsers.t`](../t/parsers.t), [`t/programs.t`](../t/programs.t), [`t/portable.t`](../t/portable.t) with Strawberry Perl's own gcc, under Wine | pass |
 | [`t/portable.t`](../t/portable.t), Windows only (post-0.10): 19 lines with Windows' own paths, their output written by hand ([below](#my-the-windows-only-lines)) | under Wine (2026-11-19): pass through `win_spawn.h`; through `system1` the one line `sh -c TEXT NAME ARGS` is TODO (Perl's argv bug), as below |
 | Linux: the whole suite, also through Run (`PROC_SPAWNER_MISSING="posix_spawn fork"`) | pass |
-| the large subset: the 40,410 snippets of the corpus runs ([`README.md`](../README.md#my-how-close)), in both ways, against the base run on Linux of 2026-11-17 ([below](#my-the-large-subset-under-wine)) | under Wine 9.0 with Strawberry Perl 5.38.2 (the code of post-0.12): through `win_spawn.h` 39,834 the same and 357 the same apart from how paths are written; 134 say nothing (Linux itself gives no stable result); 6 differences made by the test setup; 79 differences found on Windows, one of them our known bug X71. Through `system1` 39,481, 348, 134, 5 and 442, 368 of these from Perl's own `system` |
+| the large subset: the 40,410 snippets of the corpus runs ([`README.md`](../README.md#my-how-close)), in both ways, against the base run on Linux of 2026-11-17 ([below](#my-the-large-subset-under-wine)) | under Wine 9.0 with Strawberry Perl 5.38.2 (the code of post-0.12): through `win_spawn.h` 39,833 the same and 357 the same apart from how paths are written; 135 say nothing (Linux itself gives no stable result); 6 differences made by the test setup; 79 differences found on Windows, one of them our known bug X71. Through `system1` 39,480, 348, 135, 5 and 442, 368 of these from Perl's own `system` |
 
 ### <a id="my-the-windows-only-lines"></a>The Windows-only lines of `t/portable.t`
 
@@ -214,9 +214,9 @@ the `win_spawn.h` count, adding the snippets of the `win_spawn.h` row that are i
 
 | Snippets | `win_spawn.h` | `system1`: its count + those of the `win_spawn.h` row that are in (c) through `system1` |
 |---|---:|---:|
-| The same result on Windows as on Linux | 39,834 | 39,481 + 353 = 39,834 |
+| The same result on Windows as on Linux | 39,833 | 39,480 + 353 = 39,833 |
 | The same, apart from how paths are written | 357 | 348 + 9 = 357 |
-| Says nothing: Linux itself gives no stable result | 134 | 134 |
+| Says nothing: Linux itself gives no stable result | 135 | 135 |
 | Differences made by the test setup, not by Windows: | [=6] | [=5 + 1 = 6] |
 | &nbsp;&nbsp;(s1) both test runners stop a file at 20 MB; under Wine, a pipeline of Git for Windows' programs does not get there within the 5 seconds | 3 | 3 |
 | &nbsp;&nbsp;(s2) on Linux, `PATH` holds the test runner's recorders, shell scripts, which `.` can read | 1 | 1 |
@@ -237,10 +237,10 @@ post-0.14): without them every start of a program warned.
 
 ² The choices of [section 1](#my-section-1) of this document.
 
-<a id="my-the-same-snippets-through-both-ways"></a>**The same snippets through both ways.**  Outside the 368 of (c), the two ways do not differ, snippet by snippet, not only in counts: each of the other 40,042 snippets is in the same row through both (checked 2026-11-28 in `tables/after-s1-portablegit/rows-*.tsv` and `cmp-*.tsv` of the collection; 352 + 9 + 4 + 1 + 1 + 1 = 368 come from the rows same, paths, (a), (s3), (d), and the snippets of the first row that are the same as the Linux runs repeated where Windows ran).  One minor peculiarity, due to the names of system files, within the first row: `NB:3850`, `find /usr/* -size 0c -exec rm {} \;`, lists `/usr`, and the container that ran Windows has MinGW there (`/usr/i686-w64-mingw32`).  The base run's `posix_spawn` part (2026-11-17) was made in a container without MinGW, its `system1` part (2026-11-18) in one with MinGW.  So through `win_spawn.h` the snippet matches only the Linux runs repeated where Windows ran (counted as the same, since the difference is the machine's, not Windows'), and through `system1` the base run itself.  Of the snippets that match only those repeated runs, there are thus 15 through `win_spawn.h` and 13 = 15 - 1 - 1 through `system1` (one is in (c) there).  Variability is taken into account: every snippet that differed ran 5 times on each side, and "says nothing" holds the 134 that gave more than one result on Linux (47 of chance, 13 that never end, 74 more in repeated Linux runs); `NB:3850` gave one result in every run (`variability.tsv` of the collection: stable).
+<a id="my-the-same-snippets-through-both-ways"></a>**The same snippets through both ways.**  Outside the 368 of (c), the two ways do not differ, snippet by snippet, not only in counts: each of the other 40,042 snippets is in the same row through both (checked 2026-11-28 in `tables/after-s1-portablegit/rows-*.tsv` and `cmp-*.tsv` of the collection; 352 + 9 + 4 + 1 + 1 + 1 = 368 come from the rows same, paths, (a), (s3), (d), and the snippets of the first row that are the same as the Linux runs repeated where Windows ran).  One minor peculiarity, due to the names of system files, within the first row: `NB:3850`, `find /usr/* -size 0c -exec rm {} \;`, lists `/usr`, and the container that ran Windows has MinGW there (`/usr/i686-w64-mingw32`).  The base run's `posix_spawn` part (2026-11-17) was made in a container without MinGW, its `system1` part (2026-11-18) in one with MinGW.  So through `win_spawn.h` the snippet matches only the Linux runs repeated where Windows ran (counted as the same, since the difference is the machine's, not Windows'), and through `system1` the base run itself.  Of the snippets that match only those repeated runs, there are thus 15 through `win_spawn.h` and 13 = 15 - 1 - 1 through `system1` (one is in (c) there).  Variability is taken into account: every snippet that differed ran 5 times on each side, and "says nothing" holds the 135 that gave more than one result on Linux (48 of chance, 13 that never end, 74 more in repeated Linux runs); `NB:3850` gave one result in every run (`variability.tsv` of the collection: stable).
 
-The rows are disjoint: in each way, each snippet is in one row.  39,834 + 357 + 134 + 6 + 79 = 40,410 and 39,481 +
-348 + 134 + 5 + 442 = 40,410.  The counts are in [`test-results/wine-large-subset.txt`](test-results/wine-large-subset.txt);
+The rows are disjoint: in each way, each snippet is in one row.  39,833 + 357 + 135 + 6 + 79 = 40,410 and 39,480 +
+348 + 135 + 5 + 442 = 40,410.  The counts are in [`test-results/wine-large-subset.txt`](test-results/wine-large-subset.txt);
 the records, the tables per snippet and the tools are in repository `ilyaz-ai/Proc-Spawner-results`,
 [`proc-spawner/2026-11-19-post-0.12-wine/`](https://github.com/ilyaz-ai/Proc-Spawner-results/tree/main/proc-spawner/2026-11-19-post-0.12-wine).
 
@@ -256,13 +256,13 @@ the records, the tables per snippet and the tools are in repository `ilyaz-ai/Pr
   Written as `/x/y`, with the quotes some programs put around such a path taken off on both sides, nothing else
   differs.  Windows accepts both forms.
 - **Says nothing: Linux itself gives no stable result.**  These snippets give more than one result on Linux alone, so
-  a comparison with one Linux run says nothing, whatever the Windows result.  They are the same 134 in both ways:
-  - 47 that the project's runs (of 2026-12-02, on the branch `posix-first`) found to be chance (process IDs, times, the environment's variables, races);
+  a comparison with one Linux run says nothing, whatever the Windows result.  They are the same 135 in both ways:
+  - 48 that the project's runs (of 2026-12-07, on `main`) found to be chance (process IDs, times, the environment's variables, races). With the runs of 2026-12-02 they were 47: `echo $(date) "1" | tee -a log.csv`, chance then, is not now, and counts in the first row (its Windows result is Linux's); the `zenity` subshell and `find $DiskName … | sort … >> $TMPFILE`, in the first row then, are chance now;
   - 13 that never end;
   - 74 more that gave more than one result in Linux runs of one setup, in any record kept (the times of new files in
     `ls -l`, a name made of `$$`, `date` in a file name, how long `grep -R ... /` takes, races).
 
-  47 + 13 + 74 = 134.
+  48 + 13 + 74 = 135.
 - **(s1) both test runners stop a file at 20 MB (`prlimit --fsize`); under Wine, a pipeline of Git for Windows'
   programs does not get there within the 5 seconds.**  `yes 0 | sed '1~2s/0/1/'` and 2 more like it write without end.
   On Linux the limit stops them within about a second (status 153, SIGXFSZ).  Under Wine the same limit stops a Windows
