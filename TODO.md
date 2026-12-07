@@ -100,8 +100,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
     before it ends and the run killed in the shells; decided (A18, the
     user, 2026-11-12): the runner waits for them too, up to 5 s (-after).
     Then 27 the same in every run, 6 races (chance); X55 found and fixed.  Partially decided now
-    3,525 of the 3,622 undecided (before D7 3,507 of 3,600; 3,508 of 3,601
-    before X106's fix); the other 97 (93 before D7), which the setups left
+    3,525 of the 3,622 undecided; the other 97, which the setups left
     out, are classified by Claude reading them (item 19).
 ```
 
@@ -183,14 +182,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
     calls are bash's without the empty field; nothing else.  (Until X87,
     a fault of the counting program, was fixed post-0.14, the record had
     22 more here: 19 covered by A5, 1 by B2, and 2 now in item 13.)
-    Decided by D7 (POSIX first, 2026-12-01; made on the branch
-    posix-first, merged into main on 2026-12-04):
+    Decided by D7 (POSIX first, 2026-12-01):
     POSIX.1-2024 2.6.1, "If the word being expanded consists
     of only the <tilde> character and HOME is set to the null string, this
     produces an empty field (as opposed to zero fields)".  The row of
-    large-subset-match-known.tsv is a ruling D7 since 2026-12-02 (item D7
-    in part B); the runs of 2026-12-02 count the 66 legalized, and
-    the documents say so.  (Decided; the item stays here because the
+    large-subset-match-known.tsv is a ruling D7 (item D7 in part B); the
+    corpus runs count the 66 legalized.  (Decided; the item stays here because the
     documents link to it.)
 ```
 
@@ -205,11 +202,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
     after a #! line (dash: empty); [^...] also in step 3 (mv
     /mnt/usbdisk/[^l]* ...);
     races between the elements of a pipeline: ls -a | tee output.file,
-    and since the runs of post-0.11 cat lol | sed ... > lol (sed's
-    redirection empties lol before or after cat reads it) and NB:12523,
-    find $DiskName ... | sort ... >> $TMPFILE given "two  words *"
-    (find's pattern sees the file sort's redirection makes, or not); each
-    came out otherwise in another run.  Decided 2026-12-01 as the ruling
+    cat lol | sed ... > lol (sed's redirection empties lol before or after
+    cat reads it) and NB:12523, find $DiskName ... | sort ... >> $TMPFILE
+    given "two  words *" (find's pattern sees the file sort's redirection
+    makes, or not); each comes out otherwise from run to run, and the list
+    of known differences names each chance.  Decided 2026-12-01 as the ruling
     R2 (each step by a decided ruling, the whole neither shell's, is
     legalized): NB:4365 and TL:common/nix.md:11 with HOME unset (~ as bash,
     G16; the failed redirection's status 2 as dash, A5), and the fuzzer's
@@ -220,26 +217,21 @@ and how to go on: doc/large-subset/large-subset-review.md.
     ShellSpawn found in 26 of them, fixed; the branch post-0.13-todo
     merged (cd - twice as dash, legalized by A5; exec command no longer
     accepted, D1); the zenity snippet done by D3 (A17).  Run again after
-    these (large-subset-rerun.sh): 38 still have no ruling; the full runs
-    of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
-    of 2026-12-01 the same 38 and TL:common/du.md:33; with D7,
-    the runs of 2026-12-02 the same less the 2 of fdmulti,
-    which a ruling D7 legalizes (XCU 2.7); those of 2026-12-07 (main)
-    the same as those of 2026-12-02.
+    these (large-subset-rerun.sh): 38 had no ruling; with them
+    TL:common/du.md:33 (rule E's caret, shown by the stand-ins of D6).  The
+    2 of fdmulti are legalized by a ruling D7 (XCU 2.7).
     Decided 2026-12-03 as the ruling R3 (X54's question): cd with more
     than one operand, written in the text (NB:10012, cdargs) or made by an
     expansion (30 samples where a program's answer gives cd its operands,
     cd $(find . -name config)): "too many arguments", status 1, as bash,
     by default; PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore gives dash's way
     (the first operand); the 31 legalized by lines of
-    large-subset-match-known.tsv in their environments as bash (not
-    legalized 38 -> 7; before D7, 41 -> 10).  Proposal for the rest:
-    8 are covered by decided rows of rule E (caret: NB:5607, two
-    ShellCheck tests and, since
-    the runs of 2026-12-01, TL:common/du.md:33 (.[^.]*);
-    returnout 1; fdmulti 2, NB:6724 among them; lineno 1) that
-    large-subset-match-known.tsv has no line for: confirm them, then a
-    line each.
+    large-subset-match-known.tsv in their environments as bash (the 31
+    legalized).  Proposal for the rest, the 6 not legalized in the corpus
+    runs: they are covered by decided rows of rule E (caret: NB:5607, two
+    ShellCheck tests and TL:common/du.md:33 (.[^.]*); returnout 1; lineno
+    1) that large-subset-match-known.tsv has no line for: confirm them,
+    then a line each.
 ```
 
 <a id="my-a15"></a>
@@ -464,13 +456,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
    read), since nothing can be put back there; a round of while read
    over a file is still about 80 us, half of it outside read.  The
    writes and reads at once are POSIX only (Windows: the loop, as
-   before).  The branch's make
-   corpus-all of 2026-12-02 (c8492ca) covers X89 step 2, X101, X102: one
-   change shows, the order in which a pipeline's elements start (NB:5776,
-   a race; both outcomes are dash's and bash's too).
-   X87 and X88 are fixed and run: make corpus-all of 2026-12-01
-   (Proc-Spawner-results, collection 2026-12-01-post-0.14); X88 moved
-   NB:11515 and NB:12383 in one setup of step 3 each, as foreseen.
+   before).  In the corpus
+   runs X89 step 2 shows in one place, the order in which a pipeline's
+   elements start (NB:5776, a race; both outcomes are dash's and bash's
+   too).  X87 and X88 are fixed; X88's fix shows in NB:11515 and NB:12383,
+   in one setup of step 3 each.
 ```
 
 <a id="my-b-parameter-word-unset-or-null"></a>
@@ -487,9 +477,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    BUG of dash and of bash, still in dash 0.5.13.6, bash 5.3.20 and
    5.4-devel (built from source, 2026-12-01): in the reports of
    Proc-Spawner-results (dash section 12, bash section 6), for the user
-   to file.  Before D7 the match
-   counted the snippet open (large-subset-match-known.tsv); a ruling D7
-   legalizes it (2026-12-02).
+   to file.  A ruling D7 legalizes the snippet (2026-12-02).
 ```
 
 <a id="my-b-d7-posix-first-the"></a>
@@ -514,22 +502,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
    ASCII members only.  Not checked: a collating element or an
    equivalence class in a bracket expression ([.ch.], [=a=]).
    The parser pass is done (X100, X99), its parse results recorded
-   (40,465 accepted, 56 more).  D7 was made on the branch posix-first,
-   merged into main on 2026-12-04; in the documents, written before
-   that, "this branch" is the code with D7 and "main" the code without
-   it.  The corpus runs with D7: make
-   corpus-all of 2026-12-02 (c8492ca), stored as
-   proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
-   records stamped; the documents' run counts are of these runs, with
-   where they differ from main's of 2026-12-01 (legalized 1,821, chance 48, not
-   legalized 38; since R3, 2026-12-03, 1,852 and 7).  The runs of
-   2026-12-07 on main (after the merge) replace them: legalized 1,851,
-   chance 49, not legalized 7 (the same 7).  Added to
+   (40,465 accepted).  The corpus runs with D7: make corpus-all of
+   2026-12-07, stored as proc-spawner/2026-12-07-post-0.14-parts in
+   Proc-Spawner-results, its records stamped: legalized 1,851, chance 49,
+   not legalized 7.  Added to
    large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
    decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
    (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,
    42> (2.7: n is "one or more digits", item 13's fdmulti, NB:6724 and
-   prop_checkBashisms47); and from the review of the branch's runs: cd ""
+   prop_checkBashisms47); and from the review of the corpus runs with D7: cd ""
    an error (cd OPERANDS; 13 snippets), dot-dot after no directory (cd
    8.b.i), . of a directory (2.15 dot, 2.8.1; 3), and the forms the parser
    now takes, as bash: $'...' (2.2.4; 20, and NB:6670 with A5), read -d
@@ -541,25 +522,10 @@ and how to go on: doc/large-subset/large-subset-review.md.
    rows decide.
 ```
 
-<a id="my-b-the-runner-after-x79-and-x86"></a>
+<a id="my-b-under-base-a-run-still-sees"></a>
 
 ```text
- - The runner after X79 and X86 (pspawn-known-issues.md: a run's record
-   where the run cannot change it; /home, /root and /tmp empty in every
-   run): done 2026-12-07.  The corpus ran on main (in parts, on 8
-   machines: test-pools.md, section 0), stored as the collection
-   proc-spawner/2026-12-07-post-0.14-parts of Proc-Spawner-results, its
-   records stamped and the documents' counts brought in line (make
-   docs-check).  Against the runs of 2026-12-02 every snippet that moved
-   did so by timing or chance, or by X106's fix (2026-12-03), which these
-   runs are the first to show; X86 shows as the variant tmp finding
-   nothing left to change; X117 (the base run's report) was found and
-   fixed on the way.  The executor's changes of 2026-12-04 changed no
-   snippet's group.
-   Left: the documents' comparisons of "this branch" with "main",
-   written before the merge of 2026-12-04, turned into since and before
-   D7 (each document says at its head what the two words mean).
-   Not hidden yet: under BASE a run still sees the other workers'
+ - The corpus runner: under BASE a run still sees the other workers'
    directories with their files of the moment (a snippet that lists /
    or goes up from its directory: a source of chance).
 ```
@@ -837,7 +803,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    return || shift, A13); a background job that sends a signal to $$
    ends with the main shell in ShellSpawn, while in the shells it is another
    process and goes on (X2's kind).  Not looked at: the 456 where all three differ.
-   Seed 4 (2026-12-04, main after the merges, -j 3, 25 minutes: 56,371
+   Seed 4 (2026-12-04, -j 3, 25 minutes: 56,371
    strings, 51,250 accepted; it found X110): of the 1,092 where dash and
    bash agree and ShellSpawn not, 1,001 hold the piece command -v echo
    (since D7 ShellSpawn answers with the path, by decision: the piece is

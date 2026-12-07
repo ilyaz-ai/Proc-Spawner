@@ -184,11 +184,9 @@ waits.
 The large subset is the 40,410 snippets of shell text with which [`README.md`](../README.md#my-how-close) measures
 `Proc::ShellSpawn` against the shells dash and bash.  The base run is the project's run of them on Linux (`make
 corpus-all`, 2026-11-17; its `system1` part 2026-11-18).  Here each snippet was run by `Proc::ShellSpawn` under Wine
-9.0, with Strawberry Perl 5.38.2 and the code of post-0.12, in both ways of starting a program (the Linux runs were
-made again on 2026-11-22 and on 2026-12-01, over the 40,409 snippets the code accepts since post-0.13, and on 2026-12-02 on the
-branch `posix-first`, over the 40,465 its parser accepts; the Windows runs were not, so this part compares with the Linux runs
-of 2026-11-17, and takes from the runs of 2026-12-02 only the list of the snippets they found to be chance or never ending,
-among the 40,409 that the Windows runs had):
+9.0, with Strawberry Perl 5.38.2 and the code of post-0.12, in both ways of starting a program (the Windows runs were not made again, so this part compares with the Linux runs
+of 2026-11-17, and takes from the project's runs of 2026-12-07 only the list of the snippets they found to be chance or
+never ending, among the 40,410 that the Windows runs had):
 
 - by `posix_spawn`: on Windows the module's own, [`win_spawn.h`](../win_spawn.h);
 - by Perl's own `system` (`system1`), which the module uses, with the module Run, where there is neither `posix_spawn`
@@ -257,7 +255,7 @@ the records, the tables per snippet and the tools are in repository `ilyaz-ai/Pr
   differs.  Windows accepts both forms.
 - **Says nothing: Linux itself gives no stable result.**  These snippets give more than one result on Linux alone, so
   a comparison with one Linux run says nothing, whatever the Windows result.  They are the same 135 in both ways:
-  - 48 that the project's runs (of 2026-12-07, on `main`) found to be chance (process IDs, times, the environment's variables, races). With the runs of 2026-12-02 they were 47: `echo $(date) "1" | tee -a log.csv`, chance then, is not now, and counts in the first row (its Windows result is Linux's); the `zenity` subshell and `find $DiskName … | sort … >> $TMPFILE`, in the first row then, are chance now;
+  - 48 that the project's runs (of 2026-12-07) found to be chance (process IDs, times, the environment's variables, races);
   - 13 that never end;
   - 74 more that gave more than one result in Linux runs of one setup, in any record kept (the times of new files in
     `ls -l`, a name made of `$$`, `date` in a file name, how long `grep -R ... /` takes, races).

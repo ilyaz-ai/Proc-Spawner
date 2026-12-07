@@ -1,14 +1,12 @@
 # The match across environments, messages not compensated
 
-*The branches.* Decision D7 (POSIX.1-2024 first) was made on the branch `posix-first`, which was merged into `main` on 2026-12-04. This document was written while the two were apart: "this branch" and "here", set against `main`, mean the code with D7, which is `main`'s since the merge; "on `main`" and "`main`'s runs of 2026-12-01" mean `main` before the merge, the code without D7.
-
 *Not part of the analysis of [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).*
 
 [Section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11) compares, for every snippet the large parser accepts, what dash, `bash --posix` and `Proc::ShellSpawn` (*ShellSpawn*) did, over every environment the snippet ran in. There, messages are not compared at all, wherever a redirection sends them, since each shell words them its own way. This page shows the same comparison with messages compared as in the releases up to 0.11: a message that went to standard output (`2>&1`) or into a file (`2>file`) counts as a difference. So the shells' own prefixes and wordings (`dash: 1: x: not found`, `bash: line 1: x: command not found`, `sh: x: not found`, ShellSpawn's) make differences, which rulings for messages then have to legalize.
 
 ## <a id="my-how-it-was-made"></a>How it was made
 
-- The runs are those of section 11: the runs of 2026-12-07 on `main` (code label post-0.14, with X87 and X88 fixed, X89 in part and its second step, decision D7, POSIX.1-2024 first, and the executor's changes of 2026-12-04; the runner of X79 and X86; 40,465 snippets, 56 more than on `main` before D7; with decision IN1: a recorded program logs what the snippet feeds it; in step 3 a stand-in for every program a snippet calls that is not on the runner's list, [X84](../pspawn-known-issues.md#my-x84)), over every environment a snippet ran in: the base run, step 2's setups, and step 3's base runs and setups.
+- The runs are those of section 11: the runs of 2026-12-07 (code label post-0.14, with X87 and X88 fixed, X89 in part and its second step, decision D7, POSIX.1-2024 first, and X110; the runner of X79 and X86; 40,465 snippets; with decision IN1: a recorded program logs what the snippet feeds it; in step 3 a stand-in for every program a snippet calls that is not on the runner's list, [X84](../pspawn-known-issues.md#my-x84)), over every environment a snippet ran in: the base run, step 2's setups, and step 3's base runs and setups.
 - They are reported by [`tools/large-subset-matchreport.pl`](tools/large-subset-matchreport.pl) with `-raw`. The rulings for messages in its table of known differences, [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv), apply only with `-raw`; without it messages are not compared.
 
 ## <a id="my-why-it-is-kept"></a>Why it is kept
@@ -26,7 +24,7 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
 - **≠coreutil**: in every environment where ShellSpawn differs from a shell, the snippet runs one of the six commands (`echo`, `printf`, `test`, `[`, `kill`, `pwd`: those the subset runs as programs, but `time`, `true` and `false`) with arguments for which coreutils differs from that shell's builtin, and ShellSpawn does what coreutils does.
 - **¬coreutil**: the snippet runs none of the six commands.
 - **rest**: it runs one of the six in some environment, but not in every environment where ShellSpawn differs in the way ≠coreutil says.
-- *Legalized*: a ruling of the user allows the difference. *Chance*: a result expected to vary from run to run anyway (a race, process IDs, times, …). *Awaiting A12*: a proposed ruling, waiting for the user's decision ([`TODO`, A12](../../TODO.md#my-a12): `~` with `HOME` empty, where dash drops the word and bash gives an empty word); on this branch none: a ruling D7 decides it (XCU 2.6.1).
+- *Legalized*: a ruling of the user allows the difference. *Chance*: a result expected to vary from run to run anyway (a race, process IDs, times, …).
 - *Timeout*: a shell ran out of the runner's time in every environment of the snippet. There is nothing to legalize, so tree 2 does not split that row; the column totals include it (157 + 1,684 + 90 = 1,931 = 13 + 1,918).
 - The rulings (A5, G16, B2, Q2, A4, $0, rule E, builtin-vs-coreutils, the runner, R2, D7) are stated in section 11 of that document. Only this page has the ruling *messages*: a message in a file or a pipe, worded with each shell's own prefix, is not a difference; *A5 + messages* is one snippet's record that names both at once.
 
@@ -106,15 +104,13 @@ In each footnote a snippet counts once under every ruling its record names (a re
 
 ## <a id="my-the-totals"></a>The totals
 
-ShellSpawn differs from at least one shell in 1,918 = 5 + 1,913 snippets (5 where dash = bash, 1,913 where dash ≠ bash). They fall into three groups, 1,856 + 54 + 8 = 1,918 (the fourth of `main` before D7, awaiting A12, is empty here):
+ShellSpawn differs from at least one shell in 1,918 = 5 + 1,913 snippets (5 where dash = bash, 1,913 where dash ≠ bash). They fall into three groups, 1,856 + 54 + 8 = 1,918:
 
 - legalized by rulings: 1,856;
 - chance: 54;
 - not legalized: 8 (the 7 of section 11, and `test 2>&1 > cow`).
 
-(The runs of 2026-12-02 on the branch `posix-first`: 1,918 = 1,857 + 53 + 8. `main`'s runs of 2026-12-01: 1,884 = 1,724 + 66 + 52 + 42 of 40,409. The runs of 2026-11-22, counted with [X87](../pspawn-known-issues.md#my-x87) fixed, as section 11: 1,813 = 1,658 + 66 + 48 + 41; before that fix: 1,638, 88, 48 and 39.)
-
-The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,856. Three count snippets outside the legalized group too: A5 1,309 = 1,302 legalized + 6 chance + 1 not legalized; rule E 16 = 15 + 1 not legalized. (On 2026-12-02: A5 1,309 = 1,303 + 5 chance + 1 not legalized; builtin-vs-coreutils 148 = 147 + 1 chance, `echo $(date) "1" | tee -a log.csv`, a race.) (On `main`, its runs of 2026-12-01, since R3: A5 1,310 = 1,302 + 2 awaiting A12 + 5 chance + 1 not legalized; G16 232 = 166 + 66 awaiting A12.) (On 2026-11-17 also builtin-vs-coreutils, 128 = 127 + 1 chance: `echo $(date) "0" | tee -a log.csv`, legalized now, section 11.) What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
+The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,856. Three count snippets outside the legalized group too: A5 1,309 = 1,302 legalized + 6 chance + 1 not legalized; rule E 16 = 15 + 1 not legalized. What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
 
 | Ruling | Snippets |
 |---|---|
