@@ -145,12 +145,14 @@ for my $q (@LOAD ? () : @QRUNS) { my ($label, $dir) = $q =~ m{^([\w-]+(?:/[\w-]+
       push @$c, $l if $h eq 'Proc::ShellSpawn::Large::b_kill' && defined $l && kill_program($s->{text}, $l);   # X104: kill's program
       next unless $h eq 'Proc::ShellSpawn::inproc' && defined $l; my ($n) = split /\037/, $l; push @$c, $l if defined $n && $TOOL{$n} } } } }
 for my $f (@LOAD) { open my $in, '<', $f or die "-load $f: $!\n";   # -load: what -save wrote
-  while (<$in>) { my $r = JSON::PP->new->utf8->decode($_); my $id = $r->{id};
+  while (<$in>) { my $r = JSON::PP->new->utf8->decode($_);
+    if (exists $r->{raw}) { !$r->{raw} == !$RAW or die "-load $f: saved " . ($r->{raw} ? 'with' : 'without') . " -raw, which classifies otherwise\n"; next }
+    my $id = $r->{id};
     $C{$id}{$_} = $r->{C}{$_} for keys %{$r->{C} // {}}; $TXT{$id} //= $r->{TXT} if defined $r->{TXT};
     $MSGOUT{$id}{$_} = $r->{M}{$_} for keys %{$r->{M} // {}}; $A4{$id}{$_} = 1 for keys %{$r->{A4} // {}};
     $QC{$id}{$_} = $r->{QC}{$_} for keys %{$r->{QC} // {}} } }
 if ($SAVE) { open my $o, '>', $SAVE or die "-save $SAVE: $!\n"; my $j = JSON::PP->new->utf8->canonical;
-  my %ids = map +($_ => 1), keys %C, keys %QC;
+  my %ids = map +($_ => 1), keys %C, keys %QC; print $o $j->encode({ raw => $RAW ? 1 : 0 }), "\n";   # (-raw classifies otherwise)
   for my $id (sort keys %ids) { print $o $j->encode({ id => $id, ($C{$id} ? (C => $C{$id}) : ()), (defined $TXT{$id} ? (TXT => $TXT{$id}) : ()),
       ($MSGOUT{$id} ? (M => $MSGOUT{$id}) : ()), ($A4{$id} ? (A4 => $A4{$id}) : ()), ($QC{$id} ? (QC => $QC{$id}) : ()) }), "\n" }
   close $o }

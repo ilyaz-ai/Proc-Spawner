@@ -42,8 +42,8 @@ $(S)end :
 # (-load PW/pNN/*.save), and every three-way and builtin call takes the answers a part's run already has (-reuse);
 # LOAD= (empty): each report reads the joined runs instead, as before (to check that both give the same).
 J = $(C).jobs
-PJ = $(sort $(filter $(J)/p%,$(wildcard $(J)/p*)))
-LOAD = $(if $(wildcard $(J)/p*/match/match.save),1)
+PJ = $(sort $(patsubst %/,%,$(wildcard $(J)/p*/)))   # (the parts' directories; dispatch.sh also leaves pNN.merge there)
+LOAD = $(if $(wildcard $(J)/p*/match/match-raw.save),1)
 ld = $(foreach p,$(PJ),-load $(p)/$(1))
 ru = $(foreach p,$(PJ),-reuse $(p)/records/$(1))
 ORD = -order $(C)/samples.jsonl
@@ -97,6 +97,6 @@ MARGS = R="-run base=$(C)/run -run base=$(C)/step2/base -run base2=$(C)/step2/ba
 $(S)match : $(S)db-match $(S)calls
 	$(MARGS); $(PERL) $(CT)/large-subset-matchreport.pl $$P -o $(CT)/large-subset-match.tsv -calls $(CT)/large-subset-match-calls.jsonl $(if $(LOAD),$(call ld,match/match.save),$$Q $$R) > $(C)/match.txt && touch $@
 $(S)matchraw : $(S)db-match $(S)calls
-	$(MARGS); $(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CT)/large-subset-env-setups.tsv -calls $(CT)/large-subset-match-calls.jsonl $(if $(LOAD),$(call ld,match/match.save),$$Q $$R) > $(C)/match-raw.txt && touch $@
+	$(MARGS); $(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CT)/large-subset-env-setups.tsv -calls $(CT)/large-subset-match-calls.jsonl $(if $(LOAD),$(call ld,match/match-raw.save),$$Q $$R) > $(C)/match-raw.txt && touch $@
 
 .PHONY : all rep-env rep-end

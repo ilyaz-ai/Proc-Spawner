@@ -300,7 +300,7 @@ corpus-match : $(CORPUS)/run/.done $(CORPUS)/step2/.done $(CORPUS)/step3/.done $
 	$(CTHREE) -shellspawn . -order $(CORPUS)/samples.jsonl -save $(CORPUS)/match/threeway.save -db $(CREC)/large-subset-match-calls.jsonl \
 	  $(CORPUS)/match/qbase $(CORPUS)/match/qs* $$T3 > $(CORPUS)/match/threeway.txt && \
 	$(PERL) $(CT)/large-subset-matchreport.pl $$P -o $(CREC)/large-subset-match.tsv -calls $(CREC)/large-subset-match-calls.jsonl -save $(CORPUS)/match/match.save $$Q $$R > $(CORPUS)/match.txt && \
-	$(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CREC)/large-subset-env-setups.tsv -calls $(CREC)/large-subset-match-calls.jsonl $$Q $$R > $(CORPUS)/match-raw.txt
+	$(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CREC)/large-subset-env-setups.tsv -calls $(CREC)/large-subset-match-calls.jsonl -save $(CORPUS)/match/match-raw.save $$Q $$R > $(CORPUS)/match-raw.txt
 
 #: corpus-rereport     (root; records) the reports and records of the stored runs in CORPUS made again with this
 #:                     tree's tools, no shell run (large-subset-rereport.sh): after a change of a report tool or of
