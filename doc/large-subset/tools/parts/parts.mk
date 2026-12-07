@@ -13,7 +13,7 @@
 #              corpus-run and corpus-calls for those samples (1,266) alone;
 #   end-M-rN   one run of corpus-endmodes (mode M, repetition N; its 44 samples).
 # PDONE, if given, is run with the job's name when the job is done (worker.sh pushes it).  Then merge.pl joins them all,
-# and central.sh makes what needs all samples at once: the three-way calls (minutes) and the reports.
+# and central.mk makes what needs all samples at once (dispatch.sh: each job joined as it arrives, each report as soon as its runs are in).
 PD := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 PERL = perl
 CORPUS = corpus-work

@@ -6,7 +6,7 @@
 # RUN: the run's name; JOB: a job of parts.mk (make -f parts.mk jobs lists them: p01 .. p40, env-RUN, end-MODE-rN).  Builds the branch corpus-parts (its newest commit, or
 # COMMIT=... from the environment: the same commit for a whole run) in /home/user/ps-work, outside the session's clone
 # (its stop hook sees a clean tree; every machine uses this path, which the runs record), unpacks the prepared inputs
-# (prep.tar.xz beside this script, checked by prep.sha256), then runs all its jobs at once: make -j JOBS (default 4).
+# (prep.tar.xz beside this script, checked by prep.sha256), then runs all its jobs at once: make -j JOBS (default 8: the CPU slots keep the runs at once to the processors).
 # Each job, when done, is pushed to branch corpus-parts-results: RUN/PART.tar.xz (its directory without the links to
 # the shared inputs), RUN/PART.log, RUN/PART.result ("PART ok secs=N commit=..."), one commit (plumbing; retried when
 # another worker pushed first).  Prints one line per part, then make's status.
@@ -50,5 +50,5 @@ echo "push failed: \$line"; exit 1
 EOF
 t=(); for p in "$@"; do t+=("job-$p"); done
 s=$(date +%s)
-make -k -j "${JOBS:-4}" -f $P/parts.mk PDONE="bash /home/user/ps-push.sh" "${t[@]}" 2>&1 | grep -E '^(reported|push failed):|\*\*\*'
+make -k -j "${JOBS:-8}" -f $P/parts.mk PDONE="bash /home/user/ps-push.sh" "${t[@]}" 2>&1 | grep -E '^(reported|push failed):|\*\*\*'
 echo "make: status ${PIPESTATUS[0]}, $(( $(date +%s) - s )) s for $*"
