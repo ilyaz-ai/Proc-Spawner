@@ -7,6 +7,10 @@ use strict; use warnings;
 # POSIX.1-2024 marks (D7): the code is Proc::ShellSubset's, and its marks there hold here; the few below are the choices
 # that differ (refused here; in Proc::ShellSubset an option).
 #
+# Proc::ShellSubset is this code and what its options add.  For the time of its own parse it fills %ALSO, which the
+# code here calls at five places when it is filled, puts entries of its own into the tables %DO and %EX, and puts subs
+# of its own in the place of some of these.  Nothing here needs it, and nothing here fills %ALSO.
+#
 # List     = [ AndOr, ... ]
 # AndOr    = [ Pipeline, '&&' | '||', Pipeline, ..., '&' (only if in background) ]
 # Pipeline = [ '!' (only if negated), Command, ... ]
@@ -21,22 +25,28 @@ use strict; use warnings;
 
 our ($M, @OPEN, $ATT, $LAST);   # [XCU 2.4 ... 2.14: see Proc::ShellSubset]   # position map of a backquote's inside; arrays being filled (for the
     # partial tree); how many of them are in the tree; end of the last top-level chain
-my %KW = map +($_ => 1), qw(if then else elif fi case esac for while until do done in [[ ]] function select coproc !);
-my %BI = map +($_ => 1), qw(. break continue eval export readonly return set shift times trap unset alias
+our (@S, $X, $P);   # the word being read: its pieces so far, [kind, text]; a(rgument), e(nv value) or r(edirection
+    # target); where the piece being read starts
+our %ALSO;          # see above
+our %KW = map +($_ => 1), qw(if then else elif fi case esac for while until do done in [[ ]] function select coproc !);
+our %BI = map +($_ => 1), qw(. break continue eval export readonly return set shift times trap unset alias
   unalias read wait umask ulimit jobs fg bg command getopts hash type fc chdir local source let declare
   typeset shopt enable builtin caller dirs pushd popd disown mapfile readarray suspend logout help
   history bind compgen complete compopt);
-my %SH = map +($_ => 1), qw(IFS PS1 PS2 PS4 OPTIND PPID OLDPWD LINENO _ BASH BASHOPTS BASHPID DIRSTACK
+our %SH = map +($_ => 1), qw(IFS PS1 PS2 PS4 OPTIND PPID OLDPWD LINENO _ BASH BASHOPTS BASHPID DIRSTACK
   EPOCHREALTIME EPOCHSECONDS EUID FUNCNAME GROUPS HISTCMD HOSTTYPE MACHTYPE OPTERR OSTYPE PIPESTATUS
   POSIXLY_CORRECT RANDOM SECONDS SHELLOPTS SHLVL SRANDOM UID);
-my $NM  = qr/[A-Za-z_][A-Za-z0-9_]*/;   # [XBD 3.216]
-my $END = qr/(?=[ \t\n;&|()<>]|\z)/;
-my $B   = qr/(?:[ \t]|\\\n|#.*)*+/;           # blanks, line continuations, a comment
-my $BN  = qr/(?:[ \t\n]|\\\n|#.*)*+/;        # the same, and newlines
-my $PIECE = qr/\G(?: '(?<sq>[^']*)' | (?<dq>") | \\(?<bs>.) | (?<ex>[\$`]) | (?<gl>[*?]) | (?<br>\[)
+our $NM  = qr/[A-Za-z_][A-Za-z0-9_]*/;   # [XBD 3.216]
+our $END = qr/(?=[ \t\n;&|()<>]|\z)/;
+our $B   = qr/(?:[ \t]|\\\n|#.*)*+/;           # blanks, line continuations, a comment
+our $BN  = qr/(?:[ \t\n]|\\\n|#.*)*+/;        # the same, and newlines
+our $SEP = qr/;(?!;)|\n/;                      # what ends a chain, besides '&'
+our %UPTO = (')' => qr/\G(?=\))/, '}' => qr/\G(?=\}$END)/, '' => qr/\G\z/);   # where a list ends: subshell or $(), group, the string
+our $PIECE = qr/\G(?: '(?<sq>[^']*)' | (?<dq>") | \\(?<bs>.) | (?<ex>[\$`]) | (?<gl>[*?]) | (?<br>\[)
   | (?<ti>~) | (?<lit>(?:\{\}|[^ \t\n;&|()<>'"\\\$`*?\[{}~\x00-\x1f\x7f])+) | (?<bad>.) )/sx;   # {} is literal (C2)
   # [XCU 2.2: { } may need quoting: an unquoted '{' or '}' refused (no brace expansion); ^ ordinary]
-my $ARITH = qr{(?(DEFINE)                    # the expression grammar of $((...))
+our $BRK = qr/!?\]?[^\] \t\n;&|()<>'"\\\$`{}^\/,]*\]/;   # a plain bracket expression, after its '['
+our $ARITH = qr{(?(DEFINE)                    # the expression grammar of $((...))
   (?<w>   [ \t\n]* )
   (?<num> (?: 0[xX][0-9a-fA-F]+ | 0[0-7]* | [1-9][0-9]* ) (?![0-9A-Za-z_]) )
   (?<atom> (?&w) (?: [-+!~] (?&w) )* (?: (?&num) | \$? [A-Za-z_][A-Za-z0-9_]* | \$\{[A-Za-z_][A-Za-z0-9_]*\} | \$[?!] | \$\{[?!]\}
@@ -44,7 +54,7 @@ my $ARITH = qr{(?(DEFINE)                    # the expression grammar of $((...)
   (?<op>  (?&w) (?: << | >> | <= | >= | == | != | && | \|\| | [-+*/%<>&^|] ) )
   (?<e>   (?&atom) (?: (?&op) (?&atom) )* (?: (?&w) \? (?&e) (?&w) : (?&e) )? ) )}x;
 
-my %EX = ('$' => \&dollar, '`' => \&bq);   # the expansion a $ or ` starts: ($q, $p) -> Part
+our %EX = ('$' => \&dollar, '`' => \&bq);   # the expansion a $ or ` starts: ($q, $p) -> Part
 
 sub P  { my $p = shift; $M ? $$M[$p] // $$M[-1] : $p }   # position in the original
 sub E  { push @{$OPEN[$ATT // -1]}, { ERROR => 1 } if @OPEN; die [shift, P(shift)] }
@@ -60,11 +70,11 @@ sub parse {
 
 sub list {   # up to ')' (subshell, $()), '}' (group) or the end ('')
   my ($t, $l) = @_; local $OPEN[@OPEN] = $l; my $top = !$t && !$M;   # fills @$l in place
-  my $e = $t eq ')' ? qr/\G(?=\))/ : $t ? qr/\G(?=\}$END)/ : qr/\G\z/;
+  my $e = $UPTO{$t};
   while (/\G$BN/gc, !/$e/) {        # (zero-length /gc matches can't repeat at one place: test with plain //)
     push @$l, my $c = []; andor($c);
-    if    (/\G$B&(?!&)/gc)          { push @$c, '&' }
-    elsif (!/\G$B(?:;(?!;)|\n)/gc) { /\G$B/gc, /$e/ ? last : U() }
+    if    (/\G$B&(?!&)/gc)    { push @$c, '&' }
+    elsif (!/\G$B(?:$SEP)/gc) { /\G$B/gc, /$e/ ? last : U() }
     $LAST = pos if $top }
   $l }
 
@@ -90,7 +100,7 @@ sub command {   # pushes the command onto the pipeline @{$_[0]}
   elsif (/\G\{(?=[ \t\n])/gc) {
     push @$pl, $c = { group => my $l = [] };
     list('}', $l); /\G\}/gc; @$l or E('empty group', $p) }   # xc: by the parent
-  else { return simple($pl) }
+  else { $c = $ALSO{command} && $ALSO{command}->($pl, $p) or return simple($pl) }
   my ($r, @r); push @r, $r while /\G$B/gc, $r = redir();
   $c->{redir} = \@r if @r;
   $c }
@@ -102,6 +112,7 @@ sub redir {   # a redirection, or nothing (pos unchanged) if none starts here
   E('target followed by a redirection operator (dash: a descriptor)', pos) if /\G[0-9]+[<>]/;   # x >&2>f (U4)
   my ($n, $op) = ($1, $2);
   E('here-document', $p) if $op eq '<<';
+  $ALSO{fd}->($n, $p) if $ALSO{fd};
   my $fd = length $n ? 0 + $n : $op =~ /^</ ? 0 : 1;   # multi-digit: as bash [XCU 2.7: one or more digits]
   return [$fd, $op, /\G([0-9-])$END/gc ? $1 : E("'$op' takes one digit or '-'", pos)] if $op =~ /&/;
   [$fd, $op, word('r')] }
@@ -114,6 +125,7 @@ sub simple {
     if (my $r = redir()) { push @r, $r }
     elsif (!@av and /\G($NM)(\+?)=/gc) { E("'$1+='", $p) if $2; push @np, ["$1", $p]; push @env, "$1", word('e') }   # "$1", not $1: word() matches again
     else { push @av, word('a'); push @ap, $p; $kw //= substr $_, $p, pos() - $p } }
+  return $ALSO{set}->($c, \@env, \@np) if $ALSO{set} && !@av && @env && !@r;
   name(@$_) for grep $$_[0] ne 'IFS', @np;                         # bash refuses its own names (UID=5 cmd) (U5)
   @av or E(@env || @r ? 'no command name' : 'missing command', $p0);
   E('command name not literal', $ap[0]) if ref $av[0];
@@ -126,7 +138,8 @@ sub simple {
     $c->{exec} = P($xp) }   # its position, until xc() has checked it and made it 1
   else {
     E("keyword '$n'", $ap[0]) if $KW{$n} && $kw eq $n;
-    E("builtin '$n'", $ap[0]) if $BI{$n};   # (read, break, continue too: no loops here) [subset: refused]
+    E("builtin '$n'", $ap[0]) if $BI{$n}   # (read, break, continue too: no loops here) [subset: refused]
+      and !$ALSO{builtin} || !$ALSO{builtin}->(\@av, \@ap, \@env, \@r);
     if ($n eq 'cd') {
       @av <= 2 && !@env && !@r && !defined $ENV{CDPATH} && ($av[1] // '') !~ /^-/
         or E('unsupported cd form', $ap[0]);   # C8: the argument may have expansions; cd alone goes home
@@ -140,32 +153,41 @@ sub simple {
   $c->{env} = \@env if @env; $c->{redir} = \@r if @r;
   $c }
 
-sub word {   # $x: a(rgument), e(nv value), r(edirection target)
-  my $x = shift; my $p0 = pos; my @s; local $ATT = $ATT // $#OPEN;
-  return '[' if $x eq 'a' and /\G\[$END/gc;                   # '[' alone: literal
-  my $te = $x eq 'e' ? qr{(?=[/:])|$END} : qr{(?=/)|$END};    # ~ also before ':' in a setting [XCU 2.6.1; NAME=~ in an argument: no]
-  my $p;
-  my %do = (
-    sq  => sub { push @s, [q => shift] },
-    dq  => sub { push @s, [q => '']; dq(\@s, $p) },
-    bs  => sub { $_[0] eq "\n" ? E('backslash-newline in a word', $p) : push @s, [q => shift] },
-    ex  => sub { push @s, [x => $EX{$_[0]}->('', $p)] },   # also in redirection targets (Q1)
-    gl  => sub { E('pattern in a redirection target', $p) if $x eq 'r'; push @s, [$x eq 'e' ? 'u' : 'g', shift] },
-    br  => sub {
-      E('pattern in a redirection target', $p) if $x eq 'r';
-      push @s, $x eq 'e' ? [u => '['] : /\G(!?\]?[^\] \t\n;&|()<>'"\\\$`{}^\/,]*\])/gc ? [g => "[$1"]
-        : /\G(?:\\.|'[^']*'|"(?:[^"\\]|\\.)*"|[^ \t\n;&|()<>\\'"])*?\]/s   # a ] later in the word, past quotes
-          ? E('bracket expression with a quote, expansion or slash', $p) : [g => '['] },
-    ti  => sub {   # ~ at the start of the word, or after an unquoted ':' in a setting, is an expansion
-      return push @s, [u => '~'] if @s && !($x eq 'e' && $s[-1][0] eq 'u' && $s[-1][1] =~ /:\z/);
-      /\G((?:[A-Za-z0-9._][A-Za-z0-9._-]*)?)$te/gc or E('unsupported ~ form', $p);
-      E('~ without HOME', $p) if $1 eq '' && !defined $ENV{HOME};
-      push @s, [x => ['~', $1]] },
-    lit => sub { push @s, [u => shift] },
-    bad => sub { E({"'" => 'unterminated quote', '\\' => 'final backslash', '{' => "unquoted '{'", '}' => "unquoted '}'"}->{$_[0]}
-                   // sprintf('control character \\x%02x', ord shift), $p) });
-  until (/\G$END/) { $p = pos; /$PIECE/gc; my ($k, $v) = %+; $do{$k}($v) }
-  @s or $x eq 'e' or E('missing word', $p0);
+our %DO = (   # what to do with the piece that $PIECE found, by its kind there: it pushes [kind, text] onto @S
+  sq  => sub { push @S, [q => shift] },
+  dq  => sub { push @S, [q => '']; dq(\@S, $P) },
+  bs  => sub { $_[0] eq "\n" ? E('backslash-newline in a word', $P) : push @S, [q => shift] },
+  ex  => sub { push @S, [x => $EX{$_[0]}->('', $P)] },   # also in redirection targets (Q1)
+  gl  => sub { E('pattern in a redirection target', $P) if $X eq 'r'; push @S, [$X eq 'e' ? 'u' : 'g', shift] },
+  br  => sub {
+    E('pattern in a redirection target', $P) if $X eq 'r';
+    push @S, $X eq 'e' ? [u => '['] : /\G($BRK)/gc ? [g => "[$1"]
+      : /\G(?:\\.|'[^']*'|"(?:[^"\\]|\\.)*"|[^ \t\n;&|()<>\\'"])*?\]/s   # a ] later in the word, past quotes
+        ? E('bracket expression with a quote, expansion or slash', $P) : [g => '['] },
+  ti  => sub {   # ~ at the start of the word, or after an unquoted ':' in a setting, is an expansion
+    return push @S, [u => '~'] if @S && !($X eq 'e' && $S[-1][0] eq 'u' && $S[-1][1] =~ /:\z/);
+    my $te = $X eq 'e' ? qr{(?=[/:])|$END} : qr{(?=/)|$END};    # ~ also before ':' in a setting [XCU 2.6.1; NAME=~ in an argument: no]
+    /\G((?:[A-Za-z0-9._][A-Za-z0-9._-]*)?)$te/gc or E('unsupported ~ form', $P);
+    E('~ without HOME', $P) if $1 eq '' && !defined $ENV{HOME};
+    push @S, [x => ['~', $1]] },
+  lit => sub { push @S, [u => shift] },
+  bad => sub { E({"'" => 'unterminated quote', '\\' => 'final backslash', '{' => "unquoted '{'", '}' => "unquoted '}'"}->{$_[0]}
+                 // sprintf('control character \\x%02x', ord shift), $P) });
+
+sub word {   # $X: a(rgument), e(nv value), r(edirection target)
+  local $X = shift; my $p0 = pos; local $ATT = $ATT // $#OPEN;
+  return '[' if $X eq 'a' and /\G\[$END/gc;                   # '[' alone: literal
+  my @s = pieces($END);
+  @s or $X eq 'e' or E('missing word', $p0);
+  parts($p0, @s) }
+
+sub pieces {   # the pieces of a word, up to where $stop matches
+  my $stop = shift; local (@S, $P);
+  until (/\G$stop/) { $P = pos; /$PIECE/gc; my ($k, $v) = %+; $DO{$k}($v) }
+  @S }
+
+sub parts {   # the Word of a word's pieces, which began at $p0
+  my ($p0, @s) = @_;
   my $k = join '', map $$_[0], @s; my @v;    # kinds: u(nquoted) q(uoted) g(lob char) x(pansion)
   push @v, defined $1 ? ['*', join '', map $$_[1], splice @s, 0, length $1] : (shift @s)->[1]
     while $k =~ /([ug]*g[ug]*)|./g;           # unquoted text next to a pattern character joins it
@@ -234,6 +256,7 @@ sub xc {   # B3: 'exec' only where nothing can follow it in the shell (or subshe
         || $pl == $p[-1] && $pl->[0] ne '!' && ($ch->[-1] eq '&' || $ok && $ch == $l->[-1]);
       for my $x (@c) {
         xc($x->{group}, $last) if $x->{group};
+        $ALSO{xc}->($x, $last) if $ALSO{xc};
         if (exists $x->{exec}) { my $xp = $x->{exec}; $x->{exec} = 1;
           $x->{ERROR} = 1, die ["'exec' with something after it", $xp] if !$last } } } } }
 
