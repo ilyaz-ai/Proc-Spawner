@@ -530,6 +530,17 @@ and how to go on: doc/large-subset/large-subset-review.md.
    or goes up from its directory: a source of chance).
 ```
 
+<a id="my-b-x118-signals-32-and-33"></a>
+
+```text
+ - X118 (doc/pspawn-known-issues.md): under the GNU C library 2.36 the
+   programs posix_spawn starts have signals 32 and 33 ignored, those a
+   fork starts not.  To do: find where (the library's source, or a run
+   under 2.36), decide whether Proc::Spawner should give such children
+   what a fork gives, and then make t/dash.t's sigenv.txt an ordinary
+   test again (a TODO test since 2026-12-07).
+```
+
 <a id="my-b-dash-t-and-the-collation-locale"></a>
 
 ```text
