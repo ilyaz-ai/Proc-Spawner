@@ -3,8 +3,8 @@ Revision history for Proc-Spawner (EXPERIMENTAL)
 post-0.15
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
         X89 cases run in the C locale, as their expected texts are
-        (printf's messages quote by LC_MESSAGES; t/programs.txt tests both
-        locales); t/dash.t: a known difference may be marked LOCALE, known
+        (printf's messages quote by LC_MESSAGES; both locales are tested by
+        the cases t/programs.t runs against t/programs.txt's records); t/dash.t: a known difference may be marked LOCALE, known
         only where the collation locale sorts names otherwise than bytes,
         and t1.txt's host* is one (pathname expansion by LC_COLLATE, D7;
         dash by bytes).  What stays uncovered: TODO, "t/dash.t and the
