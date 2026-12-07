@@ -1,0 +1,460 @@
+p08 start 2026-12-07T05:50:24Z
+make[1]: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+make[1]: Entering directory '/home/user/ps-work'
+mkdir -p corpus-parts-work/p08 && flock /run/lock/corpus-users.lock sh -c 'for u in rc0 rc1 rc2 rc3 rc9; do \
+  id $u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u || exit 1; done' && touch corpus-parts-work/p08/users.done
+"/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- Spawner.bs blib/arch/auto/Proc/Spawner/Spawner.bs 644
+sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -j 4 -env tmp,random,mtime -base /runcompare corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/run && touch corpus-parts-work/p08/run/.done
+1012 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -q -j 4 -env tmp,random,mtime -base /runcompare corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/q && touch corpus-parts-work/p08/q/.done
+1012 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+mkdir -p corpus-parts-work/p08/records; test "corpus-parts-work/p08/records/large-subset-provenance.tsv" = "doc/large-subset/large-subset-provenance.tsv" || cp doc/large-subset/large-subset-provenance.tsv corpus-parts-work/p08/records/large-subset-provenance.tsv
+"/usr/bin/perl" doc/large-subset/tools/large-subset-calls.pl corpus-parts-work/p08/records/large-subset-provenance.tsv corpus-parts-work/p08/run && touch corpus-parts-work/p08/calls.done
+40465 samples, 1012 of them in the run corpus-parts-work/p08/run
+mkdir -p corpus-parts-work/p08/step2
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-blocks.pl -d corpus-parts-work/p08/step2/deps.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv > /dev/null
+40465 samples cut into blocks in 15.6 s
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-setups.pl -all -full 2 -one corpus-parts-work/p08/step2/deps.jsonl corpus-parts-work/p08/step2/setup
+2904 samples with setups (one block or more); left out: 19 a name with .. or an absolute path, 88 a name with an expansion, 16 a pattern without a usable example, 104 an absolute pattern (outside the run's directory), 2 cd - (OLDPWD), 26 cd to an absolute path, . or .., 1 the run's directory itself, 101 the run's own variable, 5 ~user (the user database)
+grep -v '^#' corpus-parts-work/p08/step2/setup-samples.tsv | cut -f1 > corpus-parts-work/p08/step2/setup.ids
+for r in base base2; do sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env tmp,random,mtime -base /runcompare -only @corpus-parts-work/p08/step2/setup.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/step2/$r || exit 1; done
+82 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+82 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+k=1; while test -e corpus-parts-work/p08/step2/setup-$k.jsonl; do \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env tmp,random,mtime -base /runcompare -setup corpus-parts-work/p08/step2/setup-$k.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/step2/s$k || exit 1; k=`expr $k + 1`; done
+82 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+82 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+82 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+8 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+8 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+8 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+8 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+8 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+8 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+1 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+1 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+1 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+touch corpus-parts-work/p08/step2/.done
+mkdir -p corpus-parts-work/p08/step3 corpus-parts-work/p08/records
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-blocks.pl -d corpus-parts-work/p08/step3/deps.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv > /dev/null
+40465 samples cut into blocks in 16.8 s
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-setups.pl -all -full 2 -one -step3 doc/large-subset/tools/large-subset-step3.tsv corpus-parts-work/p08/step3/deps.jsonl corpus-parts-work/p08/step3/setup
+2486 samples with setups (one block or more); left out: none
+for r in base base2; do sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup corpus-parts-work/p08/step3/setup-0.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/step3/$r || exit 1; done
+62 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 24 samples, 18 names
+finished
+62 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 24 samples, 18 names
+finished
+k=1; while test -e corpus-parts-work/p08/step3/setup-$k.jsonl; do \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup corpus-parts-work/p08/step3/setup-$k.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/step3/s$k || exit 1; k=`expr $k + 1`; done
+62 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 24 samples, 18 names
+finished
+62 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 24 samples, 18 names
+finished
+62 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 24 samples, 18 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 3 samples, 4 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 3 samples, 4 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 3 samples, 4 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 3 samples, 4 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 3 samples, 4 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 3 samples, 4 names
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+R="-run base=corpus-parts-work/p08/step3/base -run base2=corpus-parts-work/p08/step3/base2"; Q="-q base=corpus-parts-work/p08/step3/qbase -q base2=corpus-parts-work/p08/step3/qbase"; \
+k=1; while test -d corpus-parts-work/p08/step3/s$k; do R="$R -run s$k=corpus-parts-work/p08/step3/s$k"; Q="$Q -q s$k=corpus-parts-work/p08/step3/qs$k"; k=`expr $k + 1`; done; \
+P="-step3 -prov corpus-parts-work/p08/records/large-subset-provenance.tsv -setups corpus-parts-work/p08/step3/setup-samples.tsv -known doc/large-subset/tools/large-subset-match-known.tsv"; \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o corpus-parts-work/p08/step3/match0.tsv $R > /dev/null && \
+grep -v '^#' corpus-parts-work/p08/step3/match0.tsv | cut -f1 | sort -u > corpus-parts-work/p08/step3/q.ids && \
+sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -q -setup corpus-parts-work/p08/step3/setup-0.jsonl -only @corpus-parts-work/p08/step3/q.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/step3/qbase && \
+k=1; while test -e corpus-parts-work/p08/step3/setup-$k.jsonl; do \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -q -setup corpus-parts-work/p08/step3/setup-$k.jsonl -only @corpus-parts-work/p08/step3/q.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/step3/qs$k || exit 1; k=`expr $k + 1`; done; \
+sh doc/large-subset/tools/large-subset-isolated.sh - "/usr/bin/perl" doc/large-subset/tools/large-subset-threeway.pl -shellspawn . -db corpus-parts-work/p08/records/large-subset-env-control-calls.jsonl \
+  corpus-parts-work/p08/step3/qbase corpus-parts-work/p08/step3/qs* > corpus-parts-work/p08/step3/threeway.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -record corpus-parts-work/p08/records/large-subset-env-control.tsv -calls corpus-parts-work/p08/records/large-subset-env-control-calls.jsonl $Q $R > corpus-parts-work/p08/step3/match.txt
+29 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 13 names
+finished
+29 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 13 names
+finished
+29 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 13 names
+finished
+29 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 19 samples, 13 names
+finished
+3 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 2 samples, 2 names
+finished
+3 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 2 samples, 2 names
+finished
+3 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 2 samples, 2 names
+finished
+3 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 2 samples, 2 names
+finished
+3 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 2 samples, 2 names
+finished
+3 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+stand-ins added (X84): 2 samples, 2 names
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,random,tmp
+finished
+15 distinct calls by our shell; left out, made by other programs: none
+make -f Makefile corpus-step3-class C=affects-shell E=cowroot,tmp,random,mtime,samearg0,pidns
+make[2]: Entering directory '/home/user/ps-work'
+D=corpus-parts-work/p08/step3-affects-shell; mkdir -p $D && \
+"/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-setups.pl -all -full 2 -one -step3 doc/large-subset/tools/large-subset-step3.tsv -class affects-shell corpus-parts-work/p08/step3/deps.jsonl $D/setup && \
+for r in base base2; do sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $D/setup-0.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $D/$r || exit 1; done && \
+k=1; while test -e $D/setup-$k.jsonl; do sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $D/setup-$k.jsonl corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $D/s$k || exit 1; k=`expr $k + 1`; done; \
+R="-run base=$D/base -run base2=$D/base2"; Q="-q base=$D/qbase -q base2=$D/qbase"; \
+k=1; while test -d $D/s$k; do R="$R -run s$k=$D/s$k"; Q="$Q -q s$k=$D/qs$k"; k=`expr $k + 1`; done; \
+P="-step3 -class affects-shell -prov corpus-parts-work/p08/records/large-subset-provenance.tsv -setups $D/setup-samples.tsv -known doc/large-subset/tools/large-subset-match-known.tsv"; \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o $D/match0.tsv $R > /dev/null && \
+grep -v '^#' $D/match0.tsv | cut -f1 | sort -u > $D/q.ids && \
+sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -q -setup $D/setup-0.jsonl -only @$D/q.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $D/qbase && \
+k=1; while test -e $D/setup-$k.jsonl; do sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -q -setup $D/setup-$k.jsonl -only @$D/q.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $D/qs$k || exit 1; k=`expr $k + 1`; done; \
+mkdir -p corpus-parts-work/p08/records; rm -f corpus-parts-work/p08/records/large-subset-env-affects-shell-calls.jsonl; \
+sh doc/large-subset/tools/large-subset-isolated.sh - "/usr/bin/perl" doc/large-subset/tools/large-subset-threeway.pl -shellspawn . -db corpus-parts-work/p08/records/large-subset-env-affects-shell-calls.jsonl $D/qbase $D/qs* > $D/threeway.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o $D/match.tsv -record corpus-parts-work/p08/records/large-subset-env-affects-shell.tsv -calls corpus-parts-work/p08/records/large-subset-env-affects-shell-calls.jsonl $Q $R > $D/match.txt
+1039 samples with setups (one block or more); left out: none
+20 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+20 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+18 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+18 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+18 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+10 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+10 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+10 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+10 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+10 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+10 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+13 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+12 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+12 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+12 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+stand-ins added (X84): 1 samples, 1 names
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+6 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env cowroot,mtime,pidns,random,samearg0,tmp
+finished
+7 distinct calls by our shell; left out, made by other programs: none
+make[2]: Leaving directory '/home/user/ps-work'
+touch corpus-parts-work/p08/step3/.done
+mkdir -p corpus-parts-work/p08/match corpus-parts-work/p08/records
+R="-run base=corpus-parts-work/p08/run -run base=corpus-parts-work/p08/step2/base -run base2=corpus-parts-work/p08/step2/base2"; \
+Q="-q base=corpus-parts-work/p08/match/qbase -q base2=corpus-parts-work/p08/match/qbase"; k=1; \
+while test -d corpus-parts-work/p08/step2/s$k; do R="$R -run s$k=corpus-parts-work/p08/step2/s$k"; Q="$Q -q s$k=corpus-parts-work/p08/match/qs$k"; k=`expr $k + 1`; done; \
+S=; T3=; for f in control:step3 affects-shell:step3-affects-shell; do F=${f%%:*}; D=corpus-parts-work/p08/${f#*:}; \
+  S="$S -setups $F=$D/setup-samples.tsv"; T3="$T3 $D/qbase $D/qs*"; \
+  R="$R -run $F/base=$D/base -run $F/base2=$D/base2"; Q="$Q -q $F/base=$D/qbase -q $F/base2=$D/qbase"; k=1; \
+  while test -d $D/s$k; do R="$R -run $F/s$k=$D/s$k"; test -d $D/qs$k && Q="$Q -q $F/s$k=$D/qs$k"; k=`expr $k + 1`; done; done; \
+P="-prov corpus-parts-work/p08/records/large-subset-provenance.tsv -setups corpus-parts-work/p08/step2/setup-samples.tsv $S -known doc/large-subset/tools/large-subset-match-known.tsv -ai doc/large-subset/tools/large-subset-ai-classes.tsv"; \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o corpus-parts-work/p08/match/match0.tsv $R > /dev/null && \
+grep -v '^#' corpus-parts-work/p08/match/match0.tsv | cut -f1 | sort -u > corpus-parts-work/p08/match/q.ids && \
+sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env tmp,random,mtime -base /runcompare -q -workers-from corpus-parts-work/p08/run -only @corpus-parts-work/p08/match/q.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/match/qbase && \
+k=1; while test -e corpus-parts-work/p08/step2/setup-$k.jsonl; do \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env tmp,random,mtime -base /runcompare -q -setup corpus-parts-work/p08/step2/setup-$k.jsonl -only @corpus-parts-work/p08/match/q.ids corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv corpus-parts-work/p08/match/qs$k || exit 1; k=`expr $k + 1`; done; \
+sh doc/large-subset/tools/large-subset-isolated.sh - "/usr/bin/perl" doc/large-subset/tools/large-subset-threeway.pl -shellspawn . -db corpus-parts-work/p08/records/large-subset-match-calls.jsonl \
+  corpus-parts-work/p08/match/qbase corpus-parts-work/p08/match/qs* $T3 > corpus-parts-work/p08/match/threeway.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -o corpus-parts-work/p08/records/large-subset-match.tsv -calls corpus-parts-work/p08/records/large-subset-match-calls.jsonl $Q $R > corpus-parts-work/p08/match.txt && \
+"/usr/bin/perl" doc/large-subset/tools/large-subset-matchreport.pl $P -raw -record corpus-parts-work/p08/records/large-subset-env-setups.tsv -calls corpus-parts-work/p08/records/large-subset-match-calls.jsonl $Q $R > corpus-parts-work/p08/match-raw.txt
+47 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+32 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+32 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+32 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+2 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+0 samples to run, 0 done before, -part 1012, -env mtime,random,tmp
+finished
+26 distinct calls by our shell; left out, made by other programs: none
+mkdir -p corpus-parts-work/p08/records; sh doc/large-subset/tools/large-subset-isolated.sh - "/usr/bin/perl" doc/large-subset/tools/large-subset-builtins.pl -l corpus-parts-work/p08/records/large-subset-builtins-differences.tsv \
+  -db corpus-parts-work/p08/builtins.jsonl corpus-parts-work/p08/q > corpus-parts-work/p08/builtins.txt
+649 distinct calls; left out: coreutils [ 17, coreutils echo 23, coreutils false 1, coreutils printf 6, coreutils pwd 2, coreutils true 4
+not-found calls: PATH /var/tmp/runcompare/builtins.listpath, 1159 programs of /home/user/ps-work/doc/large-subset/tools/large-subset-programs.txt
+mkdir -p corpus-parts-work/p08/races && "/usr/bin/perl" doc/large-subset/tools/large-subset-repeat.pl -ids corpus-parts-work/p08/step3-affects-shell/match.tsv corpus-parts-work/p08/races && touch corpus-parts-work/p08/races/ids.done
+0 environments, 0 samples
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r1; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r1/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r2; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r2/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r3; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r3/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r4; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r4/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r5; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r5/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r6; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r6/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r7; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r7/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r8; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r8/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r9; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r9/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r10; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r10/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r11; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r11/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r12; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r12/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r13; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r13/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r14; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r14/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r15; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r15/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r16; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r16/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r17; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r17/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r18; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r18/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r19; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r19/.done
+D=corpus-parts-work/p08/races; S=corpus-parts-work/p08/step3-affects-shell; d=corpus-parts-work/p08/races/r20; mkdir -p $d && \
+for f in $D/ids-*; do test -e "$f" || continue; e=${f##*/ids-}; k=${e#s}; test $e = base && k=0; \
+  sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/p08.ids -env cowroot,tmp,random,mtime,samearg0,pidns -base /runcompare -calls corpus-parts-work/p08/records/large-subset-provenance.tsv -setup $S/setup-$k.jsonl -only @$f corpus-parts-work/p08/samples.jsonl corpus-parts-work/p08/samples.tsv $d/$e > /dev/null || exit 1; done; \
+touch corpus-parts-work/p08/races/r20/.done
+make[1]: Leaving directory '/home/user/ps-work'
+p08 end 2026-12-07T06:20:56Z rc=0 secs=1832
