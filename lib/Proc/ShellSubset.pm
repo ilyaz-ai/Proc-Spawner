@@ -197,7 +197,8 @@ options, each off by default, take strings for which that does not hold, and
 read them as bash does: C<brace>, C<tilde_args> and C<fdmulti>.
 L<Proc::ShellSubset::Small> is the same grammar with its options fixed;
 L<Proc::ShellSubset::Large> takes much more.  (Both of these have
-C<fdmulti> on.)  Nothing is exported.
+C<fdmulti> on.)  This module loads L<Proc::ShellSubset::Small> and runs its
+code, with the code of the options added to it.  Nothing is exported.
 
 =head1 FUNCTIONS
 

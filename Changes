@@ -1,5 +1,48 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
+post-0.16
+      - Proc::ShellSubset is built on Proc::ShellSubset::Small.  The code
+        that the two had in two copies is in the small parser's file only;
+        Proc::ShellSubset loads that module and, for the time of a parse,
+        adds the code of its options to it, in the way in which
+        Proc::ShellSubset::Large adds to Proc::ShellSubset.  For that the
+        small parser calls a hook, when one is set, at five places (%ALSO:
+        in command, in redir, twice in simple, in xc), and its word() is
+        three subs (word, pieces, parts) with the handlers of a word's
+        pieces in a table made once (%DO), not at every word; the middle
+        parser puts its own in the place of three handlers, of three subs
+        and of the reader of '$'.  The large parser's own code that stood
+        in the middle parser's file is in its own now (bracket, dsq, the
+        cut at an alias definition, the quoted nulls beside "$@", ';&').
+        Proc::ShellSubset now needs Proc/ShellSubset/Small.pm beside it.
+        Code lines (comments, blank lines and POD apart): small 201 -> 216,
+        middle 317 -> 131, large 379 -> 432, together 897 -> 779; lines of
+        the small parser that are also lines of the middle one: 169 -> 8.
+        The POSIX marks of the shared code stand on the small parser's
+        lines (8 -> 55 there; 21 on what the options add; 88 in the large
+        parser), and the header that says how to read them is the small
+        parser's; the other two point to it.
+        Checked: what each parser returns, the whole value, against the
+        parsers of 0.15, on the strings of the three test files and on
+        random strings, with random sets of the options: small 352,278
+        strings, middle 361,390 comparisons, large 152,278; and against
+        the parsers of 0.16 on every sample of the corpus (45,501: small,
+        middle with three sets of options, large with three): no
+        difference.  make test: all pass (27 files, 892 tests).
+        The parse results: the scan stored on 2026-12-06
+        (doc/large-subset/tools/parts/prep.tar.xz), parsed again with the
+        new parsers (large-subset-reparse.pl), is the same byte for byte,
+        and so are samples.tsv and parse.txt made from it.  The new digest
+        is 5ae29b139561f1465a0b685eca0fda6a71da6608daf32b3c412c92f6f1231b41
+        (large-subset-state.md, section 3, and its .html).  make docs-check
+        named two parts for the changed parsers: section 3 is brought in
+        line (the digest); the part of large-subset-review.md is marked in
+        line, as every sample's tree is the one it was.  The corpus runs
+        were not made again.
+        The parsers take less time on the 1,139 test strings (each 20
+        times, seconds): small 1.28 -> 0.93, middle 1.85 -> 1.25, large
+        3.24 -> 2.70.
+
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
         X89 cases run in the C locale, as their expected texts are
