@@ -1,0 +1,18 @@
+env-sbase2 start 2026-12-07T07:01:16Z
+make[1]: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+make[1]: Entering directory '/home/user/ps-work'
+mkdir -p corpus-parts-work/env-sbase2 && flock /run/lock/corpus-users.lock sh -c 'for u in rc0 rc1 rc2 rc3 rc9; do \
+  id $u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u || exit 1; done' && touch corpus-parts-work/env-sbase2/users.done
+"/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- Spawner.bs blib/arch/auto/Proc/Spawner/Spawner.bs 644
+sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/env-sbase.ids -j 4 -env tmp,random,mtime -base /runcompare corpus-parts-work/env-sbase2/samples.jsonl corpus-parts-work/env-sbase2/samples.tsv corpus-parts-work/env-sbase2/run && touch corpus-parts-work/env-sbase2/run/.done
+1266 samples to run, 0 done before, -part 1266, -env mtime,random,tmp
+finished
+mkdir -p corpus-parts-work/env-sbase2/records; test "corpus-parts-work/env-sbase2/records/large-subset-provenance.tsv" = "doc/large-subset/large-subset-provenance.tsv" || cp doc/large-subset/large-subset-provenance.tsv corpus-parts-work/env-sbase2/records/large-subset-provenance.tsv
+"/usr/bin/perl" doc/large-subset/tools/large-subset-calls.pl corpus-parts-work/env-sbase2/records/large-subset-provenance.tsv corpus-parts-work/env-sbase2/run && touch corpus-parts-work/env-sbase2/calls.done
+40465 samples, 1266 of them in the run corpus-parts-work/env-sbase2/run
+D=corpus-parts-work/env-sbase2/env; r=sbase2; mkdir -p $D/$r; codes=; for v in fail:prog-status output:prog-output mtime:time; do codes="$codes `echo $v | cut -d: -f2 | tr , ' '`"; done; "/usr/bin/perl" doc/large-subset/tools/large-subset-ids.pl doc/large-subset/large-subset-provenance.tsv $codes > $D/ids-$r.txt && e= && case $r in v-*) n=${r#v-}; c=`for v in fail:prog-status output:prog-output mtime:time; do case $v in $n:*) echo $v | cut -d: -f2 | tr , ' ';; esac; done`; "/usr/bin/perl" doc/large-subset/tools/large-subset-ids.pl doc/large-subset/large-subset-provenance.tsv $c > $D/ids-$r-part.txt && e="-env $n -part $D/ids-$r-part.txt";; esac && sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl -part /home/user/ps-work/corpus-work/parts/env-sbase.ids -j 4 -base /runcompare -calls corpus-parts-work/env-sbase2/records/large-subset-provenance.tsv $e -only @$D/ids-$r.txt corpus-parts-work/env-sbase2/samples.jsonl corpus-parts-work/env-sbase2/samples.tsv $D/$r && touch corpus-parts-work/env-sbase2/env/sbase2/.done
+1266 samples to run, 0 done before, -part 1266
+stand-ins added (X84): 275 samples, 158 names
+finished
+make[1]: Leaving directory '/home/user/ps-work'
+env-sbase2 end 2026-12-07T07:12:56Z rc=0 secs=700
