@@ -1,5 +1,5 @@
 package Proc::ShellSubset::Small;  # Proc::ShellSubset with its options frozen (see doc/parsers/shell-subset-spec.md, section 9)
-our $VERSION = '0.15';
+our $VERSION = '0.16';
 use strict; use warnings;
 
 # Proc::ShellSubset::Small::parse($string): what it returns and what it takes are described in the POD at the end, and only

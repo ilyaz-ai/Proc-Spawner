@@ -1,5 +1,5 @@
 package Proc::ShellSubset;  # Parser for the Bourne-shell subset of doc/parsers/shell-subset-spec.md
-our $VERSION = '0.15';
+our $VERSION = '0.16';
 use strict; use warnings; use Proc::ShellSubset::Small;
 
 # Proc::ShellSubset::parse($string, %opt): what it returns (the tree, or the error hash { error, pos, last, tree }), every

@@ -10,7 +10,7 @@ package Proc::ShellSpawn::Programs;
 # POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 use strict; use warnings;
 use POSIX (); use File::Spec ();   # (Math::BigInt: loaded when a number needs it, X89; big)
-our $VERSION = '0.15';
+our $VERSION = '0.16';
 
 my ($IMAX, $IMIN, $UMAX);   # intmax_t's and uintmax_t's limits, as Math::BigInt (big)
 sub big {   # Math::BigInt->new(@_), with the module and the limits above loaded at first use (X89, post-0.14: loading them

@@ -1,5 +1,25 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
+0.16  2026-12-07
+      - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
+        X89 cases run in the C locale, as their expected texts are
+        (printf's messages quote by LC_MESSAGES; both locales are tested by
+        the cases t/programs.t runs against t/programs.txt's records);
+        t/dash.t: a known difference may be marked LOCALE, known only where
+        the collation locale sorts names otherwise than bytes, and t1.txt's
+        host* is one (pathname expansion by LC_COLLATE, D7; dash by bytes).
+        What stays uncovered: TODO, "t/dash.t and the collation locale".
+      - X118: under the GNU C library 2.36 (Debian 12) the programs that
+        posix_spawn starts have signals 32 and 33 ignored, those a fork
+        starts not; t/dash.t's sigenv.txt compares them with dash's.  Open;
+        that comparison is a TODO test meanwhile.
+      - The parse results' digest (large-subset-state.md, section 3) is
+        9e7dab0369496c162221f4de38d35106b7a13aae67a0c354225bba68106eea3b;
+        it differs from 0.15's (fdd8b2d7...) only in $VERSION.
+      - Tests of the release: make disttest, 903 PASS (Ubuntu 24.04, GNU C
+        library 2.39, Perl 5.38.2).  Not run again: t/flavors.pl, the Wine
+        runs, t/missing-matrix.pl; doc/test-results/ holds 0.15's records.
+
 0.15  2026-12-07
       - The corpus runs of 2026-12-07 (main after the merges of 2026-12-04,
         in parts on 8 machines) are the records now: collection

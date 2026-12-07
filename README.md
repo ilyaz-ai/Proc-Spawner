@@ -1,4 +1,4 @@
-# Proc-Spawner version 0.15 (EXPERIMENTAL)
+# Proc-Spawner version 0.16 (EXPERIMENTAL)
 
 Runs shell one-liners (or portable shell scripts) from Perl without `/bin/sh` and, where the platform can spawn child processes, without explicit `fork()`ing of the Perl process, following dash and bash. Where dash and bash differ, it mostly follows dash: among 41,952 public shell snippets we tested, dash and bash disagree on 1,902 that it runs, and on 1,263 of these it follows dash ([How close](#my-how-close)). Where POSIX.1-2024 specifies what to do, it does as the standard says, even where both shells do otherwise ([POSIX conformance](#my-posix-conformance)).
 

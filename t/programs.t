@@ -457,8 +457,10 @@ SKIP: { skip 'no SIGPIPE on Windows', 5 if $WIN;
 # '-'; set -u), $(( )) of NAME op NAME at once, printf's common case by one sprintf (and %b, \c, a format reused, invalid
 # and large numbers the general way), output written at once in the order of the commands, also with a program between
 # (into the terminal's stand-in, a pipe, a file), break and continue out of nested loops.  Checked against dash 0.5.12 and
-# bash 5.2.21 (where they agree; the messages are ours), in the fixtures' directory (empty and exe match e*)
-{ mkdir "$dir/x89" or die "$dir/x89: $!";
+# bash 5.2.21 (where they agree; the messages are ours), in the fixtures' directory (empty and exe match e*); in the C
+# locale, as the expected texts are (printf's messages quote by LC_MESSAGES, e* sorts by LC_COLLATE; both locales: the
+# cases this file runs against coreutils' results recorded in t/programs.txt)
+{ mkdir "$dir/x89" or die "$dir/x89: $!"; local $ENV{LC_ALL} = 'C';
   for (['x=\'a b\'; printf \'[%s]\' $x "$x" a$x "a$x" ${x}; echo', "[a][b][a b][aa][b][aa b][a][b]\n"],
        ['x=\'e*\'; printf \'[%s]\' $x "$x" ${x}; echo', "[empty][exe][e*][empty][exe]\n"],
        ['x=; printf \'[%s]\' $x "$x" a$x $x$x; echo; unset x; printf \'[%s]\' $x "$x"; echo', "[][a]\n[]\n"],
