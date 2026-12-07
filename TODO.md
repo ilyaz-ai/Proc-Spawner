@@ -224,7 +224,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
     of 2026-11-22 (make corpus-all) gave the same 38 not legalized, those
     of 2026-12-01 the same 38 and TL:common/du.md:33; with D7,
     the runs of 2026-12-02 the same less the 2 of fdmulti,
-    which a ruling D7 legalizes (XCU 2.7).
+    which a ruling D7 legalizes (XCU 2.7); those of 2026-12-07 (main)
+    the same as those of 2026-12-02.
     Decided 2026-12-03 as the ruling R3 (X54's question): cd with more
     than one operand, written in the text (NB:10012, cdargs) or made by an
     expansion (30 samples where a program's answer gives cd its operands,
@@ -521,7 +522,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    proc-spawner/2026-12-02-posix-first in Proc-Spawner-results, its
    records stamped; the documents' run counts are of these runs, with
    where they differ from main's of 2026-12-01 (legalized 1,821, chance 48, not
-   legalized 38; since R3, 2026-12-03, 1,852 and 7).  Added to
+   legalized 38; since R3, 2026-12-03, 1,852 and 7).  The runs of
+   2026-12-07 on main (after the merge) replace them: legalized 1,851,
+   chance 49, not legalized 7 (the same 7).  Added to
    large-subset-match-known.tsv (2026-12-02), rulings D7 for what POSIX
    decides: ${parameter%word} (2.6.2, part B above), ~ with HOME empty
    (2.6.1, A12: the row lost "(proposed)"), a descriptor of two digits,
@@ -543,27 +546,19 @@ and how to go on: doc/large-subset/large-subset-review.md.
 ```text
  - The runner after X79 and X86 (pspawn-known-issues.md: a run's record
    where the run cannot change it; /home, /root and /tmp empty in every
-   run): the stored runs, the records and the documents' counts are of the
-   runner as it was (the branches runner-x79-x86 and posix-first were
-   merged into main on 2026-12-04; the corpus was not run then).  Run on
-   2026-12-07 (in parts, on 8 machines: test-pools.md, section 0) and
-   stored: collection proc-spawner/2026-12-07-post-0.14-parts of
-   Proc-Spawner-results, its records in its records.tar.xz.  Next: the
-   records copied into doc/large-subset/ and stamped (make corpus-stamp
-   LABEL=2026-12-07-post-0.14-parts RUN=cc8c911), the documents' counts
-   brought in line (until then make docs-check names 10 parts: section
-   12 of large-subset-environment.md, for the runner, and since
-   2026-12-04 the 9 parts that show the runs' results, for the executor's
-   changes of that day), and the documents' comparisons of "this
-   branch" with "main" turned into since and before D7.
-   What to expect: on 12,929 snippets run with both runners (Changes,
-   post-0.14) the records differ, chance apart, in 6; and the run was
-   no slower (14 min 22 s against 18 min 34 s).
-   That run will also be the first with the executor's changes of
-   2026-12-04 (characters in UTF-8 locales, jobs naming a signal, read
-   by blocks, X110).  The runs have LANG and LC_ALL C, so the first
-   changes only what runs in the environment utf8 (C.UTF-8); there
-   ShellSpawn now does as bash where it did as dash, which counts bytes.
+   run): done 2026-12-07.  The corpus ran on main (in parts, on 8
+   machines: test-pools.md, section 0), stored as the collection
+   proc-spawner/2026-12-07-post-0.14-parts of Proc-Spawner-results, its
+   records stamped and the documents' counts brought in line (make
+   docs-check).  Against the runs of 2026-12-02 every snippet that moved
+   did so by timing or chance, or by X106's fix (2026-12-03), which these
+   runs are the first to show; X86 shows as the variant tmp finding
+   nothing left to change; X117 (the base run's report) was found and
+   fixed on the way.  The executor's changes of 2026-12-04 changed no
+   snippet's group.
+   Left: the documents' comparisons of "this branch" with "main",
+   written before the merge of 2026-12-04, turned into since and before
+   D7 (each document says at its head what the two words mean).
    Not hidden yet: under BASE a run still sees the other workers'
    directories with their files of the moment (a snippet that lists /
    or goes up from its directory: a source of chance).

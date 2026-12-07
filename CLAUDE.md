@@ -24,9 +24,9 @@ end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/l
   anyone can check.
 - The branches `posix-first` (decision D7, POSIX.1-2024 first) and `runner-x79-x86` (X79, X86: the corpus runner) were merged into
   `main` on 2026-12-04, in this order; neither is used any more.  Documents written before that say "this branch" for the code with D7
-  and "`main`" (with its runs of 2026-12-01) for the code without it.  The corpus was not run after the merges:
-  [`TODO.md`](TODO.md#my-b-the-runner-after-x79-and-x86).  The branch `corpus-parts` (the corpus in parallel, in parts) was merged into `main` on
-  2026-12-07 (fast-forward); its runs of that day are stored, their records not yet stamped (same TODO item).
+  and "`main`" (with its runs of 2026-12-01) for the code without it.  The corpus ran again on `main` on 2026-12-07
+  (collection `2026-12-07-post-0.14-parts`, records stamped, documents in line; [`TODO.md`](TODO.md#my-b-the-runner-after-x79-and-x86)).  The branch `corpus-parts` (the corpus in parallel, in parts) was merged into `main` on
+  2026-12-07 (fast-forward).
 - Tags: `vN` on the commit of release N, so that GitHub's release page, and anyone who checks the tag out, gets
   exactly the code uploaded to CPAN as N.  They are made by the workflow [`.github/workflows/release-tags.yml`](.github/workflows/release-tags.yml),
   which the owner runs by hand (Actions, "Release tags", Run workflow): for each line of
@@ -66,7 +66,7 @@ With the pinned corpora and dash 0.5.12 / bash 5.2.21 (Ubuntu 24.04 here), the p
 Unchanged digest (apart from `$VERSION`): the parse results hold (`make corpus-digest`; every corpus step has a target: `make corpus-help`, [`doc/test-pools.md`](doc/test-pools.md) section 0). How to rebuild everything: [`doc/test-pools.md`](doc/test-pools.md) (corpora from
 GitHub at pinned commits, ~1 min; `pip install shellcheck-py==0.11.0.1`; rescanning took 25 min in 2026-11, 8 min on 2026-12-04, 4 cores).
 Behaviour (section 7): [`large-subset-runcompare.pl`](doc/large-subset/tools/large-subset-runcompare.pl) runs samples as users `rc0..rc3`, `rc9` (made with useradd), as root,
-under `unshare -n`; a run's record is in `BASE/wK.rec`, root's, where the run cannot change it (X79), and every run has `/home`, `/root`, `/tmp` empty (X86; both post-0.14; `make probe-runner`: `t/runner.t`, root, never beside a corpus run; the stored runs are older: TODO part B); `-q` logs our calls (needs [`t/try.pl`](t/try.pl) and the `$Proc::ShellSpawn::ONBUILTIN` hook). The programs the samples see: recorders for the names of
+under `unshare -n`; a run's record is in `BASE/wK.rec`, root's, where the run cannot change it (X79), and every run has `/home`, `/root`, `/tmp` empty (X86; both post-0.14; `make probe-runner`: `t/runner.t`, root, never beside a corpus run; the stored runs of 2026-12-07 have both); `-q` logs our calls (needs [`t/try.pl`](t/try.pl) and the `$Proc::ShellSpawn::ONBUILTIN` hook). The programs the samples see: recorders for the names of
 [`large-subset-programs.txt`](doc/large-subset/tools/large-subset-programs.txt) only, installed or not (A23 (b), post-0.12; `-programs system`: every name on PATH, as before; X84, D6, post-0.13: with `-calls`, as in step 3, its races and the variants fail, output, mtime, also a stand-in for each other program a sample calls that is no builtin, for that sample's runs alone); a recorder of a program only logged reads what the sample feeds it, to 64 KB, and logs its size and SHA-256 (IN1, post-0.12; not the run's own stdin; `t/recorder.t`; not for programs that never read it, A24 (b), nor for zcat naming a file: the list in the recorder). Since post-0.09 it runs
 ShellSpawn from a copy of `lib/`, `blib/`, `t/try.pl` (BASE/dist), and `-env` changes the runs' environment (X27:
 [`large-subset-environment.md`](doc/large-subset/large-subset-environment.md), section 9; `large-subset-runreport.pl -b` compares

@@ -1,6 +1,24 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
 post-0.14
+      - The corpus runs of 2026-12-07 (main after the merges of 2026-12-04,
+        in parts on 8 machines) are the records now: collection
+        proc-spawner/2026-12-07-post-0.14-parts of Proc-Spawner-results,
+        stamped (the records the runs write themselves as written, the
+        others made again from the stored runs with the fix of X117), and
+        every document part make docs-check names brought in line: the
+        match 1,907 = 1,851 legalized + 49 chance + 7 not legalized (the
+        same 7), alike 38,545 (on 2026-12-02: 1,852, 48, 7); the base run
+        same 15,782, ShellSpawn differs 14, known chance 0, shells differ
+        1,252 (967 as dash, 132 as bash, 153 as neither), timeouts 14.
+        Against the runs of 2026-12-02 snippet by snippet: every move is
+        timing, chance by the codes, or X106's fix showing in the runs for
+        the first time; X86 empties /tmp in the base runs too, so the
+        variant tmp changes nothing; the executor's changes of 2026-12-04
+        changed no snippet's group.  Two builtin calls whose words hold the
+        run's own directory now fail where the isolated tool runs them
+        alone (a fault of the measurement, not of ShellSpawn).  The Wine
+        regrouping with the new match: 135 say nothing (48 chance).
       - Fixed X117 (ours, the base run's report): large-subset-runreport.pl
         lost the empty line that an argument's newline makes in the calls'
         log when that call was logged last in one shell only, so NB:738 (in
