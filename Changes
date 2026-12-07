@@ -42,6 +42,21 @@ post-0.16
         The parsers take less time on the 1,139 test strings (each 20
         times, seconds): small 1.28 -> 0.93, middle 1.85 -> 1.25, large
         3.24 -> 2.70.
+      - README.md: statements that the runs of 2026-12-02 and 2026-12-07
+        and release 0.16 had left behind, found by comparing it with its
+        state of 2026-11-28 and by five readers without context.  The
+        base run's snippets that did not end are 14, as its table says,
+        not 15 as the note under it said (large-subset-state.md, section
+        7).  The note of the row "known chance", which the table has no
+        more, is now part of the note that names the same race.  In the
+        row of the legalized snippets that do as bash, `~` with HOME
+        empty is 64 (66 over all rows), and the 66 snippets that need two
+        rulings are named (the counts by ruling add up to 498, for 432
+        snippets; large-subset-match.tsv).  The older code's 40,410
+        snippets were said to be "one more than now" (now 40,465).
+        t/parsers.t has 1,139 snippets, not 1,117 (also in
+        test-pools.md).  One test is TODO on Linux (X118).  No count of a
+        record changes.  CLAUDE.md: how the three parsers share their code.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

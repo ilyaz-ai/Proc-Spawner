@@ -100,6 +100,15 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
   X32 in `doc/pspawn-known-issues.md`").  A change of comments or POD in the parsers changes the parse results' digest
   though not the results: show that the code is the same (`perl -Mblib -MO=Deparse FILE` before and after), record the
   new digest (section 3 of `large-subset-state.md`, its `.html`, `Changes`), then `make docs-synced` for that part.
+- The parsers.  `Proc::ShellSubset::Small` is the one meant to be read by people: keep its code and comments simple, in
+  idiomatic Perl.  `Proc::ShellSubset` has no copy of that code (since post-0.16): it loads the small parser and, for the time
+  of a parse (`middle()`), adds its options to it: the hook calls `%ALSO` (five in the small parser), entries of the tables
+  `%DO`, `%EX`, `%UPTO`, and three subs put in the place of the small parser's; `::Large` adds its own in the same way, inside
+  `middle()`.  An option's code goes into the file of the parser that has the option; a new hook call in the small parser
+  only where no table entry or replaced sub will do.  The POSIX marks of the shared code, and the header that says how to
+  read them, are the small parser's.  After a change of the parsers' code: what each returns compared with the parsers
+  before it on the test strings and on every sample of the corpus (`doc/large-subset/tools/parts/prep.tar.xz` holds the
+  samples and the stored scan, which `large-subset-reparse.pl` parses again), then the digest (above).
 - After any change: tests, `Changes` (under the `post-...` entry), commit, push (the stop hook insists).  After a record,
   report or measuring script changed: `make docs-check`, bring the named parts in line, `make docs-synced DOC=...`; a new
   document part that shows results gets its lines in [`doc/docs-sync.tsv`](doc/docs-sync.tsv).
