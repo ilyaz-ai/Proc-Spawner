@@ -48,10 +48,9 @@ From a clone of the repository `https://github.com/ilyaz-ai/Proc-Spawner` (not p
 ```sh
 perl Makefile.PL && make
 make corpora corpus-samples                    # the pinned corpora and their samples (seconds)
-git fetch origin project-2026-11-03            # the stored scan, reparsed (15 s) instead of scanning again (25 min)
-mkdir -p corpus-work/oldscan
-for f in large-scan.jsonl sc-cache.jsonl; do
-  git show FETCH_HEAD:claude/large-subset-scan-0.03/$f > corpus-work/oldscan/$f; done
+mkdir -p corpus-work/oldscan                   # a stored scan, reparsed (15 s) instead of scanning again (25 min):
+for f in large-scan.jsonl sc-cache.jsonl; do   # the repository's prep.tar.xz holds one (not in the distribution)
+  tar -xJOf doc/large-subset/tools/parts/prep.tar.xz corpus-work/$f > corpus-work/oldscan/$f; done
 pip install shellcheck-py==0.11.0.1
 make corpus-parse OLDSCAN=corpus-work/oldscan/large-scan.jsonl SCCACHE=corpus-work/oldscan/sc-cache.jsonl
 make corpus-digest                             # must be the digest in section 3 of large-subset-state.md
