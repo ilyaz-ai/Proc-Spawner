@@ -39,7 +39,13 @@ sub kill_program {   # X104 (post-0.14): does ShellSpawn's b_kill (Proc/ShellSpa
   return 0 if !@ids && "@a" ne '-s';
   if (defined $s) { $s = $SIGNAME{$s} // $s if $s =~ /^[0-9]+\z/; $s =~ s/^SIG// }
   !(defined $s && ($s eq 'EXIT' || $SIGNUM{$s}) && !grep(!/^-?[0-9]+\z/, @ids) && ($text // '') =~ /\$\$/) }
-my ($LIST, $DB, $SSDIR); GetOptions('l=s' => \$LIST, 'db=s' => \$DB, 'shellspawn|ours=s' => \$SSDIR) && @ARGV >= 1 or die "usage: $0 [-l LIST.tsv] [-db DB.jsonl] [-shellspawn DIST] QDIR...\n";
+my ($LIST, $DB, $SSDIR, $SAVE, @LOAD, $ORDER, @REUSE); GetOptions('l=s' => \$LIST, 'db=s' => \$DB, 'shellspawn|ours=s' => \$SSDIR,
+  'save=s' => \$SAVE, 'load=s' => \@LOAD, 'order=s' => \$ORDER, 'reuse=s' => \@REUSE) && (@ARGV >= 1 || @LOAD)
+  or die "usage: $0 [-l LIST.tsv] [-db DB.jsonl] [-shellspawn DIST] [-order samples.jsonl] [-save FILE] [-reuse DB.jsonl ...] QDIR... | -load FILE ...\n";
+# (post-0.14) -order samples.jsonl: a call's examples (at most 3) are the first in the order of samples.jsonl, not of reading.
+# -save FILE: the calls of these QDIRs (how many samples make each, its examples, the calls other programs make), for -load.
+# -load FILE (repeatable): those of several parts of the corpus (doc/large-subset/tools/parts), added up, in place of
+# reading QDIRs.  -reuse DB (repeatable): a call whose answers a database of an earlier run holds (-db) is not run again.
 $> == 0 or die "run as root\n";
 my %TOOL = map +($_ => 1), qw(echo printf test [ kill pwd);
 my %PROG = (map(+($_ => "/usr/bin/$_"), keys %TOOL));
@@ -52,13 +58,23 @@ for my $f (map glob("$_/run-*.jsonl"), @ARGV) { open my $in, '<', $f or die;
       my ($n) = split /[\036\037]/, $l; next unless defined $n && $TOOL{$n};   # (\036: a stand-in's input, IN1)
       if ($who !~ /^perl/) { $byprog{$who}++; next }               # a program calls it so in every shell: no builtin involved
       next if $seen{$s->{id}}{$l}++;                               # a sample counts once per call, over all QDIRs
-      $calls{$l}++; push @{$samples{$l}}, $s->{id} if @{$samples{$l} // []} < 3 }
+      $calls{$l}++; push @{$samples{$l}}, $s->{id} if $ORDER || @{$samples{$l} // []} < 3 }
     for my $b (records($s->{shellspawn}{builtins}, qr/^[^\035\036\037]*\035/)) {   # inside Perl (IP1): HANDLER \035 ENV \035 ARGV joined by \037; a record starts with any handler's name (2026-11-13: not only Proc::ShellSpawn::WORD, which glued the next Large::b_... or "not found" record to an inproc call)
       my ($h, undef, $l) = split /\035/, $b, 3; next unless defined $l;
       next unless $h eq 'Proc::ShellSpawn::inproc' || $h eq 'Proc::ShellSpawn::Large::b_kill' && kill_program($s->{text}, $l);   # X104
       my ($n) = split /\037/, $l; next unless defined $n && $TOOL{$n};
       next if $seen{$s->{id}}{$l}++;
-      $calls{$l}++; push @{$samples{$l}}, $s->{id} if @{$samples{$l} // []} < 3 } } }
+      $calls{$l}++; push @{$samples{$l}}, $s->{id} if $ORDER || @{$samples{$l} // []} < 3 } } }
+for my $f (@LOAD) { open my $in, '<', $f or die "-load $f: $!\n"; local $/; my $r = JSON::PP->new->utf8->decode(<$in>);   # added up
+  $calls{$_} += $r->{calls}{$_} for keys %{$r->{calls}}; push @{$samples{$_}}, @{$r->{samples}{$_}} for keys %{$r->{samples}};
+  $byprog{$_} += $r->{byprog}{$_} for keys %{$r->{byprog}} }
+if ($ORDER) { my %o; open my $in, '<', $ORDER or die "-order $ORDER: $!\n"; my $i = 0;
+  while (<$in>) { my ($id) = /^\{"id":"([^"\\]*)"/; $id //= decode_json($_)->{id}; $o{$id} = $i++ }
+  for my $l (keys %samples) { my @s = sort { ($o{$a} // 1e9) <=> ($o{$b} // 1e9) } @{$samples{$l}}; $samples{$l} = [@s[0 .. ($#s < 2 ? $#s : 2)]] } }
+if ($SAVE) { open my $o, '>', $SAVE or die "-save $SAVE: $!\n";
+  print $o JSON::PP->new->utf8->canonical->encode({ calls => \%calls, samples => \%samples, byprog => \%byprog }), "\n"; close $o }
+my %REUSE;   # -reuse: call => its answers in an earlier run's database
+for my $f (@REUSE) { open my $in, '<', $f or die "-reuse $f: $!\n"; while (<$in>) { my $r = ss(decode_json($_)); $REUSE{join "\037", @{$r->{call}}} = $r } }
 print STDERR scalar(keys %calls), " distinct calls by our shell; left out, made by other programs: ", join(', ', map "$_ $byprog{$_}", sort keys %byprog) || 'none', "\n";
 
 my $u = 'rc9'; my $W = '/var/tmp/runcompare/three'; my $R = "$W.rec";   # a user of its own: it may run beside large-subset-runcompare.pl
@@ -104,12 +120,14 @@ sub norm { my ($e, $n) = @_; $e =~ s/^sh: (?:line \d+: |\d+: )?//mg; $e =~ s/^\S
 my (%cls, %tool, @list, %ocl, @olist); my $j = JSON::PP->new->utf8->canonical; my $db;
 open $db, '>', $DB or die "$DB: $!" if $DB;
 for my $l (sort keys %calls) {
-  my ($n, @a) = split /\037/, $l, -1;
-  my $d = run1('/usr/bin/dash', '-c', '"$@"', 'sh', $n, @a);
-  my $b = run1('/usr/bin/bash', '--posix', '-c', '"$@"', 'sh', $n, @a);
-  my $p = run1('/usr/bin/perl', '-e', 'exec { $ARGV[0] } @ARGV[1 .. $#ARGV] or exit 127', $PROG{$n}, $n, @a);   # argv[0] = NAME
-  my $o = $SSDIR && run1('/usr/bin/perl', "-I$OD/blib/lib", "-I$OD/blib/arch", "$OD/t/try.pl", join ' ', map sq($_), $n, @a);
-  $_->{err} = norm($_->{err}, $n) for grep $_, $d, $b, $p, $o;
+  my ($n, @a) = split /\037/, $l, -1; my ($d, $b, $p, $o);
+  if (my $r = $REUSE{$l} and !$SSDIR || $REUSE{$l}{shellspawn}) { ($d, $b, $p, $o) = map { $_ && {%$_} } @$r{qw(dash bash program shellspawn)}; $o = undef unless $SSDIR }   # (-reuse: as stored, err already normalized)
+  else {
+  $d = run1('/usr/bin/dash', '-c', '"$@"', 'sh', $n, @a);
+  $b = run1('/usr/bin/bash', '--posix', '-c', '"$@"', 'sh', $n, @a);
+  $p = run1('/usr/bin/perl', '-e', 'exec { $ARGV[0] } @ARGV[1 .. $#ARGV] or exit 127', $PROG{$n}, $n, @a);   # argv[0] = NAME
+  $o = $SSDIR && run1('/usr/bin/perl', "-I$OD/blib/lib", "-I$OD/blib/arch", "$OD/t/try.pl", join ' ', map sq($_), $n, @a);
+  $_->{err} = norm($_->{err}, $n) for grep $_, $d, $b, $p, $o }
   my $eq = sub { my ($x, $y) = @_; $x->{status} eq $y->{status} && $x->{out} eq $y->{out} };
   my ($db_, $dp, $bp) = ($eq->($d, $b), $eq->($d, $p), $eq->($b, $p));
   my $c = $db_ && $dp ? (($d->{err} eq $b->{err} && $d->{err} eq $p->{err}) ? 'same' : 'messages only')

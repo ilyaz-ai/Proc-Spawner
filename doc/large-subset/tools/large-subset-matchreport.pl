@@ -65,9 +65,13 @@ sub kill_program {   # X104 (post-0.14): does ShellSpawn's b_kill (Proc/ShellSpa
   return 0 if !@ids && "@a" ne '-s';
   if (defined $s) { $s = $SIGNAME{$s} // $s if $s =~ /^[0-9]+\z/; $s =~ s/^SIG// }
   !(defined $s && ($s eq 'EXIT' || $SIGNUM{$s}) && !grep(!/^-?[0-9]+\z/, @ids) && ($text // '') =~ /\$\$/) }
-my ($PROV, @SETUPS, $KNOWN, $OUT, $RECOUT, @RUNS, $CALLS, @QRUNS, $RAW, $STEP3, $CLASS, $AIF, $FULL);
-GetOptions('prov=s' => \$PROV, 'setups=s' => \@SETUPS, 'known=s' => \$KNOWN, 'o=s' => \$OUT, 'record=s' => \$RECOUT, 'run=s' => \@RUNS, 'calls=s' => \$CALLS, 'q=s' => \@QRUNS, 'raw' => \$RAW, 'step3' => \$STEP3, 'class=s' => \$CLASS, 'ai=s' => \$AIF, 'full' => \$FULL)
-  && $PROV && @RUNS or die "usage: $0 -prov PROVENANCE.tsv [-setups SAMPLES.tsv] [-known KNOWN.tsv] [-o MATCH.tsv] [-record OUT.tsv [-full]] -run LABEL=DIR ...\n";
+my ($PROV, @SETUPS, $KNOWN, $OUT, $RECOUT, @RUNS, $CALLS, @QRUNS, $RAW, $STEP3, $CLASS, $AIF, $FULL, $SAVE, @LOAD);
+GetOptions('prov=s' => \$PROV, 'setups=s' => \@SETUPS, 'known=s' => \$KNOWN, 'o=s' => \$OUT, 'record=s' => \$RECOUT, 'run=s' => \@RUNS, 'calls=s' => \$CALLS, 'q=s' => \@QRUNS, 'raw' => \$RAW, 'step3' => \$STEP3, 'class=s' => \$CLASS, 'ai=s' => \$AIF, 'full' => \$FULL, 'save=s' => \$SAVE, 'load=s' => \@LOAD)
+  && $PROV && (@RUNS || @LOAD) or die "usage: $0 -prov PROVENANCE.tsv [-setups SAMPLES.tsv] [-known KNOWN.tsv] [-o MATCH.tsv] [-record OUT.tsv [-full]] [-save FILE] -run LABEL=DIR ... | -load FILE ...\n";
+# -save FILE (post-0.14): what the runs gave each sample (its class in each environment, its text, the classes with messages
+# off standard output, A4, its calls of -q), one JSON line per sample, for -load.  -load FILE (repeatable): those of
+# several parts of the corpus (doc/large-subset/tools/parts) in place of reading -run and -q: the same report as from
+# their runs joined, without reading them again.
 
 # The classes, as large-subset-runreport.pl computes them (its norm and classify, copied).
 my @P = qw(status out rec files);
@@ -120,7 +124,7 @@ sub known { my ($id, $env, $cls) = @_;   # the rule for this sample in this envi
   my ($k) = $lab =~ /^s(\d+)\z/ or return undef; my $d = $DOES{$fam}{$id} && $DOES{$fam}{$id}[$k - 1] // return undef;
   for (@KDOES) { next if defined $cls && $_->[1] =~ /\bas bash\b/ && $cls ne '=bash'; return $_->[1] if $d =~ $_->[0] } undef }
 my (%C, %TXT, %MSGOUT, %A4);   # (%A4: id => label => ShellSpawn ended as A4 decides) id => label => class; id => text; id => label => the class with messages off stdout, if other
-for my $r (@RUNS) { my ($label, $dir) = $r =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or die "-run $r: LABEL=DIR\n";
+for my $r (@LOAD ? () : @RUNS) { my ($label, $dir) = $r =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or die "-run $r: LABEL=DIR\n";
   my @f = glob "$dir/run-*.jsonl" or die "-run $r: no run-*.jsonl\n";
   for my $f (@f) { open my $in, '<', $f or die; while (<$in>) { my $s = eval { ss(decode_json($_)) } or next; next unless $s->{dash} && $s->{bash} && $s->{shellspawn};
     my $cl = classify($s); $C{$s->{id}}{$label} = $cl; $TXT{$s->{id}} //= $s->{text};
@@ -132,7 +136,7 @@ for my $r (@RUNS) { my ($label, $dir) = $r =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or
 my (%ANS, %QC); my %TOOL = map +($_ => 1), qw(echo printf test [ kill pwd);
 if ($CALLS) { open my $in, '<', $CALLS or die "$CALLS: $!"; while (<$in>) { my $r = ss(decode_json($_));
     $ANS{join "\037", @{$r->{call}}} = { map +($_ => "$r->{$_}{status}\0$r->{$_}{out}"), grep $r->{$_}, qw(dash bash program shellspawn) } } }
-for my $q (@QRUNS) { my ($label, $dir) = $q =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or die "-q $q: LABEL=DIR\n";
+for my $q (@LOAD ? () : @QRUNS) { my ($label, $dir) = $q =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or die "-q $q: LABEL=DIR\n";
   my @f = glob "$dir/run-*.jsonl" or die "-q $q: no run-*.jsonl\n";
   for my $f (@f) { open my $in, '<', $f or die; while (<$in>) { my $s = eval { ss(decode_json($_)) } or next; my $c = $QC{$s->{id}}{$label} = [];
     for my $l (records($s->{shellspawn}{rec}, qr/^[^\035\037]*\035/)) { next unless $l =~ s/^perl[^\035\037]*\035//; my ($n) = split /[\036\037]/, $l;   # a program (kill)
@@ -140,6 +144,16 @@ for my $q (@QRUNS) { my ($label, $dir) = $q =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} o
     for my $b (records($s->{shellspawn}{builtins}, qr/^[^\035\036\037]*\035/)) { my ($h, undef, $l) = split /\035/, $b, 3;   # inside Perl (IP1)
       push @$c, $l if $h eq 'Proc::ShellSpawn::Large::b_kill' && defined $l && kill_program($s->{text}, $l);   # X104: kill's program
       next unless $h eq 'Proc::ShellSpawn::inproc' && defined $l; my ($n) = split /\037/, $l; push @$c, $l if defined $n && $TOOL{$n} } } } }
+for my $f (@LOAD) { open my $in, '<', $f or die "-load $f: $!\n";   # -load: what -save wrote
+  while (<$in>) { my $r = JSON::PP->new->utf8->decode($_); my $id = $r->{id};
+    $C{$id}{$_} = $r->{C}{$_} for keys %{$r->{C} // {}}; $TXT{$id} //= $r->{TXT} if defined $r->{TXT};
+    $MSGOUT{$id}{$_} = $r->{M}{$_} for keys %{$r->{M} // {}}; $A4{$id}{$_} = 1 for keys %{$r->{A4} // {}};
+    $QC{$id}{$_} = $r->{QC}{$_} for keys %{$r->{QC} // {}} } }
+if ($SAVE) { open my $o, '>', $SAVE or die "-save $SAVE: $!\n"; my $j = JSON::PP->new->utf8->canonical;
+  my %ids = map +($_ => 1), keys %C, keys %QC;
+  for my $id (sort keys %ids) { print $o $j->encode({ id => $id, ($C{$id} ? (C => $C{$id}) : ()), (defined $TXT{$id} ? (TXT => $TXT{$id}) : ()),
+      ($MSGOUT{$id} ? (M => $MSGOUT{$id}) : ()), ($A4{$id} ? (A4 => $A4{$id}) : ()), ($QC{$id} ? (QC => $QC{$id}) : ()) }), "\n" }
+  close $o }
 my %BVC;   # id => label => 1 (applies), 0 (calls, none answers otherwise), 'nocall', 'unrecorded'
 sub bvc_of { my $v = $BVC{$_[0]} or return '-'; my @v = values %$v;   # over the environments where ShellSpawn is not as both shells
   grep($_ eq 'unrecorded', @v) ? 'not recorded (some environment)' : !grep($_ ne '1', @v) ? 'applies in every one'

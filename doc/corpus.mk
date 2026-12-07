@@ -7,7 +7,9 @@
 # runs at once on the machine are never more than its processors (CPU slots: large-subset-runcompare.pl's head).
 # In parts (post-0.14): CPART=FILE runs, of every selection, only the samples FILE names, each in the worker the whole
 # run gives it (the runner's -part), and CREC=DIR keeps the records out of the shipped ones, so that several parts run
-# at once, on one machine or several (doc/large-subset/tools/parts/parts.mk), and are joined afterwards.
+# at once, on one machine or several (doc/large-subset/tools/parts/parts.mk), and are joined afterwards.  The reports
+# also -save what they read from the runs (*.save), so that the joined reports add the parts' up (-load) without reading
+# the runs again (doc/large-subset/tools/parts/central.mk).
 CORPUS = corpus-work
 CORPORA = $(CORPUS)/corpora
 CT = doc/large-subset/tools
@@ -131,12 +133,12 @@ $(CORPUS)/calls.done : $(CORPUS)/run/.done $(CORPUS)/provenance.done
 
 #: corpus-runreport    (record) large-subset-run-differences.tsv; the tables (large-subset-state.md, 7) in CORPUS
 corpus-runreport : $(CORPUS)/run/.done $(CORPUS)/q/.done
-	mkdir -p $(CREC); $(PERL) $(CT)/large-subset-runreport.pl -q $(CORPUS)/q -known $(CT)/large-subset-match-known.tsv -l $(CREC)/large-subset-run-differences.tsv $(CORPUS)/run > $(CORPUS)/runreport.txt
-	$(PERL) $(CT)/large-subset-runreport.pl -x -q $(CORPUS)/q -known $(CT)/large-subset-match-known.tsv $(CORPUS)/run > $(CORPUS)/runreport-x.txt
+	mkdir -p $(CREC); $(PERL) $(CT)/large-subset-runreport.pl -q $(CORPUS)/q -known $(CT)/large-subset-match-known.tsv -l $(CREC)/large-subset-run-differences.tsv -save $(CORPUS)/runreport.save $(CORPUS)/run > $(CORPUS)/runreport.txt
+	$(PERL) $(CT)/large-subset-runreport.pl -x -q $(CORPUS)/q -known $(CT)/large-subset-match-known.tsv -save $(CORPUS)/runreport-x.save $(CORPUS)/run > $(CORPUS)/runreport-x.txt
 #: corpus-threeway     (root; record) large-subset-threeway-db.jsonl, -differences.tsv: each call, three ways
 corpus-threeway : $(CORPUS)/q/.done $(CUSERS)
 	@$(CROOT)
-	mkdir -p $(CREC); $(CTHREE) -l $(CREC)/large-subset-threeway-differences.tsv \
+	mkdir -p $(CREC); $(CTHREE) -order $(CORPUS)/samples.jsonl -save $(CORPUS)/threeway.save -l $(CREC)/large-subset-threeway-differences.tsv \
 	  -db $(CREC)/large-subset-threeway-db.jsonl $(CORPUS)/q > $(CORPUS)/threeway.txt
 #: corpus-builtins     (root; record) large-subset-builtins-differences.tsv: each builtin call (45 minutes)
 corpus-builtins : $(CORPUS)/q/.done $(CUSERS)
@@ -213,9 +215,9 @@ $(CORPUS)/step3/.done : $(CORPUS)/samples.tsv $(CORPUS)/calls.done | $(CUSERS) p
 	$(CRUN) $(CENV3) -q -setup $(CORPUS)/step3/setup-0.jsonl -only @$(CORPUS)/step3/q.ids $(CSAMPLES) $(CORPUS)/step3/qbase && \
 	k=1; while test -e $(CORPUS)/step3/setup-$$k.jsonl; do \
 	  $(CRUN) $(CENV3) -q -setup $(CORPUS)/step3/setup-$$k.jsonl -only @$(CORPUS)/step3/q.ids $(CSAMPLES) $(CORPUS)/step3/qs$$k || exit 1; k=`expr $$k + 1`; done; \
-	$(CTHREE) -shellspawn . -db $(CREC)/large-subset-env-control-calls.jsonl \
+	$(CTHREE) -shellspawn . -order $(CORPUS)/samples.jsonl -save $(CORPUS)/step3/threeway.save -db $(CREC)/large-subset-env-control-calls.jsonl \
 	  $(CORPUS)/step3/qbase $(CORPUS)/step3/qs* > $(CORPUS)/step3/threeway.txt && \
-	$(PERL) $(CT)/large-subset-matchreport.pl $$P -record $(CREC)/large-subset-env-control.tsv -calls $(CREC)/large-subset-env-control-calls.jsonl $$Q $$R > $(CORPUS)/step3/match.txt
+	$(PERL) $(CT)/large-subset-matchreport.pl $$P -record $(CREC)/large-subset-env-control.tsv -calls $(CREC)/large-subset-env-control-calls.jsonl -save $(CORPUS)/step3/match.save $$Q $$R > $(CORPUS)/step3/match.txt
 	$(MAKE) -f Makefile corpus-step3-class C=affects-shell E=cowroot,tmp,random,mtime,samearg0,pidns
 	touch $@
 
@@ -234,8 +236,8 @@ corpus-step3-class :
 	$(CRUN) -env $(E) -base $(CBASE) $(CCALLS) -q -setup $$D/setup-0.jsonl -only @$$D/q.ids $(CSAMPLES) $$D/qbase && \
 	k=1; while test -e $$D/setup-$$k.jsonl; do $(CRUN) -env $(E) -base $(CBASE) $(CCALLS) -q -setup $$D/setup-$$k.jsonl -only @$$D/q.ids $(CSAMPLES) $$D/qs$$k || exit 1; k=`expr $$k + 1`; done; \
 	mkdir -p $(CREC); rm -f $(CREC)/large-subset-env-$(C)-calls.jsonl; \
-	$(CTHREE) -shellspawn . -db $(CREC)/large-subset-env-$(C)-calls.jsonl $$D/qbase $$D/qs* > $$D/threeway.txt && \
-	$(PERL) $(CT)/large-subset-matchreport.pl $$P -o $$D/match.tsv -record $(CREC)/large-subset-env-$(C).tsv -calls $(CREC)/large-subset-env-$(C)-calls.jsonl $$Q $$R > $$D/match.txt
+	$(CTHREE) -shellspawn . -order $(CORPUS)/samples.jsonl -save $$D/threeway.save -db $(CREC)/large-subset-env-$(C)-calls.jsonl $$D/qbase $$D/qs* > $$D/threeway.txt && \
+	$(PERL) $(CT)/large-subset-matchreport.pl $$P -o $$D/match.tsv -record $(CREC)/large-subset-env-$(C).tsv -calls $(CREC)/large-subset-env-$(C)-calls.jsonl -save $$D/match.save $$Q $$R > $$D/match.txt
 
 #: corpus-races        (root; after corpus-step3) the races of step 3's class affects-shell (large-subset-environment.md,
 #:                     12): every sample the match report calls chance by the code race, run RACERUNS times (default
@@ -295,9 +297,9 @@ corpus-match : $(CORPUS)/run/.done $(CORPUS)/step2/.done $(CORPUS)/step3/.done $
 	$(CRUN) $(CENV) -q -workers-from $(CORPUS)/run -only @$(CORPUS)/match/q.ids $(CSAMPLES) $(CORPUS)/match/qbase && \
 	k=1; while test -e $(CORPUS)/step2/setup-$$k.jsonl; do \
 	  $(CRUN) $(CENV) -q -setup $(CORPUS)/step2/setup-$$k.jsonl -only @$(CORPUS)/match/q.ids $(CSAMPLES) $(CORPUS)/match/qs$$k || exit 1; k=`expr $$k + 1`; done; \
-	$(CTHREE) -shellspawn . -db $(CREC)/large-subset-match-calls.jsonl \
+	$(CTHREE) -shellspawn . -order $(CORPUS)/samples.jsonl -save $(CORPUS)/match/threeway.save -db $(CREC)/large-subset-match-calls.jsonl \
 	  $(CORPUS)/match/qbase $(CORPUS)/match/qs* $$T3 > $(CORPUS)/match/threeway.txt && \
-	$(PERL) $(CT)/large-subset-matchreport.pl $$P -o $(CREC)/large-subset-match.tsv -calls $(CREC)/large-subset-match-calls.jsonl $$Q $$R > $(CORPUS)/match.txt && \
+	$(PERL) $(CT)/large-subset-matchreport.pl $$P -o $(CREC)/large-subset-match.tsv -calls $(CREC)/large-subset-match-calls.jsonl -save $(CORPUS)/match/match.save $$Q $$R > $(CORPUS)/match.txt && \
 	$(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CREC)/large-subset-env-setups.tsv -calls $(CREC)/large-subset-match-calls.jsonl $$Q $$R > $(CORPUS)/match-raw.txt
 
 #: corpus-rereport     (root; records) the reports and records of the stored runs in CORPUS made again with this
