@@ -1249,7 +1249,7 @@ NB:11617	A:program	find:ppp
 NB:11618	A:program,pipeline	echo md5:!!!
 NB:11619	A:program	md5:!!!
 NB:1162	A:program,pipeline	tar:ppp split:ppp
-NB:11620	A:program,pipeline	yosemite$:!!! md5:!!!
+NB:11620	A:program,pipeline	yosemite$:-!! md5:!!!
 NB:11621	A:program,pipeline	printf md5:!!!
 NB:11622	U:vars/program,pipeline	printf md5:!!!
 NB:11623	A:program,pipeline,echo	echo md5:!!!
@@ -2470,7 +2470,7 @@ NB:1698	A:program	od:ppp
 NB:1699	A:program,pipeline	mysqldump:!!! ssh:!!!
 NB:17	A:program,passthrough(prog-output)	top:ppp pgrep:ppp
 NB:170	A:program	rsync:!!!
-NB:1700	A:program,pipeline	mysqldump:!!! ssh:!!!
+NB:1700	A:program,pipeline	mysqldump:-!! ssh:-!! =not%20foundssh:!--
 NB:1701	A:program,pipeline	echo od:ppp
 NB:1702	U:unquoted/program,pipeline,echo	echo od:ppp
 NB:1703	A:program,path-system,path-mnt	cp:ppp
@@ -5181,7 +5181,7 @@ NB:4554	U:files,time/program,pipeline	stat:ppp column:!!!
 NB:4555	U:files,time/program,pipeline	stat:ppp column:!!!
 NB:4556	A:program,pipeline	...:!!! column:!!!
 NB:4557	A:program,pipeline	printf fold:ppp
-NB:4558	A:program,pipeline	ruby-script.rb:!!! column:!!!
+NB:4558	A:program,pipeline	ruby-script.rb:-!! column:-!! =not%20foundcolumn:!--
 NB:4559	U:vars,prog-output,time/program	date:ppp
 NB:456	A:program,pipeline	find:ppp sed:ppp xargs:ppp sh:ppp
 NB:4560	U:prog-output,time/program	date:ppp
@@ -8140,7 +8140,7 @@ NB:7746	A:program	find:ppp
 NB:7747	A:program,pipeline	find:ppp sh:ppp
 NB:7748	A:program,pipeline	find:ppp bash:ppp
 NB:7749	U:unquoted,args,prog-output/program,pipeline,echo	mv:ppp echo tr:ppp
-NB:775	A:program,pipeline	ssh:!!! xclip:!!!
+NB:775	A:program,pipeline	ssh:-!! xclip:!!!
 NB:7750	A:program,pipeline,passthrough(files),splitglob	ls:ppp xargs:ppp
 NB:7751	A:program,pipeline,passthrough(files),splitglob	ls:ppp xargs:ppp
 NB:7752	A:program	tmux:ppp
@@ -10218,7 +10218,7 @@ PS:README.md:965	U:prog-output,name/program	command ? =:-!-
 PS:README.md:97	S	printf
 PS:README.md:980	U:vars,name	? =:-!- =vi:ppp
 PS:README.md:991	U:vars,name	?
-PS:README.md:997	U:pid,name	? =31337:!-- =31373:-!- =31403:--!
+PS:README.md:997	U:pid,name	? =37520:!-- =37530:-!- =37540:--!
 SC:Analytics.hs:prop_CheckVariableBraces1	A:echo	echo
 SC:Analytics.hs:prop_CheckVariableBraces2	A:echo	echo
 SC:Analytics.hs:prop_CheckVariableBraces3	S	echo
@@ -10260,7 +10260,7 @@ SC:Analytics.hs:prop_checkAssignToSelf4	A:program,passthrough(vars)	mycmd:!!!
 SC:Analytics.hs:prop_checkBackticks1	U:unquoted,prog-output/program,echo	echo foo:!!!
 SC:Analytics.hs:prop_checkBackticks2	U:unquoted,prog-output/program,echo	echo foo:!!!
 SC:Analytics.hs:prop_checkBackticks3	U:unquoted/echo	echo
-SC:Analytics.hs:prop_checkBadParameterSubstitution3	U:pid,name	? =15191:!-- =15265:-!- =15335:--!
+SC:Analytics.hs:prop_checkBadParameterSubstitution3	U:pid,name	? =32200:!-- =32210:-!- =32220:--!
 SC:Analytics.hs:prop_checkBadParameterSubstitution5	U:vars,name	?
 SC:Analytics.hs:prop_checkBadParameterSubstitution9	U:args,pid,name	? =0:!!!
 SC:Analytics.hs:prop_checkBadTestAndOr1	U:race	[
@@ -11304,14 +11304,14 @@ TL:common/7za.md:21	A:program	7za:!!!
 TL:common/7za.md:25	A:program	7za:!!!
 TL:common/7za.md:29	A:program,pipeline	7za:!!! bzip2:ppp gzip:ppp lzip:!!! tar:ppp ...:!!!
 TL:common/7za.md:33	A:program	7za:!!!
-TL:common/7za.md:37	A:program,pipeline	7za:!!! 1:!!! 3:-!! 5:!!! 7:!!! 9:!!!
+TL:common/7za.md:37	A:program,pipeline	7za:!!! 1:!!! 3:!!! 5:!!! 7:!!! 9:!!!
 TL:common/7za.md:9	A:program	7za:!!!
 TL:common/7zr.md:13	A:program	7zr:!!!
 TL:common/7zr.md:17	A:program	7zr:!!!
 TL:common/7zr.md:21	A:program	7zr:!!!
 TL:common/7zr.md:25	A:program	7zr:!!!
 TL:common/7zr.md:29	A:program	7zr:!!!
-TL:common/7zr.md:33	A:program,pipeline	7zr:!!! 1:!!! 3:-!! 5:!!! 7:!!! 9:!!!
+TL:common/7zr.md:33	A:program,pipeline	7zr:!!! 1:!!! 3:!!! 5:!!! 7:!!! 9:!!!
 TL:common/7zr.md:9	A:program	7zr:!!!
 TL:common/[.md:10	U:vars	[
 TL:common/[.md:14	U:vars	[
@@ -11505,7 +11505,7 @@ TL:common/agy.md:8	A:program	agy:!!!
 TL:common/aha.md:12	U:files/program	aha
 TL:common/aha.md:16	U:files/program,pipeline	color_command:!!! aha
 TL:common/aha.md:20	U:files/program,pipeline	color_command:!!! aha
-TL:common/aha.md:24	U:files/program,pipeline	color_command:!!! aha
+TL:common/aha.md:24	U:files/program,pipeline	color_command:-!! aha =Directory%20nonexistentcolor_command:!--
 TL:common/aha.md:28	U:files/program,pipeline	color_command:!!! aha
 TL:common/aha.md:32	A:program	aha:!!!
 TL:common/aha.md:8	U:files/program,pipeline	color_command:!!! aha
@@ -11630,7 +11630,7 @@ TL:common/ansible-galaxy.md:20	A:program	ansible-galaxy:!!!
 TL:common/ansible-galaxy.md:24	A:program	ansible-galaxy:!!!
 TL:common/ansible-galaxy.md:28	A:program,pipeline	ansible-galaxy:!!! remove:!!!
 TL:common/ansible-galaxy.md:32	A:program,pipeline	ansible-galaxy:!!! collection:!!!
-TL:common/ansible-galaxy.md:8	A:program,pipeline	ansible-galaxy:-!! collection:-!! =not%20foundcollection:!--
+TL:common/ansible-galaxy.md:8	A:program,pipeline	ansible-galaxy:!!! collection:!!!
 TL:common/ansible-inventory.md:13	A:program	ansible-inventory:!!!
 TL:common/ansible-inventory.md:17	A:program	ansible-inventory:!!!
 TL:common/ansible-inventory.md:21	A:program	ansible-inventory:!!!
@@ -11780,7 +11780,7 @@ TL:common/arping.md:25	A:program	sudo:ppp
 TL:common/arping.md:29	A:program	sudo:ppp
 TL:common/arping.md:9	A:program	sudo:ppp
 TL:common/arthas-trace.md:13	A:program	trace:!!!
-TL:common/arthas-trace.md:17	A:program,pipeline	trace:-!! class_pattern2:-!! method_pattern2:!!! method_pattern3:!!! =not%20foundclass_pattern2:!--
+TL:common/arthas-trace.md:17	A:program,pipeline	trace:!!! class_pattern2:!!! method_pattern2:!!! method_pattern3:!!!
 TL:common/arthas-trace.md:21	A:program	trace:!!!
 TL:common/arthas-trace.md:9	A:program	trace:!!!
 TL:common/arthas-watch.md:13	A:program	watch:ppp
@@ -12237,7 +12237,7 @@ TL:common/aws-s3-sync.md:12	A:program	aws:!!!
 TL:common/aws-s3-sync.md:16	A:program	aws:!!!
 TL:common/aws-s3-sync.md:20	A:program,passthrough(files),splitglob	aws:!!!
 TL:common/aws-s3-sync.md:24	A:program	aws:!!!
-TL:common/aws-s3-sync.md:28	A:program,pipeline	aws:!!! public-read:-!! GLACIER:!!!
+TL:common/aws-s3-sync.md:28	A:program,pipeline	aws:!!! public-read:!!! GLACIER:!!!
 TL:common/aws-s3-sync.md:32	A:program	aws:!!!
 TL:common/aws-s3-sync.md:36	A:program	aws:!!!
 TL:common/aws-s3-sync.md:8	A:program	aws:!!!
@@ -12262,7 +12262,7 @@ TL:common/aws-secretsmanager.md:16	A:program	aws:!!!
 TL:common/aws-secretsmanager.md:20	A:program,pipeline	aws:!!! arn:!!!
 TL:common/aws-secretsmanager.md:24	A:program,pipeline	aws:!!! arn:!!!
 TL:common/aws-secretsmanager.md:28	A:program,pipeline	aws:!!! arn:!!!
-TL:common/aws-secretsmanager.md:32	A:program,pipeline	aws:-!! arn:-!! =not%20foundarn:!--
+TL:common/aws-secretsmanager.md:32	A:program,pipeline	aws:!!! arn:!!!
 TL:common/aws-secretsmanager.md:36	A:program,pipeline	aws:!!! arn:!!!
 TL:common/aws-secretsmanager.md:8	A:program	aws:!!!
 TL:common/aws-ses.md:13	A:program	aws:!!!
@@ -12398,7 +12398,7 @@ TL:common/az-devops.md:25	A:program	az:!!!
 TL:common/az-devops.md:9	A:program	az:!!!
 TL:common/az-disk.md:13	A:program	az:!!!
 TL:common/az-disk.md:17	A:program	az:!!!
-TL:common/az-disk.md:21	A:program,pipeline	az:!!! Write:!!!
+TL:common/az-disk.md:21	A:program,pipeline	az:-!! Write:-!! =not%20foundaz:!--
 TL:common/az-disk.md:25	A:program	az:!!!
 TL:common/az-disk.md:9	A:program	az:!!!
 TL:common/az-feedback.md:9	A:program	az:!!!
@@ -12457,7 +12457,7 @@ TL:common/az-quantum.md:8	A:program	az:!!!
 TL:common/az-redis.md:13	A:program,pipeline	az:!!! Premium:!!! Standard:!!! c1:!!! c2:!!! c3:!!! c4:!!! c5:!!! c6:!!! p1:!!! p2:!!! p3:!!! p4:!!! p5:!!!
 TL:common/az-redis.md:17	A:program	az:!!!
 TL:common/az-redis.md:21	A:program	az:!!!
-TL:common/az-redis.md:9	A:program,pipeline	az:!!! Premium:-!! Standard:-!! c1:!!! c2:!!! c3:!!! c4:!!! c5:!!! c6:!!! p1:!!! p2:!!! p3:!!! p4:!!! p5:!!! =not%20foundPremium:!--
+TL:common/az-redis.md:9	A:program,pipeline	az:!!! Premium:!!! Standard:!!! c1:!!! c2:!!! c3:!!! c4:!!! c5:!!! c6:!!! p1:!!! p2:-!! p3:!!! p4:-!! p5:!!! =not%20foundp2:!--
 TL:common/az-repos.md:13	A:program	az:!!!
 TL:common/az-repos.md:17	A:program	az:!!!
 TL:common/az-repos.md:21	A:program	az:!!!
@@ -12712,7 +12712,7 @@ TL:common/bedtools.md:29	A:program	bedtools:!!!
 TL:common/bedtools.md:9	U:files/program	bedtools
 TL:common/behat.md:12	A:program	behat:!!!
 TL:common/behat.md:16	A:program	behat:!!!
-TL:common/behat.md:20	A:program,pipeline	behat:!!! progress:!!!
+TL:common/behat.md:20	A:program,pipeline	behat:-!! progress:-!! =not%20foundprogress:!--
 TL:common/behat.md:24	A:program	behat:!!!
 TL:common/behat.md:28	A:program	behat:!!!
 TL:common/behat.md:8	A:program	behat:!!!
@@ -12910,7 +12910,7 @@ TL:common/box.md:8	A:program	box:!!!
 TL:common/boxes.md:12	A:program,pipeline	echo boxes:!!!
 TL:common/boxes.md:16	A:program,pipeline	echo boxes:!!!
 TL:common/boxes.md:20	A:program,pipeline	echo boxes:!!!
-TL:common/boxes.md:24	A:program,pipeline	echo boxes:!!! c:!!! r:!!!
+TL:common/boxes.md:24	A:program,pipeline	echo boxes:-!! c:!!! r:-!!
 TL:common/boxes.md:28	A:program,pipeline	echo boxes:!!! c:!!! b:!!!
 TL:common/boxes.md:32	A:program,pipeline	echo boxes:!!! c:!!! rvt:!!!
 TL:common/boxes.md:8	A:program,pipeline	echo boxes:!!!
@@ -12978,7 +12978,7 @@ TL:common/brew-list.md:8	A:program	brew:!!!
 TL:common/brew-outdated.md:13	A:program	brew:!!!
 TL:common/brew-outdated.md:17	A:program	brew:!!!
 TL:common/brew-outdated.md:9	A:program	brew:!!!
-TL:common/brew-reinstall.md:12	A:program,pipeline	brew:-!! cask:-!! =not%20foundbrew:!--
+TL:common/brew-reinstall.md:12	A:program,pipeline	brew:!!! cask:!!!
 TL:common/brew-reinstall.md:16	A:program,pipeline	brew:!!! cask:!!!
 TL:common/brew-reinstall.md:20	A:program	brew:!!!
 TL:common/brew-reinstall.md:8	A:program,pipeline	brew:!!! cask:!!!
@@ -13557,7 +13557,7 @@ TL:common/cat.md:24	U:files/program	cat
 TL:common/cat.md:8	A:program	cat:ppp
 TL:common/catimg.md:13	A:program	catimg:!!!
 TL:common/catimg.md:17	A:program	catimg:!!!
-TL:common/catimg.md:21	A:program,pipeline	catimg:!!! -H:!!!
+TL:common/catimg.md:21	A:program,pipeline	catimg:-!! -H:-!! =not%20foundcatimg:!--
 TL:common/catimg.md:9	A:program	catimg:!!!
 TL:common/cava.md:12	A:program	cava:!!!
 TL:common/cava.md:8	A:program	cava:!!!
@@ -13760,7 +13760,7 @@ TL:common/chromium.md:25	A:program	chromium:!!!
 TL:common/chromium.md:29	A:program	chromium:!!!
 TL:common/chromium.md:33	A:program	chromium:!!!
 TL:common/chromium.md:37	A:program	chromium:!!!
-TL:common/chromium.md:9	U:files/program,pipeline	chromium:!!! path/to/file.html:!-!
+TL:common/chromium.md:9	U:files/program,pipeline	chromium:!!! path/to/file.html:--!
 TL:common/chronic.md:12	A:program	chronic:!!!
 TL:common/chronic.md:16	A:program	chronic:!!!
 TL:common/chronic.md:8	A:program	chronic:!!!
@@ -13868,7 +13868,7 @@ TL:common/clear.md:8	A:program	clear:ppp
 TL:common/clementine.md:13	U:files/program,pipeline	clementine:!!! path/to/music.ext:!-!
 TL:common/clementine.md:17	A:program	clementine:!!!
 TL:common/clementine.md:21	A:program	clementine:!!!
-TL:common/clementine.md:25	A:program,pipeline	clementine:!!! previous:!!!
+TL:common/clementine.md:25	A:program,pipeline	clementine:-!! previous:-!! =not%20foundclementine:!--
 TL:common/clementine.md:29	U:files/program,pipeline	clementine:!!! path/to/music1.ext:!-! path/to/music2.ext:!-!
 TL:common/clementine.md:33	A:program	clementine:!!!
 TL:common/clementine.md:37	A:program	clementine:!!!
@@ -13908,7 +13908,7 @@ TL:common/clinfo.md:8	A:program	clinfo:!!!
 TL:common/clip-view.md:13	A:program	clip-view:!!!
 TL:common/clip-view.md:17	A:program,pipeline	clip-view:!!! tldr-colorful:!!! docopt:!!! docopt-colorful:!!!
 TL:common/clip-view.md:21	A:program,pipeline	clip-view:!!! remote_theme_name:!!!
-TL:common/clip-view.md:25	A:program,pipeline	clip-view:!!! theme-cache:!!!
+TL:common/clip-view.md:25	A:program,pipeline	clip-view:-!! theme-cache:-!! =not%20foundtheme-cache:!--
 TL:common/clip-view.md:29	A:program	clip-view:!!!
 TL:common/clip-view.md:33	A:program	clip-view:!!!
 TL:common/clip-view.md:9	A:program	clip-view:!!!
@@ -13935,7 +13935,7 @@ TL:common/cloudflared.md:32	A:program	cloudflared:!!!
 TL:common/cloudflared.md:36	A:program	cloudflared:!!!
 TL:common/cloudflared.md:8	A:program	cloudflared:!!!
 TL:common/cluster.md:12	A:program	cluster:!!!
-TL:common/cluster.md:16	A:program,pipeline	cluster:-!! 1:-!! =not%20foundcluster:!--
+TL:common/cluster.md:16	A:program,pipeline	cluster:!!! 1:!!!
 TL:common/cluster.md:20	A:program	cluster:!!!
 TL:common/cluster.md:24	A:program	cluster:!!!
 TL:common/cluster.md:8	A:program	cluster:!!!
@@ -14153,7 +14153,7 @@ TL:common/conda-env.md:28	A:program	conda:!!!
 TL:common/conda-env.md:32	A:program	conda:!!!
 TL:common/conda-env.md:8	A:program	conda:!!!
 TL:common/conda-export.md:12	A:program	conda:!!!
-TL:common/conda-export.md:16	A:program,pipeline	conda:!!! environment-yaml:!!! explicit:!!! json:!!! reqs:!!! requirements:!!! txt:!!! yaml:!!! yml:!!!
+TL:common/conda-export.md:16	A:program,pipeline	conda:-!! environment-yaml:!!! explicit:!!! json:-!! reqs:!!! requirements:!!! txt:!!! yaml:!!! yml:!!! =not%20foundjson:!--
 TL:common/conda-export.md:20	A:program	conda:!!!
 TL:common/conda-export.md:24	A:program	conda:!!!
 TL:common/conda-export.md:28	A:program	conda:!!!
@@ -14800,7 +14800,7 @@ TL:common/dc.md:29	A:program	dc:!!!
 TL:common/dc.md:9	A:program	dc:!!!
 TL:common/dcfldd.md:12	A:program,pipeline,path-dev	dcfldd:!!! sha384:!!! sha256:!!! sha1:!!! md5:!!!
 TL:common/dcfldd.md:8	A:program,path-dev	dcfldd:!!!
-TL:common/dcg.md:12	A:program,pipeline	dcg:!!! plugin:!!! theme:!!! module:!!! form:!!!
+TL:common/dcg.md:12	A:program,pipeline	dcg:!!! plugin:!!! theme:-!! module:!!! form:-!! =not%20foundtheme:!--
 TL:common/dcg.md:16	A:program	dcg:!!!
 TL:common/dcg.md:8	A:program	dcg:!!!
 TL:common/dcgmi.md:12	A:program	dcgmi:!!!
@@ -14865,7 +14865,7 @@ TL:common/deluge-console.md:32	A:program	resume:!!!
 TL:common/deluge-console.md:36	A:program	rm:ppp
 TL:common/deluge-console.md:8	A:program	deluge-console:!!!
 TL:common/deluge.md:12	U:files/program,pipeline	deluge:!!! magnet:!!! path/to/file:!-!
-TL:common/deluge.md:16	U:files/program,pipeline	deluge:!!! web:!!! console:!!! magnet:!!! path/to/file:!-!
+TL:common/deluge.md:16	U:files/program,pipeline	deluge:-!! web:!!! console:!!! magnet:!!! path/to/file:--! =not%20foundpath/to/file:!--
 TL:common/deluge.md:20	U:files/program,pipeline	deluge:!!! magnet:!!! path/to/file:!-!
 TL:common/deluge.md:8	U:files/program,pipeline	deluge:!!! magnet:!!! path/to/file:!-!
 TL:common/deluged.md:12	A:program	deluged:!!!
@@ -14982,14 +14982,14 @@ TL:common/diffoscope.md:8	A:program	diffoscope:!!!
 TL:common/diffstat.md:12	A:program,pipeline	diff:ppp diffstat:!!!
 TL:common/diffstat.md:8	A:program,pipeline	diff:ppp diffstat:!!!
 TL:common/difft.md:13	A:program	difft:!!!
-TL:common/difft.md:17	A:program,pipeline	difft:-!! side-by-side-show-both:!!! inline:-!! json:-!! =not%20founddifft:!--
+TL:common/difft.md:17	A:program,pipeline	difft:!!! side-by-side-show-both:!!! inline:!!! json:!!!
 TL:common/difft.md:21	A:program	difft:!!!
 TL:common/difft.md:25	A:program,pipeline	difft:!!! off:!!!
 TL:common/difft.md:29	A:program	difft:!!!
 TL:common/difft.md:33	A:program	difft:!!!
 TL:common/difft.md:9	A:program	difft:!!!
 TL:common/dig.md:13	A:program	dig:!!!
-TL:common/dig.md:17	A:program,pipeline	dig:-!! MX:-!! TXT:!!! CNAME:!!! NS:!!! =not%20foundMX:!--
+TL:common/dig.md:17	A:program,pipeline	dig:!!! MX:!!! TXT:!!! CNAME:!!! NS:!!!
 TL:common/dig.md:21	A:program,pipeline	dig:!!! 8.8.8.8:!!! 9.9.9.9:!!! ...:!!!
 TL:common/dig.md:25	A:program	dig:!!!
 TL:common/dig.md:29	A:program	dig:!!!
@@ -15061,7 +15061,7 @@ TL:common/dlv.md:24	A:program	dlv:!!!
 TL:common/dlv.md:28	A:program	dlv:!!!
 TL:common/dlv.md:8	A:program	dlv:!!!
 TL:common/dmd.md:12	A:program	dmd:!!!
-TL:common/dmd.md:16	A:program,pipeline	dmd:-!! safeonly:!!! off:!!!
+TL:common/dmd.md:16	A:program,pipeline	dmd:!!! safeonly:!!! off:!!!
 TL:common/dmd.md:20	U:files,name,interactive/program,pipeline	dmd:!!! help:!-- ? =%3F:!!!
 TL:common/dmd.md:24	A:program	dmd:!!!
 TL:common/dmd.md:8	A:program	dmd:!!!
@@ -15094,7 +15094,7 @@ TL:common/dnswalk.md:9	A:program	dnswalk:!!!
 TL:common/dnsx.md:10	A:program,pipeline	echo dnsx:!!!
 TL:common/dnsx.md:18	A:program,pipeline	echo dnsx:!!! aaaa:!!! cname:!!! ns:!!! txt:!!! srv:!!! ptr:!!! mx:!!! soa:!!! any:!!! axfr:!!! caa:!!!
 TL:common/dnsx.md:22	A:program,pipeline	echo dnsx:!!!
-TL:common/dnsx.md:26	A:program,pipeline	echo dnsx:!!! raw:!!!
+TL:common/dnsx.md:26	A:program,pipeline	echo dnsx:-!! raw:-!! =not%20founddnsx:!--
 TL:common/dnsx.md:30	A:program	dnsx:!!!
 TL:common/dnsx.md:34	A:program	dnsx:!!!
 TL:common/dnsx.md:38	A:program,pipeline	subfinder:!!! dnsx:!!!
@@ -15438,15 +15438,15 @@ TL:common/doctl-databases-db.md:20	A:program	doctl:!!!
 TL:common/doctl-databases-db.md:24	A:program	doctl:!!!
 TL:common/doctl-databases-db.md:8	A:program	doctl:!!!
 TL:common/doctl-databases-firewalls.md:12	A:program	doctl:!!!
-TL:common/doctl-databases-firewalls.md:16	A:program,pipeline	doctl:-!! k8s:-!! ip_addr:!!! tag:!!! app%3Avalue =not%20foundk8s:!--
+TL:common/doctl-databases-firewalls.md:16	A:program,pipeline	doctl:!!! k8s:!!! ip_addr:!!! tag:!!! app%3Avalue
 TL:common/doctl-databases-firewalls.md:20	A:program	doctl:!!!
 TL:common/doctl-databases-firewalls.md:8	A:program	doctl:!!!
 TL:common/doctl-databases-maintenance-window.md:12	A:program	doctl:!!!
 TL:common/doctl-databases-maintenance-window.md:16	A:program	doctl:!!!
 TL:common/doctl-databases-maintenance-window.md:8	A:program	doctl:!!!
 TL:common/doctl-databases-options.md:12	A:program	doctl:!!!
-TL:common/doctl-databases-options.md:16	A:program,pipeline	doctl:!!! mysql:!!! redis:!!! mongodb:!!!
-TL:common/doctl-databases-options.md:20	A:program,pipeline	doctl:!!! mysql:!!! redis:!!! mongodb:!!!
+TL:common/doctl-databases-options.md:16	A:program,pipeline	doctl:-!! mysql:!!! redis:!!! mongodb:!!!
+TL:common/doctl-databases-options.md:20	A:program,pipeline	doctl:-!! mysql:!!! redis:!!! mongodb:-!! =not%20founddoctl:!--
 TL:common/doctl-databases-options.md:24	A:program,pipeline	doctl:!!! mysql:!!! redis:!!! mongodb:!!!
 TL:common/doctl-databases-options.md:8	A:program	doctl:!!!
 TL:common/doctl-databases-pool.md:12	A:program	doctl:!!!
@@ -15465,7 +15465,7 @@ TL:common/doctl-databases-sql-mode.md:8	A:program	doctl:!!!
 TL:common/doctl-databases-user.md:12	A:program	doctl:!!!
 TL:common/doctl-databases-user.md:16	A:program	doctl:!!!
 TL:common/doctl-databases-user.md:20	A:program	doctl:!!!
-TL:common/doctl-databases-user.md:24	A:program,pipeline	doctl:-!! mysql_native_password:-!!
+TL:common/doctl-databases-user.md:24	A:program,pipeline	doctl:!!! mysql_native_password:!!!
 TL:common/doctl-databases-user.md:28	A:program	doctl:!!!
 TL:common/doctl-databases-user.md:32	A:program	doctl:!!!
 TL:common/doctl-databases-user.md:8	A:program	doctl:!!!
@@ -15596,7 +15596,7 @@ TL:common/doom.md:9	A:program	zandronum-server:!!!
 TL:common/doppler-projects.md:12	A:program,pipeline	doppler:!!! project_id:!!!
 TL:common/doppler-projects.md:16	A:program	doppler:!!!
 TL:common/doppler-projects.md:20	A:program,pipeline	doppler:!!! project_id:!!!
-TL:common/doppler-projects.md:24	A:program,pipeline	doppler:!!! project_id:!!!
+TL:common/doppler-projects.md:24	A:program,pipeline	doppler:-!! project_id:-!! =not%20foundproject_id:!--
 TL:common/doppler-projects.md:8	A:program	doppler:!!!
 TL:common/doppler-run.md:12	A:program,passthrough(prog-status)	doppler:!!! command2
 TL:common/doppler-run.md:16	A:program	doppler:!!!
@@ -15643,7 +15643,7 @@ TL:common/dotnet-add-reference.md:8	A:program	dotnet:!!!
 TL:common/dotnet-build.md:12	A:program	dotnet:!!!
 TL:common/dotnet-build.md:16	A:program	dotnet:!!!
 TL:common/dotnet-build.md:20	A:program	dotnet:!!!
-TL:common/dotnet-build.md:24	A:program,pipeline	dotnet:-!! minimal:!!! normal:-!! detailed:!!! diagnostic:!!! =not%20founddotnet:!--
+TL:common/dotnet-build.md:24	A:program,pipeline	dotnet:!!! minimal:!!! normal:!!! detailed:!!! diagnostic:!!!
 TL:common/dotnet-build.md:28	A:program	dotnet:!!!
 TL:common/dotnet-build.md:32	A:program	dotnet:!!!
 TL:common/dotnet-build.md:8	A:program	dotnet:!!!
@@ -15686,7 +15686,7 @@ TL:common/dotnet.md:21	A:program	dotnet:!!!
 TL:common/dotnet.md:9	A:program	dotnet:!!!
 TL:common/dotty.md:13	A:program	dotty:!!!
 TL:common/dotty.md:17	A:program,pipeline	dotty:!!! async:!!!
-TL:common/dotty.md:21	A:program,pipeline	dotty:!!! 1:!!!
+TL:common/dotty.md:21	A:program,pipeline	dotty:-!! 1:-!! =not%20founddotty:!--
 TL:common/dotty.md:9	A:program	dotty:!!!
 TL:common/doxx.md:12	A:program	doxx:!!!
 TL:common/doxx.md:16	A:program	doxx:!!!
@@ -15773,7 +15773,7 @@ TL:common/duckdb.md:8	A:program	duckdb:!!!
 TL:common/duf.md:13	A:program	duf:!!!
 TL:common/duf.md:17	A:program	duf:!!!
 TL:common/duf.md:21	A:program,pipeline	duf:!!! used:!!! avail:!!! usage:!!!
-TL:common/duf.md:25	A:program,pipeline	duf:!!! hide-fs:!!! vfat:!!! ext4:!!! xfs:!!!
+TL:common/duf.md:25	A:program,pipeline	duf:!!! hide-fs:!!! vfat:-!! ext4:!!! xfs:-!!
 TL:common/duf.md:33	A:program,pipeline	duf:!!! light:!!!
 TL:common/duf.md:9	A:program	duf:!!!
 TL:common/dumpcap.md:12	A:program	dumpcap:!!!
@@ -16053,8 +16053,8 @@ TL:common/emulate.md:17	A:program	emulate:!!!
 TL:common/emulate.md:21	A:program	emulate:!!!
 TL:common/emulate.md:9	A:program	emulate:!!!
 TL:common/emulator.md:12	A:program	emulator:!!!
-TL:common/emulator.md:16	A:program,pipeline	emulator:!!! emulated:!!! webcamN:!!!
-TL:common/emulator.md:20	A:program,pipeline	emulator:!!! hscsd:!!! gprs:!!! edge:!!! hsdpa:!!! lte:!!! evdo:!!! full:!!!
+TL:common/emulator.md:16	A:program,pipeline	emulator:-!! emulated:-!! webcamN:!!! =not%20foundemulator:!--
+TL:common/emulator.md:20	A:program,pipeline	emulator:!!! hscsd:!!! gprs:!!! edge:!!! hsdpa:-!! lte:-!! evdo:!!! full:!!! =not%20foundhsdpa:!--
 TL:common/emulator.md:24	A:program,pipeline	emulator:!!! hscsd:!!! gprs:!!! edge:!!! hsdpa:!!! lte:!!! evdo:!!! none:!!!
 TL:common/emulator.md:28	A:program	emulator:!!!
 TL:common/emulator.md:32	A:program	emulator:!!!
@@ -16114,7 +16114,7 @@ TL:common/ern.md:16	A:program,pipeline,path-absent	ern:!!! android:!!!
 TL:common/ern.md:20	A:program	ern:!!!
 TL:common/ern.md:24	A:program	ern:!!!
 TL:common/ern.md:28	A:program	ern:!!!
-TL:common/ern.md:32	A:program,pipeline	ern:-!! debug:-!! =not%20founddebug:!--
+TL:common/ern.md:32	A:program,pipeline	ern:!!! debug:!!!
 TL:common/ern.md:8	A:program	ern:!!!
 TL:common/errno.md:12	A:program	errno:!!!
 TL:common/errno.md:16	A:program	errno:!!!
@@ -16480,7 +16480,7 @@ TL:common/feh.md:16	A:program	feh:!!!
 TL:common/feh.md:20	A:program	feh:!!!
 TL:common/feh.md:24	A:program,pipeline	feh:!!! quit:!!! resume:!!!
 TL:common/feh.md:28	A:program	feh:!!!
-TL:common/feh.md:32	A:program,pipeline	feh:!!! fill:!!! max:!!! scale:!!! tile:!!!
+TL:common/feh.md:32	A:program,pipeline	feh:-!! fill:-!! max:!!! scale:!!! tile:!!! =not%20foundfeh:!--
 TL:common/feh.md:36	A:program	feh:!!!
 TL:common/feh.md:8	A:program	feh:!!!
 TL:common/feroxbuster.md:13	A:program	feroxbuster:!!!
@@ -16630,7 +16630,7 @@ TL:common/fj.md:28	A:program	fj:!!!
 TL:common/fj.md:32	A:program	fj:!!!
 TL:common/fj.md:36	A:program	fj:!!!
 TL:common/fj.md:8	A:program	fj:!!!
-TL:common/fkill.md:12	A:program,pipeline	fkill:-!! process_name:-!! %3Aport =not%20foundfkill:!--
+TL:common/fkill.md:12	A:program,pipeline	fkill:!!! process_name:!!! %3Aport
 TL:common/fkill.md:8	A:program	fkill:!!!
 TL:common/flac.md:12	A:program	flac:!!!
 TL:common/flac.md:16	A:program	flac:!!!
@@ -16692,7 +16692,7 @@ TL:common/flutter-pub.md:17	A:program	flutter:!!!
 TL:common/flutter-pub.md:21	A:program	flutter:!!!
 TL:common/flutter-pub.md:9	A:program	flutter:!!!
 TL:common/flutter.md:13	A:program	flutter:!!!
-TL:common/flutter.md:17	A:program,pipeline	flutter:!!! beta:!!! dev:-!! master:!!!
+TL:common/flutter.md:17	A:program,pipeline	flutter:!!! beta:!!! dev:!!! master:!!!
 TL:common/flutter.md:21	A:program	flutter:!!!
 TL:common/flutter.md:25	A:program	flutter:!!!
 TL:common/flutter.md:29	A:program	flutter:!!!
@@ -16825,7 +16825,7 @@ TL:common/fortune.md:16	A:program	fortune:!!!
 TL:common/fortune.md:20	A:program	fortune:!!!
 TL:common/fortune.md:24	A:program	fortune:!!!
 TL:common/fortune.md:28	A:program	fortune:!!!
-TL:common/fortune.md:32	A:program,pipeline	fortune:-!! cowsay:-!! lolcat:!!! =not%20foundfortune:!--
+TL:common/fortune.md:32	A:program,pipeline	fortune:!!! cowsay:!!! lolcat:!!!
 TL:common/fortune.md:8	A:program	fortune:!!!
 TL:common/fossa.md:12	A:program	fossa:!!!
 TL:common/fossa.md:16	A:program	fossa:!!!
@@ -17002,7 +17002,7 @@ TL:common/gatsby.md:8	A:program	gatsby:!!!
 TL:common/gau.md:12	A:program	gau:!!!
 TL:common/gau.md:16	U:files/program	gau
 TL:common/gau.md:20	A:program	gau:!!!
-TL:common/gau.md:24	A:program,pipeline	gau:!!! commoncrawl:!!! otx:!!! urlscan:!!!
+TL:common/gau.md:24	A:program,pipeline	gau:-!! commoncrawl:!!! otx:-!! urlscan:!!! =not%20foundotx:!--
 TL:common/gau.md:28	A:program	gau:!!!
 TL:common/gau.md:32	A:program	gau:!!!
 TL:common/gau.md:8	A:program	gau:!!!
@@ -18020,7 +18020,7 @@ TL:common/git-init.md:20	A:program	git:ppp
 TL:common/git-init.md:8	A:program	git:ppp
 TL:common/git-instaweb.md:12	A:program	git:ppp
 TL:common/git-instaweb.md:16	A:program	git:ppp
-TL:common/git-instaweb.md:20	A:program,pipeline	git:ppp apache2:!!! mongoose:!!! plackup:!!! webrick:!!!
+TL:common/git-instaweb.md:20	A:program,pipeline	git:ppp apache2:!!! mongoose:-!! plackup:-!! webrick:!!! =not%20foundplackup:!--
 TL:common/git-instaweb.md:24	A:program	git:ppp
 TL:common/git-instaweb.md:28	A:program	git:ppp
 TL:common/git-instaweb.md:32	A:program	git:ppp
@@ -18287,7 +18287,7 @@ TL:common/git-show-branch.md:20	A:program	git:ppp
 TL:common/git-show-branch.md:24	A:program	git:ppp
 TL:common/git-show-branch.md:28	A:program,pipeline	git:ppp branch_name:!!! ref:!!!
 TL:common/git-show-branch.md:32	A:program,pipeline	git:ppp branch_name:!!! ref:!!!
-TL:common/git-show-branch.md:36	A:program,pipeline	git:ppp ref1:!!! commit1:!!! ref2:!!! commit2:!!!
+TL:common/git-show-branch.md:36	A:program,pipeline	git:ppp ref1:-!! commit1:-!! ref2:!!! commit2:!!! =not%20foundcommit1:!--
 TL:common/git-show-branch.md:8	A:program,pipeline	git:ppp ref:!!! commit:!!!
 TL:common/git-show-index.md:12	A:program,pipeline	git:ppp sha256:!!!
 TL:common/git-show-index.md:8	A:program	git:ppp
@@ -18434,7 +18434,7 @@ TL:common/gita.md:17	A:program	gita:!!!
 TL:common/gita.md:21	A:program	gita:!!!
 TL:common/gita.md:25	A:program	gita:!!!
 TL:common/gita.md:29	A:program,passthrough(prog-status)	gita:!!!
-TL:common/gita.md:33	A:program,pipeline	gita:!!! group1:!!!
+TL:common/gita.md:33	A:program,pipeline	gita:-!! group1:-!! =not%20foundgroup1:!--
 TL:common/gita.md:37	A:program	gita:!!!
 TL:common/gita.md:9	A:program	gita:!!!
 TL:common/gitea.md:13	A:program	gitea:!!!
@@ -18835,7 +18835,7 @@ TL:common/gosec.md:13	A:program	gosec:!!!
 TL:common/gosec.md:17	A:program,pipeline	gosec:!!! yaml:!!! csv:!!! html:!!! sonarqube:!!! golint:!!! sarif:!!! junit-xml:!!!
 TL:common/gosec.md:21	A:program	gosec:!!!
 TL:common/gosec.md:25	A:program	gosec:!!!
-TL:common/gosec.md:29	A:program,pipeline	gosec:!!! medium:!!! high:!!!
+TL:common/gosec.md:29	A:program,pipeline	gosec:-!! medium:!!! high:!!! =not%20foundmedium:!--
 TL:common/gosec.md:33	A:program	gosec:!!!
 TL:common/gosec.md:37	A:program	gosec:!!!
 TL:common/gosec.md:9	A:program	gosec:!!!
@@ -18962,9 +18962,9 @@ TL:common/grafana-cli.md:16	A:program	grafana:!!!
 TL:common/grafana-cli.md:20	A:program	grafana:!!!
 TL:common/grafana-cli.md:24	A:program	grafana:!!!
 TL:common/grafana-cli.md:8	A:program	grafana:!!!
-TL:common/grap.md:13	U:files/program,pipeline	grap:-!! pic:!!! groff =Directory%20nonexistentgrap:!--
+TL:common/grap.md:13	U:files/program,pipeline	grap:!!! pic:!!! groff
 TL:common/grap.md:9	U:files/program	grap
-TL:common/graphml2gv.md:13	U:files/program,pipeline	cat:ppp graphml2gv:!!-
+TL:common/graphml2gv.md:13	U:files/program,pipeline	cat:ppp graphml2gv:!!!
 TL:common/graphml2gv.md:17	A:program,passthrough(files),splitglob	graphml2gv:!!!
 TL:common/graphml2gv.md:9	A:program	graphml2gv:!!!
 TL:common/greater-than.md:12	U:files/program	command
@@ -19038,7 +19038,7 @@ TL:common/gst-device-monitor-1.0.md:16	U:files/program,pipeline	gst-device-monit
 TL:common/gst-device-monitor-1.0.md:8	A:program	gst-device-monitor-1.0:!!!
 TL:common/gst-discoverer-1.0.md:8	A:program	gst-discoverer-1.0:!!!
 TL:common/gst-inspect-1.0.md:12	A:program,pipeline	gst-inspect-1.0:!!! vaapi:!!! nvcodec:!!! ...:!!!
-TL:common/gst-inspect-1.0.md:16	A:program,pipeline	gst-inspect-1.0:!!! avi:-!! ogg:-!! isomp4:!!! ...:!!! =not%20foundogg:!--
+TL:common/gst-inspect-1.0.md:16	A:program,pipeline	gst-inspect-1.0:!!! avi:!!! ogg:!!! isomp4:!!! ...:!!!
 TL:common/gst-inspect-1.0.md:20	A:program,pipeline	gst-inspect-1.0:!!! vorbis:!!! flac:!!! ...:!!!
 TL:common/gst-inspect-1.0.md:24	A:program	gst-inspect-1.0:!!!
 TL:common/gst-inspect-1.0.md:28	A:program,pipeline	gst-inspect-1.0:!!! opengl:!!! ...:!!!
@@ -19089,7 +19089,7 @@ TL:common/gst-launch-1.0.md:25	A:program	gst-launch-1.0:!!!
 TL:common/gst-launch-1.0.md:29	A:program	gst-launch-1.0:!!!
 TL:common/gst-launch-1.0.md:33	A:program	gst-launch-1.0:!!!
 TL:common/gst-launch-1.0.md:37	A:program	gst-launch-1.0:!!!
-TL:common/gst-play-1.0.md:8	A:program,pipeline	gst-play-1.0:-!! directory1:-!! uri1:!!! directory2:!!! uri2:!!! =not%20founddirectory1:!--
+TL:common/gst-play-1.0.md:8	A:program,pipeline	gst-play-1.0:!!! directory1:!!! uri1:!!! directory2:!!! uri2:!!!
 TL:common/gst-transcoder-1.0.md:12	A:program	gst-transcoder-1.0:!!!
 TL:common/gst-transcoder-1.0.md:8	A:program	gst-transcoder-1.0:!!!
 TL:common/gst-typefind-1.0.md:8	A:program	gst-typefind-1.0:!!!
@@ -19590,9 +19590,9 @@ TL:common/http-server.md:32	A:program	http-server:!!!
 TL:common/http-server.md:36	A:program	http-server:!!!
 TL:common/http-server.md:8	A:program	http-server:!!!
 TL:common/http.md:13	A:program,pipeline	http:!!! B:!!! h:!!! b:!!! m:!!! Hh:!!! Hhb:!!! ...:!!!
-TL:common/http.md:17	U:files/program,pipeline	http:!!! POST:!!! HEAD:!!! PUT:!!! PATCH:!!! DELETE:!!! ...:!!! https%3Ahttp%3A//localhost%3A8080 socks5%3A//localhost%3A9050
+TL:common/http.md:17	U:files/program,pipeline	http:!!! POST:-!! HEAD:!!! PUT:!!! PATCH:-!! DELETE:!!! ...:!!! https%3Ahttp%3A//localhost%3A8080 socks5%3A//localhost%3A9050
 TL:common/http.md:21	A:program	http:!!!
-TL:common/http.md:25	A:program,pipeline	http:!!! token:!!! digest:-!! bearer:!!! POST:!!! ...:-!! =not%20found...:!--
+TL:common/http.md:25	A:program,pipeline	http:!!! token:!!! digest:!!! bearer:!!! POST:!!! ...:!!!
 TL:common/http.md:29	A:program,pipeline	http:!!! DELETE:!!! ...:!!!
 TL:common/http.md:33	U:files/program,pipeline	http:!!! path/to/session.json:!-!
 TL:common/http.md:37	A:program	http:!!!
@@ -20733,7 +20733,7 @@ TL:common/jxlinfo.md:12	A:program	jxlinfo:!!!
 TL:common/jxlinfo.md:16	A:program	jxlinfo:!!!
 TL:common/jxlinfo.md:8	A:program	jxlinfo:!!!
 TL:common/k3d.md:12	A:program	k3d:!!!
-TL:common/k3d.md:16	A:program,pipeline	k3d:-!! yaml:-!! =not%20foundyaml:!--
+TL:common/k3d.md:16	A:program,pipeline	k3d:!!! yaml:!!!
 TL:common/k3d.md:20	A:program	k3d:!!!
 TL:common/k3d.md:24	A:program	k3d:!!!
 TL:common/k3d.md:28	A:program	k3d:!!!
@@ -20754,7 +20754,7 @@ TL:common/k6.md:32	A:program	k6:!!!
 TL:common/k6.md:36	A:program	k6:!!!
 TL:common/k6.md:8	A:program	k6:!!!
 TL:common/k8s-unused-secret-detector.md:12	A:program	k8s-unused-secret-detector:!!!
-TL:common/k8s-unused-secret-detector.md:16	A:program,pipeline	k8s-unused-secret-detector:-!! kubectl:-!! =not%20foundkubectl:!--
+TL:common/k8s-unused-secret-detector.md:16	A:program,pipeline	k8s-unused-secret-detector:!!! kubectl:!!!
 TL:common/k8s-unused-secret-detector.md:8	A:program	k8s-unused-secret-detector:!!!
 TL:common/k8sec.md:12	A:program	k8sec:!!!
 TL:common/k8sec.md:16	A:program	k8sec:!!!
@@ -20805,7 +20805,7 @@ TL:common/kaggle.md:28	A:program	kaggle:!!!
 TL:common/kaggle.md:32	A:program	kaggle:!!!
 TL:common/kaggle.md:36	A:program	kaggle:!!!
 TL:common/kahlan.md:12	A:program	kahlan:!!!
-TL:common/kahlan.md:16	A:program,pipeline	kahlan:-!! bar:-!! json:!!! tap:!!! verbose:!!! =not%20foundkahlan:!--
+TL:common/kahlan.md:16	A:program,pipeline	kahlan:!!! bar:!!! json:!!! tap:!!! verbose:!!!
 TL:common/kahlan.md:20	A:program	kahlan:!!!
 TL:common/kahlan.md:8	A:program	kahlan:!!!
 TL:common/kak.md:9	A:program	kak:!!!
@@ -20849,7 +20849,7 @@ TL:common/kdeconnect-cli.md:36	A:program	kdeconnect-cli:!!!
 TL:common/kdeconnect-cli.md:8	A:program	kdeconnect-cli:!!!
 TL:common/kdenlive.md:12	A:program	kdenlive:!!!
 TL:common/kdenlive.md:16	A:program	kdenlive:!!!
-TL:common/kdenlive.md:20	A:program,pipeline	kdenlive:-!! debug:-!! =not%20foundkdenlive:!--
+TL:common/kdenlive.md:20	A:program,pipeline	kdenlive:!!! debug:!!!
 TL:common/kdenlive.md:24	A:program	kdenlive:!!!
 TL:common/kdenlive.md:28	A:program	kdenlive:!!!
 TL:common/kdenlive.md:8	A:program	kdenlive:!!!
@@ -21020,7 +21020,7 @@ TL:common/komac.md:20	A:program	komac:!!!
 TL:common/komac.md:24	A:program	komac:!!!
 TL:common/komac.md:28	A:program	komac:!!!
 TL:common/komac.md:32	A:program	komac:!!!
-TL:common/komac.md:36	A:program,pipeline	komac:!!! elvish:!!! fish:!!! powershell:!!! zsh:!!!
+TL:common/komac.md:36	A:program,pipeline	komac:!!! elvish:-!! fish:-!! powershell:!!! zsh:!!! =not%20foundelvish:!--
 TL:common/komac.md:8	A:program	komac:!!!
 TL:common/kompose.md:12	A:program	kompose:!!!
 TL:common/kompose.md:16	A:program	kompose:!!!
@@ -21029,7 +21029,7 @@ TL:common/kool.md:12	A:program	kool:!!!
 TL:common/kool.md:16	A:program,pipeline	kool:!!! stop:!!!
 TL:common/kool.md:20	A:program	kool:!!!
 TL:common/kool.md:24	A:program	kool:!!!
-TL:common/kool.md:28	A:program,pipeline	kool:-!! fish:!!! powershell:-!! zsh:!!! =not%20foundkool:!--
+TL:common/kool.md:28	A:program,pipeline	kool:!!! fish:!!! powershell:!!! zsh:!!!
 TL:common/kool.md:8	A:program	kool:!!!
 TL:common/kopia.md:13	A:program	kopia:!!!
 TL:common/kopia.md:17	A:program	kopia:!!!
@@ -21132,7 +21132,7 @@ TL:common/kubectl-completion.md:32	A:program,pipeline	kubectl:!!! Out-String:!!!
 TL:common/kubectl-completion.md:36	U:files,vars/program	kubectl
 TL:common/kubectl-completion.md:8	A:program,pipeline	kubectl:!!! zsh:!!! fish:!!! powershell:!!!
 TL:common/kubectl-config.md:10	A:program	kubectl:!!!
-TL:common/kubectl-config.md:14	A:program,pipeline	kubectl:-!! get-contexts:-!! get-users:!!! =not%20foundget-contexts:!--
+TL:common/kubectl-config.md:14	A:program,pipeline	kubectl:!!! get-contexts:!!! get-users:!!!
 TL:common/kubectl-config.md:18	A:program	kubectl:!!!
 TL:common/kubectl-config.md:22	A:program	kubectl:!!!
 TL:common/kubectl-config.md:26	A:program	kubectl:!!!
@@ -21425,7 +21425,7 @@ TL:common/lazydocker.md:24	A:program	lazydocker:!!!
 TL:common/lazydocker.md:28	A:program	lazydocker:!!!
 TL:common/lazydocker.md:8	A:program	lazydocker:!!!
 TL:common/lazygit.md:12	A:program	lazygit:!!!
-TL:common/lazygit.md:16	A:program,pipeline	lazygit:!!! branch:!!! log:!!! stash:!!! ...:!!!
+TL:common/lazygit.md:16	A:program,pipeline	lazygit:-!! branch:-!! log:!!! stash:!!! ...:!!! =not%20foundlazygit:!--
 TL:common/lazygit.md:20	A:program	lazygit:!!!
 TL:common/lazygit.md:24	A:program	lazygit:!!!
 TL:common/lazygit.md:28	A:program	lazygit:!!!
@@ -21549,7 +21549,7 @@ TL:common/linode-cli-domains.md:12	A:program,pipeline	linode-cli:!!! slave:!!!
 TL:common/linode-cli-domains.md:16	A:program	linode-cli:!!!
 TL:common/linode-cli-domains.md:20	A:program	linode-cli:!!!
 TL:common/linode-cli-domains.md:24	A:program	linode-cli:!!!
-TL:common/linode-cli-domains.md:28	A:program,pipeline	linode-cli:!!! AAAA:!!! CNAME:-!! MX:-!! ...:!!! =not%20foundMX:!--
+TL:common/linode-cli-domains.md:28	A:program,pipeline	linode-cli:!!! AAAA:!!! CNAME:!!! MX:!!! ...:!!!
 TL:common/linode-cli-domains.md:32	A:program	linode-cli:!!!
 TL:common/linode-cli-domains.md:36	A:program	linode-cli:!!!
 TL:common/linode-cli-domains.md:8	A:program	linode-cli:!!!
@@ -21611,7 +21611,7 @@ TL:common/lit.md:13	A:program	lit:!!!
 TL:common/lit.md:17	A:program	lit:!!!
 TL:common/lit.md:21	A:program	lit:!!!
 TL:common/lit.md:9	A:program	lit:!!!
-TL:common/litert-lm.md:12	A:program,pipeline	litert-lm:-!! model_id:-!! =not%20foundmodel_id:!--
+TL:common/litert-lm.md:12	A:program,pipeline	litert-lm:!!! model_id:!!!
 TL:common/litert-lm.md:16	A:program	litert-lm:!!!
 TL:common/litert-lm.md:20	A:program,pipeline	litert-lm:!!! model_id:!!!
 TL:common/litert-lm.md:24	A:program,pipeline	litert-lm:!!! model_id:!!! cpu:!!!
@@ -22004,7 +22004,7 @@ TL:common/magick.md:30	A:program,passthrough(files),splitglob	magick:!!!
 TL:common/magick.md:34	A:program	magick:!!!
 TL:common/magick.md:38	A:program,passthrough(files),splitglob	magick:!!!
 TL:common/maigret.md:10	A:program	maigret:!!!
-TL:common/maigret.md:14	A:program,pipeline	maigret:!!! --csv:!!! --html:!!! --xmind:!!! --pdf:!!! --graph:!!! --json:!!!
+TL:common/maigret.md:14	A:program,pipeline	maigret:!!! --csv:-!! --html:-!! --xmind:!!! --pdf:!!! --graph:!!! --json:!!! =not%20found--html:!--
 TL:common/maigret.md:18	U:files/program,pipeline	maigret:!!! http%3A//127.0.0.1%3A8080
 TL:common/maigret.md:22	A:program	maigret:!!!
 TL:common/maigret.md:26	A:program	maigret:!!!
@@ -22079,7 +22079,7 @@ TL:common/mariadb-install-db.md:8	A:program,path-system,path-var	sudo:ppp
 TL:common/mariadb.md:12	A:program	mariadb:!!!
 TL:common/mariadb.md:16	A:program	mariadb:!!!
 TL:common/mariadb.md:20	A:program	mariadb:!!!
-TL:common/mariadb.md:24	A:program,pipeline	mariadb:-!! -ss:-!! -sss:!!! --silent:!!! =not%20found-ss:!--
+TL:common/mariadb.md:24	A:program,pipeline	mariadb:!!! -ss:!!! -sss:!!! --silent:!!!
 TL:common/mariadb.md:28	U:files/program	mariadb
 TL:common/mariadb.md:32	A:program	mariadb:!!!
 TL:common/mariadb.md:36	A:program	mariadb:!!!
@@ -22142,7 +22142,7 @@ TL:common/mcfly.md:17	A:program	mcfly:!!!
 TL:common/mcfly.md:21	A:program	mcfly:!!!
 TL:common/mcfly.md:25	A:program	mcfly:!!!
 TL:common/mcfly.md:29	A:program	mcfly:!!!
-TL:common/mcfly.md:9	A:program,pipeline	mcfly:-!! fish:-!! zsh:!!! =not%20foundmcfly:!--
+TL:common/mcfly.md:9	A:program,pipeline	mcfly:!!! fish:-!! zsh:-!! =not%20foundzsh:!--
 TL:common/mcopy.md:10	A:program	mcopy:!!!
 TL:common/mcopy.md:14	A:program	mcopy:!!!
 TL:common/mcopy.md:18	A:program	mcopy:!!!
@@ -22151,7 +22151,7 @@ TL:common/mcopy.md:26	A:program	mcopy:!!!
 TL:common/mcopy.md:30	A:program	mcopy:!!!
 TL:common/mcopy.md:34	A:program	mcopy:!!!
 TL:common/mcs.md:12	A:program	mcs:!!!
-TL:common/mcs.md:16	A:program,pipeline	mcs:!!! winexe:!!! library:!!! module:!!!
+TL:common/mcs.md:16	A:program,pipeline	mcs:!!! winexe:!!! library:-!! module:!!!
 TL:common/mcs.md:8	A:program	mcs:!!!
 TL:common/md-to-clip.md:13	A:program	md-to-clip:!!!
 TL:common/md-to-clip.md:21	A:program	md-to-clip:!!!
@@ -22353,7 +22353,7 @@ TL:common/mitmdump.md:9	A:program	mitmdump:!!!
 TL:common/mitmproxy.md:13	A:program	mitmproxy:!!!
 TL:common/mitmproxy.md:17	A:program	mitmproxy:!!!
 TL:common/mitmproxy.md:21	A:program	mitmproxy:!!!
-TL:common/mitmproxy.md:25	A:program,pipeline	mitmproxy:!!! transparent:!!! socks5:!!! ...:!!!
+TL:common/mitmproxy.md:25	A:program,pipeline	mitmproxy:!!! transparent:-!! socks5:!!! ...:!!!
 TL:common/mitmproxy.md:29	A:program,pipeline	mitmproxy:!!! single:!!! vertical:!!!
 TL:common/mitmproxy.md:33	A:program	mitmproxy:!!!
 TL:common/mitmproxy.md:37	A:program	mitmproxy:!!!
@@ -22476,7 +22476,7 @@ TL:common/mongo.md:21	A:program	mongo:!!!
 TL:common/mongo.md:9	A:program	mongo:!!!
 TL:common/mongod.md:12	A:program	mongod:!!!
 TL:common/mongod.md:16	A:program	mongod:!!!
-TL:common/mongod.md:20	A:program,pipeline	mongod:!!! 1:!!! 2:!!!
+TL:common/mongod.md:20	A:program,pipeline	mongod:!!! 1:-!! 2:-!! =not%20found2:!--
 TL:common/mongod.md:8	A:program	mongod:!!!
 TL:common/mongodump.md:12	A:program	mongodump:!!!
 TL:common/mongodump.md:16	A:program	mongodump:!!!
@@ -22605,7 +22605,7 @@ TL:common/mpd.md:9	A:program	mpd:!!!
 TL:common/mpg321.md:13	A:program	mpg321:!!!
 TL:common/mpg321.md:17	A:program,pipeline	mpg321:!!! url1:!!! url2:!!!
 TL:common/mpg321.md:21	A:program,pipeline	mpg321:!!! url1:!!! url2:!!!
-TL:common/mpg321.md:25	A:program,pipeline	mpg321:!!! url1:!!! url2:!!!
+TL:common/mpg321.md:25	A:program,pipeline	mpg321:!!! url1:-!! url2:-!! =not%20foundurl1:!--
 TL:common/mpg321.md:29	A:program	mpg321:!!!
 TL:common/mpg321.md:9	A:program,pipeline	mpg321:!!! url1:!!! url2:!!!
 TL:common/mpic++.md:13	A:program	mpic%2B%2B:!!!
@@ -22662,7 +22662,7 @@ TL:common/msfconsole.md:21	A:program,pipeline	show:!!! encoders:!!! evasion:!!! 
 TL:common/msfconsole.md:25	A:program	use:!!!
 TL:common/msfconsole.md:29	A:program	show:!!!
 TL:common/msfconsole.md:33	S	set
-TL:common/msfconsole.md:37	A:program,pipeline	run:-!! exploit:-!! =not%20foundexploit:!--
+TL:common/msfconsole.md:37	A:program,pipeline	run:!!! exploit:!!!
 TL:common/msfconsole.md:9	A:program	sudo:ppp
 TL:common/msfvenom.md:12	A:program	msfvenom:!!!
 TL:common/msfvenom.md:16	A:program	msfvenom:!!!
@@ -22950,7 +22950,7 @@ TL:common/ncc.md:21	A:program	ncc:!!!
 TL:common/ncc.md:25	A:program	ncc:!!!
 TL:common/ncc.md:29	A:program	ncc:!!!
 TL:common/ncc.md:9	A:program	ncc:!!!
-TL:common/ncdu.md:13	A:program,pipeline	ncdu:!!! off:!!!
+TL:common/ncdu.md:13	A:program,pipeline	ncdu:-!! off:-!! =not%20foundoff:!--
 TL:common/ncdu.md:17	A:program	ncdu:!!!
 TL:common/ncdu.md:21	A:program	ncdu:!!!
 TL:common/ncdu.md:25	A:program	ncdu:!!!
@@ -23002,7 +23002,7 @@ TL:common/neo4j-admin.md:9	A:program	neo4j-admin:!!!
 TL:common/neofetch.md:10	A:program	neofetch:!!!
 TL:common/neofetch.md:14	A:program,pipeline	neofetch:!!! disable:!!!
 TL:common/neofetch.md:18	A:program,pipeline	neofetch:!!! off:!!!
-TL:common/neofetch.md:22	A:program,pipeline	neofetch:-!! off:-!! =not%20foundoff:!--
+TL:common/neofetch.md:22	A:program,pipeline	neofetch:!!! off:!!!
 TL:common/neomutt.md:12	A:program	neomutt:!!!
 TL:common/neomutt.md:16	A:program	neomutt:!!!
 TL:common/neomutt.md:20	A:program	neomutt:!!!
@@ -23027,7 +23027,7 @@ TL:common/netlify.md:20	A:program	netlify:!!!
 TL:common/netlify.md:8	A:program	netlify:!!!
 TL:common/netperf.md:13	A:program	netperf:!!!
 TL:common/netperf.md:17	A:program	netperf:!!!
-TL:common/netperf.md:21	A:program,pipeline	netperf:!!! 6:!!!
+TL:common/netperf.md:21	A:program,pipeline	netperf:-!! 6:-!! =not%20found6:!--
 TL:common/netperf.md:9	A:program	netperf:!!!
 TL:common/netserver.md:13	A:program	netserver:!!!
 TL:common/netserver.md:17	A:program	netserver:!!!
@@ -23114,7 +23114,7 @@ TL:common/ng-deploy.md:17	A:program,pipeline	ng:!!! production:!!! ...:!!!
 TL:common/ng-deploy.md:9	A:program	ng:!!!
 TL:common/ng-e2e.md:13	A:program,pipeline	ng:!!! production:!!! ...:!!!
 TL:common/ng-e2e.md:9	A:program	ng:!!!
-TL:common/ng-extract-i18n.md:12	A:program,pipeline	ng:!!! json:!!! xlf:!!! ...:!!!
+TL:common/ng-extract-i18n.md:12	A:program,pipeline	ng:-!! json:-!! xlf:!!! ...:!!! =not%20foundng:!--
 TL:common/ng-extract-i18n.md:16	A:program	ng:!!!
 TL:common/ng-extract-i18n.md:20	A:program	ng:!!!
 TL:common/ng-extract-i18n.md:24	A:program,pipeline	ng:!!! ignore:!!! warning:!!!
@@ -23137,10 +23137,10 @@ TL:common/ng-new.md:12	A:program	ng:!!!
 TL:common/ng-new.md:16	A:program	ng:!!!
 TL:common/ng-new.md:20	A:program	ng:!!!
 TL:common/ng-new.md:24	A:program	ng:!!!
-TL:common/ng-new.md:28	A:program,pipeline	ng:!!! copilot:!!! cursor:!!! gemini:!!! jetbrains:!!! none:!!! windsurf:!!!
+TL:common/ng-new.md:28	A:program,pipeline	ng:-!! copilot:!!! cursor:!!! gemini:!!! jetbrains:-!! none:!!! windsurf:!!! =not%20foundng:!--
 TL:common/ng-new.md:32	A:program	ng:!!!
 TL:common/ng-new.md:8	A:program	ng:!!!
-TL:common/ng-run.md:8	A:program,pipeline	ng:!!! serve:!!! test lint:!!! ...%3Adevelopment production:!!! ...:!!!
+TL:common/ng-run.md:8	A:program,pipeline	ng:-!! serve:!!! test lint:!!! ...%3Adevelopment production:!!! ...:!!!
 TL:common/ng-serve.md:12	A:program	ng:!!!
 TL:common/ng-serve.md:16	A:program	ng:!!!
 TL:common/ng-serve.md:20	A:program	ng:!!!
@@ -23149,7 +23149,7 @@ TL:common/ng-serve.md:28	A:program	ng:!!!
 TL:common/ng-serve.md:32	A:program	ng:!!!
 TL:common/ng-serve.md:8	A:program	ng:!!!
 TL:common/ng-test.md:13	A:program,pipeline	ng:!!! production:!!! ...:!!!
-TL:common/ng-test.md:17	A:program,pipeline	ng:!!! webkit:-!! chromium:-!! =not%20foundchromium:!--
+TL:common/ng-test.md:17	A:program,pipeline	ng:!!! webkit:!!! chromium:!!!
 TL:common/ng-test.md:21	A:program	ng:!!!
 TL:common/ng-test.md:25	A:program,pipeline	ng:!!! html:!!! json:!!! ...:!!!
 TL:common/ng-test.md:29	A:program	ng:!!!
@@ -23433,7 +23433,7 @@ TL:common/nohup.md:16	U:race/program	nohup:ppp
 TL:common/nohup.md:20	U:files,race/program	nohup
 TL:common/nohup.md:8	A:program	nohup:ppp
 TL:common/nokogiri.md:12	U:files/program,pipeline	nokogiri:!!! path/to/file:!-! html:!!!
-TL:common/nokogiri.md:16	U:files/program,pipeline	nokogiri:!!! path/to/file:!-!
+TL:common/nokogiri.md:16	U:files/program,pipeline	nokogiri:!!! path/to/file:--!
 TL:common/nokogiri.md:20	U:files/program,pipeline	nokogiri:!!! path/to/file:!-!
 TL:common/nokogiri.md:24	U:files/program,pipeline	nokogiri:!!! path/to/file:!-!
 TL:common/nokogiri.md:8	U:files/program,pipeline	nokogiri:!!! path/to/file:!-!
@@ -23454,7 +23454,7 @@ TL:common/noseyparker.md:18	A:program,pipeline	noseyparker:!!! json:!!! jsonl:!!
 TL:common/noseyparker.md:22	A:program	noseyparker:!!!
 TL:common/noseyparker.md:26	A:program,pipeline	noseyparker:!!! --github-organization:!!!
 TL:common/noseyparker.md:30	A:program	noseyparker:!!!
-TL:common/noseyparker.md:34	A:program,pipeline	noseyparker:!!! --organization:!!!
+TL:common/noseyparker.md:34	A:program,pipeline	noseyparker:-!! --organization:-!! =not%20found--organization:!--
 TL:common/noti.md:12	A:program	command_to_watch:!!! noti:!!!
 TL:common/noti.md:16	A:program	noti:!!!
 TL:common/noti.md:8	A:program	noti:!!!
@@ -23749,7 +23749,7 @@ TL:common/npm-unpublish.md:24	A:program	npm:ppp
 TL:common/npm-unpublish.md:8	A:program	npm:ppp
 TL:common/npm-unstar.md:12	A:program	npm:ppp
 TL:common/npm-unstar.md:16	A:program	npm:ppp
-TL:common/npm-unstar.md:20	A:program,pipeline	npm:ppp oauth:!!! web:!!! saml:!!!
+TL:common/npm-unstar.md:20	A:program,pipeline	npm:ppp oauth:-!! web:-!! saml:!!! =not%20foundoauth:!--
 TL:common/npm-unstar.md:24	A:program	npm:ppp
 TL:common/npm-unstar.md:28	A:program,pipeline	npm:ppp error:!!! warn:!!! notice:!!! http:!!! timing:!!! info:!!! verbose:!!! silly:!!!
 TL:common/npm-unstar.md:8	A:program	npm:ppp
@@ -23932,7 +23932,7 @@ TL:common/nxc-wmi.md:8	A:program	nxc:!!!
 TL:common/nxc.md:13	A:program,pipeline	nxc:!!! ssh:!!! ldap:!!! ftp:!!! wmi:!!! winrm:!!! rdp:!!! vnc:!!! mssql:!!!
 TL:common/nxc.md:17	A:program,pipeline	nxc:!!! ssh:!!! ldap:!!! ftp:!!! wmi:!!! winrm:!!! rdp:!!! vnc:!!! mssql:!!!
 TL:common/nxc.md:21	A:program,pipeline	nxc:!!! ssh:!!! ldap:!!! ftp:!!! wmi:!!! winrm:!!! rdp:!!! vnc:!!! mssql:!!!
-TL:common/nxc.md:9	A:program,pipeline	nxc:!!! ssh:!!! ldap:-!! ftp:!!! wmi:-!! winrm:!!! rdp:!!! vnc:!!! mssql:!!! =not%20foundwmi:!--
+TL:common/nxc.md:9	A:program,pipeline	nxc:!!! ssh:!!! ldap:!!! ftp:!!! wmi:!!! winrm:!!! rdp:!!! vnc:!!! mssql:!!!
 TL:common/nxcdb.md:12	A:program	nxcdb:!!!
 TL:common/nxcdb.md:16	A:program	nxcdb:!!!
 TL:common/nxcdb.md:20	A:program	nxcdb:!!!
@@ -24010,7 +24010,7 @@ TL:common/octave.md:8	A:program	octave:!!!
 TL:common/octez-client.md:12	A:program	octez-client:!!!
 TL:common/octez-client.md:16	A:program	octez-client:!!!
 TL:common/octez-client.md:20	A:program,pipeline	octez-client:!!! address:!!!
-TL:common/octez-client.md:24	A:program,pipeline	octez-client:-!! address:-!! =not%20foundaddress:!--
+TL:common/octez-client.md:24	A:program,pipeline	octez-client:!!! address:!!!
 TL:common/octez-client.md:28	A:program,pipeline	octez-client:!!! address:!!!
 TL:common/octez-client.md:32	A:program	octez-client:!!!
 TL:common/octez-client.md:8	A:program	octez-client:!!!
@@ -24269,7 +24269,7 @@ TL:common/opencode.md:9	A:program	opencode:!!!
 TL:common/openconnect.md:12	A:program	sudo:ppp
 TL:common/openconnect.md:16	A:program	sudo:ppp
 TL:common/openconnect.md:20	A:program	sudo:ppp
-TL:common/openconnect.md:24	A:program,pipeline	sudo:ppp pulse:!!! gp:!!! f5:-!! fortinet:!!! array:!!!
+TL:common/openconnect.md:24	A:program,pipeline	sudo:ppp pulse:!!! gp:!!! f5:!!! fortinet:!!! array:!!!
 TL:common/openconnect.md:28	A:program	sudo:ppp
 TL:common/openconnect.md:32	A:program	sudo:ppp
 TL:common/openconnect.md:8	A:program	sudo:ppp
@@ -24346,7 +24346,7 @@ TL:common/openstack-help.md:12	A:program	openstack:!!!
 TL:common/openstack-help.md:16	A:program	openstack:!!!
 TL:common/openstack-help.md:8	A:program	openstack:!!!
 TL:common/openstack-image.md:12	A:program	openstack:!!!
-TL:common/openstack-image.md:16	A:program,pipeline	openstack:-!! --shared:-!! --all:!!! =not%20found--shared:!--
+TL:common/openstack-image.md:16	A:program,pipeline	openstack:!!! --shared:!!! --all:!!!
 TL:common/openstack-image.md:20	A:program	openstack:!!!
 TL:common/openstack-image.md:24	A:program	openstack:!!!
 TL:common/openstack-image.md:8	A:program,pipeline	openstack:!!! --shared:!!! --all:!!!
@@ -24428,7 +24428,7 @@ TL:common/osv-scanner.md:12	A:program	osv-scanner:!!!
 TL:common/osv-scanner.md:16	A:program	osv-scanner:!!!
 TL:common/osv-scanner.md:20	A:program	osv-scanner:!!!
 TL:common/osv-scanner.md:24	A:program,pipeline	osv-scanner:!!! -D:!!!
-TL:common/osv-scanner.md:28	A:program,pipeline	osv-scanner:!!! -L:!!! -S:-!! -r:-!! =not%20found-S:!--
+TL:common/osv-scanner.md:28	A:program,pipeline	osv-scanner:!!! -L:!!! -S:!!! -r:!!!
 TL:common/osv-scanner.md:8	A:program	osv-scanner:!!!
 TL:common/ots.md:12	A:program	ots:!!!
 TL:common/ots.md:16	A:program	ots:!!!
@@ -24478,7 +24478,7 @@ TL:common/packtpub.md:16	A:program	packtpub:!!!
 TL:common/packtpub.md:20	A:program	packtpub:!!!
 TL:common/packtpub.md:24	A:program	packtpub:!!!
 TL:common/packtpub.md:28	A:program	packtpub:!!!
-TL:common/packtpub.md:8	A:program,pipeline	packtpub:-!! ebup:-!! mobi:!!! =not%20foundebup:!--
+TL:common/packtpub.md:8	A:program,pipeline	packtpub:!!! ebup:!!! mobi:!!!
 TL:common/packwiz.md:12	A:program,pipeline	packwiz:!!! curseforge:!!! slug:!!! search_term:!!!
 TL:common/packwiz.md:16	A:program	packwiz:!!!
 TL:common/packwiz.md:20	A:program	packwiz:!!!
@@ -24599,7 +24599,7 @@ TL:common/pamtosrf.md:9	U:files/program	pamtosrf
 TL:common/pamtotga.md:12	U:files/program,pipeline	pamtotga:!!! cmap16:!!! mono:!!! rgb
 TL:common/pamtotga.md:16	A:program	pamtotga:!!!
 TL:common/pamtotga.md:8	U:files/program	pamtotga
-TL:common/pamtotiff.md:12	U:files/program,pipeline	pamtotiff:!!! packbits:!!! lzw:!!! g3:!!! g4:!!! flate:!!! adobeflate
+TL:common/pamtotiff.md:12	U:files/program,pipeline	pamtotiff:!!! packbits:!!! lzw:-!! g3:-!! g4:!!! flate:!!! adobeflate =not%20foundg3:!--
 TL:common/pamtotiff.md:16	U:files/program	pamtotiff
 TL:common/pamtotiff.md:8	U:files/program	pamtotiff
 TL:common/pamtouil.md:12	U:files/program,pipeline	pamtouil:!!! pam
@@ -24612,7 +24612,7 @@ TL:common/pamundice.md:13	U:files/program	pamundice
 TL:common/pamundice.md:17	U:files/program	pamundice
 TL:common/pamundice.md:9	U:files/program	pamundice
 TL:common/pamvalidate.md:9	U:files/program,pipeline	command pamvalidate
-TL:common/pandoc.md:12	A:program,pipeline	command pandoc:ppp weasyprint:!!! typst:!!! ...:!!!
+TL:common/pandoc.md:12	A:program,pipeline	command pandoc:ppp weasyprint:-!! typst:!!! ...:-!! =not%20found...:!--
 TL:common/pandoc.md:16	A:program	pandoc:ppp
 TL:common/pandoc.md:20	A:program,pipeline	pandoc:ppp ...:!!!
 TL:common/pandoc.md:24	A:program	pandoc:ppp
@@ -24785,7 +24785,7 @@ TL:common/pbmtoepsi.md:8	U:files/program	pbmtoepsi
 TL:common/pbmtoepson.md:13	U:files/program,pipeline	pbmtoepson:!!! escp
 TL:common/pbmtoepson.md:17	U:files/program,pipeline	pbmtoepson:!!! 72:!!! 80:!!! 90:!!! 120:!!! 144:!!! 240
 TL:common/pbmtoepson.md:9	U:files/program	pbmtoepson
-TL:common/pbmtoescp2.md:13	U:files/program,pipeline	pbmtoescp2:!!! 1
+TL:common/pbmtoescp2.md:13	U:files/program,pipeline	pbmtoescp2:-!! 1 =Directory%20nonexistentpbmtoescp2:!--
 TL:common/pbmtoescp2.md:17	U:files/program,pipeline	pbmtoescp2:!!! 360:!!! 720
 TL:common/pbmtoescp2.md:21	U:files/program	pbmtoescp2
 TL:common/pbmtoescp2.md:9	U:files/program	pbmtoescp2
@@ -25130,7 +25130,7 @@ TL:common/phan.md:12	A:program	phan:!!!
 TL:common/phan.md:16	A:program	phan:!!!
 TL:common/phan.md:20	A:program	phan:!!!
 TL:common/phan.md:24	A:program	phan:!!!
-TL:common/phan.md:28	A:program,pipeline	phan:!!! verbose:!!! json:!!! csv:!!! codeclimate:!!! checkstyle:!!! pylint:!!! html:!!!
+TL:common/phan.md:28	A:program,pipeline	phan:-!! verbose:!!! json:!!! csv:!!! codeclimate:!!! checkstyle:!!! pylint:!!! html:-!! =not%20foundhtml:!--
 TL:common/phan.md:32	A:program	phan:!!!
 TL:common/phan.md:8	A:program	phan:!!!
 TL:common/phing.md:12	A:program	phing:!!!
@@ -25141,9 +25141,9 @@ TL:common/phing.md:28	A:program	phing:!!!
 TL:common/phing.md:32	A:program	phing:!!!
 TL:common/phing.md:36	A:program	phing:!!!
 TL:common/phing.md:8	A:program	phing:!!!
-TL:common/phive.md:12	A:program,pipeline	phive:-!! url:-!! =not%20foundurl:!--
-TL:common/phive.md:16	A:program,pipeline	phive:-!! url:-!! =not%20foundurl:!--
-TL:common/phive.md:20	A:program,pipeline	phive:!!! url:!!!
+TL:common/phive.md:12	A:program,pipeline	phive:!!! url:!!!
+TL:common/phive.md:16	A:program,pipeline	phive:!!! url:!!!
+TL:common/phive.md:20	A:program,pipeline	phive:-!! url:-!! =not%20foundurl:!--
 TL:common/phive.md:24	A:program	phive:!!!
 TL:common/phive.md:28	A:program,pipeline	phive:!!! url:!!!
 TL:common/phive.md:32	A:program	phive:!!!
@@ -25227,7 +25227,7 @@ TL:common/phploc.md:32	A:program	phploc:!!!
 TL:common/phploc.md:8	A:program	phploc:!!!
 TL:common/phpmd.md:12	A:program,pipeline	phpmd:!!! text:!!! html:!!!
 TL:common/phpmd.md:16	A:program,pipeline	phpmd:!!! text:!!! html:!!!
-TL:common/phpmd.md:20	A:program,pipeline	phpmd:!!! text:!!! html:!!!
+TL:common/phpmd.md:20	A:program,pipeline	phpmd:-!! text:-!! html:!!! =not%20foundtext:!--
 TL:common/phpmd.md:24	A:program,pipeline	phpmd:!!! text:!!! html:!!!
 TL:common/phpmd.md:28	A:program,pipeline	phpmd:!!! text:!!! html:!!!
 TL:common/phpmd.md:32	A:program,pipeline	phpmd:!!! text:!!! html:!!!
@@ -25419,7 +25419,7 @@ TL:common/pio-platform.md:28	A:program	pio:!!!
 TL:common/pio-platform.md:32	A:program	pio:!!!
 TL:common/pio-platform.md:8	A:program	pio:!!!
 TL:common/pio-project.md:12	A:program	pio:!!!
-TL:common/pio-project.md:16	A:program,pipeline	pio:!!! uno:!!! ...:!!!
+TL:common/pio-project.md:16	A:program,pipeline	pio:-!! uno:!!! ...:-!! =not%20found...:!--
 TL:common/pio-project.md:20	A:program	pio:!!!
 TL:common/pio-project.md:24	A:program	pio:!!!
 TL:common/pio-project.md:8	A:program	pio:!!!
@@ -25613,8 +25613,8 @@ TL:common/pixterm.md:21	A:program	pixterm:!!!
 TL:common/pixterm.md:9	A:program	pixterm:!!!
 TL:common/pjtoppm.md:8	U:files/program	pjtoppm
 TL:common/pkcs11-tool.md:12	A:program	pkcs11-tool:!!!
-TL:common/pkcs11-tool.md:16	A:program,pipeline	pkcs11-tool:!!! privkey:-!! pubkey:-!! secrkey:!!! data:!!! ...:!!! =not%20foundpubkey:!--
-TL:common/pkcs11-tool.md:20	A:program,pipeline	pkcs11-tool:-!! privkey:!!! pubkey:!!! secrkey:-!! data:!!! ...:!!! =not%20foundpkcs11-tool:!--
+TL:common/pkcs11-tool.md:16	A:program,pipeline	pkcs11-tool:!!! privkey:!!! pubkey:!!! secrkey:!!! data:!!! ...:!!!
+TL:common/pkcs11-tool.md:20	A:program,pipeline	pkcs11-tool:!!! privkey:!!! pubkey:!!! secrkey:-!! data:!!! ...:!!!
 TL:common/pkcs11-tool.md:8	A:program	pkcs11-tool:!!!
 TL:common/pkg-config.md:12	A:program	pkg-config:ppp
 TL:common/pkg-config.md:16	A:program	pkg-config:ppp
@@ -25714,7 +25714,7 @@ TL:common/pnmconvol.md:16	U:files/program	pnmconvol
 TL:common/pnmconvol.md:20	U:files/program	pnmconvol
 TL:common/pnmconvol.md:8	U:files/program	pnmconvol
 TL:common/pnmcrop.md:12	U:files/program	pnmcrop
-TL:common/pnmcrop.md:16	U:files/program,pipeline	pnmcrop:!!! topright:!!! bottomleft:!!! bottomright
+TL:common/pnmcrop.md:16	U:files/program,pipeline	pnmcrop:!!! topright:-!! bottomleft:!!! bottomright
 TL:common/pnmcrop.md:20	U:files/program,pipeline	pnmcrop:!!! minimize:!!! maxcrop
 TL:common/pnmcrop.md:8	U:files/program	pnmcrop
 TL:common/pnmcut.md:8	A:program	tldr:!!!
@@ -25801,7 +25801,7 @@ TL:common/pnmtopalm.md:20	U:files/program	pnmtopalm
 TL:common/pnmtopalm.md:24	U:files/program,pipeline	pnmtopalm:!!! 108:!!! 144:!!! 216:!!! 288
 TL:common/pnmtopalm.md:8	U:files/program	pnmtopalm
 TL:common/pnmtopclxl.md:12	U:files/program	pnmtopclxl
-TL:common/pnmtopclxl.md:16	U:files/program,pipeline	pnmtopclxl:-!! horizontal:!!! legal:!!! a3:!!! a4:!!! a5:!!! ...
+TL:common/pnmtopclxl.md:16	U:files/program,pipeline	pnmtopclxl:!!! horizontal:!!! legal:!!! a3:!!! a4:!!! a5:!!! ...
 TL:common/pnmtopclxl.md:8	U:files/program	pnmtopclxl
 TL:common/pnmtopng.md:12	A:program	pnmtopng:!!!
 TL:common/pnmtopng.md:8	U:files/program	pnmtopng
@@ -26133,9 +26133,9 @@ TL:common/ppmdither.md:8	U:files/program	ppmdither
 TL:common/ppmdraw.md:13	U:files/program	ppmdraw
 TL:common/ppmdraw.md:9	U:files/program	ppmdraw
 TL:common/ppmfade.md:12	U:args/program,pipeline	ppmfade:!!! spread:!!! shift relief:!!! oil:!!! ...:!!!
-TL:common/ppmfade.md:16	U:args/program,pipeline	ppmfade:-!! spread:!!! shift relief:-!! oil:!!! ...:!!! =not%20foundppmfade:!--
+TL:common/ppmfade.md:16	U:args/program,pipeline	ppmfade:!!! spread:-!! shift relief:-!! oil:-!! ...:!!! =not%20foundoil:!--
 TL:common/ppmfade.md:20	U:args/program,pipeline	ppmfade:!!! spread:!!! shift relief:!!! oil:!!! ...:!!!
-TL:common/ppmfade.md:8	U:args/program,pipeline	ppmfade:-!! spread:!!! shift relief:-!! oil:!!! ...:!!! =not%20foundrelief:!--
+TL:common/ppmfade.md:8	U:args/program,pipeline	ppmfade:!!! spread:!!! shift relief:!!! oil:!!! ...:!!!
 TL:common/ppmflash.md:12	A:program	ppmflash:!!!
 TL:common/ppmflash.md:8	U:files/program	ppmflash
 TL:common/ppmforge.md:12	U:files/program,pipeline	ppmforge:!!! clouds
@@ -26190,14 +26190,14 @@ TL:common/ppmtoicr.md:12	U:files/program	ppmtoicr
 TL:common/ppmtoicr.md:16	U:files/program	ppmtoicr
 TL:common/ppmtoicr.md:20	U:files/program	ppmtoicr
 TL:common/ppmtoicr.md:8	U:files/program	ppmtoicr
-TL:common/ppmtoilbm.md:12	U:files/program,pipeline	ppmtoilbm:!!! 24if:!!! dcif
+TL:common/ppmtoilbm.md:12	U:files/program,pipeline	ppmtoilbm:-!! 24if:-!! dcif =not%20foundppmtoilbm:!--
 TL:common/ppmtoilbm.md:16	U:files/program	ppmtoilbm
 TL:common/ppmtoilbm.md:20	U:files/program,pipeline	ppmtoilbm:!!! nocompress:!!! savemem
 TL:common/ppmtoilbm.md:8	U:files/program	ppmtoilbm
 TL:common/ppmtojpeg.md:8	A:program	tldr:!!!
 TL:common/ppmtoleaf.md:8	U:files/program	ppmtoleaf
 TL:common/ppmtolj.md:12	U:files/program	ppmtolj
-TL:common/ppmtolj.md:16	U:files/program,pipeline	ppmtolj:!!! 100:!!! 150:!!! 300:!!! 600
+TL:common/ppmtolj.md:16	U:files/program,pipeline	ppmtolj:!!! 100:-!! 150:-!! 300:!!! 600 =not%20found150:!--
 TL:common/ppmtolj.md:8	U:files/program	ppmtolj
 TL:common/ppmtomap.md:8	A:program	tldr:!!!
 TL:common/ppmtomitsu.md:12	U:files/program,pipeline	ppmtomitsu:!!! 2:!!! 3:!!! 4
@@ -26359,7 +26359,7 @@ TL:common/prowler-azure.md:37	A:program,pipeline	prowler:!!! iam:!!! ...:!!!
 TL:common/prowler-azure.md:9	A:program	prowler:!!!
 TL:common/prowler-gcp.md:13	A:program	prowler:!!!
 TL:common/prowler-gcp.md:17	A:program	prowler:!!!
-TL:common/prowler-gcp.md:21	A:program,pipeline	prowler:-!! compute:-!! ...:!!!
+TL:common/prowler-gcp.md:21	A:program,pipeline	prowler:-!! compute:!!! ...:-!! =not%20found...:!--
 TL:common/prowler-gcp.md:25	A:program	prowler:!!!
 TL:common/prowler-gcp.md:29	A:program,pipeline	prowler:!!! compute:!!! ...:!!!
 TL:common/prowler-gcp.md:9	A:program	prowler:!!!
@@ -26389,7 +26389,7 @@ TL:common/prowler.md:33	A:program	prowler:!!!
 TL:common/prowler.md:37	A:program	prowler:!!!
 TL:common/prowler.md:9	A:program	prowler:!!!
 TL:common/proxify.md:13	A:program	proxify:!!!
-TL:common/proxify.md:17	A:program,pipeline	proxify:-!! yaml:-!! =not%20foundyaml:!--
+TL:common/proxify.md:17	A:program,pipeline	proxify:!!! yaml:!!!
 TL:common/proxify.md:21	A:program	proxify:!!!
 TL:common/proxify.md:9	A:program	proxify:!!!
 TL:common/prqlc.md:13	A:program	prqlc:!!!
@@ -26688,7 +26688,7 @@ TL:common/putty.md:29	A:program	putty:!!!
 TL:common/putty.md:33	A:program	putty:!!!
 TL:common/putty.md:37	A:program	putty:!!!
 TL:common/putty.md:9	A:program	putty:!!!
-TL:common/pv.md:12	A:program,pipeline	command1:-!! pv:-!! command2:!!! =not%20foundcommand1:!--
+TL:common/pv.md:12	A:program,pipeline	command1:!!! pv:!!! command2:!!!
 TL:common/pv.md:16	U:files/program,pipeline	pv:!!! grep:ppp
 TL:common/pv.md:20	A:program	pv:!!!
 TL:common/pv.md:24	U:files/program	pv
@@ -26742,7 +26742,7 @@ TL:common/pydoc.md:8	A:program	pydoc:!!!
 TL:common/pydocstyle.md:12	U:files/program,pipeline	pydocstyle:!!! path/to/directory:!-!
 TL:common/pydocstyle.md:16	U:files/program,pipeline	pydocstyle:!!! path/to/directory:!-!
 TL:common/pydocstyle.md:20	U:files/program,pipeline	pydocstyle:!!! path/to/directory:!-!
-TL:common/pydocstyle.md:24	U:files/program,pipeline	pydocstyle:-!! path/to/directory:--! =not%20foundpydocstyle:!--
+TL:common/pydocstyle.md:24	U:files/program,pipeline	pydocstyle:!!! path/to/directory:!-!
 TL:common/pydocstyle.md:28	U:files/program,pipeline	pydocstyle:!!! path/to/directory:!-!
 TL:common/pydocstyle.md:32	U:files/program,pipeline	pydocstyle:!!! numpy:!!! google:!!! path/to/directory:!-!
 TL:common/pydocstyle.md:8	U:files/program,pipeline	pydocstyle:!!! path/to/directory:!-!
@@ -26920,7 +26920,7 @@ TL:common/qr.md:9	A:program	qr:!!!
 TL:common/qrencode.md:13	A:program	qrencode:!!!
 TL:common/qrencode.md:17	A:program	qrencode:!!!
 TL:common/qrencode.md:21	A:program	qrencode:!!!
-TL:common/qrencode.md:25	A:program,pipeline	qrencode:!!! m:!!! q:!!! h:!!!
+TL:common/qrencode.md:25	A:program,pipeline	qrencode:!!! m:-!! q:!!! h:-!! =not%20foundh:!--
 TL:common/qrencode.md:29	A:program,pipeline	echo qrencode:!!!
 TL:common/qrencode.md:9	A:program	qrencode:!!!
 TL:common/qrttoppm.md:8	U:files/program	qrttoppm
@@ -27095,7 +27095,7 @@ TL:common/rails-new.md:24	A:program	rails:!!!
 TL:common/rails-new.md:8	A:program	rails:!!!
 TL:common/rails-routes.md:12	A:program	rails:!!!
 TL:common/rails-routes.md:16	A:program,pipeline,path-absent	rails:!!! GET:!!! /posts:!-!
-TL:common/rails-routes.md:20	A:program,pipeline	rails:-!! Posts:-!! Blogs%3A%3APostsController =not%20foundPosts:!--
+TL:common/rails-routes.md:20	A:program,pipeline	rails:!!! Posts:!!! Blogs%3A%3APostsController
 TL:common/rails-routes.md:8	A:program	rails:!!!
 TL:common/rails-server.md:12	A:program	rails:!!!
 TL:common/rails-server.md:16	A:program	rails:!!!
@@ -27158,7 +27158,7 @@ TL:common/rawtopgm.md:8	U:files/program	rawtopgm
 TL:common/rawtoppm.md:12	U:files/program,pipeline	rawtoppm:!!! pamflip
 TL:common/rawtoppm.md:16	U:files/program	rawtoppm
 TL:common/rawtoppm.md:20	U:files/program	rawtoppm
-TL:common/rawtoppm.md:24	U:files/program,pipeline	rawtoppm:!!! rbg:!!! grb:!!! gbr:!!! brg:!!! bgr
+TL:common/rawtoppm.md:24	U:files/program,pipeline	rawtoppm:!!! rbg:!!! grb:!!! gbr:!!! brg:-!! bgr
 TL:common/rawtoppm.md:8	U:files/program	rawtoppm
 TL:common/rbac-lookup.md:12	A:program	rbac-lookup:!!!
 TL:common/rbac-lookup.md:16	A:program	rbac-lookup:!!!
@@ -27780,7 +27780,7 @@ TL:common/samtools.md:33	A:program	samtools:!!!
 TL:common/samtools.md:37	A:program	samtools:!!!
 TL:common/samtools.md:9	U:files/program	samtools:!!!
 TL:common/sass.md:12	A:program,pipeline	sass:!!!
-TL:common/sass.md:16	A:program,pipeline	sass:!!!
+TL:common/sass.md:16	A:program,pipeline	sass:-!! =not%20foundsass:!--
 TL:common/sass.md:20	A:program,pipeline	sass:!!! sass%3Aoutputfile.css
 TL:common/sass.md:8	A:program,pipeline	sass:!!!
 TL:common/satis.md:12	A:program	satis:!!!
@@ -27859,7 +27859,7 @@ TL:common/scc.md:16	A:program	scc:!!!
 TL:common/scc.md:20	A:program,pipeline	scc:!!! wide:!!! json:!!! csv:!!! cloc-yaml:!!! html:!!! html-table:!!!
 TL:common/scc.md:24	A:program	scc:!!!
 TL:common/scc.md:28	A:program	scc:!!!
-TL:common/scc.md:32	A:program,pipeline	scc:-!! name:!!! lines:!!! blanks:!!! code:-!! comments:!!! complexity:!!! =not%20foundcode:!--
+TL:common/scc.md:32	A:program,pipeline	scc:!!! name:!!! lines:!!! blanks:!!! code:!!! comments:!!! complexity:!!!
 TL:common/scc.md:36	A:program	scc:!!!
 TL:common/scc.md:8	A:program	scc:!!!
 TL:common/sccache.md:13	A:program	sccache:!!!
@@ -28068,7 +28068,7 @@ TL:common/sfdk-config.md:12	A:program	sfdk:!!!
 TL:common/sfdk-config.md:16	A:program	sfdk:!!!
 TL:common/sfdk-config.md:20	A:program	sfdk:!!!
 TL:common/sfdk-config.md:24	A:program	sfdk:!!!
-TL:common/sfdk-config.md:28	A:program,pipeline	sfdk:!!! session:!!! command subcommand:!!!
+TL:common/sfdk-config.md:28	A:program,pipeline	sfdk:-!! session:!!! command subcommand:-!! =not%20foundsfdk:!--
 TL:common/sfdk-config.md:8	A:program	sfdk:!!!
 TL:common/sfdk-deploy.md:12	A:program	sfdk:!!!
 TL:common/sfdk-deploy.md:16	A:program	sfdk:!!!
@@ -28223,7 +28223,7 @@ TL:common/shards.md:16	A:program	shards:!!!
 TL:common/shards.md:20	A:program	shards:!!!
 TL:common/shards.md:24	A:program	shards:!!!
 TL:common/shards.md:8	A:program	shards:!!!
-TL:common/shasum.md:12	A:program,pipeline	shasum:ppp 224:!!! 256:!!! 384:!!! 512:!!! 512224:!!! 512256:!!!
+TL:common/shasum.md:12	A:program,pipeline	shasum:ppp 224:!!! 256:!!! 384:-!! 512:-!! 512224:!!! 512256:!!!
 TL:common/shasum.md:16	A:program,pipeline	command shasum:ppp
 TL:common/shasum.md:20	U:files/program	shasum
 TL:common/shasum.md:24	A:program	shasum:ppp
@@ -28629,7 +28629,7 @@ TL:common/spotify_player.md:16	A:program	spotify_player:!!!
 TL:common/spotify_player.md:20	A:program	spotify_player:!!!
 TL:common/spotify_player.md:24	A:program	spotify_player:!!!
 TL:common/spotify_player.md:8	A:program	spotify_player:!!!
-TL:common/spottopgm.md:12	U:files/program,pipeline	spottopgm:-!! 2:!!! 3
+TL:common/spottopgm.md:12	U:files/program,pipeline	spottopgm:!!! 2:!!! 3
 TL:common/spottopgm.md:16	U:files/program	spottopgm
 TL:common/spottopgm.md:8	U:files/program	spottopgm
 TL:common/sputoppm.md:8	U:files/program	sputoppm
@@ -28785,7 +28785,7 @@ TL:common/standard.md:8	A:program	standard:!!!
 TL:common/starship-init.md:12	U:files,tilde/program	starship:!!!
 TL:common/starship-init.md:16	U:files,tilde/program	starship:!!!
 TL:common/starship-init.md:20	A:program	starship:!!!
-TL:common/starship-init.md:8	A:program,pipeline	starship:-!! elvish:!!! fish:!!! ion:!!! powershell:-!! tcsh:!!! zsh:!!! =not%20foundpowershell:!--
+TL:common/starship-init.md:8	A:program,pipeline	starship:!!! elvish:!!! fish:!!! ion:!!! powershell:!!! tcsh:!!! zsh:!!!
 TL:common/starship.md:13	A:program	starship:!!!
 TL:common/starship.md:17	A:program	starship:!!!
 TL:common/starship.md:21	A:program	starship:!!!
@@ -28825,7 +28825,7 @@ TL:common/step.md:29	A:program,pipeline	step:!!! uninstall:!!!
 TL:common/step.md:33	A:program,pipeline	step:!!! EC:!!!
 TL:common/step.md:37	A:program,pipeline	step:!!! base64:ppp certificate:!!! completion:!!! context:!!! crl:!!! crypto:!!! oauth:!!! ca:!!! beta:!!! ssh:!!!
 TL:common/step.md:9	A:program	step:!!!
-TL:common/stern.md:12	A:program,pipeline	stern:-!! waiting:-!! terminated:!!! =not%20foundwaiting:!--
+TL:common/stern.md:12	A:program,pipeline	stern:!!! waiting:!!! terminated:!!!
 TL:common/stern.md:16	A:program	stern:!!!
 TL:common/stern.md:20	A:program	stern:!!!
 TL:common/stern.md:24	A:program	stern:!!!
@@ -29038,7 +29038,7 @@ TL:common/swagger-codegen.md:20	A:program,pipeline	swagger-codegen:!!! config-he
 TL:common/swagger-codegen.md:8	A:program	swagger-codegen:!!!
 TL:common/sway.md:13	A:program	tldr:!!!
 TL:common/sway.md:9	A:program	sway:!!!
-TL:common/swaybg.md:13	A:program,pipeline	swaybg:!!! fit:-!! fill:!!! center:!!! tile:!!! solid_color:-!!
+TL:common/swaybg.md:13	A:program,pipeline	swaybg:!!! fit:!!! fill:!!! center:!!! tile:!!! solid_color:!!!
 TL:common/swaybg.md:17	A:program	swaybg:!!!
 TL:common/swaybg.md:21	A:program	swaybg:!!!
 TL:common/swaybg.md:25	A:program	swaybg:!!!
@@ -29393,7 +29393,7 @@ TL:common/testssl.md:12	A:program	testssl:!!!
 TL:common/testssl.md:16	A:program	testssl:!!!
 TL:common/testssl.md:20	A:program	testssl:!!!
 TL:common/testssl.md:24	A:program	testssl:!!!
-TL:common/testssl.md:28	A:program,pipeline	testssl:!!! smtp:!!! pop3:!!! imap:!!! xmpp:!!! sieve:!!! xmpp-server:!!! telnet:!!! ldap:!!! irc:!!! lmtp:!!! nntp:!!! postgres:!!! mysql:!!!
+TL:common/testssl.md:28	A:program,pipeline	testssl:!!! smtp:-!! pop3:-!! imap:!!! xmpp:!!! sieve:!!! xmpp-server:!!! telnet:!!! ldap:!!! irc:!!! lmtp:!!! nntp:!!! postgres:!!! mysql:!!! =not%20foundpop3:!--
 TL:common/testssl.md:8	A:program	testssl:!!!
 TL:common/tex-fmt.md:12	A:program	tex-fmt:!!!
 TL:common/tex-fmt.md:16	A:program,pipeline	cat:ppp tex-fmt:!!!
@@ -29401,7 +29401,7 @@ TL:common/tex-fmt.md:8	A:program	tex-fmt:!!!
 TL:common/tex.md:12	A:program	tex:!!!
 TL:common/tex.md:16	A:program	tex:!!!
 TL:common/tex.md:8	A:program	tex:!!!
-TL:common/texconfig.md:13	A:program,pipeline	texconfig:!!! letter:-!! ...:-!! =not%20found...:!--
+TL:common/texconfig.md:13	A:program,pipeline	texconfig:!!! letter:!!! ...:!!!
 TL:common/texconfig.md:17	A:program,pipeline	texconfig:!!! letter:!!! ...:!!!
 TL:common/texconfig.md:21	A:program	texconfig:!!!
 TL:common/texconfig.md:25	A:program	texconfig:!!!
@@ -29836,7 +29836,7 @@ TL:common/transfersh.md:8	A:program	transfersh:!!!
 TL:common/transmission-cli.md:13	U:files/program,pipeline	transmission-cli:!!! magnet:!!! path/to/file:!-!
 TL:common/transmission-cli.md:17	A:program	transmission-cli:!!!
 TL:common/transmission-cli.md:21	U:files/program,pipeline	transmission-cli:!!! magnet:!!! path/to/file:!-!
-TL:common/transmission-cli.md:25	U:files/program,pipeline	transmission-cli:-!! magnet:!!! path/to/file:--! =not%20foundpath/to/file:!--
+TL:common/transmission-cli.md:25	U:files/program,pipeline	transmission-cli:!!! magnet:!!! path/to/file:!-!
 TL:common/transmission-cli.md:29	U:files/program,pipeline	transmission-cli:!!! magnet:!!! path/to/file:!-!
 TL:common/transmission-cli.md:33	U:files/program,pipeline	transmission-cli:!!! magnet:!!! path/to/file:!-!
 TL:common/transmission-cli.md:37	U:files/program,pipeline	transmission-cli:!!! path/to/blocklist:!-! magnet:!!! path/to/file:!-!
@@ -29890,7 +29890,7 @@ TL:common/trdsql.md:32	A:program	trdsql:!!!
 TL:common/trdsql.md:8	U:files/program,pipeline	trdsql:!!! sed
 TL:common/tre.md:13	A:program	tre:!!!
 TL:common/tre.md:17	A:program	tre:!!!
-TL:common/tre.md:21	A:program,pipeline	tre:!!! always:!!! never:!!!
+TL:common/tre.md:21	A:program,pipeline	tre:-!! always:-!! never:!!! =not%20foundtre:!--
 TL:common/tre.md:25	A:program	tre:!!!
 TL:common/tre.md:29	A:program	tre:!!!
 TL:common/tre.md:33	A:program	tre:!!!
@@ -29927,7 +29927,7 @@ TL:common/trivy.md:32	A:program	trivy:!!!
 TL:common/trivy.md:36	A:program	trivy:!!!
 TL:common/trivy.md:8	A:program	trivy:!!!
 TL:common/troff.md:13	U:files/program,pipeline	troff:!!! grops
-TL:common/troff.md:17	A:program,pipeline	troff:!!! grotty:!!!
+TL:common/troff.md:17	A:program,pipeline	troff:-!! grotty:-!! =not%20foundtroff:!--
 TL:common/troff.md:21	U:files/program,pipeline	troff:!!! gropdf
 TL:common/troff.md:9	U:files/program,pipeline	troff:!!! grops
 TL:common/true.md:13	A:program,passthrough(prog-status)	command true
@@ -30569,13 +30569,13 @@ TL:common/vboxmanage-cloud.md:32	A:program	VBoxManage:!!!
 TL:common/vboxmanage-cloud.md:36	A:program	VBoxManage:!!!
 TL:common/vboxmanage-cloud.md:8	A:program,pipeline	VBoxManage:!!! terminated:!!! paused:!!!
 TL:common/vboxmanage-controlvm.md:12	A:program,pipeline	VBoxManage:!!! vm_name:!!!
-TL:common/vboxmanage-controlvm.md:16	A:program,pipeline	VBoxManage:-!! vm_name:!!!
+TL:common/vboxmanage-controlvm.md:16	A:program,pipeline	VBoxManage:!!! vm_name:!!!
 TL:common/vboxmanage-controlvm.md:20	A:program,pipeline	VBoxManage:!!! vm_name:!!!
 TL:common/vboxmanage-controlvm.md:24	A:program,pipeline	VBoxManage:!!! vm_name:!!!
 TL:common/vboxmanage-controlvm.md:28	A:program,pipeline	VBoxManage:!!! vm_name:!!!
 TL:common/vboxmanage-controlvm.md:32	A:program,pipeline	VBoxManage:!!! vm_name:!!!
 TL:common/vboxmanage-controlvm.md:36	A:program,pipeline	VBoxManage:!!! vm_name:!!!
-TL:common/vboxmanage-controlvm.md:8	A:program,pipeline	VBoxManage:-!! vm_name:-!! =not%20foundvm_name:!--
+TL:common/vboxmanage-controlvm.md:8	A:program,pipeline	VBoxManage:!!! vm_name:!!!
 TL:common/vboxmanage-createvm.md:12	A:program	VBoxManage:!!!
 TL:common/vboxmanage-createvm.md:16	A:program	VBoxManage:!!!
 TL:common/vboxmanage-createvm.md:20	A:program	VBoxManage:!!!
@@ -30618,13 +30618,13 @@ TL:common/vboxmanage-movevm.md:8	A:program	VBoxManage:!!!
 TL:common/vboxmanage-registervm.md:12	A:program	VBoxManage:!!!
 TL:common/vboxmanage-registervm.md:16	A:program	VBoxManage:!!!
 TL:common/vboxmanage-registervm.md:8	A:program	VBoxManage:!!!
-TL:common/vboxmanage-showvminfo.md:12	A:program,pipeline	VBoxManage:-!! uuid:-!! =not%20founduuid:!--
+TL:common/vboxmanage-showvminfo.md:12	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-showvminfo.md:16	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-showvminfo.md:20	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-showvminfo.md:24	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-showvminfo.md:28	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-showvminfo.md:8	A:program,pipeline	VBoxManage:!!! uuid:!!!
-TL:common/vboxmanage-startvm.md:12	A:program,pipeline	VBoxManage:!!! uuid:!!! gui:!!! sdl:!!! separate:!!!
+TL:common/vboxmanage-startvm.md:12	A:program,pipeline	VBoxManage:-!! uuid:-!! gui:!!! sdl:-!! separate:!!! =not%20foundVBoxManage:!--
 TL:common/vboxmanage-startvm.md:16	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-startvm.md:20	A:program,pipeline	VBoxManage:!!! uuid:!!!
 TL:common/vboxmanage-startvm.md:24	A:program,pipeline	VBoxManage:!!! uuid:!!!
@@ -30663,7 +30663,7 @@ TL:common/vectorize-pixelart.md:8	A:program,pipeline	vectorize-pixelart:!!! eps:
 TL:common/vegeta.md:13	A:program,pipeline	echo vegeta:!!!
 TL:common/vegeta.md:17	A:program,pipeline	echo vegeta:!!!
 TL:common/vegeta.md:21	A:program,pipeline	echo vegeta:!!!
-TL:common/vegeta.md:25	U:files/program,pipeline	echo vegeta:!!!
+TL:common/vegeta.md:25	U:files/program,pipeline	echo vegeta:-!!
 TL:common/vegeta.md:29	A:program,pipeline	vegeta:!!!
 TL:common/vegeta.md:9	A:program,pipeline	echo vegeta:!!!
 TL:common/vela.md:12	A:program	vela:!!!
@@ -30779,7 +30779,7 @@ TL:common/virsh-pool-info.md:8	A:program,pipeline	virsh:!!! uuid:!!!
 TL:common/virsh-pool-list.md:13	A:program,pipeline	virsh:!!! inactive:!!!
 TL:common/virsh-pool-list.md:17	A:program	virsh:!!!
 TL:common/virsh-pool-list.md:21	A:program,pipeline	virsh:!!! no-autostart:!!!
-TL:common/virsh-pool-list.md:25	A:program,pipeline	virsh:!!! transient:!!!
+TL:common/virsh-pool-list.md:25	A:program,pipeline	virsh:-!! transient:-!! =not%20foundtransient:!--
 TL:common/virsh-pool-list.md:29	A:program	virsh:!!!
 TL:common/virsh-pool-list.md:9	A:program	virsh:!!!
 TL:common/virsh-pool-start.md:9	A:program,pipeline	virsh:!!! uuid:!!!
@@ -30884,7 +30884,7 @@ TL:common/vp.md:29	A:program	vp:!!!
 TL:common/vp.md:33	A:program	vp:!!!
 TL:common/vp.md:37	A:program	vp:!!!
 TL:common/vp.md:9	A:program	vp:!!!
-TL:common/vsce.md:12	A:program,pipeline	vsce:-!! minor:-!! patch:ppp =not%20foundvsce:!--
+TL:common/vsce.md:12	A:program,pipeline	vsce:!!! minor:!!! patch:ppp
 TL:common/vsce.md:16	A:program	vsce:!!!
 TL:common/vsce.md:20	A:program	vsce:!!!
 TL:common/vsce.md:24	A:program	vsce:!!!
@@ -30900,7 +30900,7 @@ TL:common/vt.md:9	A:program	vt:!!!
 TL:common/vue-build.md:8	A:program	vue:!!!
 TL:common/vue-init.md:12	A:program	vue:!!!
 TL:common/vue-init.md:16	A:program	vue:!!!
-TL:common/vue-init.md:8	A:program,pipeline	vue:-!! webpack-simple:-!! browserify:!!! browserify-simple:!!! simple:!!! =not%20foundvue:!--
+TL:common/vue-init.md:8	A:program,pipeline	vue:!!! webpack-simple:!!! browserify:!!! browserify-simple:!!! simple:!!!
 TL:common/vue-serve.md:8	A:program	vue:!!!
 TL:common/vue.md:13	A:program	vue:!!!
 TL:common/vue.md:9	A:program	vue:!!!
@@ -30936,7 +30936,7 @@ TL:common/wacli-messages-list.md:25	A:program	wacli:!!!
 TL:common/wacli-messages-list.md:9	A:program	wacli:!!!
 TL:common/wacli-messages-search.md:13	A:program	wacli:!!!
 TL:common/wacli-messages-search.md:17	A:program	wacli:!!!
-TL:common/wacli-messages-search.md:21	A:program,pipeline	wacli:-!! video:!!! audio:-!! document:!!! =not%20foundaudio:!--
+TL:common/wacli-messages-search.md:21	A:program,pipeline	wacli:!!! video:!!! audio:!!! document:!!!
 TL:common/wacli-messages-search.md:25	A:program	wacli:!!!
 TL:common/wacli-messages-search.md:9	A:program	wacli:!!!
 TL:common/wacli-messages-show.md:13	A:program	wacli:!!!
@@ -30957,13 +30957,13 @@ TL:common/wacli.md:33	A:program	wacli:!!!
 TL:common/wacli.md:37	A:program	wacli:!!!
 TL:common/wafw00f.md:12	A:program	wafw00f:!!!
 TL:common/wafw00f.md:16	A:program	wafw00f:!!!
-TL:common/wafw00f.md:20	A:program,pipeline	wafw00f:!!! Cloudfront:!!! Fastly:!!! ZScaler:-!! ...:!!!
+TL:common/wafw00f.md:20	A:program,pipeline	wafw00f:!!! Cloudfront:!!! Fastly:!!! ZScaler:-!! ...:-!!
 TL:common/wafw00f.md:24	A:program	wafw00f:!!!
 TL:common/wafw00f.md:28	A:program	wafw00f:!!!
 TL:common/wafw00f.md:32	A:program	wafw00f:!!!
 TL:common/wafw00f.md:8	A:program	wafw00f:!!!
 TL:common/waifu2x-ncnn-vulkan.md:12	A:program,pipeline	waifu2x-ncnn-vulkan:!!! 2:!!! 4:!!! 8:!!! 16:!!! 32:!!! 0:!!! 1:!!! 3:!!!
-TL:common/waifu2x-ncnn-vulkan.md:16	A:program,pipeline	waifu2x-ncnn-vulkan:-!! png:!!! webp:!!!
+TL:common/waifu2x-ncnn-vulkan.md:16	A:program,pipeline	waifu2x-ncnn-vulkan:!!! png:!!! webp:!!!
 TL:common/waifu2x-ncnn-vulkan.md:8	A:program	waifu2x-ncnn-vulkan:!!!
 TL:common/wait.md:13	S	wait
 TL:common/wait4x-http.md:12	A:program	wait4x:!!!
@@ -31061,7 +31061,7 @@ TL:common/watson.md:28	A:program	watson:!!!
 TL:common/watson.md:8	A:program	watson:!!!
 TL:common/waybar.md:12	A:program	waybar:!!!
 TL:common/waybar.md:16	A:program	waybar:!!!
-TL:common/waybar.md:20	A:program,pipeline	waybar:!!! debug:!!! info:!!! warning:!!! error:!!! critical:!!! off:!!!
+TL:common/waybar.md:20	A:program,pipeline	waybar:!!! debug:!!! info:!!! warning:!!! error:!!! critical:!!! off:-!!
 TL:common/waybar.md:8	A:program	waybar:!!!
 TL:common/wayland-info.md:12	A:program	wayland-info:!!!
 TL:common/wayland-info.md:16	U:files/program	wayland-info
@@ -31249,7 +31249,7 @@ TL:common/wkhtmltopdf.md:20	A:program,pipeline	wkhtmltopdf:!!! Portrait:!!!
 TL:common/wkhtmltopdf.md:24	A:program	wkhtmltopdf:!!!
 TL:common/wkhtmltopdf.md:8	A:program	wkhtmltopdf:!!!
 TL:common/wlc.md:12	A:program	wlc:!!!
-TL:common/wlc.md:16	A:program,pipeline	wlc:!!! csv:!!! json:!!! html:!!!
+TL:common/wlc.md:16	A:program,pipeline	wlc:!!! csv:-!! json:!!! html:-!! =not%20foundcsv:!--
 TL:common/wlc.md:20	A:program	wlc:!!!
 TL:common/wlc.md:24	A:program	wlc:!!!
 TL:common/wlc.md:8	A:program	wlc:!!!
@@ -31379,7 +31379,7 @@ TL:common/xdelta.md:9	A:program	xdelta:!!!
 TL:common/xdelta3.md:12	A:program	xdelta3:!!!
 TL:common/xdelta3.md:16	A:program	xdelta3:!!!
 TL:common/xdelta3.md:8	A:program	xdelta3:!!!
-TL:common/xe.md:12	A:program,pipeline	arguments_source:!!! xe:!!!
+TL:common/xe.md:12	A:program,pipeline	arguments_source:-!! xe:-!! =not%20foundxe:!--
 TL:common/xe.md:16	A:program,pipeline,echo	echo xe:!!!
 TL:common/xe.md:20	A:program,pipeline	find:ppp xe:!!!
 TL:common/xe.md:24	A:program,pipeline	arguments_source:!!! xe:!!!
@@ -31403,7 +31403,7 @@ TL:common/xh.md:14	A:program	xh:!!!
 TL:common/xh.md:18	A:program	xh:!!!
 TL:common/xh.md:22	A:program	xh:!!!
 TL:common/xh.md:26	A:program	xh:!!!
-TL:common/xh.md:30	A:program,pipeline	xh:-!! delete:-!! ...:!!! =not%20foundxh:!--
+TL:common/xh.md:30	A:program,pipeline	xh:!!! delete:!!! ...:!!!
 TL:common/xh.md:34	A:program,pipeline	xh:!!! curl-long:!!!
 TL:common/xidel.md:12	A:program,path-absent,passthrough(files),splitglob	xidel:!!!
 TL:common/xidel.md:16	A:program,path-absent	xidel:!!!
@@ -31437,7 +31437,7 @@ TL:common/xmake.md:28	A:program	xmake:!!!
 TL:common/xmake.md:8	A:program	xmake:!!!
 TL:common/xml-c14n.md:7	A:program	tldr:!!!
 TL:common/xml-canonic.md:12	U:files/program,pipeline	xml:!!! uri
-TL:common/xml-canonic.md:16	A:program,pipeline	xml:-!! uri:-!! =not%20founduri:!--
+TL:common/xml-canonic.md:16	A:program,pipeline	xml:!!! uri:!!!
 TL:common/xml-canonic.md:20	A:program	xml:!!!
 TL:common/xml-canonic.md:8	U:files/program,pipeline	xml:!!! uri
 TL:common/xml-depyx.md:12	U:files/program,pipeline	cat:ppp xml
@@ -31445,7 +31445,7 @@ TL:common/xml-depyx.md:16	A:program	xml:!!!
 TL:common/xml-depyx.md:8	U:files/program,pipeline	xml:!!! uri
 TL:common/xml-edit.md:12	A:program,pipeline	xml:!!! uri:!!!
 TL:common/xml-edit.md:16	A:program,pipeline,path-absent	xml:!!! uri:!!!
-TL:common/xml-edit.md:20	A:program,pipeline,path-absent	xml:!!! uri:!!!
+TL:common/xml-edit.md:20	A:program,pipeline,path-absent	xml:-!! uri:!!!
 TL:common/xml-edit.md:24	A:program,pipeline	xml:!!! uri:!!!
 TL:common/xml-edit.md:28	A:program	xml:!!!
 TL:common/xml-edit.md:8	A:program,pipeline	xml:!!! uri:!!!
@@ -31468,10 +31468,10 @@ TL:common/xml-list.md:8	U:files/program	xml
 TL:common/xml-p2x.md:7	A:program	tldr:!!!
 TL:common/xml-pyx.md:12	U:files/program,pipeline	cat:ppp xml
 TL:common/xml-pyx.md:16	A:program	xml:!!!
-TL:common/xml-pyx.md:8	U:files/program,pipeline	xml:-!! uri
+TL:common/xml-pyx.md:8	U:files/program,pipeline	xml:!!! uri
 TL:common/xml-select.md:13	A:program,pipeline	xml:!!! uri:!!!
 TL:common/xml-select.md:17	A:program,pipeline	xml:!!! uri:!!!
-TL:common/xml-select.md:21	A:program,pipeline	xml:!!! uri:!!!
+TL:common/xml-select.md:21	A:program,pipeline	xml:-!! uri:!!! =not%20founduri:!--
 TL:common/xml-select.md:25	A:program	xml:!!!
 TL:common/xml-select.md:9	A:program,pipeline	xml:!!! uri:!!!
 TL:common/xml-transform.md:12	A:program	xml:!!!
@@ -31731,7 +31731,7 @@ TL:common/yj.md:8	U:files/program	yj
 TL:common/ykinfo.md:12	A:program	ykinfo:!!!
 TL:common/ykinfo.md:16	A:program	ykinfo:!!!
 TL:common/ykinfo.md:8	A:program	ykinfo:!!!
-TL:common/ykman-config.md:13	A:program,pipeline	ykman:!!! nfc:!!! u2f:!!! fido2:!!! oath:!!! piv:!!! openpgp:!!! hsmauth:!!!
+TL:common/ykman-config.md:13	A:program,pipeline	ykman:-!! nfc:!!! u2f:-!! fido2:!!! oath:!!! piv:!!! openpgp:!!! hsmauth:!!! =not%20foundykman:!--
 TL:common/ykman-config.md:17	A:program	ykman:!!!
 TL:common/ykman-config.md:9	A:program,pipeline	ykman:!!! nfc:!!! u2f:!!! fido2:!!! oath:!!! piv:!!! openpgp:!!! hsmauth:!!!
 TL:common/ykman-fido.md:12	A:program	ykman:!!!
@@ -31857,7 +31857,7 @@ TL:common/zapier-login.md:8	A:program	zapier:!!!
 TL:common/zapier-push.md:12	A:program	zapier:!!!
 TL:common/zapier-push.md:16	A:program	zapier:!!!
 TL:common/zapier-push.md:8	A:program	zapier:!!!
-TL:common/zapier-scaffold.md:12	A:program,pipeline	zapier:!!! search:!!! create:!!! resource:!!!
+TL:common/zapier-scaffold.md:12	A:program,pipeline	zapier:!!! search:!!! create:-!! resource:!!!
 TL:common/zapier-scaffold.md:16	A:program,pipeline	zapier:!!! search:!!! create:!!! resource:!!!
 TL:common/zapier-scaffold.md:20	A:program,pipeline	zapier:!!! search:!!! create:!!! resource:!!!
 TL:common/zapier-scaffold.md:24	A:program	zapier:!!!
@@ -31872,7 +31872,7 @@ TL:common/zapier-validate.md:24	A:program,pipeline	zapier:!!! json:!!! raw:!!! r
 TL:common/zapier-validate.md:8	A:program	zapier:!!!
 TL:common/zapier-versions.md:12	A:program	zapier:!!!
 TL:common/zapier-versions.md:16	A:program	zapier:!!!
-TL:common/zapier-versions.md:20	A:program,pipeline	zapier:!!! json:!!! raw:!!! row:!!! table:!!!
+TL:common/zapier-versions.md:20	A:program,pipeline	zapier:-!! json:-!! raw:!!! row:!!! table:!!! =not%20foundzapier:!--
 TL:common/zapier-versions.md:8	A:program	zapier:!!!
 TL:common/zapier.md:17	A:program,pipeline	zapier:!!! create:!!! search:!!! resource:!!!
 TL:common/zapier.md:29	A:program	zapier:!!!
@@ -31941,7 +31941,7 @@ TL:common/zeroclaw-gateway.md:8	A:program	zeroclaw:!!!
 TL:common/zeroclaw-hardware.md:12	A:program	zeroclaw:!!!
 TL:common/zeroclaw-hardware.md:8	A:program	zeroclaw:!!!
 TL:common/zeroclaw-integrations.md:12	A:program	zeroclaw:!!!
-TL:common/zeroclaw-integrations.md:8	A:program,pipeline	zeroclaw:!!! Discord:-!! Slack:-!! WhatsApp:!!! Matrix:!!! ...:!!! =not%20foundSlack:!--
+TL:common/zeroclaw-integrations.md:8	A:program,pipeline	zeroclaw:!!! Discord:!!! Slack:!!! WhatsApp:!!! Matrix:!!! ...:!!!
 TL:common/zeroclaw-migrate.md:12	A:program	zeroclaw:!!!
 TL:common/zeroclaw-migrate.md:16	A:program	zeroclaw:!!!
 TL:common/zeroclaw-migrate.md:8	A:program	zeroclaw:!!!
@@ -32048,7 +32048,7 @@ TL:common/zizmor.md:12	A:program	zizmor:!!!
 TL:common/zizmor.md:16	A:program	zizmor:!!!
 TL:common/zizmor.md:20	A:program	zizmor:!!!
 TL:common/zizmor.md:24	A:program	zizmor:!!!
-TL:common/zizmor.md:28	A:program,pipeline	zizmor:!!! low:-!! medium:!!! high:!!!
+TL:common/zizmor.md:28	A:program,pipeline	zizmor:!!! low:!!! medium:!!! high:!!!
 TL:common/zizmor.md:32	A:program	zizmor:!!!
 TL:common/zizmor.md:36	A:program	zizmor:!!!
 TL:common/zizmor.md:8	A:program	zizmor:!!!
@@ -32386,9 +32386,9 @@ TL:linux/apptainer-build.md:32	A:program	apptainer:!!!
 TL:linux/apptainer-build.md:36	A:program	apptainer:!!!
 TL:linux/apptainer-build.md:8	A:program	apptainer:!!!
 TL:linux/apptainer-cache.md:12	A:program	apptainer:!!!
-TL:linux/apptainer-cache.md:16	A:program,pipeline	apptainer:!!! oci:!!! shub:!!! blob:!!! ...:!!!
+TL:linux/apptainer-cache.md:16	A:program,pipeline	apptainer:!!! oci:!!! shub:-!! blob:-!! ...:!!! =not%20foundblob:!--
 TL:linux/apptainer-cache.md:20	A:program	apptainer:!!!
-TL:linux/apptainer-cache.md:24	A:program,pipeline	apptainer:!!! oci:!!! shub:!!! blob:!!! ...:!!!
+TL:linux/apptainer-cache.md:24	A:program,pipeline	apptainer:!!! oci:-!! shub:!!! blob:!!! ...:!!!
 TL:linux/apptainer-cache.md:28	A:program	apptainer:!!!
 TL:linux/apptainer-cache.md:32	A:program	apptainer:!!!
 TL:linux/apptainer-cache.md:36	A:program	apptainer:!!!
@@ -32600,7 +32600,7 @@ TL:linux/arecord.md:20	A:program	arecord:!!!
 TL:linux/arecord.md:24	A:program	arecord:!!!
 TL:linux/arecord.md:28	A:program,passthrough(prog-status)	arecord:!!! aplay rm
 TL:linux/arecord.md:8	A:program	arecord:!!!
-TL:linux/arithmetic.md:12	U:path-root/program,pipeline	arithmetic:!!! -:!!! x:-!! /
+TL:linux/arithmetic.md:12	U:path-root/program,pipeline	arithmetic:!!! -:!!! x:!!! /
 TL:linux/arithmetic.md:16	A:program	arithmetic:!!!
 TL:linux/arithmetic.md:8	A:program	arithmetic:!!!
 TL:linux/ark-survival-ascended.md:12	U:files/program	path/to/ArkAscendedServer:!-!
@@ -32661,7 +32661,7 @@ TL:linux/asterisk.md:32	A:program	asterisk:!!!
 TL:linux/asterisk.md:8	A:program	asterisk:!!!
 TL:linux/asusctl.md:12	A:program	asusctl:!!!
 TL:linux/asusctl.md:16	A:program	asusctl:!!!
-TL:linux/asusctl.md:20	A:program,pipeline	asusctl:!!! low:!!! med:!!! high:!!!
+TL:linux/asusctl.md:20	A:program,pipeline	asusctl:-!! low:-!! med:!!! high:!!!
 TL:linux/asusctl.md:24	A:program	asusctl:!!!
 TL:linux/asusctl.md:28	A:program	asusctl:!!!
 TL:linux/asusctl.md:32	A:program	asusctl:!!!
@@ -33777,7 +33777,7 @@ TL:linux/dnf.md:17	A:program	dnf:!!!
 TL:linux/dnf.md:25	A:program	sudo:ppp
 TL:linux/dnf.md:29	A:program	dnf:!!!
 TL:linux/dnf.md:33	A:program	dnf:!!!
-TL:linux/dnf.md:37	A:program,pipeline	sudo:ppp dbcache:!!! expire-cache:!!! metadata:!!! packages:!!!
+TL:linux/dnf.md:37	A:program,pipeline	sudo:ppp dbcache:!!! expire-cache:-!! metadata:!!! packages:-!! =not%20foundpackages:!--
 TL:linux/dnf.md:9	A:program	sudo:ppp
 TL:linux/dnf4.md:13	A:program	dnf4:!!!
 TL:linux/dnf4.md:17	A:program	dnf4:!!!
@@ -34057,7 +34057,7 @@ TL:linux/eselect-profile.md:12	A:program,pipeline	eselect:!!! number:!!!
 TL:linux/eselect-profile.md:16	A:program	eselect:!!!
 TL:linux/eselect-profile.md:8	A:program	eselect:!!!
 TL:linux/eselect-repository.md:13	A:program	eselect:!!!
-TL:linux/eselect-repository.md:17	A:program,pipeline	eselect:-!! index:-!! =not%20foundindex:!--
+TL:linux/eselect-repository.md:17	A:program,pipeline	eselect:!!! index:!!!
 TL:linux/eselect-repository.md:21	A:program,pipeline	eselect:!!! git:ppp mercurial:!!! svn:!!! ...:!!!
 TL:linux/eselect-repository.md:25	A:program	eselect:!!!
 TL:linux/eselect-repository.md:29	A:program	eselect:!!!
@@ -34075,7 +34075,7 @@ TL:linux/ethtool.md:12	A:program	ethtool:!!!
 TL:linux/ethtool.md:16	A:program	ethtool:!!!
 TL:linux/ethtool.md:20	A:program	ethtool:!!!
 TL:linux/ethtool.md:24	A:program	ethtool:!!!
-TL:linux/ethtool.md:28	A:program,pipeline	ethtool:!!! 100:!!! 1000:!!! full:-!! off:!!!
+TL:linux/ethtool.md:28	A:program,pipeline	ethtool:!!! 100:!!! 1000:!!! full:!!! off:!!!
 TL:linux/ethtool.md:8	A:program	ethtool:!!!
 TL:linux/eu-readelf.md:12	A:program	eu-readelf:!!!
 TL:linux/eu-readelf.md:8	A:program	eu-readelf:!!!
@@ -34212,7 +34212,7 @@ TL:linux/fftest.md:8	A:program,path-dev	fftest:!!!
 TL:linux/fgconsole.md:13	A:program	fgconsole:!!!
 TL:linux/fgconsole.md:9	A:program	fgconsole:!!!
 TL:linux/filefrag.md:12	A:program	filefrag:ppp
-TL:linux/filefrag.md:16	A:program,pipeline	filefrag:ppp 1K:!!! 1M:!!! 1G:!!! ...:!!!
+TL:linux/filefrag.md:16	A:program,pipeline	filefrag:ppp 1K:-!! 1M:-!! 1G:!!! ...:!!! =not%20found1M:!--
 TL:linux/filefrag.md:20	A:program	filefrag:ppp
 TL:linux/filefrag.md:24	A:program	filefrag:ppp
 TL:linux/filefrag.md:28	A:program	filefrag:ppp
@@ -34279,7 +34279,7 @@ TL:linux/flatpak-builder.md:20	A:program	flatpak-builder:!!!
 TL:linux/flatpak-builder.md:24	A:program	flatpak-builder:!!!
 TL:linux/flatpak-builder.md:8	A:program	flatpak-builder:!!!
 TL:linux/flatpak-mask.md:12	A:program	flatpak:!!!
-TL:linux/flatpak-mask.md:16	A:program,pipeline	flatpak:!!! --user:!!!
+TL:linux/flatpak-mask.md:16	A:program,pipeline	flatpak:-!! --user:-!! =not%20found--user:!--
 TL:linux/flatpak-mask.md:8	A:program	flatpak:!!!
 TL:linux/flatpak-remote-info.md:12	A:program	flatpak:!!!
 TL:linux/flatpak-remote-info.md:16	A:program	flatpak:!!!
@@ -34308,7 +34308,7 @@ TL:linux/flock.md:17	A:program	flock:ppp
 TL:linux/flock.md:21	A:program	flock:ppp
 TL:linux/flock.md:25	A:program	flock:ppp
 TL:linux/flock.md:9	A:program	flock:ppp
-TL:linux/fluidsynth.md:12	A:program,pipeline,path-system	fluidsynth:!!! pulseaudio:!!!
+TL:linux/fluidsynth.md:12	A:program,pipeline,path-system	fluidsynth:-!! pulseaudio:-!! =not%20foundpulseaudio:!--
 TL:linux/fluidsynth.md:16	A:program	fluidsynth:!!!
 TL:linux/fluidsynth.md:8	A:program,path-system	fluidsynth:!!!
 TL:linux/fold.md:12	A:program	fold:ppp
@@ -34334,7 +34334,7 @@ TL:linux/foremost.md:8	A:program	foremost:!!!
 TL:linux/fprintd-delete.md:12	A:program,pipeline	fprintd-delete:!!! left-index-finger:!!! left-middle-finger:!!! left-ring-finger:!!! left-little-finger:!!! right-thumb:!!! ...:!!!
 TL:linux/fprintd-delete.md:16	A:program	fprintd-delete:!!!
 TL:linux/fprintd-delete.md:8	A:program	fprintd-delete:!!!
-TL:linux/fprintd-enroll.md:12	A:program,pipeline	fprintd-enroll:-!! left-index-finger:!!! left-middle-finger:!!! left-ring-finger:-!! left-little-finger:!!! right-thumb:!!! ...:!!! =not%20foundfprintd-enroll:!--
+TL:linux/fprintd-enroll.md:12	A:program,pipeline	fprintd-enroll:!!! left-index-finger:!!! left-middle-finger:!!! left-ring-finger:!!! left-little-finger:!!! right-thumb:!!! ...:!!!
 TL:linux/fprintd-enroll.md:16	A:program	fprintd-enroll:!!!
 TL:linux/fprintd-enroll.md:20	A:program	fprintd-enroll:!!!
 TL:linux/fprintd-enroll.md:24	A:program	fprintd-enroll:!!!
@@ -34461,7 +34461,7 @@ TL:linux/genie.md:13	A:program	genie:!!!
 TL:linux/genie.md:17	A:program	genie:!!!
 TL:linux/genie.md:9	A:program	genie:!!!
 TL:linux/genisoimage.md:7	A:program	tldr:!!!
-TL:linux/genkernel.md:12	A:program,pipeline	sudo:ppp initramfs:-!! kernel:-!! ramdisk:!!! =not%20foundinitramfs:!--
+TL:linux/genkernel.md:12	A:program,pipeline	sudo:ppp initramfs:!!! kernel:!!! ramdisk:!!!
 TL:linux/genkernel.md:16	A:program	sudo:ppp
 TL:linux/genkernel.md:20	A:program	sudo:ppp
 TL:linux/genkernel.md:24	A:program	sudo:ppp
@@ -34696,7 +34696,7 @@ TL:linux/grdctl.md:12	A:program,pipeline	grdctl:!!! vnc:!!!
 TL:linux/grdctl.md:16	A:program	grdctl:!!!
 TL:linux/grdctl.md:20	A:program	grdctl:!!!
 TL:linux/grdctl.md:24	A:program,pipeline	grdctl:!!! vnc:!!!
-TL:linux/grdctl.md:28	A:program,pipeline	grdctl:-!! vnc:-!! =not%20foundvnc:!--
+TL:linux/grdctl.md:28	A:program,pipeline	grdctl:!!! vnc:!!!
 TL:linux/grdctl.md:32	A:program,pipeline	grdctl:!!! vnc:!!!
 TL:linux/grdctl.md:8	A:program	grdctl:!!!
 TL:linux/grim.md:10	A:program	grim:!!!
@@ -34745,7 +34745,7 @@ TL:linux/grub-mkfont.md:8	A:program	grub-mkfont:!!!
 TL:linux/grub-mkrelpath.md:12	A:program,path-mnt	grub-mkrelpath:!!!
 TL:linux/grub-mkrelpath.md:8	A:program	grub-mkrelpath:!!!
 TL:linux/grub-mkrescue.md:12	A:program,path-system	grub-mkrescue:!!!
-TL:linux/grub-mkrescue.md:16	A:program,pipeline	grub-mkrescue:!!! xz:ppp gz:!!! lzo:!!!
+TL:linux/grub-mkrescue.md:16	A:program,pipeline	grub-mkrescue:-!! xz:ppp gz:!!! lzo:!!!
 TL:linux/grub-mkrescue.md:20	A:program	grub-mkrescue:!!!
 TL:linux/grub-mkrescue.md:24	A:program	grub-mkrescue:!!!
 TL:linux/grub-mkrescue.md:28	A:program	grub-mkrescue:!!!
@@ -34849,7 +34849,7 @@ TL:linux/haveged.md:8	A:program	sudo:ppp
 TL:linux/hcitool.md:12	A:program	hcitool:!!!
 TL:linux/hcitool.md:16	A:program	hcitool:!!!
 TL:linux/hcitool.md:20	A:program	hcitool:!!!
-TL:linux/hcitool.md:24	A:program,pipeline	hcitool:!!! 1:!!!
+TL:linux/hcitool.md:24	A:program,pipeline	hcitool:-!! 1:-!! =not%20found1:!--
 TL:linux/hcitool.md:28	A:program	hcitool:!!!
 TL:linux/hcitool.md:32	A:program	hcitool:!!!
 TL:linux/hcitool.md:36	A:program	hcitool:!!!
@@ -34917,7 +34917,7 @@ TL:linux/hw-probe.md:8	A:program	sudo:ppp
 TL:linux/hwclock.md:12	A:program	sudo:ppp
 TL:linux/hwclock.md:16	A:program	sudo:ppp
 TL:linux/hwclock.md:8	A:program	sudo:ppp
-TL:linux/hwinfo.md:13	A:program,pipeline	hwinfo:!!! memory:!!! disk:!!! gfxcard:!!! network:!!! usb:!!! pci:!!! keyboard:!!! mouse:!!! monitor:!!! sound:!!! fingerprint:!!! ...:!!!
+TL:linux/hwinfo.md:13	A:program,pipeline	hwinfo:!!! memory:!!! disk:-!! gfxcard:!!! network:-!! usb:!!! pci:!!! keyboard:!!! mouse:!!! monitor:!!! sound:!!! fingerprint:!!! ...:!!! =not%20founddisk:!--
 TL:linux/hwinfo.md:17	A:program	hwinfo:!!!
 TL:linux/hwinfo.md:21	A:program	hwinfo:!!!
 TL:linux/hwinfo.md:25	A:program	hwinfo:!!!
@@ -35059,7 +35059,7 @@ TL:linux/imp.md:9	A:program	imp:!!!
 TL:linux/impala.md:12	A:program	impala:!!!
 TL:linux/impala.md:8	A:program	impala:!!!
 TL:linux/importctl.md:12	A:program,pipeline	sudo:ppp portable:!!! sysext:!!! confext:!!!
-TL:linux/importctl.md:16	A:program,pipeline	importctl:!!! portable:!!! sysext:!!! confext:!!!
+TL:linux/importctl.md:16	A:program,pipeline	importctl:-!! portable:-!! sysext:!!! confext:!!! =not%20foundportable:!--
 TL:linux/importctl.md:20	A:program,pipeline	importctl:!!! portable:!!! sysext:!!! confext:!!!
 TL:linux/importctl.md:8	A:program	sudo:ppp
 TL:linux/imv.md:13	A:program	imv:!!!
@@ -35144,7 +35144,7 @@ TL:linux/ip-maddress.md:16	A:program	sudo:ppp
 TL:linux/ip-maddress.md:20	A:program	sudo:ppp
 TL:linux/ip-maddress.md:24	A:program	ip:!!!
 TL:linux/ip-maddress.md:8	A:program	ip:!!!
-TL:linux/ip-monitor.md:12	A:program,pipeline	ip:-!! address:!!! route:-!! neigh:!!! rule:!!! maddress:!!! ...:!!! =not%20foundroute:!--
+TL:linux/ip-monitor.md:12	A:program,pipeline	ip:!!! address:!!! route:!!! neigh:!!! rule:!!! maddress:!!! ...:!!!
 TL:linux/ip-monitor.md:16	A:program	ip:!!!
 TL:linux/ip-monitor.md:8	A:program	ip:!!!
 TL:linux/ip-neighbor.md:13	A:program	sudo:ppp
@@ -35195,7 +35195,7 @@ TL:linux/ip-stats.md:12	A:program	ip:!!!
 TL:linux/ip-stats.md:16	A:program	ip:!!!
 TL:linux/ip-stats.md:20	A:program	ip:!!!
 TL:linux/ip-stats.md:24	A:program	ip:!!!
-TL:linux/ip-stats.md:28	A:program,pipeline	ip:!!! cpu_hit:!!! hw_stats_info:!!!
+TL:linux/ip-stats.md:28	A:program,pipeline	ip:!!! cpu_hit:-!! hw_stats_info:-!! =not%20foundcpu_hit:!--
 TL:linux/ip-stats.md:32	A:program	ip:!!!
 TL:linux/ip-stats.md:36	A:program	ip:!!!
 TL:linux/ip-stats.md:8	A:program	ip:!!!
@@ -35203,7 +35203,7 @@ TL:linux/ip-tuntap.md:12	A:program	sudo:ppp
 TL:linux/ip-tuntap.md:16	A:program	sudo:ppp
 TL:linux/ip-tuntap.md:20	A:program,pipeline	sudo:ppp tap0:!!! tap:!!!
 TL:linux/ip-tuntap.md:24	A:program,pipeline	sudo:ppp tap0:!!! tap:!!!
-TL:linux/ip-tuntap.md:28	A:program,pipeline	sudo:ppp tap0:-!! tap:-!! =not%20foundtap:!--
+TL:linux/ip-tuntap.md:28	A:program,pipeline	sudo:ppp tap0:!!! tap:!!!
 TL:linux/ip-tuntap.md:8	A:program	ip:!!!
 TL:linux/ip.md:13	A:program	ip:!!!
 TL:linux/ip.md:17	A:program	ip:!!!
@@ -35284,7 +35284,7 @@ TL:linux/iw.md:25	A:program	iw:!!!
 TL:linux/iw.md:9	A:program	iw:!!!
 TL:linux/iwconfig.md:12	A:program	iwconfig:!!!
 TL:linux/iwconfig.md:16	A:program	iwconfig:!!!
-TL:linux/iwconfig.md:20	A:program,pipeline	iwconfig:!!! Managed:-!! Master:!!! Repeater:!!! Secondary:-!! Monitor:!!! Auto:!!! =not%20foundSecondary:!--
+TL:linux/iwconfig.md:20	A:program,pipeline	iwconfig:!!! Managed:!!! Master:!!! Repeater:!!! Secondary:!!! Monitor:!!! Auto:!!!
 TL:linux/iwconfig.md:8	A:program	iwconfig:!!!
 TL:linux/iwctl.md:13	A:program	iwctl:!!!
 TL:linux/iwctl.md:17	A:program	iwctl:!!!
@@ -35594,7 +35594,7 @@ TL:linux/lci.md:12	A:program	lci:!!!
 TL:linux/lci.md:16	A:program	lci:!!!
 TL:linux/lci.md:8	A:program	lci:!!!
 TL:linux/ldapdomaindump.md:13	A:program,pipeline	ldapdomaindump:!!! ip:!!!
-TL:linux/ldapdomaindump.md:17	A:program,pipeline	ldapdomaindump:!!! ip:!!!
+TL:linux/ldapdomaindump.md:17	A:program,pipeline	ldapdomaindump:-!! ip:-!! =not%20foundldapdomaindump:!--
 TL:linux/ldapdomaindump.md:21	A:program,pipeline	ldapdomaindump:!!! ip:!!!
 TL:linux/ldapdomaindump.md:9	A:program,pipeline	ldapdomaindump:!!! ntlm_hash:!!! ip:!!!
 TL:linux/ldconfig.md:12	A:program	sudo:ppp
@@ -35806,7 +35806,7 @@ TL:linux/lsinitrd.md:21	A:program	lsinitrd:!!!
 TL:linux/lsinitrd.md:25	A:program	lsinitrd:!!!
 TL:linux/lsinitrd.md:9	A:program	lsinitrd:!!!
 TL:linux/lsipc.md:13	A:program,pipeline	lsipc:ppp --queues:!!! --semaphores:!!!
-TL:linux/lsipc.md:17	A:program,pipeline	lsipc:ppp --queues:-!! --semaphores:-!! =not%20found--queues:!--
+TL:linux/lsipc.md:17	A:program,pipeline	lsipc:ppp --queues:!!! --semaphores:!!!
 TL:linux/lsipc.md:21	A:program	lsipc:ppp
 TL:linux/lsipc.md:25	A:program,pipeline	lsipc:ppp --json:!!! --list:!!! --export:!!!
 TL:linux/lsipc.md:29	A:program	lsipc:ppp
@@ -36104,7 +36104,7 @@ TL:linux/mate-screenshot.md:12	A:program	mate-screenshot:!!!
 TL:linux/mate-screenshot.md:16	A:program	mate-screenshot:!!!
 TL:linux/mate-screenshot.md:20	A:program	mate-screenshot:!!!
 TL:linux/mate-screenshot.md:24	A:program	mate-screenshot:!!!
-TL:linux/mate-screenshot.md:28	A:program,pipeline	mate-screenshot:-!! border:-!! none:!!! =not%20foundborder:!--
+TL:linux/mate-screenshot.md:28	A:program,pipeline	mate-screenshot:!!! border:!!! none:!!!
 TL:linux/mate-screenshot.md:32	A:program	mate-screenshot:!!!
 TL:linux/mate-screenshot.md:8	A:program	mate-screenshot:!!!
 TL:linux/mate-search-tool.md:12	A:program	mate-search-tool:!!!
@@ -36553,7 +36553,7 @@ TL:linux/nmcli-radio.md:12	A:program,pipeline	nmcli:!!! off:!!!
 TL:linux/nmcli-radio.md:16	A:program	nmcli:!!!
 TL:linux/nmcli-radio.md:20	A:program,pipeline	nmcli:!!! off:!!!
 TL:linux/nmcli-radio.md:24	A:program	nmcli:!!!
-TL:linux/nmcli-radio.md:28	A:program,pipeline	nmcli:!!! off:!!!
+TL:linux/nmcli-radio.md:28	A:program,pipeline	nmcli:-!! off:-!! =not%20foundoff:!--
 TL:linux/nmcli-radio.md:8	A:program	nmcli:!!!
 TL:linux/nmcli.md:13	A:program	tldr:!!!
 TL:linux/nmcli.md:17	A:program	tldr:!!!
@@ -36751,7 +36751,7 @@ TL:linux/paclock.md:24	A:program	paclock:!!!
 TL:linux/paclock.md:8	A:program	sudo:ppp
 TL:linux/paclog.md:12	A:program	paclog:!!!
 TL:linux/paclog.md:16	A:program	paclog:!!!
-TL:linux/paclog.md:20	A:program,pipeline	paclog:!!! reinstall:!!! upgrade:!!! downgrade:!!! remove:!!! all:!!!
+TL:linux/paclog.md:20	A:program,pipeline	paclog:!!! reinstall:!!! upgrade:!!! downgrade:-!! remove:!!! all:-!! =not%20foundall:!--
 TL:linux/paclog.md:24	A:program	paclog:!!!
 TL:linux/paclog.md:28	A:program	paclog:!!!
 TL:linux/paclog.md:32	A:program	paclog:!!!
@@ -36892,16 +36892,16 @@ TL:linux/pamac.md:21	A:program	pamac:!!!
 TL:linux/pamac.md:25	A:program	pamac:!!!
 TL:linux/pamac.md:29	A:program	pamac:!!!
 TL:linux/pamac.md:9	A:program	pamac:!!!
-TL:linux/partclone.md:12	A:program,pipeline,path-dev	sudo:ppp btrfs:!!! fat32:-!! xfs:!!! ...:-!! =not%20found...:!--
-TL:linux/partclone.md:16	A:program,pipeline	partclone.ext4:!!! btrfs:!!! fat32:!!! xfs:!!! ...:!!!
+TL:linux/partclone.md:12	A:program,pipeline,path-dev	sudo:ppp btrfs:!!! fat32:!!! xfs:!!! ...:!!!
+TL:linux/partclone.md:16	A:program,pipeline	partclone.ext4:!!! btrfs:-!! fat32:!!! xfs:-!! ...:!!! =not%20foundbtrfs:!--
 TL:linux/partclone.md:8	A:program,pipeline,path-dev	sudo:ppp btrfs:!!! fat32:!!! xfs:!!! ...:!!!
 TL:linux/parted.interactive.md:13	A:program	print:!!!
 TL:linux/parted.interactive.md:21	A:program,pipeline	mkpart:!!! ext2:!!! ext3:!!! ext4:!!! fat16:!!! fat32:!!! hfs:!!! hfs%2B:!!! linux-swap:!!! ntfs:!!! reiserfs:!!! udf:!!! xfs:!!!
-TL:linux/parted.interactive.md:25	A:program,pipeline	mkpart:-!! logical:-!! extended:!!! ext2:-!! ext3:!!! ext4:!!! fat16:!!! fat32:!!! hfs:!!! hfs%2B:!!! linux-swap:!!! ntfs:-!! reiserfs:!!! udf:!!! xfs:!!! =not%20foundmkpart:!-- =not%20foundntfs:!--
+TL:linux/parted.interactive.md:25	A:program,pipeline	mkpart:!!! logical:!!! extended:!!! ext2:!!! ext3:!!! ext4:!!! fat16:!!! fat32:!!! hfs:!!! hfs%2B:!!! linux-swap:!!! ntfs:!!! reiserfs:!!! udf:!!! xfs:!!!
 TL:linux/parted.interactive.md:29	A:program,path-dev	resizepart:ppp
 TL:linux/parted.interactive.md:33	A:program,path-dev	rm:ppp
 TL:linux/parted.interactive.md:9	A:program,path-dev	sudo:ppp
-TL:linux/parted.md:13	A:program,pipeline,path-dev	sudo:ppp amiga:!!! bsd:!!! dvh:!!! gpt:!!! loop:!!! mac:!!! msdos:!!! pc98:!!! sun:!!!
+TL:linux/parted.md:13	A:program,pipeline,path-dev	sudo:ppp amiga:!!! bsd:!!! dvh:!!! gpt:!!! loop:!!! mac:-!! msdos:-!! pc98:!!! sun:!!! =not%20foundmac:!--
 TL:linux/parted.md:17	A:program,path-dev	sudo:ppp
 TL:linux/parted.md:21	A:program,path-dev	sudo:ppp
 TL:linux/parted.md:29	A:program	parted:!!!
@@ -37097,7 +37097,7 @@ TL:linux/pipewire-pulse.md:16	A:program	pipewire-pulse:!!!
 TL:linux/pipewire-pulse.md:20	A:program	pipewire-pulse:!!!
 TL:linux/pipewire-pulse.md:8	A:program	pipewire-pulse:!!!
 TL:linux/pipewire.md:12	A:program	pipewire:!!!
-TL:linux/pipewire.md:16	A:program,pipeline	pipewire:!!! vv:!!! vvvvv:!!!
+TL:linux/pipewire.md:16	A:program,pipeline	pipewire:!!! vv:-!! vvvvv:-!! =not%20foundvv:!--
 TL:linux/pipewire.md:20	A:program	pipewire:!!!
 TL:linux/pipewire.md:8	A:program	pipewire:!!!
 TL:linux/pirut.md:9	A:program	pirut:!!!
@@ -37124,7 +37124,7 @@ TL:linux/pkgctl-auth.md:8	A:program	pkgctl:!!!
 TL:linux/pkgctl-build.md:12	A:program	pkgctl:!!!
 TL:linux/pkgctl-build.md:8	A:program	pkgctl:!!!
 TL:linux/pkgctl-db-update.md:8	A:program	pkgctl:!!!
-TL:linux/pkgctl-diff.md:12	A:program,pipeline	pkgctl:!!! pkgname:!!!
+TL:linux/pkgctl-diff.md:12	A:program,pipeline	pkgctl:-!! pkgname:-!! =not%20foundpkgname:!--
 TL:linux/pkgctl-diff.md:16	A:program,pipeline	pkgctl:!!! pkgname:!!!
 TL:linux/pkgctl-diff.md:20	A:program,pipeline	pkgctl:!!! pkgname:!!!
 TL:linux/pkgctl-diff.md:8	A:program,pipeline	pkgctl:!!! pkgname:!!!
@@ -37187,7 +37187,7 @@ TL:linux/plasma-apply-lookandfeel.md:12	A:program	plasma-apply-lookandfeel:!!!
 TL:linux/plasma-apply-lookandfeel.md:16	A:program	plasma-apply-lookandfeel:!!!
 TL:linux/plasma-apply-lookandfeel.md:20	A:program	plasma-apply-lookandfeel:!!!
 TL:linux/plasma-apply-lookandfeel.md:8	A:program	plasma-apply-lookandfeel:!!!
-TL:linux/plasma-apply-wallpaperimage.md:12	A:program,pipeline,path-absent	plasma-apply-wallpaperimage:!!! preserveAspectFit:!!! preserveAspectCrop:!!! tile:!!! tileVertically:!!! tileHorizontally:!!! pad:!!!
+TL:linux/plasma-apply-wallpaperimage.md:12	A:program,pipeline,path-absent	plasma-apply-wallpaperimage:-!! preserveAspectFit:!!! preserveAspectCrop:-!! tile:!!! tileVertically:!!! tileHorizontally:!!! pad:!!! =not%20foundplasma-apply-wallpaperimage:!--
 TL:linux/plasma-apply-wallpaperimage.md:16	A:program	plasma-apply-wallpaperimage:!!!
 TL:linux/plasma-apply-wallpaperimage.md:8	A:program,path-absent	plasma-apply-wallpaperimage:!!!
 TL:linux/plasmashell.md:16	A:program	plasmashell:!!!
@@ -37197,7 +37197,7 @@ TL:linux/playerctl.md:12	A:program	playerctl:!!!
 TL:linux/playerctl.md:16	A:program	playerctl:!!!
 TL:linux/playerctl.md:20	A:program	playerctl:!!!
 TL:linux/playerctl.md:24	A:program,pipeline	playerctl:!!! next:!!! previous:!!! ...:!!!
-TL:linux/playerctl.md:28	A:program,pipeline	playerctl:-!! next:!!! previous:-!! ...:!!! =not%20foundplayerctl:!--
+TL:linux/playerctl.md:28	A:program,pipeline	playerctl:!!! next:!!! previous:!!! ...:!!!
 TL:linux/playerctl.md:32	A:program	playerctl:!!!
 TL:linux/playerctl.md:8	A:program	playerctl:!!!
 TL:linux/pluma.md:12	A:program	pluma:!!!
@@ -37578,7 +37578,7 @@ TL:linux/qm-clone.md:20	A:program	qm:!!!
 TL:linux/qm-clone.md:24	A:program,pipeline	qm:!!! raw:!!! vmdk:!!!
 TL:linux/qm-clone.md:28	A:program	qm:!!!
 TL:linux/qm-clone.md:8	A:program	qm:!!!
-TL:linux/qm-cloudinit.md:8	A:program,pipeline	qm:-!! network:-!! user:!!! =not%20foundnetwork:!--
+TL:linux/qm-cloudinit.md:8	A:program,pipeline	qm:!!! network:!!! user:!!!
 TL:linux/qm-config.md:12	A:program	qm:!!!
 TL:linux/qm-config.md:16	A:program	qm:!!!
 TL:linux/qm-config.md:8	A:program	qm:!!!
@@ -37598,7 +37598,7 @@ TL:linux/qm-destroy.md:20	A:program	sudo:ppp
 TL:linux/qm-destroy.md:8	A:program	qm:!!!
 TL:linux/qm-disk.md:12	A:program	qm:!!!
 TL:linux/qm-disk.md:16	A:program	qm:!!!
-TL:linux/qm-disk.md:20	A:program,pipeline	qm:!!! raw:-!! vmdk:-!! =not%20foundvmdk:!--
+TL:linux/qm-disk.md:20	A:program,pipeline	qm:!!! raw:!!! vmdk:!!!
 TL:linux/qm-disk.md:24	A:program	qm:!!!
 TL:linux/qm-disk.md:28	A:program	qm:!!!
 TL:linux/qm-disk.md:32	A:program	qm:!!!
@@ -37647,7 +37647,7 @@ TL:linux/qm-sendkey.md:8	A:program	qm:!!!
 TL:linux/qm-set.md:12	A:program,pipeline	qm:!!! 1:!!!
 TL:linux/qm-set.md:16	A:program	qm:!!!
 TL:linux/qm-set.md:20	A:program	qm:!!!
-TL:linux/qm-set.md:24	A:program,pipeline	qm:!!! e1000:!!! rtl8139:!!! vmxnet3,bridge%3Dvmbr0:!!!
+TL:linux/qm-set.md:24	A:program,pipeline	qm:!!! e1000:-!! rtl8139:-!! vmxnet3,bridge%3Dvmbr0:!!! =not%20foundrtl8139:!--
 TL:linux/qm-set.md:28	A:program	qm:!!!
 TL:linux/qm-set.md:32	A:program	qm:!!!
 TL:linux/qm-set.md:8	A:program	qm:!!!
@@ -37720,7 +37720,7 @@ TL:linux/quickemu.md:26	A:program,pipeline	quickemu:!!! apply:!!! delete:!!!
 TL:linux/quickemu.md:30	A:program	quickemu:!!!
 TL:linux/quickemu.md:34	A:program	quickemu:!!!
 TL:linux/quickemu.md:38	A:program	quickemu:!!!
-TL:linux/quickget.md:10	A:program,pipeline	quickget:-!! --list-csv:-!! --list-json:!!! =not%20foundquickget:!--
+TL:linux/quickget.md:10	A:program,pipeline	quickget:!!! --list-csv:!!! --list-json:!!!
 TL:linux/quickget.md:14	A:program	quickget:!!!
 TL:linux/quickget.md:18	A:program	quickget:!!!
 TL:linux/quickget.md:22	A:program,pipeline	quickget:!!! catalina:!!! big-sur:!!! monterey:!!! ventura:!!! sonoma:!!!
@@ -37946,7 +37946,7 @@ TL:linux/rpcclient.md:16	A:program	rpcclient:!!!
 TL:linux/rpcclient.md:20	A:program	rpcclient:!!!
 TL:linux/rpcclient.md:24	A:program	enumdomusers:!!!
 TL:linux/rpcclient.md:28	A:program	enumprivs:!!!
-TL:linux/rpcclient.md:32	A:program,pipeline	queryuser:!!! rid:!!!
+TL:linux/rpcclient.md:32	A:program,pipeline	queryuser:-!! rid:-!! =not%20foundrid:!--
 TL:linux/rpcclient.md:36	A:program	createdomuser:!!!
 TL:linux/rpcclient.md:8	A:program	rpcclient:!!!
 TL:linux/rpcinfo.md:12	A:program	rpcinfo:!!!
@@ -38010,7 +38010,7 @@ TL:linux/rtcwake.md:20	A:program	sudo:ppp
 TL:linux/rtcwake.md:24	A:program	sudo:ppp
 TL:linux/rtcwake.md:28	A:program	sudo:ppp
 TL:linux/rtcwake.md:8	A:program	sudo:ppp
-TL:linux/rtmon.md:12	A:program,pipeline	sudo:ppp address:!!! route:-!!
+TL:linux/rtmon.md:12	A:program,pipeline	sudo:ppp address:!!! route:!!!
 TL:linux/rtmon.md:8	A:program	sudo:ppp
 TL:linux/rtorrent.md:8	A:program	rtorrent:!!!
 TL:linux/ruget.md:12	A:program	ruget:!!!
@@ -38108,7 +38108,7 @@ TL:linux/scalpel.md:29	A:program	scalpel:!!!
 TL:linux/scalpel.md:9	A:program	scalpel:!!!
 TL:linux/scancel.md:12	A:program	scancel:!!!
 TL:linux/scancel.md:8	A:program	scancel:!!!
-TL:linux/scanimage.md:12	U:files/program,pipeline	scanimage:!!! tiff:!!! png:!!! jpeg:!!! pdf:!!! ...
+TL:linux/scanimage.md:12	U:files/program,pipeline	scanimage:!!! tiff:!!! png:-!! jpeg:!!! pdf:-!! ... =not%20foundpdf:!--
 TL:linux/scanimage.md:16	U:files/program	scanimage
 TL:linux/scanimage.md:20	U:files/program	scanimage
 TL:linux/scanimage.md:8	A:program	scanimage:!!!
@@ -38300,12 +38300,12 @@ TL:linux/setfont.md:16	A:program	setfont:!!!
 TL:linux/setfont.md:20	A:program	setfont:!!!
 TL:linux/setfont.md:8	A:program	setfont:!!!
 TL:linux/setleds.md:12	A:program,pipeline	setleds:!!! caps:!!! scroll:!!!
-TL:linux/setleds.md:16	A:program,pipeline	setleds:!!! caps:!!! scroll:!!!
+TL:linux/setleds.md:16	A:program,pipeline	setleds:-!! caps:-!! scroll:-!!
 TL:linux/setleds.md:20	A:program	setleds:!!!
 TL:linux/setleds.md:24	A:program	setleds:!!!
 TL:linux/setleds.md:8	A:program	setleds:!!!
 TL:linux/setsebool.md:13	A:program,pipeline	sudo:ppp true on:!!! 0:!!! false off:!!!
-TL:linux/setsebool.md:17	A:program,pipeline	sudo:ppp true on:-!! 0:-!! false off:!!! =not%20found0:!--
+TL:linux/setsebool.md:17	A:program,pipeline	sudo:ppp true on:!!! 0:!!! false off:!!!
 TL:linux/setsebool.md:21	A:program	sudo:ppp
 TL:linux/setserial.md:12	A:program	setserial:!!!
 TL:linux/setserial.md:16	A:program	sudo:ppp
@@ -38342,7 +38342,7 @@ TL:linux/sfill.md:20	A:program,path-absent	sfill:!!!
 TL:linux/sfill.md:24	A:program,path-absent	sfill:!!!
 TL:linux/sfill.md:8	A:program,path-absent	sfill:!!!
 TL:linux/sh5util.md:12	A:program,pipeline	sh5util:!!! job_id.step_id:!!! Filesystem:!!! Network:!!! Task:!!!
-TL:linux/sh5util.md:16	A:program,pipeline	sh5util:!!! job_id.step_id:-!! Filesystem:-!! Network:!!! Task:!!! =not%20foundjob_id.step_id:!--
+TL:linux/sh5util.md:16	A:program,pipeline	sh5util:!!! job_id.step_id:!!! Filesystem:!!! Network:!!! Task:!!!
 TL:linux/sh5util.md:8	A:program,pipeline	sh5util:!!! job_id.step_id:!!!
 TL:linux/shar.md:12	U:files/program	shar
 TL:linux/shar.md:16	U:files/program	shar
@@ -38387,7 +38387,7 @@ TL:linux/sinfo.md:9	A:program	sinfo:!!!
 TL:linux/sio.md:12	A:program	sio:!!!
 TL:linux/sio.md:16	A:program	sio:!!!
 TL:linux/sio.md:20	A:program,pipeline	sio:!!! xml:!!! html:!!!
-TL:linux/sio.md:24	A:program,pipeline	sio:!!! gpu:!!! memory:!!! storage:!!! network:-!! pci:!!! pcie:!!! audio:!!! usb:!!! battery:!!! board:!!!
+TL:linux/sio.md:24	A:program,pipeline	sio:!!! gpu:!!! memory:!!! storage:!!! network:!!! pci:!!! pcie:!!! audio:!!! usb:!!! battery:!!! board:!!!
 TL:linux/sio.md:28	A:program	sudo:ppp
 TL:linux/sio.md:8	A:program	sio:!!!
 TL:linux/size.md:12	A:program	size:ppp
@@ -38645,7 +38645,7 @@ TL:linux/steamos-update.md:9	A:program	sudo:ppp
 TL:linux/steamosctl.md:12	A:program	steamosctl:!!!
 TL:linux/steamosctl.md:16	A:program,pipeline	steamosctl:!!! desktop:!!!
 TL:linux/steamosctl.md:20	A:program	steamosctl:!!!
-TL:linux/steamosctl.md:24	A:program,pipeline	steamosctl:!!! lavd:!!! ...:!!!
+TL:linux/steamosctl.md:24	A:program,pipeline	steamosctl:!!! lavd:-!! ...:!!!
 TL:linux/steamosctl.md:28	A:program	steamosctl:!!!
 TL:linux/steamosctl.md:32	A:program,pipeline	steamosctl:!!! plasmax11.desktop:!!! ...:!!!
 TL:linux/steamosctl.md:36	A:program	steamosctl:!!!
@@ -38654,7 +38654,7 @@ TL:linux/steghide.md:12	A:program	steghide:!!!
 TL:linux/steghide.md:16	A:program	steghide:!!!
 TL:linux/steghide.md:20	A:program	steghide:!!!
 TL:linux/steghide.md:24	A:program	steghide:!!!
-TL:linux/steghide.md:28	A:program,pipeline	steghide:!!! ...:-!! =not%20found...:!--
+TL:linux/steghide.md:28	A:program,pipeline	steghide:!!! ...:!!!
 TL:linux/steghide.md:8	A:program	steghide:!!!
 TL:linux/stegsnow.md:12	A:program	stegsnow:!!!
 TL:linux/stegsnow.md:16	A:program	stegsnow:!!!
@@ -38989,8 +38989,8 @@ TL:linux/systemctl-start.md:8	A:program	systemctl:ppp
 TL:linux/systemctl-status.md:12	A:program	systemctl:ppp
 TL:linux/systemctl-status.md:16	A:program	systemctl:ppp
 TL:linux/systemctl-status.md:20	A:program	systemctl:ppp
-TL:linux/systemctl-status.md:24	A:program,pipeline	systemctl:ppp timer:!!! socket:!!! target:!!! ...:!!!
-TL:linux/systemctl-status.md:28	A:program,pipeline	systemctl:ppp inactive:-!! failed:-!! =not%20foundinactive:!--
+TL:linux/systemctl-status.md:24	A:program,pipeline	systemctl:ppp timer:!!! socket:!!! target:!!! ...:-!!
+TL:linux/systemctl-status.md:28	A:program,pipeline	systemctl:ppp inactive:!!! failed:!!!
 TL:linux/systemctl-status.md:32	A:program	systemctl:ppp
 TL:linux/systemctl-status.md:8	A:program,pipeline	systemctl:ppp timer:!!! socket:!!! target:!!! ...:!!!
 TL:linux/systemctl-stop.md:12	A:program	systemctl:ppp
@@ -39048,7 +39048,7 @@ TL:linux/systemd-ask-password.md:8	A:program	systemd-ask-password:ppp
 TL:linux/systemd-cat.md:12	A:program,pipeline	command systemd-cat:ppp
 TL:linux/systemd-cat.md:16	A:program,pipeline	command systemd-cat:ppp
 TL:linux/systemd-cat.md:20	A:program,pipeline	systemd-cat:ppp alert:!!! crit:!!! err:!!! warning:!!! notice:!!! info:!!! debug:!!!
-TL:linux/systemd-cat.md:24	A:program,pipeline	systemd-cat:ppp alert:-!! crit:!!! err:-!! warning:!!! notice:!!! info:!!! debug:!!! =not%20foundalert:!--
+TL:linux/systemd-cat.md:24	A:program,pipeline	systemd-cat:ppp alert:!!! crit:!!! err:-!! warning:!!! notice:-!! info:!!! debug:!!! =not%20founderr:!--
 TL:linux/systemd-cat.md:8	A:program	systemd-cat:ppp
 TL:linux/systemd-cgls.md:12	A:program,pipeline	systemd-cgls:ppp memory:!!! io:!!!
 TL:linux/systemd-cgls.md:16	A:program	systemd-cgls:ppp
@@ -39076,7 +39076,7 @@ TL:linux/systemd-cryptsetup.md:10	A:program,path-dev	systemd-cryptsetup:ppp
 TL:linux/systemd-cryptsetup.md:14	A:program,path-dev	systemd-cryptsetup:ppp
 TL:linux/systemd-cryptsetup.md:18	A:program,path-dev	systemd-cryptsetup:ppp
 TL:linux/systemd-cryptsetup.md:22	A:program	systemd-cryptsetup:ppp
-TL:linux/systemd-delta.md:12	A:program,pipeline	systemd-delta:ppp equivalent:-!! redirected:!!! overridden:!!! extended:!!! unchanged:-!! =not%20foundunchanged:!--
+TL:linux/systemd-delta.md:12	A:program,pipeline	systemd-delta:ppp equivalent:!!! redirected:!!! overridden:!!! extended:!!! unchanged:!!!
 TL:linux/systemd-delta.md:16	U:path-proc/program,pipeline,path-system	systemd-delta:ppp /run /usr/lib ...:!!!
 TL:linux/systemd-delta.md:20	U:files/program,pipeline	systemd-delta:ppp sysctl.d:!!! systemd/system:!-! ...:!!!
 TL:linux/systemd-delta.md:8	A:program	systemd-delta:ppp
@@ -39237,7 +39237,7 @@ TL:linux/terraria.md:12	U:files/program	path/to/TerrariaServer:!-!
 TL:linux/terraria.md:8	U:files/program	path/to/TerrariaServer:!-!
 TL:linux/tftp.md:12	A:program	tftp:!!!
 TL:linux/tftp.md:16	A:program	tftp:!!!
-TL:linux/tftp.md:20	A:program,pipeline	mode:!!! ascii:!!!
+TL:linux/tftp.md:20	A:program,pipeline	mode:-!! ascii:-!! =not%20foundascii:!--
 TL:linux/tftp.md:24	A:program	get:!!!
 TL:linux/tftp.md:28	A:program	put:!!!
 TL:linux/tftp.md:8	A:program	tftp:!!!
@@ -39430,7 +39430,7 @@ TL:linux/trashy.md:32	A:program	trash:!!!
 TL:linux/trayer.md:12	A:program,pipeline	trayer:!!! right:!!! top:ppp bottom:!!!
 TL:linux/trayer.md:16	A:program	trayer:!!!
 TL:linux/trayer.md:20	A:program,pipeline	trayer:!!! percent:!!!
-TL:linux/trayer.md:24	A:program,pipeline	trayer:-!! center:-!! right:!!! =not%20foundcenter:!--
+TL:linux/trayer.md:24	A:program,pipeline	trayer:!!! center:!!! right:!!!
 TL:linux/trayer.md:28	A:program	trayer:!!!
 TL:linux/trayer.md:8	A:program	trayer:!!!
 TL:linux/treetime.md:12	A:program	treetime:!!!
@@ -39453,7 +39453,7 @@ TL:linux/tshark.md:12	A:program	tshark:!!!
 TL:linux/tshark.md:16	A:program	tshark:!!!
 TL:linux/tshark.md:20	A:program	tshark:!!!
 TL:linux/tshark.md:24	A:program,pipeline	tshark:!!! text:!!! ps:ppp ...:!!!
-TL:linux/tshark.md:28	A:program,pipeline	tshark:!!! ek:!!! json:-!! pdml:!!!
+TL:linux/tshark.md:28	A:program,pipeline	tshark:!!! ek:!!! json:!!! pdml:!!!
 TL:linux/tshark.md:32	A:program	tshark:!!!
 TL:linux/tshark.md:36	A:program	tshark:!!!
 TL:linux/tshark.md:8	A:program	tshark:!!!
@@ -39777,7 +39777,7 @@ TL:linux/utmpdump.md:12	U:files/program,path-var	utmpdump
 TL:linux/utmpdump.md:8	A:program,path-var	utmpdump:ppp
 TL:linux/uuid.md:13	A:program	uuid:!!!
 TL:linux/uuid.md:17	A:program	uuid:!!!
-TL:linux/uuid.md:21	A:program,pipeline	uuid:!!! STR:!!! SIV:!!!
+TL:linux/uuid.md:21	A:program,pipeline	uuid:-!! STR:-!! SIV:!!! =not%20foundSTR:!--
 TL:linux/uuid.md:25	A:program	uuid:!!!
 TL:linux/uuid.md:29	A:program,pipeline	uuid:!!! URL:!!! OID:!!! X500:!!!
 TL:linux/uuid.md:33	A:program	uuid:!!!
@@ -39952,7 +39952,7 @@ TL:linux/vso.md:32	A:program	vso:!!!
 TL:linux/vso.md:36	A:program	vso:!!!
 TL:linux/vso.md:8	A:program	vso:!!!
 TL:linux/vzdump.md:12	A:program	vzdump:!!!
-TL:linux/vzdump.md:16	A:program,pipeline	vzdump:!!! snapshot:!!!
+TL:linux/vzdump.md:16	A:program,pipeline	vzdump:-!! snapshot:-!! =not%20foundsnapshot:!--
 TL:linux/vzdump.md:20	A:program	vzdump:!!!
 TL:linux/vzdump.md:24	A:program	vzdump:!!!
 TL:linux/vzdump.md:28	A:program	vzdump:!!!
@@ -39976,7 +39976,7 @@ TL:linux/wal-telegram.md:20	A:program	wal-telegram:!!!
 TL:linux/wal-telegram.md:24	A:program	wal-telegram:!!!
 TL:linux/wal-telegram.md:28	A:program	wal-telegram:!!!
 TL:linux/wal-telegram.md:8	A:program	wal-telegram:!!!
-TL:linux/walker.md:13	A:program,pipeline	walker:!!! calc:!!! clipboard:!!! runner:-!! ...:!!!
+TL:linux/walker.md:13	A:program,pipeline	walker:!!! calc:!!! clipboard:!!! runner:!!! ...:!!!
 TL:linux/walker.md:17	A:program,pipeline	printf walker:!!!
 TL:linux/walker.md:21	A:program	walker:!!!
 TL:linux/walker.md:9	A:program	walker:!!!
@@ -40071,7 +40071,7 @@ TL:linux/wine-reg-query.md:8	A:program	wine:!!!
 TL:linux/wine-reg.md:17	A:program,path-absent	wine:!!!
 TL:linux/wine-reg.md:33	A:program,passthrough(files),splitglob	wine:!!!
 TL:linux/wine-sc.md:13	A:program	wine:!!!
-TL:linux/wine-sc.md:17	A:program,pipeline	wine:-!! stop:!!!
+TL:linux/wine-sc.md:17	A:program,pipeline	wine:!!! stop:!!!
 TL:linux/wine-sc.md:21	A:program	wine:!!!
 TL:linux/wine-sc.md:25	A:program	wine:!!!
 TL:linux/wine-sc.md:29	A:program,passthrough(files),splitglob	wine:!!!
@@ -40079,7 +40079,7 @@ TL:linux/wine-sc.md:9	A:program	wine:!!!
 TL:linux/wine-start.md:13	A:program	wine:!!!
 TL:linux/wine-start.md:17	A:program,path-absent	wine:!!!
 TL:linux/wine-start.md:21	A:program,path-absent	wine:!!!
-TL:linux/wine-start.md:25	A:program,pipeline,path-absent	wine:-!! /max:--! =not%20foundwine:!--
+TL:linux/wine-start.md:25	A:program,pipeline,path-absent	wine:!!! /max:!-!
 TL:linux/wine-start.md:29	A:program,path-absent	wine:!!!
 TL:linux/wine-start.md:33	A:program,path-absent	wine:!!!
 TL:linux/wine-start.md:37	A:program,passthrough(files),splitglob	wine:!!!
@@ -40091,10 +40091,10 @@ TL:linux/wine-uninstaller.md:8	A:program	wine:!!!
 TL:linux/wine.md:12	A:program	wine:!!!
 TL:linux/wine.md:16	A:program,pipeline,path-absent	wine:!!! x:!!!
 TL:linux/wine.md:20	A:program,pipeline	wine:!!! notepad:!!! write:!!!
-TL:linux/wine.md:24	A:program,pipeline	wine:-!! control:!!! taskmgr:-!! =not%20foundtaskmgr:!--
+TL:linux/wine.md:24	A:program,pipeline	wine:!!! control:!!! taskmgr:!!!
 TL:linux/wine.md:28	A:program,path-absent	wine:!!!
 TL:linux/wine.md:32	A:program	wine:!!!
-TL:linux/wine.md:36	A:program,pipeline,path-absent	wine:!!! REG_BINARY:!!! REG_DWORD:-!! ...:!!!
+TL:linux/wine.md:36	A:program,pipeline,path-absent	wine:!!! REG_BINARY:!!! REG_DWORD:!!! ...:!!!
 TL:linux/wine.md:8	A:program	wine:!!!
 TL:linux/wineboot.md:12	A:program	wineboot:!!!
 TL:linux/wineboot.md:16	A:program	wineboot:!!!
@@ -40284,7 +40284,7 @@ TL:linux/xdg-settings.md:8	A:program	xdg-settings:!!!
 TL:linux/xdg-terminal-exec.md:12	A:program	xdg-terminal-exec:!!!
 TL:linux/xdg-terminal-exec.md:16	A:program	xdg-terminal-exec:!!!
 TL:linux/xdg-terminal-exec.md:8	A:program	xdg-terminal-exec:!!!
-TL:linux/xdg-user-dir.md:13	A:program,pipeline	xdg-user-dir:!!! DOWNLOAD:!!! TEMPLATES:!!! PUBLICSHARE:!!! DOCUMENTS:!!! MUSIC:-!! PICTURES:!!! VIDEOS:!!! ...:!!!
+TL:linux/xdg-user-dir.md:13	A:program,pipeline	xdg-user-dir:!!! DOWNLOAD:!!! TEMPLATES:!!! PUBLICSHARE:!!! DOCUMENTS:!!! MUSIC:!!! PICTURES:!!! VIDEOS:!!! ...:!!!
 TL:linux/xdg-user-dir.md:9	A:program	xdg-user-dir:!!!
 TL:linux/xdg-user-dirs-update.md:13	A:program	xdg-user-dirs-update:!!!
 TL:linux/xdg-user-dirs-update.md:17	A:program,path-absent	xdg-user-dirs-update:!!!
@@ -40389,7 +40389,7 @@ TL:linux/xset.md:28	A:program	xset:!!!
 TL:linux/xset.md:8	A:program	xset:!!!
 TL:linux/xsetwacom.md:12	A:program	xsetwacom:!!!
 TL:linux/xsetwacom.md:16	A:program	xsetwacom:!!!
-TL:linux/xsetwacom.md:20	A:program,pipeline	xsetwacom:!!! half:!!! cw:!!! ccw:!!!
+TL:linux/xsetwacom.md:20	A:program,pipeline	xsetwacom:-!! half:!!! cw:!!! ccw:!!!
 TL:linux/xsetwacom.md:24	A:program	xsetwacom:!!!
 TL:linux/xsetwacom.md:8	A:program	xsetwacom:!!!
 TL:linux/xterm.md:12	A:program	xterm:ppp
@@ -40453,7 +40453,7 @@ TL:linux/zdump.md:8	A:program	zdump:ppp
 TL:linux/zenity.md:13	A:program	zenity:!!!
 TL:linux/zenity.md:17	A:program	zenity:!!!
 TL:linux/zenity.md:21	A:program	zenity:!!!
-TL:linux/zenity.md:25	U:race/program,pipeline	echo sleep:ppp zenity:!!!
+TL:linux/zenity.md:25	U:race/program,pipeline	echo sleep:-pp zenity:!!!
 TL:linux/zenity.md:9	A:program	zenity:!!!
 TL:linux/zforce.md:8	A:program	zforce:ppp
 TL:linux/zic.md:12	A:program	zic:ppp

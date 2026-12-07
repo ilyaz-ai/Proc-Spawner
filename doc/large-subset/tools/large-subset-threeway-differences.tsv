@@ -1,8 +1,8 @@
 class	samples	call	dash	bash	program	examples
-all three differ	1	printf %(%s%s)T -1	2 |printf: %(: invalid directive\n	0 17962440941796244094|	1 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar11
-all three differ	1	printf %(%s)T	2 |printf: %(: invalid directive\n	0 1796244094|	1 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar19
-all three differ	1	printf %d %(%s)T	2 0 |printf: %(: invalid directive\n	0 0 1796244095|	1 0 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar21
-all three differ	1	printf %d %(%s)T 42	2 42 |printf: %(: invalid directive\n	0 42 1796244095|	1 42 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar20
+all three differ	1	printf %(%s%s)T -1	2 |printf: %(: invalid directive\n	0 17966280291796628029|	1 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar11
+all three differ	1	printf %(%s)T	2 |printf: %(: invalid directive\n	0 1796627807|	1 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar19
+all three differ	1	printf %d %(%s)T	2 0 |printf: %(: invalid directive\n	0 0 1796628216|	1 0 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar21
+all three differ	1	printf %d %(%s)T 42	2 42 |printf: %(: invalid directive\n	0 42 1796628217|	1 42 |printf: %(: invalid conversion specification\n	SC:Checks/Commands.hs:prop_checkPrintfVar20
 all three differ	1	printf -v foo bar	2 |printf: Illegal option -v\n	0 |	0 -v|printf: warning: ignoring excess arguments, starting with 'foo'\n	SC:Analytics.hs:prop_checkUnassignedReferences20
 all three differ	1	printf -v myvar This is %s = %d\n a year 2016	2 |printf: Illegal option -v\n	0 |	0 -v|printf: warning: ignoring excess arguments, starting with 'myvar'	TL:common/printf.md:29
 all three differ	1	printf -vTODAY %(%Y)T	2 |printf: Illegal option -v\n	0 |	0 -vTODAY|printf: warning: ignoring excess arguments, starting with '%	SC:Checks/Commands.hs:prop_checkPrintfVar23
@@ -70,17 +70,17 @@ bash=program, dash differs	1	printf %q 	2 |printf: %q: invalid directive\n	0 ''|
 bash=program, dash differs	1	printf \x1b[38;5;4mCiao, \x1b[1;7mBab...	0 \x1b[38;5;4mCiao, \x1b[1;7mBaby.\x1b[0m\n|	0 [38;5;4mCiao, [1;7mBaby.[0m\n|	0 [38;5;4mCiao, [1;7mBaby.[0m\n|	TL:common/sequin.md:9
 bash=program, dash differs	1	printf ^\xef\xbb\xbf	0 ^\xef\xbb\xbf|	0 ^﻿|	0 ^﻿|	NB:2007
 bash=program, dash differs	1	test  == 42	2 |test: unexpected operator\n	1 |	1 |	SC:Checks/ShellSupport.hs:prop_checkBashisms6b
-bash=program, dash differs	2	[ x == y ]	2 |[: x: unexpected operator\n	1 |	1 |	SC:Checks/ShellSupport.hs:prop_checkBashisms121,SC:Checks/ShellSupport.hs:prop_checkBashisms120
+bash=program, dash differs	2	[ x == y ]	2 |[: x: unexpected operator\n	1 |	1 |	SC:Checks/ShellSupport.hs:prop_checkBashisms120,SC:Checks/ShellSupport.hs:prop_checkBashisms121
 bash=program, dash differs	2	echo -e 	0 -e \n|	0 \n|	0 \n|	NB:1169,NB:4816
-bash=program, dash differs	2	echo -e Please Enter a Message: \n\b	0 -e Please Enter a Message: \n\n|	0 Please Enter a Message: \n\n|	0 Please Enter a Message: \n\n|	NB:6954,NB:6951
+bash=program, dash differs	2	echo -e Please Enter a Message: \n\b	0 -e Please Enter a Message: \n\n|	0 Please Enter a Message: \n\n|	0 Please Enter a Message: \n\n|	NB:6951,NB:6954
 bash=program, dash differs	2	echo -e \n	0 -e \n\n|	0 \n\n|	0 \n\n|	NB:1916,NB:8186
 bash=program, dash differs	2	echo -e line1\r\nline2	0 -e line1\nline2\n|	0 line1\nline2\n|	0 line1\nline2\n|	NB:1648,NB:1649
 bash=program, dash differs	2	echo -en 111 22 3\n4 555 66\n	0 -en 111 22 3\n4 555 66\n\n|	0 111 22 3\n4 555 66\n|	0 111 22 3\n4 555 66\n|	NB:1138,NB:5824
 bash=program, dash differs	2	echo -ne Welcome !\n	0 -ne Welcome !\n\n|	0 Welcome !\n|	0 Welcome !\n|	NB:5970,NB:5971
-bash=program, dash differs	2	echo -ne foo	0 -ne foo\n|	0 foo|	0 foo|	SC:Checks/ShellSupport.hs:prop_checkBashisms127,SC:Checks/ShellSupport.hs:prop_checkBashisms78
-bash=program, dash differs	2	echo Hello\nWorld!	0 Hello\nWorld!\n|	0 Hello\nWorld!\n|	0 Hello\nWorld!\n|	TL:common/pbmtext.md:21,TL:common/pbmtext.md:13
+bash=program, dash differs	2	echo -ne foo	0 -ne foo\n|	0 foo|	0 foo|	SC:Checks/ShellSupport.hs:prop_checkBashisms78,SC:Checks/ShellSupport.hs:prop_checkBashisms127
+bash=program, dash differs	2	echo Hello\nWorld!	0 Hello\nWorld!\n|	0 Hello\nWorld!\n|	0 Hello\nWorld!\n|	TL:common/pbmtext.md:13,TL:common/pbmtext.md:21
 bash=program, dash differs	4	echo -e red\ngreen\nblue	0 -e red\ngreen\nblue\n|	0 red\ngreen\nblue\n|	0 red\ngreen\nblue\n|	TL:linux/dmenu.md:13,TL:linux/dmenu.md:17,TL:linux/fuzzel.md:20
-bash=program, dash differs	6	echo -ne 	0 -ne \n|	0 |	0 |	NB:5899,NB:7886,NB:7883
+bash=program, dash differs	6	echo -ne 	0 -ne \n|	0 |	0 |	NB:5899,NB:7883,NB:7884
 dash=bash, program differs	1	printf -v %s 	2 |printf: Illegal option -v\n	2 |printf: `%s': not a valid identifier\n	0 -v|printf: warning: ignoring excess arguments, starting with '%s'\n	SC:Checks/ShellSupport.hs:prop_checkBashisms30
 dash=bash, program differs	1	printf -v cow	2 |printf: Illegal option -v\n	2 |printf: usage: printf [-v var] format [arguments]\n	0 -v|printf: warning: ignoring excess arguments, starting with 'cow'\n	SC:Checks/Commands.hs:prop_checkPrintfVar3
 dash=program, bash differs	1	[ ! -a file ]	2 |[: -a: unexpected operator\n	0 |	2 |[: '-a': unary operator expected\n	SC:Checks/ShellSupport.hs:prop_checkNegatedUnaryOps5

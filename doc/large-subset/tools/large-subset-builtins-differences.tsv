@@ -16,13 +16,13 @@ ShellSpawn rejects it alone	1	set '-o' ''	2 |/usr/bin/dash: 1: set: Illegal opti
 ShellSpawn rejects it alone	1	shift '[n]'	2 |/usr/bin/dash: 1: shift: Illegal number: [n]\n	1 |/usr/bin/bash: line 1: shift: [n]: numeric argument required\n	255 |outside the subset: unsupported 'shift' form at 0\n	NB:9215
 ShellSpawn rejects it alone	1	unset HOME LANG LC_ALL LOGNAME PATH PWD REALDIR REALNAMES RECBUILTIN R...	0 |	0 |	255 |outside the subset: shell-set variable 'SHELL' at 0\n	NB:9521
 ShellSpawn rejects it alone	2	.	0 |	2 |/usr/bin/bash: line 1: .: filename argument required\n.: usage: . f	255 |outside the subset: '.' with other than one argument at 0\n	NB:6758,NB:6759
-ShellSpawn rejects it alone	2	break	0 |	0 |	255 |outside the subset: 'break' outside a loop at 0\n	SC:Analytics.hs:prop_checkLoopKeywordScope4,TL:common/break.md:8
+ShellSpawn rejects it alone	2	break	0 |	0 |	255 |outside the subset: 'break' outside a loop at 0\n	TL:common/break.md:8,SC:Analytics.hs:prop_checkLoopKeywordScope4
 ShellSpawn rejects it alone	2	continue	0 |	0 |	255 |outside the subset: 'continue' outside a loop at 0\n	TL:common/continue.md:8,SC:Analytics.hs:prop_checkCdAndBack2
 ShellSpawn rejects it alone	2	read	2 |/usr/bin/dash: 1: read: arg count\n	1 |	255 |outside the subset: 'read' without a variable name at 0\n	SC:Checks/Commands.hs:prop_checkReadExpansions1,SC:Checks/Commands.hs:prop_checkReadExpansions7
 ShellSpawn rejects it alone	2	shift '-1'	2 |/usr/bin/dash: 1: shift: Illegal number: -1\n	1 |/usr/bin/bash: line 1: shift: -1: shift count out of range\n	255 |outside the subset: unsupported 'shift' form at 0\n	NB:9212,NB:9213
-ShellSpawn rejects it alone	3	read '-p' 'Please Enter a Message: '	2 |/usr/bin/dash: 1: read: arg count\n	1 |	255 |outside the subset: 'read' without a variable name at 0\n	NB:6953,NB:6954,NB:6951
+ShellSpawn rejects it alone	3	read '-p' 'Please Enter a Message: '	2 |/usr/bin/dash: 1: read: arg count\n	1 |	255 |outside the subset: 'read' without a variable name at 0\n	NB:6951,NB:6953,NB:6954
 ShellSpawn rejects it alone	3	set	0 HOME='/var/tmp/runcompare/builtins/run/home'\nIFS=' 	\n'\nLANG='C'\n	0 BASH=/usr/bin/bash\nBASHOPTS=checkwinsize:cmdhist:complete_fullquote	255 |outside the subset: 'set' without arguments (it lists) at 0\n	NB:1871,NB:1872,NB:8235
-ShellSpawn rejects it alone	5	unset	0 |	0 |	255 |outside the subset: 'unset' without a name at 0\n	NB:9506,NB:9523,NB:9519
+ShellSpawn rejects it alone	5	unset	0 |	0 |	255 |outside the subset: 'unset' without a name at 0\n	NB:9506,NB:9519,NB:9520
 all three differ	1	. 'script'	2 |/usr/bin/dash: 1: /usr/bin/script: Syntax error: word unexpected (e	126 |/usr/bin/bash: line 1: .: /usr/bin/script: cannot execute binary 	248 |Proc::ShellSubset::Large: the text of '. script' is not supported	SC:Checks/Commands.hs:prop_checkSourceArgs2
 all three differ	1	bind '-f' '/runcompare/w0/run/home/.inputrc'	127 |/usr/bin/dash: 1: bind: not found\n	1 |/usr/bin/bash: line 1: bind: warning: line editing not enabled\n/us	0 |	NB:5298
 all three differ	1	bind '-l'	127 |/usr/bin/dash: 1: bind: not found\n	0 abort\naccept-line\nalias-expand-line\narrow-key-prefix\nbackward-by	0 |	NB:11817
@@ -59,13 +59,13 @@ all three differ	1	history '-r'	127 |/usr/bin/dash: 1: history: not found\n	1 |	
 all three differ	1	history '-r' ''	127 |/usr/bin/dash: 1: history: not found\n	1 |	0 |	NB:7016
 all three differ	1	history '-r' '.cwdhist'	127 |/usr/bin/dash: 1: history: not found\n	1 |	0 |	NB:119
 all three differ	1	logout 'exit_code'	127 |/usr/bin/dash: 1: logout: not found\n	1 |/usr/bin/bash: line 1: logout: not login shell: use `exit'\n	0 |	TL:common/logout.md:12
-all three differ	1	times	0 0m0.000000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	0 0m0.001s 0m0.000s\n0m0.000s 0m0.000s\n|	0 0m0.040000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	TL:common/times.md:10
+all three differ	1	times	0 0m0.000000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	0 0m0.001s 0m0.000s\n0m0.000s 0m0.000s\n|	0 0m0.030000s 0m0.000000s\n0m0.000000s 0m0.000000s\n|	TL:common/times.md:10
 all three differ	1	trap 'echo a.txt'	1 |trap: echo a.txt: bad trap\n	2 |trap: usage: trap [-lp] [[arg] signal_spec ...]\n	0 |	SC:Checks/Commands.hs:prop_checkTrapQuotes1a
 all three differ	2	history '-w'	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	TL:common/history.md:24,NB:9582
 all three differ	3	bind '-P'	127 |/usr/bin/dash: 1: bind: not found\n	0 \nabort can be found on "\C-g", "\C-x\C-g", "\M-\C-g".\naccept-line 	0 |	NB:11864,NB:11872,NB:11884
-all three differ	3	help	127 |/usr/bin/dash: 1: help: not found\n	0 GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)\nThese she	0 |	TL:common/dmd.md:20,TL:common/volta.md:28,TL:common/help.md:8
+all three differ	3	help	127 |/usr/bin/dash: 1: help: not found\n	0 GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)\nThese she	0 |	TL:common/dmd.md:20,TL:common/help.md:8,TL:common/volta.md:28
 all three differ	3	logout	127 |/usr/bin/dash: 1: logout: not found\n	1 |/usr/bin/bash: line 1: logout: not login shell: use `exit'\n	0 |	TL:common/arthas.md:17,TL:common/logout.md:8,NB:1859
-all three differ	4	bind '-p'	127 |/usr/bin/dash: 1: bind: not found\n	0 \n"\C-g": abort\n"\C-x\C-g": abort\n"\M-\C-g": abort\n"\C-j": accept	0 |	NB:9880,NB:11875,TL:common/bind.md:8
+all three differ	4	bind '-p'	127 |/usr/bin/dash: 1: bind: not found\n	0 \n"\C-g": abort\n"\C-x\C-g": abort\n"\M-\C-g": abort\n"\C-j": accept	0 |	TL:common/bind.md:8,NB:9880,NB:10721
 bash=ShellSpawn, dash differs	1	HISTTIMEFORMAT='%s ' history '2'	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	NB:9146
 bash=ShellSpawn, dash differs	1	IFS='' read '-d' '' '-r' 'f'	2 |/usr/bin/dash: 1: read: Illegal option -d\n	1 |	1 |	NB:4577
 bash=ShellSpawn, dash differs	1	bind '"\C-i":complete'	127 |/usr/bin/dash: 1: bind: not found\n	0 |/usr/bin/bash: line 1: bind: warning: line editing not enabled\n	0 |	NB:9759
@@ -102,12 +102,12 @@ bash=ShellSpawn, dash differs	1	read '-r' '-d' '' 'i'	2 |/usr/bin/dash: 1: read:
 bash=ShellSpawn, dash differs	1	return '0'	0 |	2 |/usr/bin/bash: line 1: return: can only `return' from a function or	2 |sh: return: can only `return' from a function or sourced script\n	SC:Checks/Commands.hs:prop_checkReturn4
 bash=ShellSpawn, dash differs	1	return '1'	1 |	2 |/usr/bin/bash: line 1: return: can only `return' from a function or	2 |sh: return: can only `return' from a function or sourced script\n	SC:Checks/Commands.hs:prop_checkReturn2
 bash=ShellSpawn, dash differs	1	set '-o' 'history'	2 |/usr/bin/dash: 1: set: Illegal option -o history\n	0 |	0 |	NB:1716
-bash=ShellSpawn, dash differs	2	IFS='' read '-r' '-d' '' 'f'	2 |/usr/bin/dash: 1: read: Illegal option -d\n	1 |	1 |	NB:4594,NB:2815
-bash=ShellSpawn, dash differs	2	history '-c'	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	NB:582,TL:common/history.md:20
+bash=ShellSpawn, dash differs	2	IFS='' read '-r' '-d' '' 'f'	2 |/usr/bin/dash: 1: read: Illegal option -d\n	1 |	1 |	NB:2815,NB:4594
+bash=ShellSpawn, dash differs	2	history '-c'	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	TL:common/history.md:20,NB:582
 bash=ShellSpawn, dash differs	2	history '10'	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	NB:6193,NB:6194
-bash=ShellSpawn, dash differs	3	read '-r' '-d' '' '-r' 'path'	2 |/usr/bin/dash: 1: read: Illegal option -d\n	1 |	1 |	NB:7582,NB:7580,NB:7581
-bash=ShellSpawn, dash differs	3	return	0 |	2 |/usr/bin/bash: line 1: return: can only `return' from a function or	2 |sh: return: can only `return' from a function or sourced script\n	SC:Checks/Commands.hs:prop_checkReturn3,SC:Checks/Commands.hs:prop_checkReturn1,SC:Analytics.hs:prop_checkUseBeforeDefinition7
-bash=ShellSpawn, dash differs	31	history	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	TL:common/history.md:8,NB:6179,NB:6205
+bash=ShellSpawn, dash differs	3	read '-r' '-d' '' '-r' 'path'	2 |/usr/bin/dash: 1: read: Illegal option -d\n	1 |	1 |	NB:7580,NB:7581,NB:7582
+bash=ShellSpawn, dash differs	3	return	0 |	2 |/usr/bin/bash: line 1: return: can only `return' from a function or	2 |sh: return: can only `return' from a function or sourced script\n	SC:Analytics.hs:prop_checkUseBeforeDefinition7,SC:Checks/Commands.hs:prop_checkReturn1,SC:Checks/Commands.hs:prop_checkReturn3
+bash=ShellSpawn, dash differs	31	history	127 |/usr/bin/dash: 1: history: not found\n	0 |	0 |	TL:common/history.md:8,NB:5778,NB:5779
 dash=ShellSpawn, bash differs	1	'%'	127 |/usr/bin/dash: 1: %: not found\n	1 |/usr/bin/bash: line 1: fg: no job control\n	127 |sh: %: not found\n	TL:common/%.md:8
 dash=ShellSpawn, bash differs	1	'%' 'expression2'	127 |/usr/bin/dash: 1: %: not found\n	1 |/usr/bin/bash: line 1: fg: no job control\n	127 |sh: %: not found\n	TL:common/expr.md:24
 dash=ShellSpawn, bash differs	1	'%-'	127 |/usr/bin/dash: 1: %-: not found\n	1 |/usr/bin/bash: line 1: fg: no job control\n	127 |sh: %-: not found\n	TL:common/%.md:12
@@ -142,6 +142,7 @@ dash=ShellSpawn, bash differs	1	cd '/lib/modules//'	2 |/usr/bin/dash: 1: cd: can
 dash=ShellSpawn, bash differs	1	cd '/nfs/office/'	2 |/usr/bin/dash: 1: cd: can't cd to /nfs/office/\n	1 |/usr/bin/bash: line 1: cd: /nfs/office/: No such file or directory\	2 |sh: cd: can't cd to /nfs/office/\n	NB:12360
 dash=ShellSpawn, bash differs	1	cd '/path/to/pdf'	2 |/usr/bin/dash: 1: cd: can't cd to /path/to/pdf\n	1 |/usr/bin/bash: line 1: cd: /path/to/pdf: No such file or directory\	2 |sh: cd: can't cd to /path/to/pdf\n	NB:355
 dash=ShellSpawn, bash differs	1	cd '/runcompare/w0/run/home/src'	2 |/usr/bin/dash: 1: cd: can't cd to /runcompare/w0/run/home/src\n	1 |/usr/bin/bash: line 1: cd: /runcompare/w0/run/home/src: No such fil	2 |sh: cd: can't cd to /runcompare/w0/run/home/src\n	SC:Analytics.hs:prop_checkUncheckedCd3
+dash=ShellSpawn, bash differs	1	cd '/runcompare/w1/run'	2 |/usr/bin/dash: 1: cd: can't cd to /runcompare/w1/run\n	1 |/usr/bin/bash: line 1: cd: /runcompare/w1/run: No such file or dire	2 |sh: cd: can't cd to /runcompare/w1/run\n	NB:372
 dash=ShellSpawn, bash differs	1	cd '/runcompare/w1/run/home/bin/FilesDvorak/'	2 |/usr/bin/dash: 1: cd: can't cd to /runcompare/w1/run/home/bin/Files	1 |/usr/bin/bash: line 1: cd: /runcompare/w1/run/home/bin/FilesDvorak/	2 |sh: cd: can't cd to /runcompare/w1/run/home/bin/FilesDvorak/\n	NB:3160
 dash=ShellSpawn, bash differs	1	cd '/runcompare/w2/run/home/src'	2 |/usr/bin/dash: 1: cd: can't cd to /runcompare/w2/run/home/src\n	1 |/usr/bin/bash: line 1: cd: /runcompare/w2/run/home/src: No such fil	2 |sh: cd: can't cd to /runcompare/w2/run/home/src\n	SC:Analytics.hs:prop_checkUncheckedCd1
 dash=ShellSpawn, bash differs	1	cd '/runcompare/w3/run/home/mydir'	2 |/usr/bin/dash: 1: cd: can't cd to /runcompare/w3/run/home/mydir\n	1 |/usr/bin/bash: line 1: cd: /runcompare/w3/run/home/mydir: No such f	2 |sh: cd: can't cd to /runcompare/w3/run/home/mydir\n	NB:4768
@@ -163,16 +164,17 @@ dash=ShellSpawn, bash differs	1	fg '1'	2 |/usr/bin/dash: 1: fg: No such job: 1\n
 dash=ShellSpawn, bash differs	1	fg '2'	2 |/usr/bin/dash: 1: fg: No such job: 2\n	1 |/usr/bin/bash: line 1: fg: no job control\n	2 |sh: fg: job 2 not created under job control\n	NB:4700
 dash=ShellSpawn, bash differs	1	time 'command'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.000s\nuser	0m0.000s\nsys	0m0.000s\n	127 |sh: time: not found\n	TL:common/time.md:10
 dash=ShellSpawn, bash differs	1	time 'cut' '-f50000000' '-d'	127 |/usr/bin/dash: 1: time: not found\n	1 |cut: option requires an argument -- 'd'\nTry 'cut --help' for more 	127 |sh: time: not found\n	NB:6670
-dash=ShellSpawn, bash differs	1	time 'find' '.' '-type' 'f' '-exec' 'stat' '{}' '+'	127 |/usr/bin/dash: 1: time: not found\n	0   File: ./.hidden\n  Size: 2         	Blocks: 8          IO Block: 4	127 |sh: time: not found\n	NB:1578
+dash=ShellSpawn, bash differs	1	time 'find' '.' '-type' 'f' '-exec' 'stat' '{}' '+'	127 |/usr/bin/dash: 1: time: not found\n	0   File: ./home/.profile\n  Size: 0         	Blocks: 0          IO Bl	127 |sh: time: not found\n	NB:1578
 dash=ShellSpawn, bash differs	1	time 'find' '/'	127 |/usr/bin/dash: 1: time: not found\n	1 /\n/etc\n/etc/rc2.d\n/etc/rc2.d/S01redis-server\n/etc/rc2.d/S01dbus\	127 |sh: time: not found\n	NB:7296
 dash=ShellSpawn, bash differs	1	time 'find' '/usr/src' '-name' '*.html' '-exec' 'grep' '-H' 'foo' '{}'...	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.001s\nuser	0m0.001s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:5505
-dash=ShellSpawn, bash differs	1	time 'ls' '-l'	127 |/usr/bin/dash: 1: time: not found\n	0 total 24\n-rw-r--r-- 1 rc9 rc9   11 Dec  2 18:06 a.txt\n-rw-r--r-- 1	127 |sh: time: not found\n	NB:5485
+dash=ShellSpawn, bash differs	1	time 'ls' '-l'	127 |/usr/bin/dash: 1: time: not found\n	0 total 16\n-rw-r--r-- 1 rc9 rc9 11 Dec  7 07:20 a.txt\n-rw-r--r-- 1 r	127 |sh: time: not found\n	NB:5485
 dash=ShellSpawn, bash differs	1	time 'read'	127 |/usr/bin/dash: 1: time: not found\n	1 |\nreal	0m0.000s\nuser	0m0.000s\nsys	0m0.000s\n	127 |sh: time: not found\n	TL:common/time.md:14
 dash=ShellSpawn, bash differs	1	time 'sleep' '10'	127 |/usr/bin/dash: 1: time: not found\n	124 |	127 |sh: time: not found\n	SC:Checks/Commands.hs:prop_checkTimeParameters2
 dash=ShellSpawn, bash differs	2	alias '-p'	1 |alias: -p not found\n	0 |	1 |alias: -p not found\n	NB:6225,SC:Checks/Commands.hs:prop_checkAliasesExpandEarly2
-dash=ShellSpawn, bash differs	2	bg	2 |/usr/bin/dash: 1: bg: No current job\n	1 |/usr/bin/bash: line 1: bg: no job control\n	2 |sh: bg: No current job\n	NB:9079,TL:common/bg.md:9
+dash=ShellSpawn, bash differs	2	bg	2 |/usr/bin/dash: 1: bg: No current job\n	1 |/usr/bin/bash: line 1: bg: no job control\n	2 |sh: bg: No current job\n	TL:common/bg.md:9,NB:9079
 dash=ShellSpawn, bash differs	2	cd '/cygdrive/c/Program Files (x86)'	2 |/usr/bin/dash: 1: cd: can't cd to /cygdrive/c/Program Files (x86)\n	1 |/usr/bin/bash: line 1: cd: /cygdrive/c/Program Files (x86): No such	2 |sh: cd: can't cd to /cygdrive/c/Program Files (x86)\n	NB:4735,NB:4736
 dash=ShellSpawn, bash differs	2	cd '/nfs//office/'	2 |/usr/bin/dash: 1: cd: can't cd to /nfs//office/\n	1 |/usr/bin/bash: line 1: cd: /nfs//office/: No such file or directory	2 |sh: cd: can't cd to /nfs//office/\n	NB:9869,NB:12304
+dash=ShellSpawn, bash differs	2	cd '/runcompare/w3/run'	2 |/usr/bin/dash: 1: cd: can't cd to /runcompare/w3/run\n	1 |/usr/bin/bash: line 1: cd: /runcompare/w3/run: No such file or dire	2 |sh: cd: can't cd to /runcompare/w3/run\n	NB:370,NB:7910
 dash=ShellSpawn, bash differs	2	cd 'a.txt'	2 |/usr/bin/dash: 1: cd: can't cd to a.txt\n	1 |/usr/bin/bash: line 1: cd: a.txt: Not a directory\n	2 |sh: cd: can't cd to a.txt\n	SC:Analytics.hs:prop_checkCdAndBack1,SC:Analytics.hs:prop_checkCdAndBack2
 dash=ShellSpawn, bash differs	2	cd 'b.txt'	2 |/usr/bin/dash: 1: cd: can't cd to b.txt\n	1 |/usr/bin/bash: line 1: cd: b.txt: Not a directory\n	2 |sh: cd: can't cd to b.txt\n	SC:Analytics.hs:prop_checkCdAndBack1,SC:Analytics.hs:prop_checkCdAndBack2
 dash=ShellSpawn, bash differs	2	cd 'c.log'	2 |/usr/bin/dash: 1: cd: can't cd to c.log\n	1 |/usr/bin/bash: line 1: cd: c.log: Not a directory\n	2 |sh: cd: can't cd to c.log\n	SC:Analytics.hs:prop_checkCdAndBack1,SC:Analytics.hs:prop_checkCdAndBack2
@@ -182,10 +184,10 @@ dash=ShellSpawn, bash differs	2	cd '~'	2 |/usr/bin/dash: 1: cd: can't cd to ~\n	
 dash=ShellSpawn, bash differs	2	time 'find' '/usr/src' '-name' '*.html'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m0.001s\nuser	0m0.001s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:980,NB:5506
 dash=ShellSpawn, bash differs	3	cd '-'	0 /var/tmp/runcompare/builtins/run\n|	1 |/usr/bin/bash: line 1: cd: OLDPWD not set\n	0 /var/tmp/runcompare/builtins/run\n|	TL:common/cd.md:24,NB:4727,SC:Analytics.hs:prop_checkCdAndBack4
 dash=ShellSpawn, bash differs	3	time 'false'	127 |/usr/bin/dash: 1: time: not found\n	1 |\nreal	0m0.000s\nuser	0m0.000s\nsys	0m0.000s\n	127 |sh: time: not found\n	SC:Analytics.hs:prop_checkExtraMaskedReturns36,SC:Analytics.hs:prop_checkExtraMaskedReturns37,SC:Analytics.hs:prop_checkExtraMaskedReturns38
-dash=ShellSpawn, bash differs	3	time 'ls'	127 |/usr/bin/dash: 1: time: not found\n	0 a.txt\nb.txt\nc.log\ndir\nempty\nfile.txt\nhome\n|\nreal	0m0.001s\nu	127 |sh: time: not found\n	NB:8208,NB:8214,NB:8207
-dash=ShellSpawn, bash differs	4	fg	2 |/usr/bin/dash: 1: fg: No current job\n	1 |/usr/bin/bash: line 1: fg: no job control\n	2 |sh: fg: No current job\n	TL:common/fg.md:9,NB:9019,NB:4696
-dash=ShellSpawn, bash differs	4	time	127 |/usr/bin/dash: 1: time: not found\n	0 |user	0m0.00s\nsys	0m0.00s\n	127 |sh: time: not found\n	SC:Analytics.hs:prop_checkExtraMaskedReturns37,TL:linux/btrfs-filesystem.md:32,TL:linux/lsns.md:20
-dash=ShellSpawn, bash differs	5	cd 'foo'	2 |/usr/bin/dash: 1: cd: can't cd to foo\n	1 |/usr/bin/bash: line 1: cd: foo: No such file or directory\n	2 |sh: cd: can't cd to foo\n	SC:Analytics.hs:prop_checkUncheckedCd7,SC:Analytics.hs:prop_checkUncheckedCd4,SC:Analytics.hs:prop_checkUncheckedCd8
-dash=ShellSpawn, bash differs	5	time 'sleep' '1'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m1.001s\nuser	0m0.001s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:4440,NB:7890,NB:7891
-dash=ShellSpawn, bash differs	6	shift	2 |/usr/bin/dash: 1: shift: can't shift that many\n	1 |/usr/bin/bash: line 1: shift: shift count out of range\n	2 |sh: shift: can't shift that many\n	TL:common/ppmfade.md:20,NB:9214,TL:common/ppmfade.md:8
-dash=bash, ShellSpawn differs	12	cd ''	0 |	0 |	1 |sh: cd: null directory\n	NB:367,NB:4745,NB:368
+dash=ShellSpawn, bash differs	3	time 'ls'	127 |/usr/bin/dash: 1: time: not found\n	0 a.txt\nb.txt\nc.log\ndir\nempty\nfile.txt\nhome\n|\nreal	0m0.002s\nu	127 |sh: time: not found\n	NB:8207,NB:8208,NB:8214
+dash=ShellSpawn, bash differs	4	fg	2 |/usr/bin/dash: 1: fg: No current job\n	1 |/usr/bin/bash: line 1: fg: no job control\n	2 |sh: fg: No current job\n	TL:common/fg.md:9,NB:4696,NB:9019
+dash=ShellSpawn, bash differs	4	time	127 |/usr/bin/dash: 1: time: not found\n	0 |user	0m0.00s\nsys	0m0.00s\n	127 |sh: time: not found\n	TL:linux/btrfs-filesystem.md:32,TL:linux/lsns.md:20,TL:linux/mkswap.md:21
+dash=ShellSpawn, bash differs	5	cd 'foo'	2 |/usr/bin/dash: 1: cd: can't cd to foo\n	1 |/usr/bin/bash: line 1: cd: foo: No such file or directory\n	2 |sh: cd: can't cd to foo\n	NB:501,SC:Analytics.hs:prop_checkUncheckedCd4,SC:Analytics.hs:prop_checkUncheckedCd5
+dash=ShellSpawn, bash differs	5	time 'sleep' '1'	127 |/usr/bin/dash: 1: time: not found\n	0 |\nreal	0m1.002s\nuser	0m0.002s\nsys	0m0.000s\n	127 |sh: time: not found\n	NB:4440,NB:7890,NB:7891
+dash=ShellSpawn, bash differs	6	shift	2 |/usr/bin/dash: 1: shift: can't shift that many\n	1 |/usr/bin/bash: line 1: shift: shift count out of range\n	2 |sh: shift: can't shift that many\n	TL:common/ppmfade.md:8,TL:common/ppmfade.md:12,TL:common/ppmfade.md:16
+dash=bash, ShellSpawn differs	12	cd ''	0 |	0 |	1 |sh: cd: null directory\n	NB:358,NB:362,NB:367

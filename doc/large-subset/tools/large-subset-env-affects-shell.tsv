@@ -86,7 +86,6 @@ NB:11758	one	unchanged	same	same	same same same
 NB:118	one	unchanged	=bash	=bash		
 NB:1181	one	changed	same	same	same same =bash	tilde:tilde:~/foo/bar/baz tilde:tilde:~/foo/bar/bif tilde:tilde:~/foo/boo/bang
 NB:11856	one	changed	same	same	same same =bash	tilde:tilde:~/webhome
-NB:11877	one	unchanged	=dash	=dash	=dash =dash =dash	vars:read:ARRAY
 NB:11882	several	unchanged	same	same	same same same	
 NB:11892	several	changed	same	same	same msg-own msg-own same msg-own msg-own same same same same same same	directory:cd:$(dirname "$1") args:arg:1 args:arg:1
 NB:119	one	unchanged	neither	neither		
@@ -350,7 +349,6 @@ NB:5474	one	changed	same	same	same same =bash	tilde:tilde:~/public_html
 NB:5475	one	changed	same	same	same same =bash	tilde:tilde:~/temp
 NB:5479	one	changed	same	same	same same =bash	tilde:tilde:~/temp/bluecove/target/
 NB:5485	one	unchanged	=dash	=dash	=dash =dash =dash	
-NB:5497	one	unchanged	=dash	=dash	=dash =dash =dash	vars:read:ARRAY
 NB:550	several	changed	=bash	=bash	same msg-own same	
 NB:5505	one	unchanged	=dash	=dash	=dash =dash =dash	
 NB:5506	one	unchanged	=dash	=dash	=dash =dash =dash	
@@ -369,14 +367,14 @@ NB:5758	several	unchanged	same	same	same same same
 NB:5763	one	unchanged	msg-own	msg-own	msg-own msg-own msg-own msg-own msg-own msg-own msg-own msg-own msg-own	vars:read:outfile
 NB:5766	one	unchanged	same	same	same same same	
 NB:5767	one	unchanged	=dash	=dash	=dash =dash =dash	
-NB:5776	several	unchanged	=bash	=bash		
+NB:5776	several	unchanged	=dash	=bash		
 NB:5778	one	changed	msg=bash	msg=bash	msg-own msg-own msg-own	args:arg:@
 NB:5779	one	changed	msg=bash	msg=bash	msg-own msg-own msg-own	args:arg:@
 NB:5781	several	changed	same	same	same same =bash	
 NB:5782	several	changed	same	same	same same =bash	
 NB:579	several	unchanged	msg-own	msg-own	msg-own msg-own msg-own	
 NB:580	several	unchanged	msg-own	msg-own	msg-own msg-own msg-own	
-NB:5817	several	unchanged	same	same	same same same same same same same same same	args:arg:1 vars:read:ARRAY
+NB:5817	several	unchanged	same	same	same same same	args:arg:1 args:arg:1
 NB:5825	several	unchanged	same	same	same same same same same same same same same	vars:read:some_dir
 NB:5826	several	unchanged	same	same	same same same	
 NB:583	one	unchanged	=bash	=bash		
@@ -391,7 +389,7 @@ NB:6188	several	unchanged	same	same	same same same
 NB:6228	several	changed	same	same	same msg-own msg-own	files:>:mount_output
 NB:6247	one	unchanged	same	same	same same same	
 NB:6255	one	unchanged	same	same	same same same same same same same same same	files:glob:$PWD/**/*/* vars:read:PWD
-NB:6259	one	unchanged	SHELLSPAWN	neither		
+NB:6259	one	unchanged	neither	neither		
 NB:6297	one	changed	same	same	same =bash =bash	tilde:tilde:~
 NB:6298	one	changed	same	same	same same =bash	tilde:tilde:~/
 NB:6299	several	unchanged	same	same	same same same	
@@ -413,14 +411,12 @@ NB:6578	one	changed	same	same	same =bash =bash	tilde:tilde:~
 NB:658	one	unchanged	same	same	same same same	args:arg:*
 NB:660	several	unchanged	same	same	same same same	args:arg:1
 NB:6608	one	changed	same	same	same =bash =bash	tilde:tilde:~
-NB:661	one	changed	=dash	=dash	same =dash =dash =dash =dash same =dash same =dash	vars:read:ARRAY
 NB:6611	one	changed	same	same	same same =bash	tilde:tilde:~/some/directory
 NB:662	one	changed	same	same	same same =bash	tilde:tilde:~/
 NB:6627	several	unchanged	same	same	same same same	
 NB:663	one	changed	same	same	same same =bash	tilde:tilde:~/Journalism
 NB:6664	several	unchanged	neither	neither	neither neither neither	
 NB:6670	one	unchanged	neither	neither	neither neither neither	
-NB:6756	one	unchanged	=dash	=dash	=dash =dash =dash	vars:read:ARRAY
 NB:6758	several	unchanged	=bash	=bash	=bash =bash =bash	
 NB:6759	several	unchanged	=bash	=bash	=bash =bash =bash	
 NB:6760	one	unchanged	same	same	same same same	
@@ -442,7 +438,7 @@ NB:6843	one	unchanged	same	same	same same same
 NB:6844	one	unchanged	same	same	same same same	
 NB:6847	one	unchanged	same	same	same same same	
 NB:6848	one	unchanged	same	same	same same same	
-NB:685	several	changed	=bash	same	=bash =dash =bash	
+NB:685	several	changed	=bash	SHELLSPAWN	same same same	
 NB:6855	several	unchanged	msg-own	msg-own	msg-own msg-own msg-own	
 NB:6912	several	unchanged	same	same	same same same	
 NB:6914	one	unchanged	=dash	=dash	=dash =dash =dash =dash =dash =dash =dash =dash =dash	files:glob:[puts
@@ -738,8 +734,6 @@ SC:Analytics.hs:prop_checkDivBeforeMult2	one	unchanged	=dash	=dash	=dash =dash =
 SC:Analytics.hs:prop_checkDivBeforeMult3	one	changed	same	same	same =dash =dash	vars:read:c
 SC:Analytics.hs:prop_checkDollarQuoteParen3	several	unchanged	msg-own	msg-own	msg-own msg-own msg-own	
 SC:Analytics.hs:prop_checkExpansionWithRedirection8	one	unchanged	=dash	=dash	=dash =dash =dash	
-SC:Analytics.hs:prop_checkExtraMaskedReturns24	one	unchanged	=dash	=dash	=dash =dash =dash	vars:read:ARRAY
-SC:Analytics.hs:prop_checkExtraMaskedReturns25	one	unchanged	=dash	=dash	=dash =dash =dash	vars:read:ARRAY
 SC:Analytics.hs:prop_checkExtraMaskedReturns33	several	unchanged	same	same		
 SC:Analytics.hs:prop_checkExtraMaskedReturns34	several	unchanged	same	same		
 SC:Analytics.hs:prop_checkExtraMaskedReturns36	one	unchanged	=dash	=dash	=dash =dash =dash	

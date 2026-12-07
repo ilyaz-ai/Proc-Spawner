@@ -52,7 +52,6 @@ NB:571	neither	rec	-	pstree --show-parents -p $$ | head -n 1 | sed 's/\(.*\)+.*/
 NB:5939	neither	out	-	seq 2000 65000 | sort -R | head -n 1
 NB:6081	neither	rec	-	ps -ef | grep $$ | grep -v grep
 NB:6082	neither	rec	-	ps -p $$
-NB:6110	neither	out+rec	B	yes $'one\ntwo' | head -10 | nl | sort -R | cut -f2- | head -3
 NB:6188	neither	rec	-	ps -ef | grep $0 | grep $(whoami)
 NB:6247	neither	rec	-	ps -o user= -p $$ | awk '{print $1}'
 NB:6259	neither	out	-	seq 10 | xargs -P4 -I'{}' echo '{}'
@@ -68,10 +67,10 @@ NB:6758	neither	rec	-	$(dirname $0)
 NB:6759	neither	rec	-	`dirname $0`
 NB:6765	neither	rec	-	echo "dirname: `dirname "$0"`"
 NB:6766	neither	rec	-	echo "dirname: `dirname $0`"
-NB:6795	chance	out+files	-	ls -a | tee output.file
 NB:6799	neither	out	-	ls -l -- "$dir/$file"
 NB:6800	neither	out+rec	-	ls -l ${0}
 NB:6818	neither	out+files	-	ls -lR / | tee -a output.file
+NB:6819	neither	files	-	ls -lR / | tee output.file
 NB:6820	neither	out+rec	-	echo "The script you are running has basename `basename $0`, dirname `dirname $0`"
 NB:6821	neither	out+rec	-	ls -l /proc/$$/exe | sed 's%.*/%%'
 NB:6840	neither	rec	-	pstree -A -s $$
@@ -85,7 +84,6 @@ NB:6920	neither	status+out	X	bind -q complete
 NB:6925	neither	rec	-	head -c 10 "$0" | tr '\000-\377' '#'
 NB:7016	neither	status	X	history -r "$HISTFILE" #Alternative: exec bash
 NB:7017	neither	status	X	history -r
-NB:738	neither	rec	B	head -c1024 /dev/urandom | xxd -p | tr -d $'\n'
 NB:7580	msg-own		B	find /home -type f -name "*.ext" -print0 | while read -r -d "$(printf "\000")" -r path; do awk '{ sub("\r$", ""); print 
 NB:7581	msg-own		B	find /home -type f -name "*.ext" -print0 | while read -r -d "$(printf "\000")" -r path; do cat $path | tr -d '\r' > $pat
 NB:7582	msg-own		B	find /home -type f -name "*.ext" -print0 | while read -r -d "$(printf "\000")" -r path; do dos2unix $path $path"_new"; d
@@ -117,7 +115,7 @@ NB:9460	neither	rec	-	basedir=$(cygpath -m "$(dirname "$0")")
 NB:9461	neither	rec	-	basedir=$(dirname "$(echo "$0" | sed -e 's,\\,/,g')")
 NB:9582	neither	status+files	X	history -w
 NB:9583	neither	rec	-	touch -t `date +%m%d0000` /tmp/$$
-NB:9680	neither	files	-	echo "fifo forever" | cat - fifo | tee fifo
+NB:9680	msg-own		-	echo "fifo forever" | cat - fifo | tee fifo
 NB:9682	neither	out	-	echo foo | readlink /proc/self/fd/0
 NB:9704	neither	out+files	-	ant 2>&1|tee build.log
 NB:9707	neither	out+files	-	update-client 2>&1 | tee my.log
@@ -206,7 +204,6 @@ TL:common/env.md:8	neither	out	-	env
 TL:common/fc.md:33	neither	status	X	fc -s string1=string2
 TL:common/fc.md:37	neither	status+out	X	fc --help
 TL:common/function.md:21	neither	status+out	X	help function
-TL:common/graphml2gv.md:13	msg-own		-	cat input.gml | graphml2gv >output.gv
 TL:common/help.md:12	neither	status+out	X	help while
 TL:common/help.md:16	neither	status+out	X	help for
 TL:common/help.md:20	neither	status+out	X	help [[

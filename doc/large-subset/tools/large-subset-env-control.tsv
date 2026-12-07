@@ -223,6 +223,7 @@ NB:11854	one	unchanged	same	same	same same same
 NB:11855	one	unchanged	same	same	same same same	
 NB:11870	one	changed	same	same	same =dash =dash same same =dash =dash =dash =dash	files:>:list
 NB:11874	one	unchanged	same	same	same same same	
+NB:11877	several	changed	=dash	=dash	same =dash =dash	
 NB:11879	several	unchanged	same	same	same same same	vars:read:filename
 NB:1188	one	changed	same	same	same =dash =dash	files:>:./filesPermissions.sh
 NB:1189	one	changed	same	same	same =dash =dash	files:>:./filesPermissions.sh
@@ -332,7 +333,7 @@ NB:12512	one	unchanged	same	same	same same same
 NB:12514	one	unchanged	same	same	same same same	
 NB:1252	one	unchanged	same	same	same same same same same same same same same	vars:read:mnt_dir
 NB:12522	several	unchanged	same	same	same same same	
-NB:12523	several	changed	=dash	=dash	=dash =dash same same =dash =dash =dash =dash =dash =dash same same	files:>>:$TMPFILE vars:read:DiskName vars:read:TMPFILE
+NB:12523	several	changed	=dash	=dash	=dash =dash =bash same =dash =dash =dash =dash =dash =dash same same	files:>>:$TMPFILE vars:read:DiskName vars:read:TMPFILE
 NB:12525	one	unchanged	same	same	same same same	
 NB:1253	several	unchanged	same	same	same same same	
 NB:12587	one	unchanged	same	same	same same same	
@@ -963,6 +964,7 @@ NB:6514	one	unchanged	same	same	same same same	vars:read:NAME
 NB:6526	one	unchanged	same	same	same same same	
 NB:6570	one	unchanged	same	same	same same same	
 NB:6605	one	unchanged	same	same	same same same	
+NB:661	several	changed	=dash	=dash	same =dash =dash	
 NB:6618	one	unchanged	same	same	same same same	
 NB:6634	one	unchanged	same	same	same same same	
 NB:6638	one	unchanged	same	same		
@@ -987,6 +989,7 @@ NB:6729	one	unchanged	same	same	same same same same same same same same same	var
 NB:6731	one	unchanged	same	same	same same same	
 NB:6732	one	unchanged	same	same	same same same	
 NB:6741	several	unchanged	same	same	same same same	
+NB:6756	one	changed	=dash	=dash	same =dash =dash	
 NB:6757	several	changed	same	same	same same =bash	
 NB:6763	several	unchanged	same	same	same same same	
 NB:6764	several	unchanged	same	same	same same same same same same same same same	vars:read:mystring
@@ -1286,7 +1289,7 @@ NB:9721	one	unchanged	same	same	same same same	files:exec:./a.out
 NB:9723	one	unchanged	same	same	same same same	files:exec:./aaa.sh
 NB:9726	one	changed	same	same	same =dash =dash	files:>:difference1.txt
 NB:9728	several	changed	same	same	same same =bash	
-NB:9729	several	neither	same	same	same SHELLSPAWN =bash	
+NB:9729	several	changed	same	same	same =dash =bash	
 NB:9733	one	unchanged	same	same	same same same	
 NB:9734	one	changed	msg=dash	msg=dash	same same msg=dash	files:exec:./program
 NB:9741	one	unchanged	same	same	same same same	
@@ -1331,6 +1334,8 @@ SC:Analytics.hs:prop_checkExpansionWithRedirection2	one	changed	same	same	same =
 SC:Analytics.hs:prop_checkExpansionWithRedirection4	one	changed	same	same	same =dash =dash	files:>:baz
 SC:Analytics.hs:prop_checkExpansionWithRedirection6	several	changed	same	same	same =dash =dash same same =dash =dash =dash =dash	files:>:baz
 SC:Analytics.hs:prop_checkExpansionWithRedirection7	several	changed	same	same	same msg=dash msg=dash same same msg=dash msg=dash msg=dash msg=dash	files:>:bar
+SC:Analytics.hs:prop_checkExtraMaskedReturns24	one	changed	=dash	=dash	same =dash =dash	
+SC:Analytics.hs:prop_checkExtraMaskedReturns25	one	changed	=dash	=dash	same =dash =dash	
 SC:Analytics.hs:prop_checkFindExec1	one	unchanged	same	same	same same same	
 SC:Analytics.hs:prop_checkFindExec2	one	unchanged	same	same	same same same	
 SC:Analytics.hs:prop_checkFindExec3	one	unchanged	same	same	same same same	
