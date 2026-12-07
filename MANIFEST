@@ -46,6 +46,7 @@ doc/large-subset/tools/large-subset-envs.pl
 doc/large-subset/tools/large-subset-extract.pl
 doc/large-subset/tools/large-subset-features.pl
 doc/large-subset/tools/large-subset-ids.pl
+doc/large-subset/tools/large-subset-isolated.sh
 doc/large-subset/tools/large-subset-match-calls.jsonl
 doc/large-subset/tools/large-subset-match-known.tsv
 doc/large-subset/tools/large-subset-match.tsv

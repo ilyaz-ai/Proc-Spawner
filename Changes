@@ -1,8 +1,8 @@
 Revision history for Proc-Spawner (EXPERIMENTAL)
 
 post-0.14
-      - Branch corpus-parts (work, not merged): corpus-all in parallel, on
-        one machine and on several.  make -j N corpus-all runs every step as
+      - corpus-all in parallel (branch corpus-parts, merged), on one
+        machine and on several.  make -j N corpus-all runs every step as
         soon as what it needs is there: each tool that runs samples (the
         runner, large-subset-threeway.pl, -builtins.pl) runs in namespaces of
         its own (large-subset-isolated.sh: its own BASE at the same path,
@@ -42,7 +42,9 @@ post-0.14
         bash's time), 245 s against 739 s on 4 processors; a runner isolated
         against one not, on 200 samples, the same records but chance, 10 s
         against 12 s; the runs of corpus-env-variants as 15 jobs, each
-        sample in the worker of its base run.
+        sample in the worker of its base run.  MANIFEST ships
+        large-subset-isolated.sh (corpus.mk runs every tool through it);
+        doc/large-subset/tools/parts/ is in the repository only.
       - Makefile.PL: the metadata names the repository on GitHub and its
         Issues as the bug tracker (resources), so that MetaCPAN links them.
       - README.md cut back to summaries with links (7,775 words to about
