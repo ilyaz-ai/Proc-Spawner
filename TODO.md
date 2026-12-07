@@ -530,6 +530,22 @@ and how to go on: doc/large-subset/large-subset-review.md.
    or goes up from its directory: a source of chance).
 ```
 
+<a id="my-b-dash-t-and-the-collation-locale"></a>
+
+```text
+ - t/dash.t and the collation locale (found 2026-12-07 under en_US.UTF-8):
+   ShellSpawn sorts the names of pathname expansion by LC_COLLATE (D7,
+   XCU 2.14.3), dash by bytes.  Covered: the one line that differed
+   (t1.txt, host* in /etc, where hosts~ exists): a LOCALE entry of
+   t/dash-known.txt, known only outside C, POSIX and C.UTF-8.  Not
+   covered: any other battery line whose pattern matches, on another
+   machine, names that the locale orders otherwise than bytes: it fails
+   there in such a locale; and in such a locale the entry also hides any
+   other difference of its line.  Should dash come to sort by the locale,
+   the line agrees and the test only notes "agrees now": then the entry
+   goes.
+```
+
 <a id="my-b-readme-md-how-close-part"></a>
 
 ```text
