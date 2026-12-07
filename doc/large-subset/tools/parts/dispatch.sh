@@ -9,6 +9,11 @@
 # env-variants are in, their comparisons start (central.mk rep-env), when the 15 of endmodes are, their report; when
 # every job is in, every other report at once (central.mk all).  One line per event, with the time.  A job reported
 # failed is listed and not joined; the run then ends without the reports.
+# The workers: cloud sessions made by the dispatching one (create_session: this repository, revision main, model
+# haiku), each with worker-prompt.txt as its appended system prompt (DISPATCHER: the dispatching session's id) and a
+# first message "Run RUN, jobs: JOB ..." (balanced by the jobs' secs= of an earlier run).  The run is in the messages,
+# not in the prompt, so the same sessions take the next run: a new message to each, more sessions only if more are
+# wanted.  A session's own system prompt cannot be changed, and a worker declines a task its instructions do not name.
 run=$1 C=$2 repo=$3; P=doc/large-subset/tools/parts; J=$C.jobs; MK="make -j ${JOBS:-4} -f $P/central.mk C=$C"
 t() { echo "`date -u +%T` $*"; }
 all=`make -s -f $P/parts.mk jobs`; n=`echo "$all" | wc -l`

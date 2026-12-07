@@ -53,6 +53,8 @@ In the table, *ShellSpawn* is `Proc::ShellSpawn`, the distribution's shell, whic
 
 Variables: `CORPUS`, `CJ` (workers, 4), `CBASE` (the runs' base directory, `/runcompare`), `CENV` (the environment of the main runs, `-env tmp,random,mtime` and `-base` with `CBASE`).
 
+In parallel: each tool that runs snippets runs in namespaces of its own ([`large-subset-isolated.sh`](large-subset/tools/large-subset-isolated.sh)), so `make -j N corpus-all` runs the steps at once, never more runs at once than processors. On several machines: the repository (not the distribution) has `doc/large-subset/tools/parts/`, the corpus cut into 70 jobs of which none waits for another, the script each machine runs, and the one that joins the jobs as they arrive and makes the reports from the tables the parts saved. On 8 cloud machines of 4 processors (2026-12-07): 25 minutes from the start to the last job joined, then 15 seconds for the reports; the runs are the collection `proc-spawner/2026-12-07-post-0.14-parts` of Proc-Spawner-results.
+
 ### <a id="my-what-was-checked-through-make"></a>What was checked through make
 
 - On 2026-11-11, with the code post-0.11:

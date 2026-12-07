@@ -25,7 +25,8 @@ end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/l
 - The branches `posix-first` (decision D7, POSIX.1-2024 first) and `runner-x79-x86` (X79, X86: the corpus runner) were merged into
   `main` on 2026-12-04, in this order; neither is used any more.  Documents written before that say "this branch" for the code with D7
   and "`main`" (with its runs of 2026-12-01) for the code without it.  The corpus was not run after the merges:
-  [`TODO.md`](TODO.md#my-b-the-runner-after-x79-and-x86).
+  [`TODO.md`](TODO.md#my-b-the-runner-after-x79-and-x86).  The branch `corpus-parts` (the corpus in parallel, in parts) was merged into `main` on
+  2026-12-07 (fast-forward); its runs of that day are stored, their records not yet stamped (same TODO item).
 - Tags: `vN` on the commit of release N, so that GitHub's release page, and anyone who checks the tag out, gets
   exactly the code uploaded to CPAN as N.  They are made by the workflow [`.github/workflows/release-tags.yml`](.github/workflows/release-tags.yml),
   which the owner runs by hand (Actions, "Release tags", Run workflow): for each line of
@@ -78,7 +79,8 @@ the name `x1` or the run's own, the file of that name made (`large-subset-setups
 sets left out).  The runner waits up to 5 s for a run's background jobs (`-after`, A18); `make corpus-races`
 runs the races 20 times (`large-subset-repeat.pl`; where ShellSpawn varies: each shell repeats + one repeats, both vary = not comparable).  ShellSpawn at exit (K5, post-0.12): `PROC_SHELLSPAWN_END` (`shell` default, `all`, `none`, `:SECONDS`); the runner's `-end MODE`; `make corpus-endmodes` (the 44 samples with a background job the runner takes, each mode 5 times).  `make corpus-match` counts every snippet over all its environments: the
 base run, step 2's setups, step 3's (labels `control/s3`, `affects-shell/base`; `-setups FAMILY=FILE`); `corpus-all` runs
-it all (about 4½ hours from nothing, 2026-11-13).  The per-sample run records (`corpus-work/`, lost with a container)
+it all (about 4½ hours from nothing, 2026-11-13; in parts on 8 cloud sessions 25 minutes, 2026-12-07:
+`doc/large-subset/tools/parts/`, repository only, `dispatch.sh`'s header says how; [`doc/test-pools.md`](doc/test-pools.md) section 0).  The per-sample run records (`corpus-work/`, lost with a container)
 are kept in repository `ilyaz-ai/Proc-Spawner-results` (the user, 2026-11-19: "for such huge collections"):
 `proc-spawner/DATE-LABEL/corpus-work.tar.xz` with a README each; unpack into `corpus-work/` instead of running again;
 after a new `corpus-all`, add a collection there, then `make corpus-stamp LABEL=DATE-LABEL RUN=COMMIT` (which runs and code made each record: `large-subset-tables-used.tsv`, checked by `t/records.t` and `make docs-check`; the reports again from stored runs, no shell run: `make corpus-rereport`).  The levels' tables: almost strict apart from "with values passed on

@@ -45,6 +45,13 @@ post-0.14
         sample in the worker of its base run.  MANIFEST ships
         large-subset-isolated.sh (corpus.mk runs every tool through it);
         doc/large-subset/tools/parts/ is in the repository only.
+        worker.sh builds main (BRANCH=... for another), and a session may
+        take several runs one after another: a new run starts with no job
+        done (the stamps of the last run of the same commit made make skip
+        every job); worker-prompt.txt, the workers' instructions, takes the
+        run's name from each message, not from the session's prompt.  The
+        runs of 2026-12-07 on 8 sessions are stored in Proc-Spawner-results
+        (proc-spawner/2026-12-07-post-0.14-parts), not yet stamped.
       - Makefile.PL: the metadata names the repository on GitHub and its
         Issues as the bug tracker (resources), so that MetaCPAN links them.
       - README.md cut back to summaries with links (7,775 words to about

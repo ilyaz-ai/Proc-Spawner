@@ -2,8 +2,11 @@
 # worker.sh: one cloud session's share of corpus-all in parts (parts.mk), as root.  From the session's clone of
 # Proc-Spawner, piped from the branch, so that every worker runs the same version (a child's clone is on a detached
 # HEAD: no git pull):
-#   git fetch -q origin corpus-parts && git show FETCH_HEAD:doc/large-subset/tools/parts/worker.sh | bash -s RUN JOB...
-# RUN: the run's name; JOB: a job of parts.mk (make -f parts.mk jobs lists them: p01 .. p40, env-RUN, end-MODE-rN).  Builds the branch corpus-parts (its newest commit, or
+#   git fetch -q origin main && git show FETCH_HEAD:doc/large-subset/tools/parts/worker.sh | bash -s RUN JOB...
+# (worker-prompt.txt beside it: the instructions of a cloud session that runs it.)
+# RUN: the run's name; JOB: a job of parts.mk (make -f parts.mk jobs lists them: p01 .. p40, env-RUN, end-MODE-rN).
+# A session may run several runs one after another: a new RUN starts from no finished job (the jobs' stamps of the
+# last run would make make skip every job of the same commit).  Builds the branch BRANCH (default main: its newest commit, or
 # COMMIT=... from the environment: the same commit for a whole run) in /home/user/ps-work, outside the session's clone
 # (its stop hook sees a clean tree; every machine uses this path, which the runs record), unpacks the prepared inputs
 # (prep.tar.xz beside this script, checked by prep.sha256), then runs all its jobs at once: make -j JOBS (default 8: the CPU slots keep the runs at once to the processors).
@@ -12,7 +15,7 @@
 # another worker pushed first).  Prints one line per part, then make's status.
 set -u
 run=$1; shift
-B=corpus-parts R=corpus-parts-results P=doc/large-subset/tools/parts W=/home/user/ps-work
+B=${BRANCH:-main} R=corpus-parts-results P=doc/large-subset/tools/parts W=/home/user/ps-work
 repo=$(git rev-parse --show-toplevel) || exit 1
 git -C "$repo" fetch -q origin "$B" || { echo "fetch $B failed"; exit 1; }
 commit=${COMMIT:-$(git -C "$repo" rev-parse FETCH_HEAD)}
@@ -21,6 +24,7 @@ if [ "$(git -C "$W" rev-parse HEAD 2>/dev/null)" != "$commit" ]; then
     || { echo "clone of $B at $commit failed"; exit 1; }
 fi
 cd "$W" || exit 1
+[ "$(cat .worker-run 2>/dev/null)" = "$run" ] || { rm -rf corpus-parts-work && echo "$run" > .worker-run; } || exit 1   # a new run: no job done yet
 [ -f blib/arch/auto/Proc/Spawner/Spawner.so ] || { perl Makefile.PL > build.log 2>&1 && make >> build.log 2>&1; } || { echo "build failed: $W/build.log"; exit 1; }
 if [ ! -f corpus-work/parts/.prep-ok ]; then
   ( cd $P && sha256sum -c --quiet prep.sha256 ) || { echo "prep: checksum failed"; exit 1; }

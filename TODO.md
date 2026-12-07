@@ -545,9 +545,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
    where the run cannot change it; /home, /root and /tmp empty in every
    run): the stored runs, the records and the documents' counts are of the
    runner as it was (the branches runner-x79-x86 and posix-first were
-   merged into main on 2026-12-04; the corpus was not run then).  Next:
-   make corpus-clean corpus-all on main, a collection in
-   Proc-Spawner-results, the records stamped, the documents' counts
+   merged into main on 2026-12-04; the corpus was not run then).  Run on
+   2026-12-07 (in parts, on 8 machines: test-pools.md, section 0) and
+   stored: collection proc-spawner/2026-12-07-post-0.14-parts of
+   Proc-Spawner-results, its records in its records.tar.xz.  Next: the
+   records copied into doc/large-subset/ and stamped (make corpus-stamp
+   LABEL=2026-12-07-post-0.14-parts RUN=cc8c911), the documents' counts
    brought in line (until then make docs-check names 10 parts: section
    12 of large-subset-environment.md, for the runner, and since
    2026-12-04 the 9 parts that show the runs' results, for the executor's
