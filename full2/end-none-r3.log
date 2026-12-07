@@ -1,0 +1,13 @@
+end-none-r3 start 2026-12-07T07:01:46Z
+make[1]: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+make[1]: Entering directory '/home/user/ps-work'
+mkdir -p corpus-parts-work/end-none-r3/endmodes && "/usr/bin/perl" -Ilib doc/large-subset/tools/large-subset-bgjobs.pl corpus-parts-work/end-none-r3/samples.jsonl corpus-parts-work/end-none-r3/samples.tsv > corpus-parts-work/end-none-r3/endmodes/bg.ids.new && mv corpus-parts-work/end-none-r3/endmodes/bg.ids.new corpus-parts-work/end-none-r3/endmodes/bg.ids
+44 samples with a background job
+mkdir -p corpus-parts-work/end-none-r3 && flock /run/lock/corpus-users.lock sh -c 'for u in rc0 rc1 rc2 rc3 rc9; do \
+  id $u > /dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -d /nonexistent $u || exit 1; done' && touch corpus-parts-work/end-none-r3/users.done
+"/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- Spawner.bs blib/arch/auto/Proc/Spawner/Spawner.bs 644
+d=corpus-parts-work/end-none-r3/endmodes/none/r3; m=${d%/*}; m=${m##*/}; sh doc/large-subset/tools/large-subset-isolated.sh /runcompare "/usr/bin/perl" doc/large-subset/tools/large-subset-runcompare.pl  -j 4 -env tmp,random,mtime -base /runcompare -end $m -only @corpus-parts-work/end-none-r3/endmodes/bg.ids corpus-parts-work/end-none-r3/samples.jsonl corpus-parts-work/end-none-r3/samples.tsv $d > /dev/null && touch corpus-parts-work/end-none-r3/endmodes/none/r3/.done
+44 samples to run, 0 done before, -env mtime,random,tmp
+finished
+make[1]: Leaving directory '/home/user/ps-work'
+end-none-r3 end 2026-12-07T07:02:27Z rc=0 secs=41
