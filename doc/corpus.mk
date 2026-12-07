@@ -143,7 +143,7 @@ corpus-threeway : $(CORPUS)/q/.done $(CUSERS)
 #: corpus-builtins     (root; record) large-subset-builtins-differences.tsv: each builtin call (45 minutes)
 corpus-builtins : $(CORPUS)/q/.done $(CUSERS)
 	@$(CROOT)
-	mkdir -p $(CREC); $(CISO) - $(PERL) $(CT)/large-subset-builtins.pl -l $(CREC)/large-subset-builtins-differences.tsv \
+	mkdir -p $(CREC); $(CISO) - $(PERL) $(CT)/large-subset-builtins.pl -order $(CORPUS)/samples.jsonl -save $(CORPUS)/builtins.save -l $(CREC)/large-subset-builtins-differences.tsv \
 	  -db $(CORPUS)/builtins.jsonl $(CORPUS)/q > $(CORPUS)/builtins.txt
 
 #: corpus-env-variants (root; record) large-subset-env-variants.tsv: the environment varied, each variant on the

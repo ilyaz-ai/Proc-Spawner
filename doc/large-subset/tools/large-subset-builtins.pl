@@ -23,8 +23,13 @@
 # A side effect inside an expansion (: $((z=3))) is not in the expanded words, so it is lost when the call runs alone.
 use strict; use warnings; use JSON::PP; use File::Path qw(make_path remove_tree); use Cwd 'abs_path'; use Getopt::Long;
 sub ss { my $s = shift; $s->{shellspawn} //= delete $s->{ours} if ref $s eq 'HASH' && exists $s->{ours}; $s }   # records made before post-0.13's rename: ShellSpawn's result under the key ours
-my ($LIST, $DB, $REUSE); GetOptions('l=s' => \$LIST, 'db=s' => \$DB, 'reuse=s' => \$REUSE) && @ARGV == 1
-  or die "usage: $0 [-l LIST.tsv] [-db DB.jsonl] [-reuse OLD-DB.jsonl] QDIR\n";   # -reuse: the answers of calls an earlier run has
+my ($LIST, $DB, $REUSE, $SAVE, @LOAD, $ORDER); GetOptions('l=s' => \$LIST, 'db=s' => \$DB, 'reuse=s' => \$REUSE,
+  'save=s' => \$SAVE, 'load=s' => \@LOAD, 'order=s' => \$ORDER) && @ARGV == 1
+  or die "usage: $0 [-l LIST.tsv] [-db DB.jsonl] [-reuse OLD-DB.jsonl] [-order samples.jsonl] [-save FILE] [-load FILE ...] QDIR\n";
+# (post-0.14) -order samples.jsonl: a call's examples (at most 3) are the first in the order of samples.jsonl, not of reading.
+# -save FILE: the calls of QDIR (how many samples make each, its examples, kind, what was left out), for -load.  -load FILE
+# (repeatable): those of several parts of the corpus (doc/large-subset/tools/parts), added up, in place of reading QDIR's
+# runs (QDIR still names the list of programs, programs.txt, for a call that must be run).   # -reuse: the answers of calls an earlier run has
 $> == 0 or die "run as root\n";
 my $DIST = abs_path('.'); -e "$DIST/blib/arch/auto/Proc/Spawner/Spawner.so" or die "run make first, in the distribution's directory\n";
 my %SKIP = map +($_ => 1), qw(Proc::ShellSpawn::Large::call Proc::ShellSpawn::Large::b_late);
@@ -32,7 +37,7 @@ my %TOOL = map +($_ => 1), qw(echo printf test [ kill pwd true false);   # coreu
 
 my (%calls, %samples, %skipped, %kind);   # TEXT => number of samples; examples
 sub q1 { my $s = shift; $s =~ s/'/'\\''/g; "'$s'" }
-for my $f (glob "$ARGV[0]/run-*.jsonl") { open my $in, '<', $f or die;
+for my $f (@LOAD ? () : glob "$ARGV[0]/run-*.jsonl") { open my $in, '<', $f or die;
   while (<$in>) { my $s = eval { ss(decode_json($_)) } or next; my %seen;
     for my $l (split /\n/, $s->{shellspawn}{builtins} // '') {
       my ($h, $env, $argv) = split /\035/, $l, -1; next unless defined $argv;
@@ -43,7 +48,15 @@ for my $f (glob "$ARGV[0]/run-*.jsonl") { open my $in, '<', $f or die;
         ($a[0] =~ /^[A-Za-z0-9_.:][A-Za-z0-9_.:-]*\z/ ? $a[0] : q1($a[0])),   # a name starting with - or +: quoted, or sh -c reads an option
         !@a ? () : map { $a[0] =~ /^(?:export|readonly|local|unset)\z/ && /^([A-Za-z_]\w*)(?:=(.*))?\z/s
                          ? defined $2 ? "$1=" . q1($2) : $1 : q1($_) } @a[1 .. $#a];   # NAME='value', or NAME bare: the parser takes a quoted one for no name   # the name bare: the parser takes a quoted export for no declaration
-      next if $seen{$t}++; $calls{$t}++; $kind{$t} = $h; push @{$samples{$t}}, $s->{id} if @{$samples{$t} // []} < 3 } } }
+      next if $seen{$t}++; $calls{$t}++; $kind{$t} = $h; push @{$samples{$t}}, $s->{id} if $ORDER || @{$samples{$t} // []} < 3 } } }
+for my $f (@LOAD) { open my $in, '<', $f or die "-load $f: $!\n"; local $/; my $r = JSON::PP->new->utf8->decode(<$in>);   # added up
+  $calls{$_} += $r->{calls}{$_} for keys %{$r->{calls}}; push @{$samples{$_}}, @{$r->{samples}{$_}} for keys %{$r->{samples}};
+  $skipped{$_} += $r->{skipped}{$_} for keys %{$r->{skipped}}; $kind{$_} = $r->{kind}{$_} for keys %{$r->{kind}} }
+if ($ORDER) { my %o; open my $in, '<', $ORDER or die "-order $ORDER: $!\n"; my $i = 0;
+  while (<$in>) { my ($id) = /^\{"id":"([^"\\]*)"/; $id //= decode_json($_)->{id}; $o{$id} = $i++ }
+  for my $t (keys %samples) { my @s = sort { ($o{$a} // 1e9) <=> ($o{$b} // 1e9) } @{$samples{$t}}; $samples{$t} = [@s[0 .. ($#s < 2 ? $#s : 2)]] } }
+if ($SAVE) { open my $o, '>', $SAVE or die "-save $SAVE: $!\n";
+  print $o JSON::PP->new->utf8->canonical->encode({ calls => \%calls, samples => \%samples, skipped => \%skipped, kind => \%kind }), "\n"; close $o }
 print STDERR scalar(keys %calls), " distinct calls; left out: ", join(', ', map "$_ $skipped{$_}", sort keys %skipped) || 'none', "\n";
 
 my %FIXTURE = ('a.txt' => "alpha\nbeta\n", 'b.txt' => "one two\n", 'file.txt' => "hello world\n", 'c.log' => "x\n",
@@ -96,8 +109,9 @@ sub msgs { my ($e, $sh) = @_; $e =~ s/$PFX{$sh}//g; join '', sort split //, $e =
 
 my (%cls, %name, @list); my $j = JSON::PP->new->utf8->canonical; my $db;
 open $db, '>', $DB or die "$DB: $!" if $DB;
-my %old; if ($REUSE) { open my $in, '<', $REUSE or die "$REUSE: $!\n";
-  while (<$in>) { my $x = ss(decode_json($_)); $old{$x->{text}} = { map +($_ => $x->{$_}), qw(dash bash shellspawn) } } }
+my %old; if ($REUSE) { open my $in, '<', $REUSE or die "$REUSE: $!\n"; my (%last, @rest);   # a call's last line wins, as
+  while (<$in>) { if (/"text":("(?:[^"\\]|\\.)*")/) { $last{$1} = $_ } else { push @rest, $_ } }  # ever; decoded once (a database
+  for (@rest, values %last) { my $x = ss(decode_json($_)); $old{$x->{text}} = { map +($_ => $x->{$_}), qw(dash bash shellspawn) } } }   # joined from parts holds a call once per part)
 my $NOPATH = '/usr/bin:/bin';   # the run's programs: as before A23, or the installed ones of its list
 if (open my $pf, '<', "$ARGV[0]/programs.txt") { my $l = <$pf> // ''; if ($l =~ /^programs: (\S+), SHA-256/) { my $list = $1;
   $NOPATH = "$W.listpath"; remove_tree($NOPATH); make_path($NOPATH); chmod 0755, $NOPATH;
@@ -125,7 +139,7 @@ for my $t (sort keys %calls) {
 my @C = ('same', 'messages: as dash', 'messages: as bash', 'messages: neither', 'dash=bash, ShellSpawn differs', 'dash=ShellSpawn, bash differs', 'bash=ShellSpawn, dash differs', 'all three differ', 'ShellSpawn rejects it alone');
 printf "%-28s %7s %8s\n", 'class', 'calls', 'samples'; printf "%-28s %7d %8d\n", $_, $cls{$_}{calls} // 0, $cls{$_}{samples} // 0 for @C;
 print "\nsamples, by builtin:\n"; printf "%-9s %s\n", '', join ' ', map sprintf('%10.10s', $_), @C;
-for my $t (sort { my ($x, $y) = map { my $h = $name{$_}; my $s = 0; $s += $_ for values %$h; $s } $a, $b; $y <=> $x } keys %name) {
+for my $t (sort { my ($x, $y) = map { my $h = $name{$_}; my $s = 0; $s += $_ for values %$h; $s } $a, $b; $y <=> $x || $a cmp $b } keys %name) {
   printf "%-9s %s\n", $t, join ' ', map sprintf('%10d', $name{$t}{$_} // 0), @C }
 if ($LIST) {   # (post-0.14) the calls that differ in the messages only are counted in the header, not listed
   open my $o, '>', $LIST or die; my @m = grep /^messages: /, @C;

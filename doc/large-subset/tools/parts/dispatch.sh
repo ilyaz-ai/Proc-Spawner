@@ -4,7 +4,7 @@
 # directory (the same path the workers use, /home/user/ps-work), with prep's inputs in corpus-work:
 #   sh doc/large-subset/tools/parts/dispatch.sh RUN CORPUS REPO
 # RUN: the run's name (RUN/ in branch corpus-parts-results); CORPUS: the joined directory (made); REPO: a clone of
-# Proc-Spawner that can fetch the results branch.  Every minute: each job newly reported (RUN/JOB.result) is fetched
+# Proc-Spawner that can fetch the results branch.  Every POLL seconds (default 15): each job newly reported (RUN/JOB.result) is fetched
 # and joined (merge.pl -a: a part whole, an env-variants job's env/, an endmodes job's endmodes/); when the 15 jobs of
 # env-variants are in, their comparisons start (central.mk rep-env), when the 15 of endmodes are, their report; when
 # every job is in, every other report at once (central.mk all).  One line per event, with the time.  A job reported
@@ -15,6 +15,7 @@ all=`make -s -f $P/parts.mk jobs`; n=`echo "$all" | wc -l`
 mkdir -p $C/corpora $J && touch $C/.joined
 for f in samples.jsonl large-scan.jsonl samples.tsv drops.tsv parse.txt provenance.done; do test -e $C/$f || cp -p corpus-work/$f $C/; done
 test -e $C/corpora/.done || cp -p corpus-work/corpora/.done $C/corpora/
+test -e $C/provenance-prep.tsv || cp -p doc/large-subset/large-subset-provenance.tsv $C/provenance-prep.tsv   # prep's, before any marks (central.mk)
 t "run $run: $n jobs, joined so far: `wc -l < $C/.joined`"
 env_started= end_started= failed=
 while :; do
@@ -35,7 +36,7 @@ while :; do
     ( s=`date +%s`; $MK rep-end > $C/rep-end.log 2>&1; t "endmodes report: status $?, `expr \`date +%s\` - $s` s" ) & fi
   test `wc -l < $C/.joined` = $n && break
   if test -n "$failed" && test `expr \`wc -l < $C/.joined\` + \`echo $failed | wc -w\`` -ge $n; then t "every job reported; failed:$failed; no reports"; wait; exit 1; fi
-  sleep 60
+  sleep ${POLL:-15}
 done
 t "every job joined; the reports"; s=`date +%s`
 perl $P/merge.pl -check $C | sed 's/^/check: /'
