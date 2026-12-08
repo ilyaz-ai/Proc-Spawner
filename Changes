@@ -63,6 +63,18 @@ post-0.16
         of decision D6" (said in words); TODO's item A5 told apart from
         the ruling A5; the 1,543 rejected snippets against the 1,487
         rejected now, said where the part begins.
+      - README.md, the table of the legalized snippets: its cells name the
+        rulings and the snippets each legalizes; what each ruling allows is
+        a note under the table, one a ruling, as under the base run's
+        table (R3 was told three times: in two cells and under "Open").
+        The stand-in is a footnote.  Words in the five cells: 32, 128, 46,
+        87, 13 -> 7, 16, 15, 23, 6; the paragraph "Open" 187 -> 108; the
+        passage as a whole 692 -> 804 (A5, rule E and Q2 had no note
+        there).  Of two readers without context, the one of the text
+        before could not restate two of the cells; the one of this text
+        restated every row.  `~` with HOME empty: 64 in the row of bash and
+        2 in the row that depends on the environment are the 66 reviewed
+        (large-subset-match.tsv).  No count changes.
       - t/dash.t: sigenv.txt is an ordinary test again (a TODO test in
         0.16): its SigIgn lines are compared without the signals the C
         library keeps for itself, those from 32 up to SIGRTMIN that have no
