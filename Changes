@@ -63,6 +63,13 @@ post-0.16
         of decision D6" (said in words); TODO's item A5 told apart from
         the ruling A5; the 1,543 rejected snippets against the 1,487
         rejected now, said where the part begins.
+      - t/dash.t: sigenv.txt is an ordinary test again (a TODO test in
+        0.16): its SigIgn lines are compared without the signals the C
+        library keeps for itself, those from 32 up to SIGRTMIN that have no
+        name (32 and 33 under the GNU C library), which its posix_spawn
+        leaves ignored in the child under 2.36 (X118; decided 2026-12-08,
+        D9, stopgap).  X118's cause, from glibc 2.35's source, and how the
+        approaches differ by it: pspawn-known-issues.md, README.md.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

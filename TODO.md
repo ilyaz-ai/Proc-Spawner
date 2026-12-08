@@ -535,10 +535,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
 ```text
  - X118 (doc/pspawn-known-issues.md): under the GNU C library 2.36 the
    programs posix_spawn starts have signals 32 and 33 ignored, those a
-   fork starts not.  To do: find where (the library's source, or a run
-   under 2.36), decide whether Proc::Spawner should give such children
-   what a fork gives, and then make t/dash.t's sigenv.txt an ordinary
-   test again (a TODO test since 2026-12-07).
+   fork starts not (found in the library's source: 2.35's spawni.c).
+   Stopgap (D9, 2026-12-08): t/dash.t compares sigenv.txt's SigIgn lines
+   without the library's own signals, those from 32 up to SIGRTMIN that
+   have no name: Linux only.  Aim: a comparison that does not depend on
+   the C library, or on its numbering; and a decision whether
+   Proc::Spawner should give such children what a fork gives.
 ```
 
 <a id="my-b-dash-t-and-the-collation-locale"></a>
