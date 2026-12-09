@@ -76,7 +76,7 @@ post-0.16
         2 in the row that depends on the environment are the 66 reviewed
         (large-subset-match.tsv).  No count changes.
       - README.md, "POSIX conformance", rewritten for reading (2,354 ->
-        2,071 words; paragraphs over 100 words 10 -> 1; sentences over 40
+        2,111 words; paragraphs over 100 words 10 -> 1; sentences over 40
         words 8 -> 0): the rule first; the departures with the default
         settings as a table (what, POSIX, ShellSpawn, why the departure
         remains), with a note on the rows that need one; the settings and
