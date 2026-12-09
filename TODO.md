@@ -522,6 +522,29 @@ and how to go on: doc/large-subset/large-subset-review.md.
    rows decide.
 ```
 
+<a id="my-b-the-readme-s-part-posix"></a>
+
+```text
+ - The README's part "POSIX conformance" (reworked 2026-12-09): left.
+   (a) The POD of seven modules (Proc::Spawner, Proc::ShellSpawn,
+   ::Builtins, ::Programs, Proc::ShellSubset, ::Small, ::Large) ends its
+   section on POSIX with "The whole account: README.md".  The README's
+   part now has every verdict and leaves the reasons to the POD: reword
+   the seven pointers (in the three parsers' files this changes the
+   parse results' digest, though not the results).
+   (b) The default, auto, of PROC_SHELLSPAWN_SH departs where no sh is
+   found (the README's table, the POD's list, X98's end): the code has
+   no [≠POSIX ...] mark at that choice (sh_argv's first line in
+   Proc/ShellSpawn.pm).
+   (c) Not checked, as that part says: no conformance test suite was
+   run against ShellSpawn; the review went through the code, module by
+   module, so a requirement of the standard that the code has no line
+   for can have been missed; [.ch.] and [=a=] in a bracket expression.
+   (d) Nobody has estimated the work of the two departures "not done"
+   (characters in a locale neither UTF-8 nor POSIX's; jobs without
+   each job's command).
+```
+
 <a id="my-b-under-base-a-run-still-sees"></a>
 
 ```text

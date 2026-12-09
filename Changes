@@ -76,15 +76,21 @@ post-0.16
         2 in the row that depends on the environment are the 66 reviewed
         (large-subset-match.tsv).  No count changes.
       - README.md, "POSIX conformance", rewritten for reading (2,354 ->
-        2,111 words; paragraphs over 100 words 10 -> 1; sentences over 40
-        words 8 -> 0): the rule first; the departures with the default
-        settings as a table (what, POSIX, ShellSpawn, why the departure
-        remains), with a note on the rows that need one; the settings and
-        the caller's options as a table of the values that conform and the
-        values that depart; then what is within POSIX, what is not covered,
-        where the evidence is.  What the modules' POD says already (what
-        each value of a setting does, the forms of the marks in the code)
-        is left to it, by a pointer.
+        2,520 words; paragraphs over 100 words 10 -> 6; sentences over 40
+        words 8 -> 2; labels not written as links 15 -> 1): what is claimed,
+        in short, first (ShellSpawn is not a POSIX shell; the claim is about
+        the texts it runs); the rule; refusals, and the kind of refusal
+        that comes while a text runs, after which the text cannot simply
+        go to sh; the departures with the default settings as a table
+        (when each shows, POSIX, ShellSpawn, why it remains), with notes;
+        the settings and the caller's options as a table of the values
+        that conform and the values that depart, and what to set to follow
+        POSIX as closely as ShellSpawn can; what is within POSIX; what the
+        claim rests on and what was not checked (a reading of the code by
+        an AI and the tests of what it found; no conformance test suite).
+        What each value of a setting does, and the forms of the marks in
+        the code, are left to the modules' POD, by a pointer.  TODO has a
+        new item for what is left on this part.
         Three statements corrected on the way:
         (1) "a utility whose OPTIONS section reads "None", as for printf
         and test" (README; POD of Proc::ShellSpawn::Programs).  The OPTIONS
@@ -108,16 +114,19 @@ post-0.16
         Proc::ShellSpawn::Programs now: what XSI's echo is, and that Linux's
         /bin/echo is not it; printf -- --help.
         Checked: each example of the section, run in ShellSpawn, in dash
-        0.5.12 and in bash 5.2.21 --posix (28 strings; the four options
-        from Perl; the modes of the wait at exit): all as the text says.
+        0.5.12 and in bash 5.2.21 --posix (28 strings; 10 more, on test,
+        [ and printf with --help and on $! with wait, in ShellSpawn and
+        dash; the four options from Perl; the modes of the wait at exit):
+        all as the text says.
         18 statements of the section about POSIX.1-2024 against the
         standard's pages: (1) above is wrong, the others hold.  The
-        README's relative links (215): each file is in MANIFEST and has the
+        README's relative links (214): each file is in MANIFEST and has the
         anchor.  perl -Mblib -MO=Deparse of Proc/ShellSpawn.pm and of
         Proc/ShellSpawn/Programs.pm before and after: the same.  make
         docs-check named nine parts for these two files: marked in line.
         prove -b t/pod.t t/records.t t/programs.t t/posix-programs.t: pass
-        (377 tests).  Nothing else was run.
+        (377 tests); the four t/posix-*.t: pass (323 tests).  Nothing else
+        was run.
       - t/dash.t: sigenv.txt is an ordinary test again (a TODO test in
         0.16): its SigIgn lines are compared without the signals the C
         library keeps for itself, those from 32 up to SIGRTMIN that have no
