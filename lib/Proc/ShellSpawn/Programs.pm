@@ -562,14 +562,26 @@ All three C<echo>s conform: they differ only where XCU echo (the page of
 C<echo> in the standard's volume Shell & Utilities) makes the results
 implementation-defined, that is, for a first operand C<-n>, C<-e>, C<-E> or a
 combination of these letters, and for a backslash in any operand.  None is
-the C<echo> of XSI, an option of POSIX that is not claimed here.
+the C<echo> of XSI, an option of POSIX that is not claimed here.  XSI
+settles these cases: there C<echo> always takes the backslash escapes, such
+as C<\n> and C<\c>, and prints C<-n> as text.  On Linux the C library claims
+XSI (C<getconf _XOPEN_UNIX> prints 1), but the system's own F</bin/echo>,
+from coreutils, does not follow XSI's C<echo>; the default here,
+C<coreutils>, does as that program does.
 
 Extensions, as in coreutils: C<printf --help> and C<[ --help> (with no
 closing C<]>), and C<--version> likewise, print a short text.  This is
-permitted: for a utility whose OPTIONS section reads "None", as C<printf>'s
-and C<test>'s do, XCU 1.4 says that the implementation "need not support any
-options".  C<echo --help> and C<echo --version> write their operand, as XCU
-echo requires ("Implementations shall not support any options").  Other
+permitted.  For a utility whose OPTIONS section reads "None", as C<printf>'s
+does, XCU 1.4 says that the implementation "need not support any options";
+it also has such a utility discard a first C<-->, so a string that means the
+text C<--help> writes C<printf -- --help>.  The OPTIONS section of C<test>
+reads "No options shall be supported": C<test --help>, and C<[ --help ]>
+with its closing C<]>, take C<--help> as a string, here too.  A C<[> without
+the closing C<]> is outside POSIX (XCU test: "the application shall ensure
+that the closing square bracket is a separate argument"), so the standard
+does not say what C<[ --help> does.  C<echo --help> and C<echo --version>
+write their operand, as XCU echo requires ("Implementations shall not
+support any options").  Other
 extensions, such as C<test>'s C<==>, C<printf>'s C<%q> and C<pwd>'s long
 options, are marked C<[not POSIX: coreutils]> in the code.
 
