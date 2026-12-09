@@ -2133,7 +2133,13 @@ sets C<x> to C<a>, where POSIX gives C<a:>);
 
 =item *
 
-C<jobs> prints each job's number and state, and leaves out its command.
+C<jobs> prints each job's number and state, and leaves out its command;
+
+=item *
+
+a command C<sh> is run by this module itself when neither the directories
+of C<PROC_SHELLSPAWN_BIN> nor C<PATH> has a C<sh>, where POSIX gives "not
+found" and status 127 (C<PROC_SHELLSPAWN_SH>, above; meant for Windows).
 
 =back
 

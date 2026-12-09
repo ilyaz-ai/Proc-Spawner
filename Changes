@@ -75,6 +75,49 @@ post-0.16
         restated every row.  `~` with HOME empty: 64 in the row of bash and
         2 in the row that depends on the environment are the 66 reviewed
         (large-subset-match.tsv).  No count changes.
+      - README.md, "POSIX conformance", rewritten for reading (2,354 ->
+        2,071 words; paragraphs over 100 words 10 -> 1; sentences over 40
+        words 8 -> 0): the rule first; the departures with the default
+        settings as a table (what, POSIX, ShellSpawn, why the departure
+        remains), with a note on the rows that need one; the settings and
+        the caller's options as a table of the values that conform and the
+        values that depart; then what is within POSIX, what is not covered,
+        where the evidence is.  What the modules' POD says already (what
+        each value of a setting does, the forms of the marks in the code)
+        is left to it, by a pointer.
+        Three statements corrected on the way:
+        (1) "a utility whose OPTIONS section reads "None", as for printf
+        and test" (README; POD of Proc::ShellSpawn::Programs).  The OPTIONS
+        section of test reads "No options shall be supported" (POSIX.1-2024,
+        XCU test).  printf --help stands as it did (XCU 1.4); [ --help, with
+        no closing ], is outside POSIX, since XCU test has the application
+        give the closing ]; test --help and [ --help ] take --help as a
+        string, as before.  No code changed.
+        (2) The departures with the default settings are seven, not six: a
+        command sh, when neither PATH nor the directories of
+        PROC_SHELLSPAWN_BIN have a sh, is run by ShellSpawn itself (the
+        default, auto, of PROC_SHELLSPAWN_SH, meant for Windows), where
+        POSIX gives "not found", status 127.  The setting's own line said
+        so; the lists of the default departures did not: now in the README's
+        table, in the POD of Proc::ShellSpawn and at the end of X98
+        (pspawn-known-issues.md).
+        (3) "Three options ... bring in bash's ways": four, with fdmulti of
+        Proc::ShellSubset, which conforms (XCU 2.7); the row of t/options.t
+        names the two options that file tests.
+        Two facts that only the README had are in the POD of
+        Proc::ShellSpawn::Programs now: what XSI's echo is, and that Linux's
+        /bin/echo is not it; printf -- --help.
+        Checked: each example of the section, run in ShellSpawn, in dash
+        0.5.12 and in bash 5.2.21 --posix (28 strings; the four options
+        from Perl; the modes of the wait at exit): all as the text says.
+        18 statements of the section about POSIX.1-2024 against the
+        standard's pages: (1) above is wrong, the others hold.  The
+        README's relative links (215): each file is in MANIFEST and has the
+        anchor.  perl -Mblib -MO=Deparse of Proc/ShellSpawn.pm and of
+        Proc/ShellSpawn/Programs.pm before and after: the same.  make
+        docs-check named nine parts for these two files: marked in line.
+        prove -b t/pod.t t/records.t t/programs.t t/posix-programs.t: pass
+        (377 tests).  Nothing else was run.
       - t/dash.t: sigenv.txt is an ordinary test again (a TODO test in
         0.16): its SigIgn lines are compared without the signals the C
         library keeps for itself, those from 32 up to SIGRTMIN that have no
