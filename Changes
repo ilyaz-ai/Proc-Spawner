@@ -76,7 +76,7 @@ post-0.16
         2 in the row that depends on the environment are the 66 reviewed
         (large-subset-match.tsv).  No count changes.
       - README.md, "POSIX conformance", rewritten for reading (2,354 ->
-        2,520 words; paragraphs over 100 words 10 -> 6; sentences over 40
+        2,578 words; paragraphs over 100 words 10 -> 6; sentences over 40
         words 8 -> 2; labels not written as links 15 -> 1): what is claimed,
         in short, first (ShellSpawn is not a POSIX shell; the claim is about
         the texts it runs); the rule; refusals, and the kind of refusal
@@ -117,7 +117,11 @@ post-0.16
         0.5.12 and in bash 5.2.21 --posix (28 strings; 10 more, on test,
         [ and printf with --help and on $! with wait, in ShellSpawn and
         dash; the four options from Perl; the modes of the wait at exit):
-        all as the text says.
+        all as the text says.  test a \< b: status 0 in ShellSpawn, an
+        error (status 2) from coreutils 9.4's /usr/bin/test, which lacks
+        the operator: so the departure of the seven commands also shows
+        with coreutils on PATH, where ShellSpawn follows POSIX and the
+        program does not; the table's first row says so now.
         18 statements of the section about POSIX.1-2024 against the
         standard's pages: (1) above is wrong, the others hold.  The
         README's relative links (214): each file is in MANIFEST and has the
