@@ -477,6 +477,27 @@ post-0.16
         mode and a mask; echo on 100,000 lists of words in each of its
         three styles: the same.
         CLAUDE.md: how these modules are laid out.
+      - Three bugs of ours found when random commands of the builtins
+        were run by ShellSpawn, by dash and by bash (known issues X130 to
+        X132, pspawn-known-issues.md).  2,500 single commands (seed 32):
+        in 205 the status or the output differs from dash's; read, they
+        are of the kinds decided before (rule E, D7, A4, the program
+        kill, the builtins of an interactive shell), but these three.
+        X130, open: exec with redirections only loses them where it
+        stands in a function, eval, a dot script, a trap's action, a for
+        or while loop, before && or ||, or after ! (f() { exec >log; };
+        f; echo x writes x to the old standard output); both shells keep
+        them.  The executor's contexts are copied there, and the new
+        descriptors go into the copy.  TODO.md has it, t/posix-large.t
+        two TODO tests.
+        X131: kill with $$ among several process IDs dropped what the
+        program kill said of the others: kill -0 $$ 999999 gave status 0
+        (POSIX and dash: >0).  The program's status is kill's now.
+        X132: set whose first word, from an expansion, is a lone - or +
+        took it as an operand; both shells read the end of the options,
+        and the parser refuses it in the text.  Outside the subset at
+        run time too now (status 248).
+        Tests: t/posix-large.t (5 tests, and the 3 of X130).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

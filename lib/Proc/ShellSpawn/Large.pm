@@ -250,8 +250,10 @@ sub b_set {   # set [-abCefu | +abCefmu | -o NAME | +o NAME]... [--] [ARG]... [X
   while (@a) {
     my $x = $a[0];
     if ($x eq '--') { shift @a; $ops = 1; last }   # [XCU 2.15 set: '--']
+    # X132: '-' or '+' alone, which both shells read as the end of the options: the parser refuses it in the text, so here
+    # too (A4); it was taken as an operand [XCU 2.15 set unspec ('-' first): A4]
+    return unsupported($c, "'set $x'") if $x eq '-' || $x eq '+';
     last unless $x =~ /^([-+])(.+)/; shift @a; my ($sg, $f) = ($1, $2); my $on = $sg eq '-';
-    # [XCU 2.15 set unspec ('-' first): an operand]
     return sfail($c, 2, "set: Illegal option -o history")   # B2: as dash, when the caller asked for dash's interactive builtins
       if $f eq 'o' && ($a[0] // '') eq 'history' && $c->{sh}{interactive} eq 'dash';
       # [not POSIX: B2]
@@ -375,19 +377,20 @@ sub b_kill {   # kill [-s NAME | -NAME | -N] [--] ID...: with $$ among the IDs t
   my @other = grep $_ ne $sh->{pid}, @ids;
   my $m = $sh->{main} // $sh;   # $$ is the main shell, also in a subshell: its trap counts (L6) [XCU 2.5.2]
   my $self = sub {
+    my $st = shift // 0;   # X131: what the program kill said of the other IDs is kill's status [XCU kill EXIT STATUS]
     my $t = $m->{trap}{$s};
-    return ProcSS::defer($k, 0) if $s eq 'EXIT' || $harmless && !defined $t;   # kill -0 $$ only tests; as both shells, status 0
-    return ProcSS::defer($k, 0) if defined $t && $t eq '';            # ignored [XCU 2.15 trap]
-    return ProcSS::defer($k, 0) if $Proc::ShellSpawn::IGN0{$s};       # X49: ignored on entry, so no trap: nothing, as both shells
-    return do { $sh->{q} = 0; run_trap($c, $s, sub { ProcSS::defer($k, 0) }) }   # the action as after kill, status 0, as both
+    return ProcSS::defer($k, $st) if $s eq 'EXIT' || $harmless && !defined $t;   # kill -0 $$ only tests; as both shells, status 0
+    return ProcSS::defer($k, $st) if defined $t && $t eq '';            # ignored [XCU 2.15 trap]
+    return ProcSS::defer($k, $st) if $Proc::ShellSpawn::IGN0{$s};       # X49: ignored on entry, so no trap: nothing, as both shells
+    return do { $sh->{q} = $st; run_trap($c, $s, sub { ProcSS::defer($k, $st) }) }   # the action as after kill, status 0, as both
       if defined $t && $m == $sh;   # shells [XCU 2.15 trap; 2.12: after the foreground command]
-    if (defined $t) { my $h = $m->{tsub}{$s}; $h->($s) if $h; return ProcSS::defer($k, 0) }   # as a real signal:
+    if (defined $t) { my $h = $m->{tsub}{$s}; $h->($s) if $h; return ProcSS::defer($k, $st) }   # as a real signal:
                                                                                       # the trap runs in the main shell
     $m->{trap}{EXIT} = '' if exists $m->{trap}{EXIT};         # a death by the signal runs no EXIT trap [XCU 2.15 trap unspec: A5]
     $Proc::ShellSpawn::SIGNALLED = $s;                                 # the caller may die by it too (try.pl does)
     $sh->{die}->(128 + ($SIGNUM{$s} // 15)) };                 # the whole string ends, as sh -c would [XCU 2.8.2 impl-def: both]
   return $self->() unless @other;
-  ProcSS::spawn($c, $c->{map}, ['kill', "-$s", (defined $dd ? '--' : ()), @other], $env, sub { $self->() }, $look) }
+  ProcSS::spawn($c, $c->{map}, ['kill', "-$s", (defined $dd ? '--' : ()), @other], $env, sub { $self->(shift) }, $look) }
 
 sub b_trap {   # trap [--] [ACTION] CONDITION...: names in any case, or numbers (P6); KILL and STOP cannot be caught: nothing
   # to do, status 0, as both shells

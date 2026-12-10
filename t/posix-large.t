@@ -248,4 +248,21 @@ SKIP: { skip 'the program kill and sleep: not on Windows', 1 if $WIN;
   check("$w: XCU 2.15 trap: a number first, one operand", q{trap 'echo t' EXIT; trap 0; trap INT; trap -- '' INT; echo end}, "end\n", 0);
   check("$w: XCU command with a special builtin", q{set a b; command shift; echo $#; command . ./f18; command eval 'echo ev'; command exit 4}, "1\ndot 1\nev\n", 4) }
 
+# Three bugs of ours found when the builtins were run beside dash and bash on random commands (doc/pspawn-known-issues.md)
+# X131. XCU kill, EXIT STATUS: >0 when "an error occurred": with $$ among several process IDs, what the program kill says
+# of the others is the status (it was 0)
+SKIP: { skip 'the program kill is needed', 2 unless $KILL;
+  check('X131: kill -0 with $$ and a process that is not there', 'kill -0 $$ 999999 2>/dev/null; echo "st=$?"', "st=1\n", 0);
+  check('X131: the same with a trap: the action sees the status', q{trap 'echo "T:$?"' USR1; kill -USR1 $$ 999999 2>/dev/null; echo "st=$?"}, "T:1\nst=1\n", 0) }
+# X132. A lone - or + as set's first word, from an expansion: outside the subset (A4), as the parser has it in the text
+check('X132: set - from an expansion', 'v=-; set a b; set $v; echo no', "${A4}'set -' is not supported\n", 248);
+check('X132: set + ARG from an expansion', 'v=+; set $v q; echo no', "${A4}'set +' is not supported\n", 248);
+check('X132: - after an operand is an operand', 'set a -; echo "$#:$2"; set -- - a; echo "$#:$1"', "2:-\n2:-\n", 0);
+# X130 (open). XCU 2.15 exec: "any redirections ... shall be made in the current shell execution environment": also when
+# exec stands in a function, eval, a loop or an and-or list (ShellSpawn loses them when that ends)
+check('X130: exec\'s redirections where they last', '{ exec >o1; }; echo a; if :; then exec >o2; fi; echo b; echo "[$(cat o1)|$(cat o2)]" >&2', "[a|b]\n", 0);
+TODO: { local $TODO = 'X130: open';
+  check('X130: exec in a function', 'f() { exec >o3; }; f; echo x; echo "[$(cat o3)]" >&2', "[x]\n", 0);
+  check('X130: exec in a loop, in eval, in an and-or list', q{for i in 1; do exec >o4; done; echo a; eval 'exec >o5'; echo b; exec >o6 && echo c; echo "[$(cat o4)|$(cat o5)|$(cat o6)]" >&2}, "[a|b|c]\n", 0) }
+
 done_testing;
