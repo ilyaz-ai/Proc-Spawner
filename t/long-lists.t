@@ -24,6 +24,14 @@ my %case = (
 $case{'X89: a list of 5000 builtins'} = join '; ', map "y=$_; :", 1 .. 5000;
 $case{'X89: an and-or list of 2000'} = join ' && ', (':') x 2000;
 $case{'X89: case, 1000 items falling through'} = 'case a in a) : ;& ' . join(' ', map "b$_) : ;&", 1 .. 1000) . ' z) : ;; esac';
+# X125 (post-0.16): the Perl stack is as deep as the text is nested, in the parsers and in the shell layer, and so it is
+# for a function that calls itself; at 100 calls of one sub Perl warned "Deep recursion".  That warning is off in these
+# modules: 300 levels of each kind of nesting
+{ my $d = 300; my %nest = ('case commands' => ['case y in y) ', ';; esac'], 'if commands' => ['if :; then ', '; fi'],
+    '{ } groups' => ['{ ', '; }'], 'while loops' => ['while :; do ', '; break; done'], 'for loops' => ['for i in 1; do ', '; done'],
+    'subshells' => ['( ', ' )'], 'command substitutions' => ['v=$(', ')']);
+  $case{"X125: $d nested $_"} = $nest{$_}[0] x $d . ':' . $nest{$_}[1] x $d for keys %nest;
+  $case{"X125: a function that calls itself $d deep"} = 'f() { if [ $1 -gt 0 ]; then f $(($1 - 1)); fi; }; f ' . $d }
 for my $name (sort keys %case) {
   @warn = ();
   my $st = Proc::ShellSpawn::run($case{$name});

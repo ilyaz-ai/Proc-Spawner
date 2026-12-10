@@ -1,6 +1,7 @@
 package Proc::ShellSubset::Small;  # Proc::ShellSubset with its options frozen (see doc/parsers/shell-subset-spec.md, section 9)
 our $VERSION = '0.16';
 use strict; use warnings;
+no warnings 'recursion';   # commands nested 100 deep are no cause for a warning of Perl's
 
 # Proc::ShellSubset::Small::parse($string): what it returns and what it takes are described in the POD at the end, and only
 # there.  The options of Proc::ShellSubset are frozen here, each at the value that leaves the least code.
@@ -328,7 +329,9 @@ of POSIX.1-2024, with a string outside it refused, which is no departure.
 The comments in the code cite the standard at each choice, in the marks
 that L<Proc::ShellSubset/"POSIX CONFORMANCE"> describes.  It has no options,
 so neither of the two options of L<Proc::ShellSubset> that bring in bash's
-ways.  The whole account:
+ways.
+Every known departure of the distribution with the default settings, the
+settings and options that conform or depart, and what the claim rests on:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO

@@ -8,6 +8,7 @@ our $VERSION = '0.16';
 # POSIX.1-2024 (D7): [XCU s] specified, done; [XCU s unspec|impl-def: RULE] open, RULE decides; [not POSIX: X]; [≠POSIX s] departs
 use strict; use warnings; use feature 'current_sub';
 no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
+no warnings 'recursion';   # commands nested 100 deep, or a function that calls itself so often, are no cause for a warning of Perl's (X125)
 use POSIX ();
 use Scalar::Util qw(weaken);
 use Proc::ShellSpawn;

@@ -20,6 +20,7 @@ BEGIN { *ProcSS:: = \*Proc::ShellSpawn:: }   # JU3 (post-0.12, the user, 2026-11
 # and Proc::Spawner's own (umask in start, SIGCHLD in wait_until).
 use strict; use warnings; use feature 'current_sub';
 no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
+no warnings 'recursion';   # commands nested 100 deep, or a function that calls itself so often, are no cause for a warning of Perl's (X125)
 use POSIX ();
 use File::Glob ();
 use Cwd ();
@@ -322,7 +323,7 @@ die "PROC_SHELLSPAWN_ECHO: '$ECHO' is none of coreutils, dash, bash\n" unless $E
 # when PATH has one, and takes only the parser's subset.
 our $SH = $ENV{PROC_SHELLSPAWN_SH} || 'auto';
 die "PROC_SHELLSPAWN_SH: '$SH' is none of auto, perl, program\n" unless $SH =~ /\A(?:auto|perl|program)\z/;
-sub sh_argv {   # the argv of sh as Perl, or undef: run the program sh
+sub sh_argv {   # the argv of sh as Perl, or undef: run the program sh [≠POSIX XCU 2.9.1.4 1.e.ii unless program: no sh found: Perl as sh; SH1]
   my ($c, $argv, $path) = @_;
   return if $argv->[0] ne 'sh' or $SH eq 'program' or $SH eq 'auto' && defined((find_cmd($c, 'sh', $path))[0]);
   my ($parser) = grep { no strict 'refs'; defined &{"${_}::parse"} }
@@ -2188,8 +2189,9 @@ and C<[... unspec: NAME]> mark what the standard leaves open; NAME is the
 project's name for the ruling that decided it.  C<[not POSIX: who]> marks an
 extension, and C<[≠POSIX ...]> a departure.  The departures that a review
 against POSIX.1-2024 found, those that were fixed and those that are left,
-are listed under the number X98 in F<doc/pspawn-known-issues.md>.  The whole
-account:
+are listed under the number X98 in F<doc/pspawn-known-issues.md>.
+Every known departure of the distribution with the default settings, the
+settings and options that conform or depart, and what the claim rests on:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO

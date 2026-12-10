@@ -1,6 +1,7 @@
 package Proc::ShellSubset;  # Parser for the Bourne-shell subset of doc/parsers/shell-subset-spec.md
 our $VERSION = '0.16';
 use strict; use warnings; use Proc::ShellSubset::Small;
+no warnings 'recursion';   # commands nested 100 deep are no cause for a warning of Perl's
 
 # Proc::ShellSubset::parse($string, %opt): what it returns (the tree, or the error hash { error, pos, last, tree }), every
 # option and the format of the tree are described in the POD at the end, and only there (FUNCTIONS, parse; THE TREE).  A
@@ -470,7 +471,9 @@ X100 in F<doc/pspawn-known-issues.md>.
 Two options, off by default, bring in bash's ways: C<brace> (brace
 expansion, which XCU 2.6 allows as an implementation-defined expansion) and
 C<tilde_args>, which departs (XCU 2.6.1 expands C<~> after C<NAME=> only in
-assignments).  The whole account:
+assignments).
+Every known departure of the distribution with the default settings, the
+settings and options that conform or depart, and what the claim rests on:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO

@@ -1,6 +1,7 @@
 package Proc::ShellSubset::Large;  # The large subset (doc/large-subset/large-subset-spec.md): Proc::ShellSubset, and where it rejects, a wider grammar
 our $VERSION = '0.16';
 use strict; use warnings; use Proc::ShellSubset;
+no warnings 'recursion';   # commands nested 100 deep are no cause for a warning of Perl's
 
 # Proc::ShellSubset::Large::parse($string, %opt): what it returns, its options and what it adds to the tree are described
 # in the POD at the end, and only there (FUNCTIONS, parse; THE TREE).  A new option or a new kind of node gets its entry
@@ -1016,7 +1017,9 @@ in the code.  Beyond POSIX the parser takes a few forms that dash and bash
 share, such as C<local>.  It also takes two forms that POSIX.1-2024 added and
 dash 0.5.12 lacks: C<$'...'> (XCU 2.2.4) and C<;&> in C<case> (XCU 2.9.4.3).
 What a review of the parsers against POSIX.1-2024 found and fixed is listed
-under the number X100 in F<doc/pspawn-known-issues.md>.  The whole account:
+under the number X100 in F<doc/pspawn-known-issues.md>.
+Every known departure of the distribution with the default settings, the
+settings and options that conform or depart, and what the claim rests on:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO

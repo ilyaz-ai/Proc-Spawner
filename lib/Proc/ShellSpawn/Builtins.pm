@@ -2,6 +2,7 @@ package Proc::ShellSpawn::Builtins;   # builtins run by the large subset: one fu
 our $VERSION = '0.16';
 use strict; use warnings; use feature 'current_sub';
 no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
+no warnings 'recursion';   # commands nested 100 deep, or a function that calls itself so often, are no cause for a warning of Perl's (X125)
 use Proc::ShellSpawn;
 # JU3 (post-0.12, the user, 2026-11-15): the shell layer's functions are called through the alias ProcSS (Proc::ShellSpawn
 # sets it), not imported; lines longer than 132 columns because of it stay unwrapped (the user's word, an exception to JQ1)
@@ -307,7 +308,8 @@ interactive shell.  C<compopt>, which POSIX does not name, is run here
 without a search of C<PATH>; XCU 1.7 leaves such further commands to the
 implementation.
 
-The whole account:
+Every known departure of the distribution with the default settings, the
+settings and options that conform or depart, and what the claim rests on:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO

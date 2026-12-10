@@ -10,6 +10,7 @@ package Proc::ShellSpawn::Programs;
 # POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 use strict; use warnings;
 no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
+no warnings 'recursion';   # commands nested 100 deep, or a function that calls itself so often, are no cause for a warning of Perl's (X125)
 use POSIX (); use File::Spec ();   # (Math::BigInt: loaded when a number needs it, X89; big)
 our $VERSION = '0.16';
 
@@ -713,8 +714,9 @@ options, are marked C<[not POSIX: coreutils]> in the code.
 
 L<Proc::ShellSpawn> runs these functions whatever C<PATH> holds, also when
 C<PATH> has another program of the name or none.  That departs from XCU
-2.9.1.4; its setting C<PROC_SHELLSPAWN_INPROC> turns it off.  The whole
-account:
+2.9.1.4; its setting C<PROC_SHELLSPAWN_INPROC> turns it off.
+Every known departure of the distribution with the default settings, the
+settings and options that conform or depart, and what the claim rests on:
 L<README.md, "POSIX conformance"|https://metacpan.org/dist/Proc-Spawner/view/README.md#my-posix-conformance>.
 
 =head1 SEE ALSO

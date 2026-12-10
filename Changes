@@ -627,6 +627,47 @@ post-0.16
         subshell, where it fails in every run (descriptor 3 is not
         open); with descriptor 3 open the modules before and these give
         the same there too.  The corpus runs were not made again.
+      - X125 fixed (pspawn-known-issues.md): Perl's warning "Deep
+        recursion on subroutine ..." for commands nested deeply (found in
+        the configure of GNU coreutils: from 22 nested case commands).
+        Perl warns when one subroutine is entered 100 deep; in the
+        parsers and in the shell layer that depth is the depth of the
+        text's nesting, or of a function's calls of itself, as in dash
+        and bash.  The warning is off in the four modules of the shell
+        layer and in the three parsers (no warnings 'recursion').  Tried
+        at 120 and 1,000 levels of case, if, { }, while, for, ( ) and
+        functions defined one in another, a function that calls itself
+        300 deep, 150 nested $( ): no line of Perl's, the output as
+        dash's.  t/long-lists.t: 8 strings more (300 levels of seven
+        kinds of nesting; a function that calls itself 300 deep), each
+        of which draws the warning from the modules before.
+      - The POD's pointers to README.md, "POSIX conformance", in six
+        modules (Proc::ShellSpawn, ::Builtins, ::Programs,
+        Proc::ShellSubset, ::Small, ::Large) said "The whole account";
+        since 2026-12-09 that part has the verdicts and leaves the
+        reasons to the POD.  They say what is there now: every known
+        departure of the distribution with the default settings, the
+        settings and options that conform or depart, and what the claim
+        rests on.  (Proc::Spawner's pointer, "The conformance of the
+        modules that run shell strings", holds as it is.)  The choice
+        of PROC_SHELLSPAWN_SH's default, auto, has its mark in the code
+        now (sh_argv: [≠POSIX XCU 2.9.1.4 1.e.ii unless program ...]).
+        TODO.md: the two are off the item on that part.
+      - The parse results hold after these two changes of the parsers'
+        files (a pragma line and a sentence of POD in each).  Against
+        the parsers before: no difference on the 1,145 test strings and
+        50,000 random strings with random sets of the options
+        (parsercmp.pl, seed 1), on no sample of the corpus (45,501), and
+        the stored scan parsed again is the same byte for byte.  The
+        compiled code (perl -MO=Deparse) of the three files differs in
+        the line of the warnings' bits alone.  The new digest is
+        ba58c1e076d8f27a533601a055ff235e696c49b6019fc42df9e773e9decedc7b
+        (large-subset-state.md, section 3, and its .html).
+        make test: 27 files, 944 tests, pass.  make docs-check named
+        that part, the .html copy and the nine parts that draw on the
+        corpus runs: marked in line (a warning less, and comments; what
+        the modules do is the same).  The corpus runs were not made
+        again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
