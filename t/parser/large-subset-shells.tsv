@@ -306,6 +306,10 @@ large-subset-tests.pl	LS:344	ok	both	-
 large-subset-tests.pl	LS:345	ok	both	-		
 large-subset-tests.pl	LS:346	ok	both	-		
 large-subset-tests.pl	LS:347	ok	both	-		
+large-subset-tests.pl	LS:348	rej	both	-		
+large-subset-tests.pl	LS:349	rej	both	B	brace:B:P:brace	
+large-subset-tests.pl	LS:350	rej	both	-		
+large-subset-tests.pl	LS:351	ok	both	-		
 shell-subset-tests.pl	OWN:1	ok	both	-		
 shell-subset-tests.pl	OWN:2	ok	both	-		
 shell-subset-tests.pl	OWN:3	ok	both	-		

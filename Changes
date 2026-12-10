@@ -181,7 +181,7 @@ post-0.16
         first), the longest 198 -> 151, the median 103 -> 79; code lines
         432 -> 540, since statements no longer share lines of 200 columns,
         and code characters 27,124 -> 26,400; named subs 27 -> 48,
-        anonymous ones 33 -> 25 (21 of them the entries of %CHK); lines
+        anonymous ones 33 -> 25 (20 of them the entries of %CHK); lines
         that are also lines of the other two parsers 15 -> 11; POSIX marks
         87 -> 86 (trap had one twice).  The 1,139 test strings 20 times:
         2.72 -> 2.58 s.

@@ -9,8 +9,8 @@ use strict; use warnings; use Proc::ShellSubset;
 # How it is built.  parse() asks Proc::ShellSubset first.  Where that refuses, large() parses the string by the wide
 # grammar: the code of Proc::ShellSubset::Small with what Proc::ShellSubset adds to it (its middle()), and with what this
 # file puts in the place of some of their subs and table entries for the time of the parse.  Each replacement is a sub
-# named l_...; large() has the list of them, and of the tables and switches of the two smaller parsers that it sets.
-# Nothing else of theirs is changed.
+# named l_... (but two subs that only check, xc and dots, are replaced by ones that do nothing).  large() lists every
+# replacement, and every table and switch of the two smaller parsers that it sets; it changes nothing else of theirs.
 #
 # The file, in this order:
 #   parse          the two grammars in turn; the check of either tree (treecheck)
@@ -26,8 +26,11 @@ use strict; use warnings; use Proc::ShellSubset;
 #   aliases        an alias's value put into the text; where the parse stops for one known only when it runs
 #   lines          the line of a command, for $LINENO
 #
-# The comments name the rules as the documents do (F1, B1, P6, 3A, rule E, ...): doc/large-subset/large-subset-spec.md,
-# section 3, and large-subset-logical.md say what each is; X with a number is a known issue (doc/pspawn-known-issues.md),
+# The comments name the rules as the documents do.  doc/large-subset/large-subset-spec.md has F..., B..., P..., D2, Q1,
+# R1, 3A, A4, A5 (section 3: what the wide grammar takes; section 5: what is left to run time).
+# doc/large-subset/large-subset-logical.md has rule E: where dash and bash differ, the behaviour that is plainly the
+# logical one is taken, and a form is refused only where neither is; G... are rows of its list.  D7: what POSIX.1-2024
+# specifies is done (README.md, "POSIX conformance").  X with a number is a known issue (doc/pspawn-known-issues.md),
 # A28 an item of TODO.md.  POSIX.1-2024 marks: as in Proc::ShellSubset::Small.
 
 my @ALWAYS = qw(if while for case read assign param_ops);   # Proc::ShellSubset's options that are always on here
@@ -91,9 +94,9 @@ my %NOFN = map +($_ => 1), qw(alias break continue eval exec exit export local r
   trap unalias unset);   # no function may have these names: special builtins [XCU 2.9.5: not a special builtin's], also
   # local (dash) and source (bash); alias, unalias: aliases are a parse-time matter here (B1), so a call must be known
   # to be the builtin
-our %REGBI = map +($_ => 1), qw(bg cd fg getopts hash jobs read type ulimit umask wait);   # the regular builtins of %OWN:
-  # 'command NAME', and a function of that name that is not defined yet, reach them at run time (3A, post-0.04).  (Read
-  # by Proc::ShellSpawn.)
+our %REGBI = map +($_ => 1), qw(bg cd fg getopts hash jobs read type ulimit umask wait);   # the regular builtins of %OWN
+  # that 'command NAME', and a function of that name that is not defined yet, reach at run time (3A, post-0.04); alias,
+  # unalias and command itself are not among them.  (Read by Proc::ShellSpawn.)
 my %VIACMD = map +($_ => 1), qw(. : eval exit set shift times trap unset);   # the special builtins that 'command' may
   # run (D7), each with its own check [XCU command; 2.8.1 note 1]
 my (%CHK, %TREECHK);   # the checks of the builtins' arguments: filled below, in the part on the builtins
@@ -125,7 +128,8 @@ my $ARITH = qr{(?(DEFINE)                    # $((...)) with assignments (F10) a
   (?<c>   (?&atom) (?: (?&op) (?&atom) )* (?: (?&w) \? (?&e) (?&w) : (?&c) )? )
   (?<e>   (?&w) [A-Za-z_][A-Za-z0-9_]* (?&w) (?: << | >> | [-+*/%&^|] )? = (?!=) (?&e) | (?&c) ) )}x;   # [XCU 2.6.4: C's
                                                                                                            #   assignment operators]
-# After a '{': its '}' follows, with no ',' and no '..' between them, which a brace expansion would need (P1)
+# After a '{': its '}' follows in the same word, with no ',' and no '..' between them, which a brace expansion would
+# need (P1).  A '${', a '$(' or a backquote between them is not looked through: no match
 my $NOBRACE = qr/\G(?= (?&bal) \} )
   (?(DEFINE) (?<bal> (?: [^{},. \t\n;&|()<>'"\\`\$] | \.(?!\.) | \\. | '[^']*' | "(?:[^"\\]|\\.)*" | \$(?![{(])
                        | \{ (?&bal) \} )* ) )/sx;
@@ -209,8 +213,8 @@ sub l_andor {   # P1: after an alias definition known only when it runs ($CUT), 
                 #   the tree gets there: one node holds it [XCU 2.3.1: an alias change takes effect no later than the end of
                 #   the complete_command: from the next line]
   my $ao = shift;
-  return $o_andor->($ao)   # unless we are at the top of the text, at the start of a line
-    unless $CUT && @OPEN == 1 && !$M && $LAST && substr($_, $LAST - 1, 1) eq "\n";
+  return $o_andor->($ao)   # unless we are at the top of the text (@OPEN == 1: only its own list is open; not inside
+    unless $CUT && @OPEN == 1 && !$M && $LAST && substr($_, $LAST - 1, 1) eq "\n";   # `...`), at the start of a line
   my $p = opos(pos); pos = length;
   push @$ao, [{ rest => substr($SRC, $p), lineoff => $LOFF + (substr($SRC, 0, $p) =~ tr/\n//) }] }
 
@@ -283,8 +287,14 @@ sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
   $c }
 
 # ------------------------------------------------------------------ builtins
-# Those with a form of their own.  l_simple calls each with what it needs of the command read: the words @$av and their
-# positions @$ap, the settings @$env before them, the redirections @$r, the node $c; $AP is the command's position.
+# Where a command with a literal name is decided.  l_simple, in this order: exec; a name that the text may define as a
+# function (%FDEF): left to run time; break, continue, read (b_break, b_read); a builtin left to sh (%BI): refused;
+# export, readonly, local (b_declare); cd (b_cd); any other builtin with an entry in %CHK; then an alias or unalias is
+# followed (alias_def).  After the parse, by either grammar, treecheck looks once more at the arguments of test, [, kill
+# and pwd (%TREECHK).  A name in none of these is a program or a function: nothing of its arguments is checked.
+#
+# The builtins with a form of their own.  l_simple calls each with what it needs of the command read: the words @$av and
+# their positions @$ap, the settings @$env before them, the redirections @$r, the node $c; $AP is the command's position.
 
 sub declared {   # one argument of export, readonly or local ($kw), which starts at $p: (NAME, Word or undef).  No splitting
                  #   of the value (F5) [XCU 2.9.1.1 2: declaration utilities, known lexically; local: not POSIX, as both]
@@ -334,8 +344,9 @@ sub b_read {   # read [-r] [-d DELIM] [-p PROMPT] [--] NAME...: the options grou
     $w =~ /^$NM\z/ or E("unsupported 'read' argument", $p);
     vname($w, $p) } }
 
-sub b_cd {   # cd [-L | -P | -e]... [--] [DIR]: the last of -L and -P counts (P6); the node { cd => DIR, ... }
-             #   -e: no effect here (cd -P fails when it cannot tell the path) [XCU cd OPTIONS -e]
+sub b_cd {   # cd [DIR]; cd -L | -P | -e ... [--] [DIR]: a '--' is taken only after an option; the last of -L and -P counts
+             #   (P6); -e: no effect here (cd -P fails when it cannot tell the path) [XCU cd OPTIONS -e].  The node
+             #   { cd => DIR, ... }
   my ($c, $av, $env, $r) = @_; my ($i, $phys, $dd) = (1, 0, 0);
   while (!ref $$av[$i] && ($$av[$i] // '') =~ /^-[LPe]+\z/) { $phys = $1 eq 'P' if $$av[$i] =~ /.*([LP])/; $i++ }
   if ($i > 1 && !ref $$av[$i] && ($$av[$i] // '') eq '--') { $i++; $dd = 1 }
@@ -576,11 +587,13 @@ sub l_br {   # [: in a redirection target, literal text (P6); a plain bracket ex
                                                                                #   (post4-0.04)
 sub l_ti { local $ENV{HOME} = $ENV{HOME} // ''; m_ti(@_) }   # ~; (rule E, as bash) without HOME it is the home in the password
                                                              #   file, so never refused [XCU 2.6.1: HOME unset: unspec: G16]
-sub l_bad {   # what the small parser cannot read: '}' is literal text; so is '{' where no brace expansion can start (P1):
-              #   where its '}' has no ',' and no '..' before it, or where no '}' follows in the word; and so is a backslash
-              #   that ends the string
+sub l_bad {   # what the small parser cannot read: '}' is literal text; so is a backslash that ends the string; and so is
+              #   '{' where no brace expansion can start (P1), which is seen in one of two ways: its '}' follows with no
+              #   ',' and no '..' before it ($NOBRACE); or the word ends before any '}', with no quote, backslash,
+              #   backquote or '$(' on the way.  Any other '{' is refused: bash may expand it, dash does not (X123)
   my $c = shift;
-  return push @S, [u => $c] if $c eq '}' || $c eq '\\' || $c eq '{' && (/$NOBRACE/ || !/\G[^ \t\n;&|()<>]*\}/);
+  return push @S, [u => $c] if $c eq '}' || $c eq '\\'
+    || $c eq '{' && (/$NOBRACE/ || /\G[^ \t\n;&|()<>'"\\`}]*(?=[ \t\n;&|)<>]|\z)/);
   m_bad($c) }
 
 sub bracket {   # after '[' (post4-0.04): a bracket expression with quoted members, expansions or '/', read as both shells
@@ -718,6 +731,9 @@ sub alias_def {   # the command alias or unalias ($n) at $p0, with the arguments
   my ($n, $p0, $env, $r, @a) = @_;
   return if $n eq 'alias' && !grep ref || /=/, @a;   # it only lists: anywhere
   return $CUT = 1 if grep ref, @a;
+  # A whole command at the top: around its words only its pipeline, its and-or list and the text's list are open
+  # (@OPEN == 4), no function body, no settings or redirections; a line or a ';' ends before it, and the line or a ';'
+  # ends after it
   return $CUT = 1 unless @OPEN == 4 && !$FUNC && !@$env && !@$r && substr($_, 0, $p0) =~ /(?:\A|\n|[^;];)[ \t]*\z/
     && /\G[ \t]*(?:#[^\n]*)?(?:\n|;(?!;)|\z)/;
   my $from = index $_, "\n", pos; $from = length($_) + 1 if $from < 0;

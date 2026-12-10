@@ -396,3 +396,8 @@ ok  -  LS:345  read -rpfoobar r
 # X120: 'NAME()' in a string or a comment defines nothing; a builtin that no function may be named after stays the builtin
 ok  -  LS:346  echo ' export()'; export a=1; echo ' local()'; f() { local b=2; }
 ok  -  LS:347  echo ' alias()'@Nalias e=echo@Ne hi
+# X123: a '{' whose word goes on through a quote, a backslash, a backquote or '$(' may start a brace expansion in bash
+rej -  LS:348  echo {$(echo x),y}
+rej -  LS:349  echo {"a b",c}; echo {a\ b,c}
+rej -  LS:350  echo {`echo x`,y}
+ok  -  LS:351  echo {a,b; echo a{; echo {"a,b"}; echo {$x; echo {a}; echo {}

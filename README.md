@@ -314,7 +314,7 @@ The main ones:
 |---|---|
 | [`t/spawner.t`](t/spawner.t) | `Proc::Spawner`: each setting of a child, and the graph's reactions |
 | [`t/graph.t`](t/graph.t) | hand-written spawn graphs ([`t/sgraph/`](t/sgraph)): every process gets exactly the fds and pipe contents drawn |
-| [`t/parsers.t`](t/parsers.t) | the parsers: 1,141 snippets ([`t/parser/`](t/parser)) accepted or rejected as expected, some whole trees |
+| [`t/parsers.t`](t/parsers.t) | the parsers: 1,145 snippets ([`t/parser/`](t/parser)) accepted or rejected as expected, some whole trees |
 | [`t/dash.t`](t/dash.t) | the shell layer against dash: every battery snippet (below), run by both and compared (skipped without dash; known differences: [`t/dash-known.txt`](t/dash-known.txt)) |
 | [`t/portable.t`](t/portable.t) | the shell layer on any platform, Windows included: the 250 battery snippets that need no program but perl, against their outputs recorded on Linux ([`portable.txt`](t/batteries/portable.txt)) |
 | [`t/options.t`](t/options.t) | two of the caller's options that bring in bash's ways: `brace` and `redir_strict` ([POSIX conformance](#my-posix-conformance) has all four) |
