@@ -35,7 +35,7 @@ my @c = (
    'test 3 = -l abc', 'test -l abc -eq -l', 'test -l', 'test -l -l -eq 2', 'test ! -l abc -eq 3', 'test ( -l abc -eq 3 )',
    '[ ( a ]', '[ ( a b ]', '[ a -a ]', '[ ! ]', '[ -f ]', '[ ( x -o ]', 'test ( x -o', '[ x -eq ]',
    '[ ( ( ( x ) ) ]', '[ a b ]', '[ ( ( = x ]', '[ ( ( ( ( ( x ]', 'test ( ( ( ( ( x'), ['[', '(', '(', '=', '', ']'], ['[', '(', '', ']'],
- # X126: -l STRING beside -nt, -ot, -ef is refused (a -l that no word follows is a word); X127: -N to the fraction of a second
+ # X127: -l STRING beside -nt, -ot, -ef is refused (a -l that no word follows is a word); X128: -N to the fraction of a second
  (map [split / /], 'test -l abc -nt file', 'test file -ot -l abc', 'test -l file -ef file', '[ file -ef -l file ]', 'test dir -nt -l',
    'test x -a -l abc -ot file', 'test -N fresh', 'test ! -N fresh'),
  ['printf', '%q\n', "a'b\n"], ['printf', '%q\n', "\x1b'\f"], ['printf', '%q|%q|%q\n', "\xc3\xa9", "\xff", '{a,b}'],
@@ -182,7 +182,7 @@ my $dir = tempdir(CLEANUP => 1); chdir $dir or die "$dir: $!";
 mkdir 'dir' or die; for (['file', "x\n"], ['empty', ''], ['exe', "#!/bin/sh\n"]) { open my $f, '>', $_->[0] or die; print $f $_->[1]; close $f }
 chmod 0755, 'exe'; chmod 0644, 'file'; my $links = eval { symlink 'dir', 'link' } && -l 'link' && -d 'link';   # (Wine: made, but no link to a directory)
 utime time - 1000, time - 1000, 'dir';
-# fresh: read at .25 and written at .75 of the same second (X127); skipped where the file system keeps no such times
+# fresh: read at .25 and written at .75 of the same second (X128); skipped where the file system keeps no such times
 { open my $f, '>', 'fresh' or die; close $f }
 my $fresh = eval { require Time::HiRes; Time::HiRes::utime(1700000400.25, 1700000400.75, 'fresh');
                    my @s = Time::HiRes::stat('fresh'); $s[9] - $s[8] == 0.5 };
@@ -593,11 +593,32 @@ SKIP: { # JH4, part c (way A, provisionally; X63): kill's options are read once;
   print $h 'echo a b | { read x y; echo "got $x/$y $?"; }; read -r z </dev/null; echo "end $?"'; close $h;
   local $ENV{PARSER} = 'base'; local $ENV{TRY_FILE} = $f;
   is scalar(`"$^X" "$try" 2>&1`), "got a/b 0\nend 1\n", 'read with the default parser, ::Large not loaded (X103)' }
-# X128: a name that ends in a newline, of a file that is not there: no warning of Perl's on the standard error (stat and
+SKIP: { # X124 (post-0.16): test's names of a descriptor (/dev/stdin, /dev/fd/N, /proc/self/fd/N and below them) are
+  # looked up in the command's descriptors, which OPT's fd gives; here the command's 0 and 5 are the fixtures' directory,
+  # and no other is open.  (The shell layer, against dash: t/batteries/fdbattery.txt.)
+  skip 'no /dev/fd here', 11 if $WIN || !-d '/dev/fd';
+  require POSIX; my $h = POSIX::open($dir, POSIX::O_RDONLY()) // die "$dir: $!";
+  my %fds = (0 => $h, 5 => $h); my $o = { fd => sub { $fds{$_[0]} } };
+  my $T = sub { my $opt = shift; (Proc::ShellSpawn::Programs::test(['test', @_], {}, $opt))[2] };
+  is $T->($o, '-d', '/dev/stdin'), 0, 'test -d /dev/stdin: the command\'s descriptor 0, a directory (X124)';
+  is $T->($o, '-c', '/dev/stdin'), 1, 'test -c /dev/stdin: not the Perl process\'s own (X124)';
+  is $T->($o, '-d', '//dev//fd/0'), 0, 'test -d //dev//fd/0: slashes doubled (X124)';
+  is $T->($o, '-e', '/dev/fd/5/file'), 0, 'test -e /dev/fd/5/file: a name under the descriptor (X124)';
+  is $T->($o, '-e', '/dev/fd/7'), 1, 'test -e /dev/fd/7: a descriptor the command does not have (X124)';
+  is $T->($o, '-e', '/dev/fd/05'), 1, 'test -e /dev/fd/05: no such name, as in /proc (X124)';
+  is $T->($o, '/dev/stdin', '-ef', '.'), 0, 'test /dev/stdin -ef .: the same directory (X124)';
+  is $T->($o, '.', '-ef', '/dev/fd/7'), 1, 'test . -ef /dev/fd/7: not open, false (X124)';
+  is $T->($o, '-h', '/dev/fd/7'), 1, 'test -h /dev/fd/7: no link where nothing is open (X124)';
+  SKIP: { skip '/dev/stdin is no symbolic link here', 1 unless -l '/dev/stdin';
+    is $T->({ fd => sub { undef } }, '-h', '/dev/stdin'), 0, 'test -h /dev/stdin with nothing open: the link in /dev, as for any process (X124)' }
+  is $T->({}, '-d', '/dev/fd/' . $h), 0, 'without OPT\'s fd: the Perl process\'s own descriptors, as before';
+  POSIX::close($h) }
+
+# X129: a name that ends in a newline, of a file that is not there: no warning of Perl's on the standard error (stat and
 # open warn of "filename containing newline"), in test, cd and the search for a command
-{ my $f = "$dir/x126-cmd"; open my $h, '>', $f or die; binmode $h;
+{ my $f = "$dir/newline-cmd"; open my $h, '>', $f or die; binmode $h;
   print $h qq{test -f "a\n"; echo "st=$?"; test "a\n" -nt b; echo "st=$?"; cd "nodir\n" 2>/dev/null; echo "st=$?"; "nocmd\n" 2>/dev/null; echo "st=$?"\n}; close $h;
   local $ENV{TRY_FILE} = $f; my $o = `"$^X" "$try" 2>&1`;
-  ok $o !~ /newline|Unsuccessful/ && 4 == (() = $o =~ /^st=\d+$/mg), 'a name ending in a newline: no warning of Perl\'s (X128)' or diag $o }
+  ok $o !~ /newline|Unsuccessful/ && 4 == (() = $o =~ /^st=\d+$/mg), 'a name ending in a newline: no warning of Perl\'s (X129)' or diag $o }
 
 done_testing;

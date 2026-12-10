@@ -19,7 +19,7 @@ BEGIN { *ProcSS:: = \*Proc::ShellSpawn:: }   # JU3 (post-0.12, the user, 2026-11
 # (Proc::ShellSpawn::Large, b_trap); SIGCHLD between run() calls while background jobs remain (idle, K3);
 # and Proc::Spawner's own (umask in start, SIGCHLD in wait_until).
 use strict; use warnings; use feature 'current_sub';
-no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X128)
+no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
 use POSIX ();
 use File::Glob ();
 use Cwd ();
@@ -447,7 +447,10 @@ sub inproc {   # a program of %INPROC, run here: its output and messages in the 
   my $d = { map => $map };   # (write_fd's: the command's fds)
   $ONBUILTIN->('Proc::ShellSpawn::inproc', $argv, {%$env}) if $ONBUILTIN;   # (measurement: no program runs)
   tr_("in-process: @$argv") if $TRACE;
-  my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) });
+  my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) },
+             # X124 (post-0.16): test's /dev/stdin, /dev/fd/N, ...: the command's descriptor, not this process's (no
+             # /dev/fd on Windows, where such names stay as they were)
+             $WIN ? () : (fd => sub { my $e = $map->{$_[0]}; $e ? $e->{fd} : undef }));
   my ($out, $err, $st, $seq) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env, \%opt);
   my @seq = grep length $_->[1], @{$seq // [[2, $err], [1, $out]]};
   while (@seq) {   # X89: the pieces that their descriptors take at once, written at once; the rest, and an error, below

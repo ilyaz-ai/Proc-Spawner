@@ -9,7 +9,7 @@ package Proc::ShellSpawn::Programs;
 # Integers go through Perl's own sprintf, so a perl with 64-bit integers is assumed (ivsize 8: Strawberry, Linux).
 # POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 use strict; use warnings;
-no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X128)
+no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
 use POSIX (); use File::Spec ();   # (Math::BigInt: loaded when a number needs it, X89; big)
 our $VERSION = '0.16';
 
@@ -275,7 +275,7 @@ sub shell_quote {
 # those rules decide nothing: coreutils' expression, with -o, -a, !, ( ) and -l STRING, a string's length as an integer.
 # The words are read from the left, and each primary is evaluated as soon as it is read: which message a wrong
 # expression gets, and what a ( without its ) reads, follow from the order of the decisions below, which is coreutils'.
-# The parts: what one run keeps; the primaries (two tables); test; the rules by the number of words; the expression;
+# The parts: what one run keeps; the primaries (their tables); test; the rules by the number of words; the expression;
 # the operands (an integer, a file's name, its time, the locale's order).
 # [XCU test] 0 to 4 arguments by their number; where it says unspecified, and >4: [XCU test unspec: R-program]
 # -G -k -N -O: [XCU test impl-def: R-program] (of the form -operator)
@@ -286,27 +286,34 @@ our $LAST;     # the last word of all, which "missing argument after" names
 our $BEYOND;   # of [: its ], which stands past the last word, where coreutils' messages still see it ("')' expected,
                #   found ']'")
 our $CMDENV;   # the command's environment: the locale of the messages' quotes and of < and >
-our $OPT;      # OPT: cwd, isatty
+our $OPT;      # OPT: cwd, isatty, fd
 
-# The unary primaries, OP => code(OPERAND), true or false.  A file is the one its name leads to through symbolic links
-# (but for -h and -L), and one that is not there gives false; a relative name starts at OPT's cwd (path).  Where Perl
-# has an operator of the same letter and meaning, it is used.
+# The unary primaries of a file, OP => code(PATH), true or false.  PATH is what path() makes of the operand; the file is
+# the one that the name leads to through symbolic links (but for -h and -L), and one that is not there gives false.
+# Where Perl has an operator of the same letter and meaning, it is used.
+my %OF_FILE = (
+  '-b' => sub { -b $_[0] },   '-c' => sub { -c $_[0] },   '-d' => sub { -d $_[0] },
+  '-e' => sub { -e $_[0] },   '-f' => sub { -f $_[0] },   '-g' => sub { -g $_[0] },
+  '-G' => sub { my @s = stat $_[0] or return 0; $s[5] == (split ' ', $))[0] },   # the effective group's
+  '-h' => sub { -l $_[0] },   '-L' => sub { -l $_[0] },                      # [XCU test -h -L] not followed
+  '-k' => sub { -k $_[0] },
+  '-N' => sub { my @s = stat_hires($_[0]) or return 0; $s[9] > $s[8] },         # modified after it was last read
+  '-O' => sub { my @s = stat $_[0] or return 0; $s[4] == $> },                     # the effective user's
+  '-p' => sub { -p $_[0] },
+  '-r' => sub { -r $_[0] },   '-w' => sub { -w $_[0] },   '-x' => sub { -x $_[0] },   # (by the mode bits)
+  '-s' => sub { -s $_[0] },                                                        # a size above 0
+  '-S' => sub { -S $_[0] },
+  '-u' => sub { -u $_[0] },
+);
+# The unary primaries, OP => code(OPERAND), true or false: of a string, of a descriptor's number, and those of a file.
+# For the last, path() finds the file from the operand; where it finds none (undef: a name such as /dev/fd/7 that the
+# command has no descriptor for, X124), the primary is false.
 my %UNARY = (
-  '-b' => sub { -b path(shift) },   '-c' => sub { -c path(shift) },   '-d' => sub { -d path(shift) },
-  '-e' => sub { -e path(shift) },   '-f' => sub { -f path(shift) },   '-g' => sub { -g path(shift) },
-  '-G' => sub { my @s = stat path(shift) or return 0; $s[5] == (split ' ', $))[0] },   # the effective group's
-  '-h' => sub { -l path(shift) },   '-L' => sub { -l path(shift) },                      # [XCU test -h -L] not followed
-  '-k' => sub { -k path(shift) },
-  '-n' => sub { length shift },                                                          # [XCU test -n]
-  '-N' => sub { my @s = stat_hires(path(shift)) or return 0; $s[9] > $s[8] },         # modified after it was last read
-  '-O' => sub { my @s = stat path(shift) or return 0; $s[4] == $> },                     # the effective user's
-  '-p' => sub { -p path(shift) },
-  '-r' => sub { -r path(shift) },   '-w' => sub { -w path(shift) },   '-x' => sub { -x path(shift) },   # (by the mode bits)
-  '-s' => sub { -s path(shift) },                                                        # a size above 0
-  '-S' => sub { -S path(shift) },
+  '-n' => sub { length shift },    # [XCU test -n]
   '-t' => \&is_tty,
-  '-u' => sub { -u path(shift) },
-  '-z' => sub { !length shift },                                                         # [XCU test -z]
+  '-z' => sub { !length shift },   # [XCU test -z]
+  (map { my ($test, $nofollow) = ($OF_FILE{$_}, $_ eq '-h' || $_ eq '-L');
+         ($_ => sub { my $f = path(shift, $nofollow); defined $f && $test->($f) }) } keys %OF_FILE),
 );
 
 # The binary primaries, OP => code(LEFT, RIGHT), true or false.  Those of two integers are made from %INTEGER: int_of
@@ -322,7 +329,7 @@ my %BINARY = (
   '!='  => sub { $_[0] ne $_[1] },                           # [XCU test]
   '<'   => sub { collate(@_, $CMDENV) < 0 },                 # [XCU test] < > "in the current locale"
   '>'   => sub { collate(@_, $CMDENV) > 0 },
-  '-ef' => sub { files_eq(map path($_), @_) },               # [XCU test -ef]
+  '-ef' => sub { my ($x, $y) = map path($_), @_; defined $x && defined $y && files_eq($x, $y) },   # [XCU test -ef]
   '-nt' => sub { newer(map path($_), @_) },                  # [XCU test -nt -ot]
   '-ot' => sub { newer(map path($_), reverse @_) },
   (map { my $cmp = $INTEGER{$_}; ($_ => sub { $cmp->(map int_of($_), @_) }) } keys %INTEGER),   # [XCU test]
@@ -399,7 +406,7 @@ sub binary {   # WORD OP WORD.  -l STRING in the place of a word is STRING's len
   my $left_l = shift;
   my ($x, $op, $y) = splice @W, 0, 3;
   my $right = $y eq '-l' && @W ? shift @W : undef;
-  die "$op does not accept -l\n" if ($left_l || defined $right) && $op =~ /^-(?:ef|nt|ot)\z/;   # (X126)
+  die "$op does not accept -l\n" if ($left_l || defined $right) && $op =~ /^-(?:ef|nt|ot)\z/;   # (X127)
   if ($INTEGER{$op}) { $x = length $x if $left_l; $y = length $right if defined $right }
   $BINARY{$op}->($x, $y) }
 
@@ -413,10 +420,23 @@ sub is_tty { my $s = shift;   # -t: is the descriptor of that number a terminal?
   my ($d) = $s =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ or return 0;
   $d = $d =~ /^[-+]?0*[0-9]{1,18}\z/ ? 0 + $d : big($d);
   $d >= 0 && $d <= 2147483647 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
-sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
-sub stat_hires {   # stat, the times with their fractions where Time::HiRes gives them (X127: -N compared whole seconds)
+sub path {   # the file name to look at: relative to OPT's cwd; one that names a descriptor, the file the command has there
+  # (X124, post-0.16): OPT's fd gives the descriptor of this process that holds it, and the name becomes /dev/fd/THAT
+  # with the rest of the name after it; undef: the command has no such descriptor, so there is no such file.  Without
+  # fd: this process's own descriptors.  $nofollow (-h, -L): /dev/stdin itself is the link in /dev, the same for
+  # every process, and stays as it is
+  my ($f, $nofollow) = @_;
+  $f = "$OPT->{cwd}/$f" if defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f);
+  my ($n, $rest) = $OPT->{fd} ? fd_named($f, $nofollow) : () or return $f;
+  my $d = $OPT->{fd}->($n); defined $d ? "/dev/fd/$d$rest" : undef }
+sub fd_named {   # the descriptor that a file name names in the process that looks it up, and the rest of the name; or ()
+  my ($f, $nofollow) = @_;
+  if ($f =~ m{\A/+dev/+std(in|out|err)(/.*)?\z}s) {
+    return $nofollow && !defined $2 ? () : ({ in => 0, out => 1, err => 2 }->{$1}, $2 // '') }
+  $f =~ m{\A/+(?:dev/+fd|proc/+(?:self|thread-self)/+fd)/+(0|[1-9][0-9]*)(/.*)?\z}s ? ($1, $2 // '') : () }
+sub stat_hires {   # stat, the times with their fractions where Time::HiRes gives them (X128: -N compared whole seconds)
   my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s ? @s : stat $_[0] }
-sub mtime { my @s = stat_hires(shift); @s ? $s[9] : undef }
+sub mtime { my $f = shift; defined $f or return undef; my @s = stat_hires($f); @s ? $s[9] : undef }   # (undef: no such file, X124)
 sub newer {   # is the file A there, and B not there or modified before A?  [XCU test -nt -ot]
   my ($new, $old) = map mtime($_), @_;
   defined $new && (!defined $old || $new > $old) }
@@ -546,6 +566,18 @@ C<< isatty => CODE >>: called as C<< CODE->(FD) >>, with a descriptor's number,
 for C<test -t FD>; it returns true for a terminal.  So the caller can answer
 for the command's descriptor; without it the answer is for the Perl
 process's descriptor of that number.
+C<< fd => CODE >>: called as C<< CODE->(FD) >>, with a descriptor's number,
+when C<test> looks at a file whose name names one of the descriptors of the
+process that looks: C</dev/stdin>, C</dev/stdout>, C</dev/stderr>,
+C</dev/fd/FD>, C</proc/self/fd/FD>, C</proc/thread-self/fd/FD>, or a name
+under one of them.  It returns the descriptor of the Perl process that holds
+what the command has as FD, or C<undef> if the command has no such
+descriptor (then there is no such file).  So C<test -d /dev/stdin> answers
+for the command's standard input, as the program would for its own; without
+C<fd> the answer is for the Perl process's.  (C<-h> and C<-L> on
+C</dev/stdin> itself look at that name in F</dev>, the same for every
+process.)  The names are then looked up under F</dev/fd>, so C<fd> serves
+where that directory holds every open descriptor, as on Linux.
 C<< echo => 'coreutils' | 'dash' | 'bash' >>: whose C<echo> to be:
 C<coreutils> (the default), which heeds C<POSIXLY_CORRECT>; or the built-in
 command of dash 0.5.12 or of bash 5.2.21, which do not.

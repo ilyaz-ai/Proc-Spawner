@@ -114,8 +114,8 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
   the parsers' code: what each returns compared with the parsers before it on the test strings and on every sample of the
   corpus (`doc/large-subset/tools/parts/prep.tar.xz` holds the
   samples and the stored scan, which `large-subset-reparse.pl` parses again), then the digest (above).
-- `test` and `[` inside Perl (`Proc::ShellSpawn::Programs`; written so since post-0.16): each primary is one entry of `%UNARY` or
-  `%BINARY`, the operator with its code; what a run keeps has a line a variable.  The order of the decisions (the rules by
+- `test` and `[` inside Perl (`Proc::ShellSpawn::Programs`; written so since post-0.16): each primary is one entry of `%UNARY`,
+  `%OF_FILE` (those of a file, which take a path) or `%BINARY`, the operator with its code; what a run keeps has a line a variable.  The order of the decisions (the rules by
   the number of words, then `expr`, `and_`, `term`) is that of coreutils' `test.c`: its messages and oddities are that order,
   so keep it.  After a change: all that `test` returns compared with the code before, and status and message with the
   program of coreutils 9.4, on random lists of words; a new case goes into `t/programs.t`, its answer recorded from the

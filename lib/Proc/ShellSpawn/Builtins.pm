@@ -1,7 +1,7 @@
 package Proc::ShellSpawn::Builtins;   # builtins run by the large subset: one function per builtin (B1-B3 of "Shell Corpus Gaps")
 our $VERSION = '0.16';
 use strict; use warnings; use feature 'current_sub';
-no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X128)
+no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
 use Proc::ShellSpawn;
 # JU3 (post-0.12, the user, 2026-11-15): the shell layer's functions are called through the alias ProcSS (Proc::ShellSpawn
 # sets it), not imported; lines longer than 132 columns because of it stay unwrapped (the user's word, an exception to JQ1)

@@ -365,6 +365,38 @@ post-0.16
         coreutils' 59), mostly in branches for other shells; two of
         coreutils' edits change what its config.log holds.  Only the
         known issues changed; no test was run again.
+      - X124 fixed (pspawn-known-issues.md): test and [, inside Perl,
+        look at /dev/stdin, /dev/stdout, /dev/stderr, /dev/fd/N,
+        /proc/self/fd/N, /proc/thread-self/fd/N and a name under one of
+        them in the command's descriptors, as the program would in its
+        own: test -d /dev/stdin <. is 0 now, as in dash and bash.
+        ShellSpawn gives them to test by the new option fd of
+        Proc::ShellSpawn::Programs (POD), beside isatty, which -t
+        already had: the Perl process's descriptor that holds what the
+        command has as N, looked at under /dev/fd/; a descriptor that
+        the command does not have is no file.  -h and -L on /dev/stdin
+        itself still look at the link in /dev, as for any process.  Not
+        on Windows, which has no /dev/fd: there such names stay as they
+        were.  Tests: 11 in t/programs.t (7 of them failed before the
+        fix); 5 lines of t/batteries/fdbattery.txt, 17 forms, run in
+        dash and in ShellSpawn by t/dash.t (all 5 differed before).
+        Checked by hand against dash: 24 forms, all the same but
+        test /dev/stdin -nt /nonexistent <., where dash gives 1 and bash,
+        coreutils' test and ShellSpawn, before as after, give 0.  Run:
+        t/programs.t, t/posix-programs.t, t/dash.t, t/pod.t and, with
+        PORTABLE_TESTING=1, t/portable.t: all pass.  make docs-check
+        named nine parts for the two changed files: marked in line, since
+        no sample of the corpus (45,501) has test or [ with one of these
+        names; the corpus runs were not made again.
+        After the change: make test in a fresh clone of main, all pass
+        (27 files, 910 tests); coreutils 9.12's configure, run by
+        ShellSpawn alone and with every shell it starts ShellSpawn too:
+        lib/config.h and config.status as under bash now.
+      - Known issue X126 (open; pspawn-known-issues.md), found in that
+        run: where a quoted word of a command goes on over a newline,
+        bash's $LINENO is the line where the word ends, ShellSpawn's the
+        line where the command starts (echo "a $LINENO \ on line 2,
+        c" on line 4: bash a 4, ShellSpawn a 2).  The rule is "as bash".
       - Proc::ShellSpawn::Programs: test and [ written the way of Perl, as
         a trial; nothing that they return has changed.  Their subs
         followed test.c of coreutils 9.4 one for one (posixtest, expr,
@@ -400,16 +432,16 @@ post-0.16
         TODO.md: the reminder JK3 (whether to write test and [ so) goes.
       - Three bugs of ours found when test inside Perl was compared with
         the program of coreutils 9.4 on random lists of words (known
-        issues X126 to X128, pspawn-known-issues.md).
-        X126: -l STRING beside -nt, -ot or -ef, which the program refuses
+        issues X127 to X129, pspawn-known-issues.md).
+        X127: -l STRING beside -nt, -ot or -ef, which the program refuses
         ("-nt does not accept -l", status 2), was taken: test -l abc -nt
         file compared the files abc and file.  Refused now, with the
         program's message.
-        X127: test -N FILE compared the time of the last change and of
+        X128: test -N FILE compared the time of the last change and of
         the last reading in whole seconds; a file read and then written
         in the same second was "not modified".  Now with the fractions
         that Time::HiRes gives, as -nt and -ot have them.
-        X128: a name that ends in a newline, of a file that is not there,
+        X129: a name that ends in a newline, of a file that is not there,
         drew a warning of Perl's ("Unsuccessful stat on filename
         containing newline at ... line N") on the standard error of the
         Perl process, past the command's redirections: in test, in cd, in
@@ -418,15 +450,15 @@ post-0.16
         three modules Builtins, Large and Programs.
         Tests: t/programs.t (eight lists of words with coreutils'
         answers recorded, t/programs.txt: 2,314 runs; one string through
-        the shell layer for X128).
+        the shell layer for X129).
         Checked: against the program on 30,000 random lists (seed 5): no
         difference in status or message, but in 514 lists of the two
         forms where the module follows POSIX and not coreutils (< and >
         compare strings; -t before a word that is no number is false).
         The code before the three corrections differed from the program
         on 78 of 6,000 lists (seed 2) outside those two forms.  Against that
-        code: 1,337 of 100,000 lists differ (seed 6), 1,322 by X126 and
-        15 by X127 (-N of a file or directory written in the second in
+        code: 1,337 of 100,000 lists differ (seed 6), 1,322 by X127 and
+        15 by X128 (-N of a file or directory written in the second in
         which it was read), none otherwise.
         make test: all pass (27 files, 900 tests).  make docs-check names
         the nine parts of the documents that draw on the corpus runs
@@ -498,6 +530,19 @@ post-0.16
         and the parser refuses it in the text.  Outside the subset at
         run time too now (status 248).
         Tests: t/posix-large.t (5 tests, and the 3 of X130).
+      - test and [ written the way of Perl, brought together with the fix
+        of X124 (the names of a descriptor, above): the primaries of a
+        file are a table of their own (%OF_FILE: the operator, and its
+        code for a path), and %UNARY wraps each of them with path(),
+        which says "no such file" for a descriptor that the command does
+        not have; -ef and the files' times take that answer too.  The
+        three bugs found beside coreutils have the numbers X127 to X129
+        (X126 is the $LINENO of a quoted word over lines, above).
+        Checked again after it: t/programs.t with the tests of X124;
+        against the program of coreutils 9.4 on 30,000 random lists
+        (seed 7): no difference outside the two forms of POSIX; against
+        the code with X124's fix alone, 1,345 of 100,000 lists differ
+        (seed 8): 1,334 by X127 and 11 by X128.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

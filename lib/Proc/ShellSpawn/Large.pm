@@ -7,7 +7,7 @@ our $VERSION = '0.16';
 # Each calls K exactly once, or ends the shell (Proc::ShellSpawn::leave or Proc::ShellSpawn::fail), and never waits.
 # POSIX.1-2024 (D7): [XCU s] specified, done; [XCU s unspec|impl-def: RULE] open, RULE decides; [not POSIX: X]; [≠POSIX s] departs
 use strict; use warnings; use feature 'current_sub';
-no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X128)
+no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X129)
 use POSIX ();
 use Scalar::Util qw(weaken);
 use Proc::ShellSpawn;
