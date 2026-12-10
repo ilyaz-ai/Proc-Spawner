@@ -437,6 +437,46 @@ post-0.16
         corpus runs were not made again, and those parts are not marked
         as in line.  Nothing was run under Wine.
         CLAUDE.md: how test and [ are laid out and checked.
+      - The other builtins worked over for their readers, as the large
+        parser and test were; nothing that they do has changed.  They
+        were Perl in idiom already (closures, lists, regexes: no
+        function of them follows a C source), so what changed is the
+        order, what was written more than once, and the layout.
+        Proc::ShellSpawn::Builtins: the header lists the parts; the
+        builtins stand by name in their three groups (alias, unalias;
+        the interactive ones; bg and fg, hash, jobs, times, type,
+        ulimit), each under a line with the forms it takes.  jobs and
+        type wrote their lines and messages by the same loop, written
+        twice, and hash by a third: one sub now (report).  The quoting of
+        a value for a listing (sq) is one substitution; it was a loop
+        over the string.  No line over 132 columns (2 before).
+        Proc::ShellSpawn::Large: the header lists the parts; the builtins
+        stand by name (command, dot, eval, getopts, pwd, set, shift,
+        test, umask, unset), those of signals and jobs after them (kill,
+        trap, wait), each under a line with the forms it takes.  They
+        stood in the order in which they had been added (shift, set,
+        eval, dot, trap, wait, umask, pwd, test, command, getopts, unset,
+        kill).  umask's four tables of bits are made once; three were
+        made anew for every letter of a symbolic mode.
+        Proc::ShellSpawn::Programs: echo reads its options in one place;
+        the loop stood twice, for coreutils' echo and for bash's.  printf
+        and pwd are as they were.
+        The calls of the shell layer (ProcSS::put, msg, done) are written
+        out as before, as the executor writes them; three lines of
+        Proc::ShellSpawn::Large are over 132 columns for that, as before.
+        Checked: Proc::ShellSpawn::Large after the move has the compiled
+        statements that it had (perl -MO=Deparse, each top-level
+        statement, sorted), but umask's.  What ShellSpawn does with
+        15,000 random strings of builtin commands (seeds 21 to 25: a
+        pool of arguments for each builtin, 22 contexts, half of the
+        words from variables, settings before them; about 6 % end
+        outside the subset), each in a new directory, with these modules
+        and with those before: status, output, messages and the files
+        left are the same; 2 strings vary from run to run in both.  sq
+        on 200,000 strings; umask's symbolic modes on 31,160 pairs of a
+        mode and a mask; echo on 100,000 lists of words in each of its
+        three styles: the same.
+        CLAUDE.md: how these modules are laid out.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

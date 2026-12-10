@@ -120,6 +120,13 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
   so keep it.  After a change: all that `test` returns compared with the code before, and status and message with the
   program of coreutils 9.4, on random lists of words; a new case goes into `t/programs.t`, its answer recorded from the
   program (`perl t/programs.t --record`).
+- The other builtins (`Proc::ShellSpawn::Builtins`; `Proc::ShellSpawn::Large`, which also has the functions, the
+  declarations and the texts parsed at run time): the header of each lists its parts; a builtin is a sub `b_NAME`, by name
+  in its group, under a line with the forms it takes; the calls of the shell layer are written out (`ProcSS::put`, `msg`,
+  `done`: JU3), as in the executor.  A form that the parser refuses in the text is refused at run time too, when only an
+  expansion makes it (`unsupported`, status 248).  After a change: what ShellSpawn does with random strings of builtin
+  commands compared with the modules before, and single commands with dash and bash (most differences are by decision:
+  the known issues and the spec first).
 - After any change: tests, `Changes` (under the `post-...` entry), commit, push (the stop hook insists).  After a record,
   report or measuring script changed: `make docs-check`, bring the named parts in line, `make docs-synced DOC=...`; a new
   document part that shows results gets its lines in [`doc/docs-sync.tsv`](doc/docs-sync.tsv).

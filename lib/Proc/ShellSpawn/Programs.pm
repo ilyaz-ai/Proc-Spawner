@@ -50,18 +50,18 @@ sub q_ { my ($env, $s) = @_;   # coreutils' quote(): 'x' in the C locale, curly 
 our @ECHO = qw(coreutils dash bash);
 sub echo {
   my ($argv, $env, $opt) = @_; $env //= {}; my $style = ($opt && $opt->{echo}) || 'coreutils';
-  my @a = @$argv[1 .. $#$argv];
-  my ($nl, $esc, $mode) = (1, 0, $style eq 'coreutils' ? 'echo' : $style);
-  if ($style eq 'dash') { $esc = 1; if (@a && $a[0] eq '-n') { shift @a; $nl = 0 } }   # [XCU echo impl-def: EC1]
-  elsif ($style eq 'bash') { while (@a && $a[0] =~ /^-([eEn]+)\z/) { shift @a;   # [XCU echo impl-def: EC1]
-    for (split //, $1) { $_ eq 'n' ? ($nl = 0) : ($esc = $_ eq 'e') } } }
-  elsif ($style eq 'coreutils') {
-    my $posix = defined $env->{POSIXLY_CORRECT};   # [XCU 1.4 unspec (no POSIX variable): R-program]
-    $esc = $posix;   # POSIXLY_CORRECT: escapes always, options only for a first -n
-    if (!$posix || (@a && $a[0] eq '-n')) {   # --help, --version: operands [XCU echo] "shall not support any options"
-      while (@a && $a[0] =~ /^-([eEn]+)\z/) { shift @a;   # [XCU echo impl-def: R-program] a first -[eEn]+
-        for (split //, $1) { $_ eq 'n' ? ($nl = 0) : ($esc = $_ eq 'e' || $posix) } } } }
-  else { die "PROC_SHELLSPAWN_ECHO: '$style' is none of @ECHO\n" }
+  grep $_ eq $style, @ECHO or die "PROC_SHELLSPAWN_ECHO: '$style' is none of @ECHO\n";
+  my (undef, @a) = @$argv;
+  my $mode = $style eq 'coreutils' ? 'echo' : $style;   # (whose escapes: esc)
+  # coreutils' with POSIXLY_CORRECT in ENV, and dash's: escapes always, and no option but a first -n
+  my $posix = $style eq 'coreutils' && defined $env->{POSIXLY_CORRECT};   # [XCU 1.4 unspec (no POSIX variable): R-program]
+  my ($nl, $esc) = (1, $posix || $style eq 'dash');
+  if ($style eq 'dash') { $nl = 0, shift @a if @a && $a[0] eq '-n' }   # [XCU echo impl-def: EC1]
+  elsif (!$posix || @a && $a[0] eq '-n') {   # --help, --version: operands [XCU echo] "shall not support any options"
+    # coreutils' and bash's options: every first word -[eEn]+, the last of -e and -E counts
+    # [XCU echo impl-def: R-program (coreutils), EC1 (bash)]
+    while (@a && $a[0] =~ /^-([eEn]+)\z/) {
+      shift @a; for (split //, $1) { $_ eq 'n' ? ($nl = 0) : ($esc = $_ eq 'e' || $posix) } } }
   my $out = join ' ', @a;   # [XCU echo STDOUT] single spaces, a newline; "--" a string
   if ($esc) { ($out, my $stop) = esc($out, $mode, $env); return ($out, '', 0) if $stop }   # \c: nothing more, not the newline
   ($out . ($nl ? "\n" : ''), '', 0) }
