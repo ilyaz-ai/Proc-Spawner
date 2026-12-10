@@ -19,6 +19,7 @@ BEGIN { *ProcSS:: = \*Proc::ShellSpawn:: }   # JU3 (post-0.12, the user, 2026-11
 # (Proc::ShellSpawn::Large, b_trap); SIGCHLD between run() calls while background jobs remain (idle, K3);
 # and Proc::Spawner's own (umask in start, SIGCHLD in wait_until).
 use strict; use warnings; use feature 'current_sub';
+no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X128)
 use POSIX ();
 use File::Glob ();
 use Cwd ();

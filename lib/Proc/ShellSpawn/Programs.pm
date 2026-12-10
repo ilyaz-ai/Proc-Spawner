@@ -9,6 +9,7 @@ package Proc::ShellSpawn::Programs;
 # Integers go through Perl's own sprintf, so a perl with 64-bit integers is assumed (ivsize 8: Strawberry, Linux).
 # POSIX.1-2024 (D7): [XCU u] as specified; [XCU u unspec|impl-def: RULE] RULE decides; [not POSIX: who]; [≠POSIX XCU u] departs
 use strict; use warnings;
+no warnings 'newline';   # a name that ends in a newline is a file's name as any other: no warning of Perl's (X128)
 use POSIX (); use File::Spec ();   # (Math::BigInt: loaded when a number needs it, X89; big)
 our $VERSION = '0.16';
 
@@ -297,7 +298,7 @@ my %UNARY = (
   '-h' => sub { -l path(shift) },   '-L' => sub { -l path(shift) },                      # [XCU test -h -L] not followed
   '-k' => sub { -k path(shift) },
   '-n' => sub { length shift },                                                          # [XCU test -n]
-  '-N' => sub { my @s = stat path(shift) or return 0; $s[9] > $s[8] },                   # modified after it was last read
+  '-N' => sub { my @s = stat_hires(path(shift)) or return 0; $s[9] > $s[8] },         # modified after it was last read
   '-O' => sub { my @s = stat path(shift) or return 0; $s[4] == $> },                     # the effective user's
   '-p' => sub { -p path(shift) },
   '-r' => sub { -r path(shift) },   '-w' => sub { -w path(shift) },   '-x' => sub { -x path(shift) },   # (by the mode bits)
@@ -392,12 +393,13 @@ sub term {   # [!]... before one of: ( WORDS ); [-l] WORD OP WORD; -OP WORD; WOR
   else { $v = length shift @W }
   $not ? !$v : $v }
 sub unary { my $op = shift @W; peek(); $UNARY{$op}->(shift @W) }   # -OP WORD
-sub binary {   # WORD OP WORD.  -l STRING in the place of a word is STRING's length, for an integer operator only: the
-               #   left -l is read already (LEFT_L); a right one counts when a word follows it, and that word is read
-               #   whatever the operator
+sub binary {   # WORD OP WORD.  -l STRING in the place of a word is STRING's length, for an integer operator only; -ef, -nt
+               #   and -ot refuse it, the others take the words as they are.  The left -l is read already (LEFT_L); a
+               #   right one counts when a word follows it, and that word is read whatever the operator
   my $left_l = shift;
   my ($x, $op, $y) = splice @W, 0, 3;
   my $right = $y eq '-l' && @W ? shift @W : undef;
+  die "$op does not accept -l\n" if ($left_l || defined $right) && $op =~ /^-(?:ef|nt|ot)\z/;   # (X126)
   if ($INTEGER{$op}) { $x = length $x if $left_l; $y = length $right if defined $right }
   $BINARY{$op}->($x, $y) }
 
@@ -412,7 +414,9 @@ sub is_tty { my $s = shift;   # -t: is the descriptor of that number a terminal?
   $d = $d =~ /^[-+]?0*[0-9]{1,18}\z/ ? 0 + $d : big($d);
   $d >= 0 && $d <= 2147483647 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
 sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
-sub mtime { my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s = stat $_[0] unless @s; @s ? $s[9] : undef }
+sub stat_hires {   # stat, the times with their fractions where Time::HiRes gives them (X127: -N compared whole seconds)
+  my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s ? @s : stat $_[0] }
+sub mtime { my @s = stat_hires(shift); @s ? $s[9] : undef }
 sub newer {   # is the file A there, and B not there or modified before A?  [XCU test -nt -ot]
   my ($new, $old) = map mtime($_), @_;
   defined $new && (!defined $old || $new > $old) }

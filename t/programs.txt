@@ -556,6 +556,38 @@ LC_ALL=C	--	[	(		]
 2		[: missing argument after ''\x0a
 LC_ALL=C.UTF-8	--	[	(		]
 2		[: missing argument after \xe2\x80\x98\xe2\x80\x99\x0a
+LC_ALL=C	--	test	-l	abc	-nt	file
+2		test: -nt does not accept -l\x0a
+LC_ALL=C.UTF-8	--	test	-l	abc	-nt	file
+2		test: -nt does not accept -l\x0a
+LC_ALL=C	--	test	file	-ot	-l	abc
+2		test: -ot does not accept -l\x0a
+LC_ALL=C.UTF-8	--	test	file	-ot	-l	abc
+2		test: -ot does not accept -l\x0a
+LC_ALL=C	--	test	-l	file	-ef	file
+2		test: -ef does not accept -l\x0a
+LC_ALL=C.UTF-8	--	test	-l	file	-ef	file
+2		test: -ef does not accept -l\x0a
+LC_ALL=C	--	[	file	-ef	-l	file	]
+2		[: -ef does not accept -l\x0a
+LC_ALL=C.UTF-8	--	[	file	-ef	-l	file	]
+2		[: -ef does not accept -l\x0a
+LC_ALL=C	--	test	dir	-nt	-l
+0		
+LC_ALL=C.UTF-8	--	test	dir	-nt	-l
+0		
+LC_ALL=C	--	test	x	-a	-l	abc	-ot	file
+2		test: -ot does not accept -l\x0a
+LC_ALL=C.UTF-8	--	test	x	-a	-l	abc	-ot	file
+2		test: -ot does not accept -l\x0a
+LC_ALL=C	--	test	-N	fresh
+0		
+LC_ALL=C.UTF-8	--	test	-N	fresh
+0		
+LC_ALL=C	--	test	!	-N	fresh
+1		
+LC_ALL=C.UTF-8	--	test	!	-N	fresh
+1		
 LC_ALL=C	--	printf	%q\\n	a'b\x0a
 0	'''a'\\''b'$'\\n'\x0a	
 LC_ALL=C.UTF-8	--	printf	%q\\n	a'b\x0a

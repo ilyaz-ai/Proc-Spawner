@@ -397,6 +397,46 @@ post-0.16
         the C or the C.UTF-8 locale, in a directory of fixtures (files,
         links, a fifo, a directory, their times set): no difference.
         t/programs.t, t/posix-programs.t and t/pod.t pass.
+        TODO.md: the reminder JK3 (whether to write test and [ so) goes.
+      - Three bugs of ours found when test inside Perl was compared with
+        the program of coreutils 9.4 on random lists of words (known
+        issues X126 to X128, pspawn-known-issues.md).
+        X126: -l STRING beside -nt, -ot or -ef, which the program refuses
+        ("-nt does not accept -l", status 2), was taken: test -l abc -nt
+        file compared the files abc and file.  Refused now, with the
+        program's message.
+        X127: test -N FILE compared the time of the last change and of
+        the last reading in whole seconds; a file read and then written
+        in the same second was "not modified".  Now with the fractions
+        that Time::HiRes gives, as -nt and -ot have them.
+        X128: a name that ends in a newline, of a file that is not there,
+        drew a warning of Perl's ("Unsuccessful stat on filename
+        containing newline at ... line N") on the standard error of the
+        Perl process, past the command's redirections: in test, in cd, in
+        a redirection, and once a directory of PATH for a command of
+        such a name.  That warning is off now in Proc::ShellSpawn and its
+        three modules Builtins, Large and Programs.
+        Tests: t/programs.t (eight lists of words with coreutils'
+        answers recorded, t/programs.txt: 2,314 runs; one string through
+        the shell layer for X128).
+        Checked: against the program on 30,000 random lists (seed 5): no
+        difference in status or message, but in 514 lists of the two
+        forms where the module follows POSIX and not coreutils (< and >
+        compare strings; -t before a word that is no number is false).
+        The code before the three corrections differed from the program
+        on 78 of 6,000 lists (seed 2) outside those two forms.  Against that
+        code: 1,337 of 100,000 lists differ (seed 6), 1,322 by X126 and
+        15 by X127 (-N of a file or directory written in the second in
+        which it was read), none otherwise.
+        make test: all pass (27 files, 900 tests).  make docs-check names
+        the nine parts of the documents that draw on the corpus runs
+        (large-subset-environment.md, sections 9 to 11;
+        large-subset-match-raw.md; large-subset-state.md, section 7,
+        two parts; large-subset-review.md; README.md, "How close", two
+        parts), since the four modules of the shell layer changed.  The
+        corpus runs were not made again, and those parts are not marked
+        as in line.  Nothing was run under Wine.
+        CLAUDE.md: how test and [ are laid out and checked.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
