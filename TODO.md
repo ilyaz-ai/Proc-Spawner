@@ -566,21 +566,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
    Proc::Spawner should give such children what a fork gives.
 ```
 
-<a id="my-b-x130-exec-s-redirections"></a>
-
-```text
- - X130 (doc/pspawn-known-issues.md): exec with redirections only keeps
-   them where it stands in the text's list, in { }, if or case, or last
-   in an and-or list.  In a function, eval, a dot script, a trap's
-   action, a for or while loop, before && or ||, or after ! they are
-   lost when that ends (f() { exec >log; }; f).  Both shells keep them
-   until the shell ends, or the compound command with redirections
-   around the exec.  The executor copies the context for each of those,
-   and keep_map puts the new descriptors into the copy; the fix is in
-   the accounting of the open files (hold, release: the reminder JK2
-   is about the same code).  t/posix-large.t has two TODO tests.
-```
-
 <a id="my-b-dash-t-and-the-collation-locale"></a>
 
 ```text

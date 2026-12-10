@@ -586,6 +586,47 @@ post-0.16
         expansion; one has -N ([ -N file ]), recorded as giving what bash
         gives in every environment, and the correction compares the two
         times as bash does.  The corpus runs were not made again.
+      - X130 fixed (found post-0.16, above; pspawn-known-issues.md): exec
+        with redirections only changes the shell's descriptors wherever
+        it stands: in a function, eval, a dot script, a trap's action, a
+        for or while loop, before && or ||, after !, in a condition.
+        The executor's contexts there are copies that share one table of
+        descriptors with the context they were copied from; exec changed
+        the copy's, and changes the shared one now (keep_map), so that
+        f() { exec >log; }; f; echo x writes x into log.  The comparison
+        with the shells showed a second fault of the same code: a command
+        with redirections has a table of its own, and every descriptor
+        of an exec inside it was gone when it ended ({ exec 3>f; } >g;
+        echo x >&3 failed; so did f >g and eval '...' >g).  Both shells
+        put back only the descriptors that the command's own
+        redirections set, with whatever exec did to them; any other
+        one stays as exec left it.  So now: a context knows the context
+        that holds its table (owner), a command's context which
+        descriptors its redirections set (ownfd) and the holder of the
+        table around it (outer), and exec's change of a descriptor goes
+        outward from table to table until one whose redirections set
+        that descriptor.
+        Compared with dash and bash on 61 forms, each in a directory of
+        its own, by status, output, messages and the files left: 59 as
+        dash (bash differs there from dash only by its status 1 for
+        dash's 2 after a failed redirection), 2 are command exec, which
+        the parser refuses.  Random strings of builtin commands
+        against the modules before (the tool of the builtins' rewrite,
+        above; exec with redirections is among its commands, functions,
+        loops, eval and traps among its contexts): of 6,000 strings
+        (seeds 1 and 2) 31 differ, each with an exec in one of the
+        places named; the others give the same.  2,500 single commands
+        by dash and by ShellSpawn (seed 3): the 184 that differ are the
+        same before and after.
+        t/posix-large.t: the two TODO tests pass, 8 more (10 of X130).
+        make docs-check named the nine parts that draw on the corpus
+        runs: marked in line.  Of the 45,501 samples of the corpus 10
+        hold an exec with redirections only; 8 have it in the text's own
+        list or in a string that no shell of the run reads, 1 is refused
+        by the parser (> >(...)), and in NB:9686 it stands before && in a
+        subshell, where it fails in every run (descriptor 3 is not
+        open); with descriptor 3 open the modules before and these give
+        the same there too.  The corpus runs were not made again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

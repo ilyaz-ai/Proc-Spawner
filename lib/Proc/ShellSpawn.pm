@@ -154,10 +154,18 @@ sub open_end {  # an end on a file, or undef with $!
 #   loops => [ { brk => K, cont => K, scope => [contexts] }, ... ] of the enclosing loops
 #   shell => { exit => K, scope => [contexts] } for exit
 #   held  => 1 if this context holds its map's ends; released by release_ctx, once
+#   owner => the context that holds this map: this one, or the one that this is a copy of.  The copies made for a
+#            function's call, a loop, a condition, eval's text, a trap's action share the map, so that exec's
+#            redirections there are those of the whole shell (keep_map)
+#   outer, ownfd: in a context made for a command's redirections ({ ...; } >f, f >f): the owner of the map around that
+#            command, and the fds that the redirections set, which go back when the command ends; any other fd that an
+#            exec in the command changes is changed in outer's map too
 my %LIVE;   # each shell (context) not ended yet, weakly: a job's shell is released once its last process has started
 sub derive {    # a context with its own map, which it holds
   my ($c, $map, %o) = @_;
-  my $d = { %$c, map => $map, held => 1, released => 0, root => !!$o{shell}, late => 0 };
+  my $d = { %$c, map => $map, held => 1, released => 0, root => !!$o{shell}, late => 0, outer => undef, ownfd => undef };
+  weaken($d->{owner} = $d);
+  unless ($o{shell}) { weaken($d->{outer} = $c->{owner}); $d->{ownfd} = { map +($_ => 1), fds_changed($map, $c->{map}) } }
   if (my $k = $o{shell}) {   # a new shell: copies of the state; exit and loops start afresh;
     my $sh = $c->{sh};        # leaving it releases every context made in it [XCU 2.13]
     $d->{sh} = { %$sh, main => $sh->{main} // $sh, vars => { %{$sh->{vars}} }, exp => { %{$sh->{exp}} }, args => [@{$sh->{args}}],
@@ -539,13 +547,22 @@ sub strict_name {   # X4 (Q1, run's option redir_strict): a redirection's file n
       $name .= $v; $more->() }) },
     sub { $k->($bad || $unq && $name eq '' ? undef : $name) }) }
 
-sub keep_map {   # exec's redirections: the map $m (made by redirect, with the ends @$opened) is the context's own from now on [XCU exec]
-  my ($c, $m, $opened) = @_;
-  hold($_) for grep defined, values %$m; release($_) for @$opened;
-  my $old = $c->{held} && !$c->{released} ? $c->{map} : {};
-  $c->{map} = $m; release($_) for grep defined, values %$old;
-  push @{$c->{shell}{scope}}, $c unless $c->{held};   # released when the shell ends
-  @$c{qw(held released)} = (1, 0) }
+sub fds_changed { my ($new, $old) = @_; grep !exists $old->{$_} || ($new->{$_} // 0) != ($old->{$_} // 0), keys %$new }
+sub keep_map {   # exec's redirections: what the map $m (made by redirect, with the ends @$opened) changes is the shell's from now on.
+  # The changes go into the map of the context's owner, in place: every context that shares the map has them, also the one
+  # that called the function, runs the loop or the and-or list, or evaluated the text that the exec stands in (X130, post-0.16:
+  # until then they went into the copy made for that, and were lost with it).  The owner may be a command with redirections
+  # around the exec: a descriptor that those set stays changed until that command ends, as in both shells; any other one
+  # is changed in the map around the command as well ({ exec 3>f; } >g leaves descriptor 3 open) [XCU 2.15 exec]
+  my ($c, $m, $opened) = @_; my (@new, @old);
+  for my $fd (fds_changed($m, $c->{map})) {
+    for (my $o = $c->{owner}; $o; $o = $o->{ownfd}{$fd} ? undef : $o->{outer}) {
+      unless ($o->{held} && !$o->{released}) {   # the string's own context, which held nothing so far (or one whose holds
+        hold($_) for values %{$o->{map}};        # are gone: its last process has started, and a trap's action runs after
+        push @{$o->{shell}{scope}}, $o unless $o->{held};   # that): it holds its map from now on, released when the shell ends
+        @$o{qw(held released)} = (1, 0) }
+      push @old, $o->{map}{$fd}; push @new, $o->{map}{$fd} = $m->{$fd} } }
+  hold($_) for @new; release($_) for @old, @$opened }   # (every hold before the first release: an end may move between fds)
 
 # Runs $body->(CONTEXT, K2) with @$redirs applied, then $k->(STATUS); status 2 if they fail. [XCU 2.8.1, 2.9.4]
 sub with_redirs {
@@ -1371,6 +1388,7 @@ sub run {
   $sh->{vars}{PATH} = $PATH0 unless $WIN || exists $env{PATH};   # X6: not exported, as in both shells
   $sh->{hash} = path_hash($sh);   # [XCU hash]
   my $c = { sh => $sh, loops => [], map => { map +($_ => is_open($_) ? own_fd($_) : undef), 0 .. 2 } };
+  weaken($c->{owner} = $c);
   my $scope = []; $c->{shell} = { scope => $scope, exit => shell_exit($c, $scope, sub { $st //= shift }) };
   $sh->{die} = sub { $st //= shift };   # kill ... $$ (Proc::ShellSpawn::Large::b_kill): the whole string ends
   local %TRAPSAVE = (); $SIGNALLED = undef;   # signals the trap builtin changed: put back afterwards

@@ -258,11 +258,20 @@ SKIP: { skip 'the program kill is needed', 2 unless $KILL;
 check('X132: set - from an expansion', 'v=-; set a b; set $v; echo no', "${A4}'set -' is not supported\n", 248);
 check('X132: set + ARG from an expansion', 'v=+; set $v q; echo no', "${A4}'set +' is not supported\n", 248);
 check('X132: - after an operand is an operand', 'set a -; echo "$#:$2"; set -- - a; echo "$#:$1"', "2:-\n2:-\n", 0);
-# X130 (open). XCU 2.15 exec: "any redirections ... shall be made in the current shell execution environment": also when
-# exec stands in a function, eval, a loop or an and-or list (ShellSpawn loses them when that ends)
+# X130. XCU 2.15 exec: "any redirections ... shall be made in the current shell execution environment": also when exec
+# stands in a function, eval, a dot script, a trap's action, a loop or an and-or list (ShellSpawn lost them when that ended)
 check('X130: exec\'s redirections where they last', '{ exec >o1; }; echo a; if :; then exec >o2; fi; echo b; echo "[$(cat o1)|$(cat o2)]" >&2', "[a|b]\n", 0);
-TODO: { local $TODO = 'X130: open';
-  check('X130: exec in a function', 'f() { exec >o3; }; f; echo x; echo "[$(cat o3)]" >&2', "[x]\n", 0);
-  check('X130: exec in a loop, in eval, in an and-or list', q{for i in 1; do exec >o4; done; echo a; eval 'exec >o5'; echo b; exec >o6 && echo c; echo "[$(cat o4)|$(cat o5)|$(cat o6)]" >&2}, "[a|b|c]\n", 0) }
+check('X130: exec in a function', 'f() { exec >o3; }; f; echo x; echo "[$(cat o3)]" >&2', "[x]\n", 0);
+check('X130: exec in a loop, in eval, in an and-or list', q{for i in 1; do exec >o4; done; echo a; eval 'exec >o5'; echo b; exec >o6 && echo c; echo "[$(cat o4)|$(cat o5)|$(cat o6)]" >&2}, "[a|b|c]\n", 0);
+check('X130: exec after !, in a condition, in a trap\'s action', q{! exec 3>o7; if exec 4>o8; then echo a >&3; fi; trap 'exec 5>o9' USR1; kill -USR1 $$; echo b >&4; echo c >&5; echo "[$(cat o7)|$(cat o8)|$(cat o9)]"}, "[a|b|c]\n", 0);
+{ put_file('s130', "exec 3>o10\n");
+  check('X130: exec in a dot script that a function runs', 'f() { . ./s130; }; f; echo a >&3; echo "[$(cat o10)]"', "[a]\n", 0) }
+# The redirections of a command around the exec: the descriptors that they set go back when the command ends, with what
+# exec did to them; another descriptor stays as exec left it (both shells)
+check('X130: a descriptor that the command\'s redirections set goes back', 'f() { exec >o11; echo a; }; f >o12; echo b; { exec >o13; echo c; } >o14; echo d; echo "[$(cat o11)|$(cat o12)|$(cat o13)|$(cat o14)]"', "b\nd\n[a||c|]\n", 0);
+check('X130: another descriptor stays', q{{ exec 3>o15; } >o16; echo a >&3; f() { exec 4>o17; }; f >o16; echo b >&4; eval 'exec 5>o18' >o16; echo c >&5; echo "[$(cat o15)|$(cat o17)|$(cat o18)|$(cat o16)]"}, "[a|b|c|]\n", 0);
+check('X130: through two commands with redirections', 'exec 3>o19; { { exec 3>o20 4>o21; echo in >&3; } 4>o22; echo mid >&4; } 3>o23; echo x >&3; echo "[$(cat o19)|$(cat o20)|$(cat o21)|$(cat o22)|$(cat o23)]"', "sh: 4: Bad file descriptor\n[x|in|||]\n", 0);
+check('X130: a descriptor closed by exec in a function', 'exec 3>o24; f() { exec 3>&-; }; f; echo x >&3; echo "st=$?"', "sh: 3: Bad file descriptor\nst=2\n", 0);
+check('X130: exec in a function inside a pipeline: the pipe is closed with its shell', 'f() { exec 3>&1 >o25; }; { f; echo a; echo b >&3; } | cat; echo "[$(cat o25)]"', "b\n[a]\n", 0);
 
 done_testing;
