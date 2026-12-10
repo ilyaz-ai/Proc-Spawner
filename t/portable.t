@@ -79,6 +79,12 @@ my @WINONLY = (
   [q{cd '\\\\.\C:\windows' && test -d system32 && echo yes}, 'yes|<0>', 'a relative name in a test, under a UNC name'],
   [q{cd '\\\\.\C:\windows' && perl -e 'print(-d(q(system32))?q(yes):q(no))'}, 'yes<0>', 'a child starts in the UNC directory'],
     # (no " in the argument: Perl's own spawn, system1, drops it, and splits the argument at blanks; a ❰BUG❱ in Perl)
+  # X124 (post-0.16): test's /dev/stdin, /dev/fd/N, /proc/self/fd/N are the command's descriptors, as in Cygwin, MSYS2
+  # and Git for Windows, whose programs stand in for coreutils' there (before: no such file, status 1 for all)
+  [q{echo x >f; test -f /dev/stdin <f; echo $?; test -s /dev/fd/0 <f; echo $?; test -c /dev/stdin <f; echo $?}, '0|0|1|<0>', 'test -f, -s, -c on /dev/stdin and /dev/fd/0, a file'],
+  [q{echo x >f; test -e /dev/fd/7; echo $?; test -e /dev/fd/7 7<f; echo $?; test -e /proc/self/fd/0 <f; echo $?}, '1|0|0|<0>', 'test -e /dev/fd/7 without and with 7<f; /proc/self/fd/0'],
+  [q{echo x >f; test /dev/stdin -ef f <f; echo $?; test -h /dev/stdin; echo $?; test -h /dev/fd/7; echo $?}, '0|0|1|<0>', 'test /dev/stdin -ef f; -h on /dev/stdin (a link, as in Cygwin) and on /dev/fd/7 (not open)'],
+  [q{echo x | { test -p /dev/stdin; echo $?; }}, '0|<0>', 'test -p /dev/stdin in a pipeline'],
 );
 if ($WIN) {   # sh as Perl (SH1): Windows has no sh, so auto (the default of PROC_SHELLSPAWN_SH) runs it with ShellSpawn
   push @WINONLY, [q{sh -c 'exit 7'; echo st=$?}, 'st=7|<0>', 'sh -c: as Perl'],

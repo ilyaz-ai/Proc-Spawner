@@ -288,8 +288,9 @@ our $BEYOND;   # of [: its ], which stands past the last word, where coreutils' 
 our $CMDENV;   # the command's environment: the locale of the messages' quotes and of < and >
 our $OPT;      # OPT: cwd, isatty, fd
 
-# The unary primaries of a file, OP => code(PATH), true or false.  PATH is what path() makes of the operand; the file is
-# the one that the name leads to through symbolic links (but for -h and -L), and one that is not there gives false.
+# The unary primaries of a file, OP => code(FILE), true or false.  FILE is what target() finds for the operand: a name,
+# or a handle on the command's descriptor (X124); Perl's file tests take either.  The file is the one that a name leads
+# to through symbolic links (but for -h and -L), and one that is not there gives false.
 # Where Perl has an operator of the same letter and meaning, it is used.
 my %OF_FILE = (
   '-b' => sub { -b $_[0] },   '-c' => sub { -c $_[0] },   '-d' => sub { -d $_[0] },
@@ -306,14 +307,15 @@ my %OF_FILE = (
   '-u' => sub { -u $_[0] },
 );
 # The unary primaries, OP => code(OPERAND), true or false: of a string, of a descriptor's number, and those of a file.
-# For the last, path() finds the file from the operand; where it finds none (undef: a name such as /dev/fd/7 that the
-# command has no descriptor for, X124), the primary is false.
+# For the last, target() finds the file from the operand; where it finds none (a name such as /dev/fd/7 that the
+# command has no descriptor for, X124), the primary is false, and for -h and -L it may give the answer itself.
 my %UNARY = (
   '-n' => sub { length shift },    # [XCU test -n]
   '-t' => \&is_tty,
   '-z' => sub { !length shift },   # [XCU test -z]
   (map { my ($test, $nofollow) = ($OF_FILE{$_}, $_ eq '-h' || $_ eq '-L');
-         ($_ => sub { my $f = path(shift, $nofollow); defined $f && $test->($f) }) } keys %OF_FILE),
+         ($_ => sub { my ($how, $t) = target(shift, $nofollow) or return 0; $how eq 'link' ? $t : $test->($t) }) }
+     keys %OF_FILE),
 );
 
 # The binary primaries, OP => code(LEFT, RIGHT), true or false.  Those of two integers are made from %INTEGER: int_of
@@ -329,9 +331,9 @@ my %BINARY = (
   '!='  => sub { $_[0] ne $_[1] },                           # [XCU test]
   '<'   => sub { collate(@_, $CMDENV) < 0 },                 # [XCU test] < > "in the current locale"
   '>'   => sub { collate(@_, $CMDENV) > 0 },
-  '-ef' => sub { my ($x, $y) = map path($_), @_; defined $x && defined $y && files_eq($x, $y) },   # [XCU test -ef]
-  '-nt' => sub { newer(map path($_), @_) },                  # [XCU test -nt -ot]
-  '-ot' => sub { newer(map path($_), reverse @_) },
+  '-ef' => sub { my ($x, $y) = map looked_at($_), @_; defined $x && defined $y && files_eq($x, $y) },   # [XCU test -ef]
+  '-nt' => sub { newer(map looked_at($_), @_) },                  # [XCU test -nt -ot]
+  '-ot' => sub { newer(map looked_at($_), reverse @_) },
   (map { my $cmp = $INTEGER{$_}; ($_ => sub { $cmp->(map int_of($_), @_) }) } keys %INTEGER),   # [XCU test]
 );
 
@@ -420,20 +422,51 @@ sub is_tty { my $s = shift;   # -t: is the descriptor of that number a terminal?
   my ($d) = $s =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ or return 0;
   $d = $d =~ /^[-+]?0*[0-9]{1,18}\z/ ? 0 + $d : big($d);
   $d >= 0 && $d <= 2147483647 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
-sub path {   # the file name to look at: relative to OPT's cwd; one that names a descriptor, the file the command has there
-  # (X124, post-0.16): OPT's fd gives the descriptor of this process that holds it, and the name becomes /dev/fd/THAT
-  # with the rest of the name after it; undef: the command has no such descriptor, so there is no such file.  Without
-  # fd: this process's own descriptors.  $nofollow (-h, -L): /dev/stdin itself is the link in /dev, the same for
-  # every process, and stays as it is
-  my ($f, $nofollow) = @_;
-  $f = "$OPT->{cwd}/$f" if defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f);
-  my ($n, $rest) = $OPT->{fd} ? fd_named($f, $nofollow) : () or return $f;
-  my $d = $OPT->{fd}->($n); defined $d ? "/dev/fd/$d$rest" : undef }
-sub fd_named {   # the descriptor that a file name names in the process that looks it up, and the rest of the name; or ()
-  my ($f, $nofollow) = @_;
+sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
+# X124 (post-0.16): a name that names a descriptor of the process that looks at it (/dev/stdin, /dev/fd/N, ...) is
+# looked at as the program would see it: the command's descriptor, which OPT's fd gives (the descriptor of this process
+# that holds it; undef: the command has none such), not this process's own.  Which names do so is the system's affair,
+# found once by trying (fd_dirs); on Windows, as in Cygwin, MSYS2 and Git for Windows, whose programs stand in there.
+my @FDDIR = ('/dev/fd', '/proc/self/fd', '/proc/thread-self/fd');
+my $FDDIRS;   # { DIR => [ENTRIES_ARE_LINKS] } for the DIRs of @FDDIR whose entry N is descriptor N of the looking process
+sub fd_dirs {   # (a pipe's descriptor K: DIR/K is the pipe; Linux: with /proc mounted; elsewhere maybe none)
+  return $FDDIRS if $FDDIRS;
+  return $FDDIRS = { map +($_ => [1]), @FDDIR } if $^O eq 'MSWin32';   # (Cygwin's are links)
+  my %d; if (pipe my $r, my $w) {
+    my ($k, @p) = (fileno $r, stat $r);
+    for my $d (@FDDIR) { my @s = stat "$d/$k"; $d{$d} = [-l "$d/$k" ? 1 : 0] if @s && $s[0] == $p[0] && $s[1] == $p[1] } }
+  $FDDIRS = \%d }
+sub fd_named {   # the descriptor that the name $f names in the looking process, the rest of the name after it, and
+  # the directory that holds it (undef for /dev/stdin, /dev/stdout, /dev/stderr); () if it names none on this system.
+  # /dev/stdin and the like do so where they are a link into such a directory (Linux: /proc/self/fd/0; macOS and
+  # FreeBSD: fd/0, so with FreeBSD's fdescfs only); on Windows always
+  my $f = shift; my $dirs = fd_dirs();
   if ($f =~ m{\A/+dev/+std(in|out|err)(/.*)?\z}s) {
-    return $nofollow && !defined $2 ? () : ({ in => 0, out => 1, err => 2 }->{$1}, $2 // '') }
-  $f =~ m{\A/+(?:dev/+fd|proc/+(?:self|thread-self)/+fd)/+(0|[1-9][0-9]*)(/.*)?\z}s ? ($1, $2 // '') : () }
+    my ($n, $rest) = ({ in => 0, out => 1, err => 2 }->{$1}, $2 // '');
+    return ($n, $rest, undef) if $^O eq 'MSWin32';
+    my ($t, $i) = ("/dev/std$1", 0);   # the link's target, followed (at most 8 links)
+    while ($i++ < 8 and defined(my $l = readlink $t)) {
+      $t = $l =~ m{^/} ? $l : ($t =~ s{[^/]*\z}{}r) . $l;
+      for my $d (keys %$dirs) { return ($1, $rest, undef) if $t =~ m{\A\Q$d\E/+(0|[1-9][0-9]*)\z} } }
+    return () }
+  for my $d (sort keys %$dirs) {
+    (my $p = $d) =~ s{/}{/+}g;
+    return ($1, $2 // '', $d) if $f =~ m{\A/*$p/+(0|[1-9][0-9]*)(/.*)?\z}s }
+  () }
+sub target {   # what test looks at for the operand $f ($nofollow: for -h and -L): (path => NAME); (fd => HANDLE, a
+  # duplicate of the command's descriptor: Perl's file tests on it, as on a name); (link => TRUE OR FALSE); or (): no
+  # such file
+  my ($f, $nofollow) = @_; $f = path($f);
+  my ($n, $rest, $dir) = $OPT->{fd} ? fd_named($f) : () or return (path => $f);
+  my $d = $OPT->{fd}->($n);
+  if ($rest eq '') {
+    if ($nofollow) {   # /dev/stdin itself: the link there, as for any process; DIR/N: an entry while N is open
+      return defined $dir ? (link => defined $d && fd_dirs()->{$dir}[0]) : $^O eq 'MSWin32' ? (link => 1) : (path => $f) }
+    defined $d or return (); open my $h, '<&', $d or return (); return (fd => $h) }
+  # a name under the descriptor (a directory): through a directory of this process's own (none on Windows)
+  defined $d && $^O ne 'MSWin32' or return ();
+  ($dir) = grep defined, $dir, (sort keys %{fd_dirs()})[0]; defined $dir ? (path => "$dir/$d$rest") : () }
+sub looked_at { my ($how, $t) = target(shift); $how ? $t : undef }   # a binary primary's file: a name, a handle (X124), or undef
 sub stat_hires {   # stat, the times with their fractions where Time::HiRes gives them (X128: -N compared whole seconds)
   my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s ? @s : stat $_[0] }
 sub mtime { my $f = shift; defined $f or return undef; my @s = stat_hires($f); @s ? $s[9] : undef }   # (undef: no such file, X124)
@@ -567,17 +600,24 @@ for C<test -t FD>; it returns true for a terminal.  So the caller can answer
 for the command's descriptor; without it the answer is for the Perl
 process's descriptor of that number.
 C<< fd => CODE >>: called as C<< CODE->(FD) >>, with a descriptor's number,
-when C<test> looks at a file whose name names one of the descriptors of the
-process that looks: C</dev/stdin>, C</dev/stdout>, C</dev/stderr>,
-C</dev/fd/FD>, C</proc/self/fd/FD>, C</proc/thread-self/fd/FD>, or a name
-under one of them.  It returns the descriptor of the Perl process that holds
-what the command has as FD, or C<undef> if the command has no such
-descriptor (then there is no such file).  So C<test -d /dev/stdin> answers
-for the command's standard input, as the program would for its own; without
-C<fd> the answer is for the Perl process's.  (C<-h> and C<-L> on
-C</dev/stdin> itself look at that name in F</dev>, the same for every
-process.)  The names are then looked up under F</dev/fd>, so C<fd> serves
-where that directory holds every open descriptor, as on Linux.
+when C<test> looks at a file whose name names descriptor FD of the process
+that looks: C</dev/stdin>, C</dev/stdout>, C</dev/stderr>, C</dev/fd/FD>,
+C</proc/self/fd/FD>, C</proc/thread-self/fd/FD>, or a name under one of them.
+It returns the descriptor of the Perl process that holds what the command has
+as FD, or C<undef> if the command has no such descriptor (then there is no
+such file).  So C<test -d /dev/stdin> answers for the command's standard
+input, as the program would for its own; without C<fd> the answer is for the
+Perl process's.  The file is looked at through a duplicate of that descriptor
+(a name under it, through F</dev/fd/N> or the like of the Perl process).
+Which of these names name a descriptor is the system's affair, and is found
+once, by trying: a directory such as F</dev/fd> does if its entry N is the
+looking process's descriptor N (on Linux: where F</proc> is mounted), and
+C</dev/stdin> and the like do if they are links into such a directory.
+Where a name names none (no F</proc>, a F</dev/fd> of device nodes), it is
+looked at as it is, as the program would.  On Windows all of them name
+descriptors, as in Cygwin, MSYS2 and Git for Windows, whose programs stand in
+for coreutils' there.  C<-h> and C<-L> on C</dev/stdin> itself look at that
+name, the same for every process (on Windows: a link, as there).
 C<< echo => 'coreutils' | 'dash' | 'bash' >>: whose C<echo> to be:
 C<coreutils> (the default), which heeds C<POSIXLY_CORRECT>; or the built-in
 command of dash 0.5.12 or of bash 5.2.21, which do not.

@@ -397,6 +397,36 @@ post-0.16
         bash's $LINENO is the line where the word ends, ShellSpawn's the
         line where the command starts (echo "a $LINENO \ on line 2,
         c" on line 4: bash a 4, ShellSpawn a 2).  The rule is "as bash".
+      - X124's fix done again.  The first looked a descriptor's name up
+        under /dev/fd/ of the Perl process: right only where /dev/fd is
+        as on Linux with /proc, and on Windows nothing changed.  Now the
+        command's file is looked at through a duplicate of its
+        descriptor, with Perl's own file tests, which need no path; and
+        which names name a descriptor is the system's affair, found once
+        by trying with a pipe (a directory such as /dev/fd whose entry K
+        is descriptor K; /dev/stdin and the like where they are links
+        into one).  Where a name names none, it is looked at as it is,
+        as the program does.  On Windows all of them name descriptors,
+        as in Cygwin, MSYS2 and Git for Windows; for test -ef there,
+        Proc::Spawner::__win_same_file takes a reference to a
+        descriptor's number as well as a name (Spawner.xs), and
+        ShellSpawn's files_eq a filehandle.  The option fd's POD says
+        all this.
+        Checked against dash and coreutils' test program: 28 forms, all
+        the same, on Linux as it is, with /proc hidden, with a /dev
+        without stdin and fd, and with a /dev laid out as FreeBSD's
+        without fdescfs (stdin a link to fd/0, a device node).  Under
+        Wine (Strawberry Perl 5.38.2.2, built with its own gcc and
+        gmake): t/programs.t, t/portable.t and t/windows.t pass; 4 new
+        lines of t/portable.t (10 forms) give what they expect, and gave
+        1 (no such file) for all 10 without fd.  Not checked: real
+        Windows, and MSYS2's own test.  Tests: t/programs.t's block
+        rewritten (13 tests; which run depends on the system), the 4
+        Windows lines of t/portable.t.  Run on Linux: t/programs.t,
+        t/posix-programs.t, t/dash.t, t/pod.t, t/portable.t
+        (PORTABLE_TESTING=1), and t/programs.t with /proc hidden: all
+        pass.  make docs-check named the same nine parts as before:
+        marked in line, for the same reason.
       - Proc::ShellSpawn::Programs: test and [ written the way of Perl, as
         a trial; nothing that they return has changed.  Their subs
         followed test.c of coreutils 9.4 one for one (posixtest, expr,
@@ -465,9 +495,10 @@ post-0.16
         (large-subset-environment.md, sections 9 to 11;
         large-subset-match-raw.md; large-subset-state.md, section 7,
         two parts; large-subset-review.md; README.md, "How close", two
-        parts), since the four modules of the shell layer changed.  The
-        corpus runs were not made again, and those parts are not marked
-        as in line.  Nothing was run under Wine.
+        parts), since the four modules of the shell layer changed.  They
+        are marked in line with the last item of this work, below, which
+        says why; the corpus runs were not made again.  Nothing was run
+        under Wine.
         CLAUDE.md: how test and [ are laid out and checked.
       - The other builtins worked over for their readers, as the large
         parser and test were; nothing that they do has changed.  They
@@ -531,18 +562,30 @@ post-0.16
         run time too now (status 248).
         Tests: t/posix-large.t (5 tests, and the 3 of X130).
       - test and [ written the way of Perl, brought together with the fix
-        of X124 (the names of a descriptor, above): the primaries of a
-        file are a table of their own (%OF_FILE: the operator, and its
-        code for a path), and %UNARY wraps each of them with path(),
-        which says "no such file" for a descriptor that the command does
-        not have; -ef and the files' times take that answer too.  The
+        of X124 in its two versions (the names of a descriptor, above):
+        the primaries of a file are a table of their own (%OF_FILE: the
+        operator, and its code for a file, which is a name or a handle on
+        the command's descriptor), and %UNARY wraps each of them with
+        target(), which finds the file for the operand or says that there
+        is none; -ef and the files' times take what it finds too.  The
         three bugs found beside coreutils have the numbers X127 to X129
-        (X126 is the $LINENO of a quoted word over lines, above).
-        Checked again after it: t/programs.t with the tests of X124;
-        against the program of coreutils 9.4 on 30,000 random lists
-        (seed 7): no difference outside the two forms of POSIX; against
-        the code with X124's fix alone, 1,345 of 100,000 lists differ
-        (seed 8): 1,334 by X127 and 11 by X128.
+        (X126 is the $LINENO of a quoted word over lines, above).  A blank
+        line that cut the table of the fixed known issues in two after
+        X124's row is gone.
+        Checked after it: make test, all pass (27 files, 921 tests);
+        test against the program of coreutils 9.4 on 30,000 random lists
+        (seed 9): no difference outside the two forms of POSIX; against
+        the code with X124's fix alone, 1,371 of 100,000 lists differ
+        (seed 10): 1,355 by X127 and 16 by X128.
+        make docs-check named the nine parts that draw on the corpus
+        runs, for the four changed modules: marked in line.  What the
+        modules do is what they did but for the corrections (the
+        comparisons above), and of the 45,501 samples of the corpus none
+        has -l beside -nt, -ot or -ef, a name ending in a newline, kill
+        with $$ and another process ID, or set with a first word from an
+        expansion; one has -N ([ -N file ]), recorded as giving what bash
+        gives in every environment, and the correction compares the two
+        times as bash does.  The corpus runs were not made again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
