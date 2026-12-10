@@ -266,6 +266,84 @@ post-0.16
         pass (27 files, 899 tests).  make docs-check: the three parts it
         named for the parser are in line.  The corpus runs were not made
         again.
+      - A bug of ours in the large parser (known issue X123,
+        pspawn-known-issues.md).  echo {$(echo x),y}, echo {`echo x`,y},
+        echo {"a b",c} and echo {a\ b,c} were taken with the braces as
+        text.  dash prints them so ({x,y}, {a b,c}); bash expands the
+        braces (x y, a b c), and where the two differ so, the string is
+        to be refused.  A '{' is literal text where no brace expansion
+        can start; one of the parser's two tests for that, "no '}'
+        follows in the word", looked for the '}' only up to the first
+        blank or operator character, quoted or not, and the '(' of a '$('
+        counted as one.  By that test a '{' is literal now only if its
+        word ends before any '}', quote, backslash, backquote or '$(';
+        any other '{' that the first test does not pass is refused
+        (unquoted '{').
+        Tests LS:348 to LS:351 (t/parser/large-subset-tests.pl; the
+        record of the shells' verdicts has their four lines).  The
+        parsers' test strings are 1,145 now (README.md, test-pools.md).
+        Checked, against the parsers before the change: the large parser
+        differs on 339 of 104,580 comparisons (the 1,145 test strings and
+        100,000 random strings with random sets of the options,
+        parsercmp.pl, seed 9): 73 were taken and are refused now; 266
+        were refused for another reason further on and are refused for
+        the '{' now, so that their message and position change; none
+        otherwise (small and middle: no difference).  It differs on none
+        of 100,000 random commands of builtins (builtincmp.pl, seed 10)
+        and on no sample of the corpus (45,501), and the stored scan
+        parsed again is the same byte for byte.  So the parse results
+        hold; the new digest is
+        73d0f74382d71295eee977e864636507da5cc3b81ec5a8ef5be33ed87ba1b151
+        (large-subset-state.md, section 3, and its .html).  The compiled
+        code (perl -MO=Deparse) differs in the line of that test alone;
+        the comments changed too (the next item).  make test: all pass
+        (27 files, 899 tests).  make docs-check: the three parts it
+        named for the parser are in line (the part of
+        large-subset-review.md is marked so, as every sample's tree is
+        the one it was).  The corpus runs were not made again.
+        Not looked at: large-subset-features.pl, which names the forms
+        where dash and bash differ, names none for LS:348 and LS:350 (it
+        does not know braces around a substitution either); whether it
+        judges a sample of the corpus wrongly for that is open.
+      - Proc::ShellSubset::Large read by two readers without context, as
+        a trial of the new layout against the old one.  One had the file
+        as it was before it was written anew, the other the new file,
+        both with the two smaller parsers.  Each answered the same twelve
+        questions of an audit by reading alone, running nothing: how
+        often the option check's callback is called; the variables that a
+        parse keeps; everything of the smaller parsers that is replaced;
+        whether cd -- /tmp, umask -S 022 and other strings are taken, and
+        which lines decide; where a comment and the code disagree.  The
+        reference answers were written before the reports.
+        Both readers answered all twelve as the reference has it, each
+        for its own file.  So the trial does not show that the new layout
+        gives more correct answers.  What each named as hard to audit
+        differs.  The old file's reader: large() as one block of local
+        settings and closures; the lists of variables with a comment away
+        from its variables; the callback called twice in one expression;
+        the check of command, with a "my ... and shift" and a chain of
+        conditions; the regex made by string surgery ($LPIECE); rule
+        names not explained.  All but the last were changed when the file
+        was written anew.  The new file's reader named five others: which
+        sub runs is told only by the three files together (the smaller
+        parsers' subs are replaced for the time of a parse); the parse
+        inside a parse (a trap's action) and what it starts from; dense
+        regexes, and tests such as @OPEN == 4; a command's checks in
+        several places (l_simple, %CHK, %TREECHK, the subs b_..., the
+        other parsers); rule names that point to documents.  The first
+        two stand as they were.  For the other three the comments say
+        more now: what @OPEN == 1 and @OPEN == 4 mean; a paragraph on
+        where a command with a literal name is decided, in the order of
+        the decisions; in the header, which document and section defines
+        each family of rule names.
+        Comments that the readers found at odds with the code, corrected:
+        cd takes '--' only after an option (the comment had
+        cd [-L | -P | -e]... [--] [DIR]); "each replacement is a sub
+        named l_..." (xc and dots, which only check, are replaced by subs
+        that do nothing); %REGBI was called "the regular builtins of
+        %OWN" (alias, unalias and command are not among them).  One
+        detail of an answer, that {$(x)} is refused, was run and was not
+        so: the runs around it showed X123 (the item before this one).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
