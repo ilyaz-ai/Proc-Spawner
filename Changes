@@ -365,6 +365,38 @@ post-0.16
         coreutils' 59), mostly in branches for other shells; two of
         coreutils' edits change what its config.log holds.  Only the
         known issues changed; no test was run again.
+      - Proc::ShellSpawn::Programs: test and [ written the way of Perl, as
+        a trial; nothing that they return has changed.  Their subs
+        followed test.c of coreutils 9.4 one for one (posixtest, expr,
+        and, term, unary_operator, binary_operator, advance, beyond).
+        Now each primary is an entry of a table, the operator with its
+        code (%UNARY, 22 entries; %BINARY, 14, the six of integers made
+        from %INTEGER).  Before, the names stood in two lists and the
+        code in two chains of tests by name, which had to agree; and each
+        test of a file made a table of 17 results to take one of them.
+        What one run keeps (the words not read yet, and four more) has a
+        line a variable that says what it holds.  One sub gives the next
+        word, or the message "missing argument after" when there is none
+        (peek); four places tested for the end.  "!" before N words and
+        "( )" around N words are subs (negated, inside); they were
+        written next_word() && !posix(2) and
+        (shift @W, posix(1), shift @W)[1].
+        The order of the decisions is test.c's as before: the rules by
+        the number of words, then the expression (expr, and_, term).
+        coreutils' messages and its oddities are that order.  An example:
+        in test '(' -l -a = ')' z the ')' is read as the right word of
+        '=', and the message is "')' expected, found 'z'".
+        In numbers, the part of test and [: code lines 92 -> 119 (the
+        tables have a line for one entry or three), code characters
+        4,006 -> 4,205, lines over 132 columns 3 -> 0.  100,000 calls of
+        each of eight common forms: 3.3 -> 2.2 s; of [ -f FILE ] alone
+        0.56 -> 0.21 s.
+        Checked: all that test returns, against the code before, on
+        400,000 random lists of words (seeds 1 to 4; of the first 100,000
+        lists 16,127 are true, 16,564 false and 67,309 an error), each in
+        the C or the C.UTF-8 locale, in a directory of fixtures (files,
+        links, a fifo, a directory, their times set): no difference.
+        t/programs.t, t/posix-programs.t and t/pod.t pass.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
