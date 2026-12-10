@@ -388,6 +388,15 @@ post-0.16
         named nine parts for the two changed files: marked in line, since
         no sample of the corpus (45,501) has test or [ with one of these
         names; the corpus runs were not made again.
+        After the change: make test in a fresh clone of main, all pass
+        (27 files, 910 tests); coreutils 9.12's configure, run by
+        ShellSpawn alone and with every shell it starts ShellSpawn too:
+        lib/config.h and config.status as under bash now.
+      - Known issue X126 (open; pspawn-known-issues.md), found in that
+        run: where a quoted word of a command goes on over a newline,
+        bash's $LINENO is the line where the word ends, ShellSpawn's the
+        line where the command starts (echo "a $LINENO \ on line 2,
+        c" on line 4: bash a 4, ShellSpawn a 2).  The rule is "as bash".
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
