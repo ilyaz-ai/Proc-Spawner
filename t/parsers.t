@@ -36,4 +36,20 @@ SKIP: { skip 'the large grammar against the shells: needs dash and bash in PATH'
       'exec umask', 'exec command -v ls', 'exec type ls', 'exec read x', 'exec set -e', 'exec exec ls', 'exec wait';
     push @bad, grep ref $p{$g}->($_) ne 'ARRAY', 'exec ls -l', 'exec echo hi', 'exec test -d /';
     ok !@bad, "$g: exec with a builtin's name refused, with a program's accepted (X56)" or diag join "\n", @bad } }
+{ # X119: which of two reasons to refuse a string is reported does not depend on Perl's order of a hash
+  for my $s ('while [ a \< b -a c ]; do kill -SIGINT 1; done', 'f() { local a=1 b=2; }; unset b a') {
+    my %got;
+    for my $seed (1 .. 8) { local $ENV{PERL_HASH_SEED} = $seed;
+      $got{qx{$^X -Ilib -MProc::ShellSubset::Large -e "print Proc::ShellSubset::Large::parse(shift)->{error}" -- "$s"}}++ }
+    is scalar(keys %got), 1, "one reason, whatever PERL_HASH_SEED is (X119): $s" or diag join "\n", sort keys %got } }
+{ # X122: the wide grammar calls the option check's callback once for a string (it called it twice where it refused)
+  require Proc::ShellSubset::Large; my $n = 0;
+  my $r = Proc::ShellSubset::Large::parse('alias a=b', check => sub { $n++; 'refused by the caller' });
+  is_deeply [$n, ref $r eq 'HASH' && $r->{error}], [1, 'refused by the caller'], "the option check's callback: called once (X122)" }
+{ # X121: a condition of trap by the number of a signal that has two names in Perl's list (on Linux 6: ABRT and IOT)
+  require Config; require Proc::ShellSubset::Large;
+  my %num; @num{split ' ', $Config::Config{sig_name}} = split ' ', $Config::Config{sig_num};
+  SKIP: { skip 'ABRT has no second name here', 1 unless defined $num{ABRT} && defined $num{IOT} && $num{ABRT} == $num{IOT};
+    is ref Proc::ShellSubset::Large::parse("trap 'echo a' $num{ABRT}; trap - $num{ABRT}"), 'ARRAY',
+      "trap by the number $num{ABRT} of ABRT, which is IOT's too (X121)" } }
 done_testing;

@@ -10,6 +10,8 @@ sub syn { my ($t, @sh) = @_; my $pid = fork // die;
   waitpid $pid, 0; $? == 0 }
 my ($bad, $n) = (0, 0);
 my %tree = (   # the whole expected tree, where acceptance alone would not show a bug
+  q~LS:346~ => q~[[[{"argv" => ["echo"," export()"]}]],[[{"export" => ["a",1]}]],[[{"argv" => ["echo"," local()"]}]],[[{"body" => {"group" => [[[{"local" => ["b",2]}]]]},"func" => "f"}]]]~,
+  q~LS:347~ => q~[[[{"argv" => ["echo"," alias()"]}]],[[{"argv" => ["alias","e=echo"]}]],[[{"argv" => ["echo","hi"]}]]]~,
   q~LS:324~ => q~[[[{"argv" => ["printf","%s|","a\tb","AA","it's","\1\177","\$'x'"]}]]]~,
   q~LS:328~ => q~[[[{"case" => "a","fall" => [0,2],"in" => [["a"],[[[{"argv" => ["echo",1]}]]],["b"],[[[{"argv" => ["echo",2]}]]],["c"],[[[{"argv" => ["echo",3]}]]]]}]]]~,
   q~LS:330~ => q~[[[{"argv" => ["set","--",[["'",""],"",["\"\$","\@"]]]}]],[[{"argv" => ["set","--",[["'",""],"",["\"\$","\@"]]]}]],[[{"argv" => ["set","--",["",["\"\$","\@"],["'",""]]]}]],[[{"argv" => ["set","--",["",["\"\$","\@"]]]}]]]~,
@@ -391,3 +393,6 @@ rej -  LS:343  command export a=1
 ok  -  LS:344  for i in 1; do (for j in 2; do break 2; done); continue 9; done
 # -p's argument in the same word as other options (corpus snippet SC:Analytics.hs:prop_checkArrayWithoutIndex11; not POSIX, as both)
 ok  -  LS:345  read -rpfoobar r
+# X120: 'NAME()' in a string or a comment defines nothing; a builtin that no function may be named after stays the builtin
+ok  -  LS:346  echo ' export()'; export a=1; echo ' local()'; f() { local b=2; }
+ok  -  LS:347  echo ' alias()'@Nalias e=echo@Ne hi

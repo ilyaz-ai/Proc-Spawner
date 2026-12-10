@@ -80,9 +80,9 @@ our %WINDOWS = (   # Windows only (EXPERIMENTAL, post-0.07): how every child is 
   new_console => 1);       # a child with none of fds 0-2 gets a console of its own (as Perl's own spawn does)
 our $WIN = $^O eq 'MSWin32';   # EXPERIMENTAL (post-0.07): no SIGCHLD, no fcntl; the loop's Windows backend (W5, post-0.10):
                                # Proc::Spawner::Loop::Win32
-our (%SIGNUM, %SIGNAME);   # signal names => numbers, and numbers => names (of several names for one number, the last in
-@SIGNUM{split ' ', $Config{sig_name}} = split ' ', $Config{sig_num};    # %Config's list); Proc::ShellSpawn::Large uses
-@SIGNAME{split ' ', $Config{sig_num}} = split ' ', $Config{sig_name};   # both (JH3, part e)
+our (%SIGNUM, %SIGNAME);   # signal names => numbers, and numbers => names (of several names for one number, the first in
+@SIGNUM{split ' ', $Config{sig_name}} = split ' ', $Config{sig_num};    # %Config's list: 6 is ABRT, not IOT; known issue
+$SIGNAME{$SIGNUM{$_}} //= $_ for split ' ', $Config{sig_name};          # X121); Proc::ShellSpawn::Large uses both (JH3, part e)
 our $DOSISH = $^O =~ /^(?:MSWin32|os2|VMS)\z/;
 our $PRIMITIVE = !$FALLBACK ? 'posix_spawn' : defined &__spawn_nowait && !$DOSISH && !$NOFORK ? 'fork' : 'system1';
 %NATIVE = $PRIMITIVE eq 'fork' ? (map +($_ => 1), grep $NATIVE{$_}, qw(rlimit sigignore nice)) : () if $FALLBACK;
@@ -1243,7 +1243,8 @@ build.  To be read only.
 =item C<%Proc::Spawner::SIGNUM>, C<%Proc::Spawner::SIGNAME>
 
 The signals that Perl knows: names (without C<SIG>) to numbers, and numbers
-to names.
+to names (where a signal has two names, as C<ABRT> and C<IOT>, the first of
+Perl's list).
 
 =item C<$Proc::Spawner::TRACE>
 

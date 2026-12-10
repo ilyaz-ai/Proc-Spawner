@@ -100,8 +100,9 @@ my (%CHK, %TREECHK);   # the checks of the builtins' arguments: filled below, in
 
 my %TS = map +($_ => 1), qw(EXIT HUP INT QUIT ABRT FPE KILL PIPE ALRM TERM USR1 USR2 STOP);   # the conditions of trap [XCU 2.15
   # trap; XSI numbers], named in any case or by their numbers here, 0 for EXIT (P6); KILL and STOP: nothing to do
-my %SIGN; { require Config; @SIGN{split ' ', $Config::Config{sig_num}} = split ' ', $Config::Config{sig_name};
-  $SIGN{0} = 'EXIT' }   # number => name
+my %SIGN = (0 => ['EXIT']);   # number => the names of that signal here (a signal may have two: 6 is ABRT and IOT)
+{ require Config; my @num = split ' ', $Config::Config{sig_num}; my @name = split ' ', $Config::Config{sig_name};
+  push @{$SIGN{$num[$_]}}, $name[$_] for 1 .. $#num }
 my %SETO = map +($_ => 1), qw(errexit nounset noglob noclobber allexport ignoreeof notify nolog);   # set -o NAME; the last
   # three do nothing (P6) [XCU 2.15 set -o; pipefail, monitor, vi, ...: subset: refused]
 
@@ -147,7 +148,7 @@ sub treecheck {   # the tree $t, parsed by either grammar with the options %$o: 
     my $av = $x->{argv};
     if (ref $av eq 'ARRAY' && @$av && !ref $$av[0] && !$x->{fn} and my $chk = $TREECHK{$$av[0]}) {
       my $why = $chk->(@$av[1 .. $#$av]); return $why if $why }
-    push @todo, values %$x }
+    push @todo, map $x->{$_}, sort keys %$x }   # sorted: the first reason found must not depend on Perl's order of a hash
   '' }
 
 # ------------------------------------------------------------------ large: the wide grammar
@@ -162,8 +163,10 @@ sub large {   # the string $s parsed by the wide grammar, with the options %o: t
 
   # The state
   local ($MAP, @HD) = ($map, @hd); local ($FUNC, $SUBLOOP, $NOAT, %LOC, %UNSET) = (0, 0);
-  local %FDEF = map +($_ => 1), grep $OWN{$_} || $LBI{$_} || $CHK{$_} || $TREECHK{$_},   # 3A: the names with checks of their
-    $s =~ /(?:^|[\s;&|(){}])($NM)[ \t]*\([ \t]*\)/g;                       #   own; a loose scan: a false hit only defers checks
+  # 3A: the names with checks of their own that a function may have.  A loose scan: 'NAME()' in a string or a comment is a
+  # hit too, which only defers that builtin's checks to run time
+  local %FDEF = map +($_ => 1), grep +($OWN{$_} || $LBI{$_} || $CHK{$_} || $TREECHK{$_}) && !$NOFN{$_},
+    $s =~ /(?:^|[\s;&|(){}])($NM)[ \t]*\([ \t]*\)/g;
   local ($LN, $SRC, $LOFF, $NLP) = ($s =~ /LINENO/ && !$o{nolineno}, $s, $o{lineoff} // 0);
   local %ALIAS = map +($_ => [[0, $o{aliases}{$_}]]), keys %{$o{aliases} // {}}; local (@AEXP, $ANEXT, @ASH, $CUT);
 
@@ -192,7 +195,7 @@ sub large {   # the string $s parsed by the wide grammar, with the options %o: t
   # After the parse: what only the whole text shows
   return refused('here-document body not used', $HD[0][2], $r) if @HD && !$CUT;   # a body was taken out for a '<<' that
     # the grammar then read as text [XCU 2.3: an io_here's body: refused when the grammar did not read the << as one]
-  my ($n) = sort { $UNSET{$a} <=> $UNSET{$b} } grep $LOC{$_}, keys %UNSET;
+  my ($n) = sort { $UNSET{$a} <=> $UNSET{$b} || $a cmp $b } grep $LOC{$_}, keys %UNSET;   # the first in the text
   return refused("unset of '$n', which a function makes local", $UNSET{$n}, $r) if defined $n;
   $r }
 
@@ -449,7 +452,7 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
     (grep !ref && !/^[0-9]+\z/, @_) ? "unsupported 'wait' argument" : '' },
 );
 
-sub trapsig { my $s = shift; $TS{$s =~ /^[0-9]+\z/ ? $SIGN{$s} // '' : uc $s} }   # is $s a condition that trap takes?
+sub trapsig { my $s = shift; grep $TS{$_}, $s =~ /^[0-9]+\z/ ? @{$SIGN{$s} // []} : uc $s }   # is $s a condition that trap takes?
 
 # The checks made on the whole tree too (treecheck), so also where Proc::ShellSubset took the string
 my $TOP = qr/^(?:!?=|==|<|>|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef|a|o)|!|\()\z/;   # what may stand before an operand of test

@@ -203,4 +203,11 @@ is_sh('c=break; for i in 1; do $c 0; echo no; done; echo no', "sh: break: Illega
       is_sh("echo *; LC_COLLATE=C; echo *; LC_COLLATE=$loc; echo *; LC_ALL=C; echo *; LC_ALL=nosuch_locale; echo *", "a B c Z\nB Z a c\na B c Z\nB Z a c\nB Z a c\n|0",
             "$w, the order of the matches: LC_COLLATE's (a locale not installed: bytes)", env => { LC_ALL => '', LC_COLLATE => $loc, LANG => 'C' }, dir => $c) } } }
 
+# X121: a trap set by a signal's number is that signal's trap, whichever of its names sends it (6 is ABRT; Perl's list has
+# it as IOT too, and the table of numbers gave that name)
+SKIP: { skip 'signals sent to the shell itself: not on Windows', 3 if $WIN;
+  is_sh(q{trap 'echo got' 6; kill -ABRT $$; echo after}, "got\nafter\n|0", 'X121 (a trap set by number, the signal sent by name)');
+  is_sh(q{n=6; trap 'echo got' $n; kill -s ABRT $$; echo after}, "got\nafter\n|0", 'X121 (the number from an expansion)');
+  is_sh(q{trap 'echo got' ABRT; kill -6 $$; echo after}, "got\nafter\n|0", 'X121 (a trap set by name, the signal sent by number)') }
+
 done_testing;

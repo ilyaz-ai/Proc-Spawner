@@ -216,6 +216,56 @@ post-0.16
         large-subset-spec.md, section 1, named the replaced parts as they
         were before the parsers were built on one another: brought in line.
         CLAUDE.md: how the large parser is laid out, to keep it so.
+      - Four bugs of ours found while Proc::ShellSubset::Large was read
+        and written anew, each shown by a run before it was fixed (known
+        issues X119 to X122, pspawn-known-issues.md).
+        X119: which of two reasons to refuse a string the parser reported
+        depended on Perl's order of a hash (the check of the whole tree; of
+        two names that an unset names and a function makes local, the one
+        named): under 8 values of PERL_HASH_SEED each of two strings gave
+        one message 3 times and the other 5 times.  The order is fixed
+        now.
+        X120: a builtin's name that no function may have (export,
+        readonly, local, alias, unalias, the other special builtins,
+        source) was taken for a possible function when the text had
+        NAME() anywhere, in a string or a comment too.  Then a declaration
+        lost its words: echo ' export()'; export a=1; echo "a=$a" ended
+        with status 248 where dash and bash print a=1; an alias defined
+        after such a text was not followed (e: not found for "hi"); for the
+        others a form outside the subset stopped the shell with 248 instead
+        of sending the string to sh.  Such a name is never taken for a
+        function's now.
+        X121: a signal with two names in Perl's list (6: ABRT and IOT;
+        17: CHLD and CLD; 29: IO and POLL) was known by its number under
+        the second name only.  The parser refused trap ACTION 6; it takes
+        a number now if one of the signal's names is a condition it takes.
+        The executor kept a trap set by such a number, from an expansion,
+        under IOT, and kill -ABRT $$ then ended ShellSpawn by the signal
+        (status 134) where dash and bash run the action:
+        %Proc::Spawner::SIGNAME gives the first name of Perl's list now
+        (its POD says so).
+        X122: the wide grammar called the option check's callback twice
+        for a string that it refused, and dropped an error of its first
+        pass that was no refusal; both corrected when the module was
+        written anew (the item before this one).
+        Tests: LS:346, LS:347 (t/parser/large-subset-tests.pl, with their
+        trees; the record of the shells' verdicts has their two lines);
+        t/parsers.t (X119 under 8 seeds, X121, X122); t/posix-shellspawn.t
+        (X121: three strings, not on Windows).  The parsers' test strings
+        are 1,141 now (README.md, test-pools.md).
+        Checked: against the parsers before the two changes, the large
+        parser differs on 1,333 of 100,000 random commands of builtins
+        (builtincmp, seed 7): 1,288 by X120, 45 by X121, none otherwise;
+        on the two new test strings and no other of the 1,141 and of
+        60,000 random strings (parsercmp.pl, seed 6; small and middle: no
+        difference); on no sample of the corpus (45,501), and the stored
+        scan parsed again is the same byte for byte.  So the parse results
+        hold; the new digest is
+        dac17d7a548d4c90751c4133c948bd729f406cece57cb6233a5e2f264b490bde
+        (large-subset-state.md, section 3, and its .html).  make test: all
+        pass (27 files, 899 tests).  make docs-check: the three parts it
+        named for the parser are in line.  The corpus runs were not made
+        again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
