@@ -1093,6 +1093,7 @@ sub glob_re {   # a glob pattern (quoted characters escaped with '\') as a regex
     $re .= defined $1 ? '.*' : defined $2 ? '.' : defined $4 ? bracket_re($3, $4) : quotemeta($5 // $6) }
   $re }
 sub bracket_re {   # the members of a bracket expression: classes and ranges kept, every other character literal [XCU 2.14.1; \ inside: unspec, as both]
+  # [≠POSIX XCU 2.14.1 (XBD 9.3.5): [.x.] and [=x=] are not known: read as dash, the expression ends at the first ]; X139]
   my ($neg, $b) = @_; my $o = '';
   while ($b =~ /\G(?:(\[:[a-z]+:\])|\\(.)|(-)|(.))/gcs) { $o .= defined $1 ? $1 : defined $3 ? '-' : quotemeta($2 // $4) }
   '[' . ($neg ? '^' : '') . $o . ']' }
@@ -2155,6 +2156,13 @@ UTF-8 nor that of the POSIX locale (next paragraph);
 C<read> drops a delimiter at the end of the line, which POSIX keeps, when
 only one field is left for its last variable (C<echo a: | { IFS=: read x; }>
 sets C<x> to C<a>, where POSIX gives C<a:>);
+
+=item *
+
+in a pattern's bracket expression, a collating symbol and an equivalence
+class (C<[.-.]>, C<[=a=]>) are not known: C<[[=a=]]> is read as dash reads
+it, the bracket expression C<[[=a=]> and a C<]>, so it matches C<a]> and not
+C<a> (known issue X139 in F<doc/pspawn-known-issues.md>);
 
 =item *
 

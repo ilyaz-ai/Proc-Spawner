@@ -509,8 +509,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
    signal that ended a job.  Still by bytes: a locale with another
    character set of several bytes (EUC, Shift-JIS, GB18030); a class
    such as [:alpha:] in a locale of single bytes (ISO 8859) has its
-   ASCII members only.  Not checked: a collating element or an
-   equivalence class in a bracket expression ([.ch.], [=a=]).
+   ASCII members only.  Looked at 2026-12-10, and a departure too:
+   a collating symbol or an equivalence class in a bracket expression
+   ([.-.], [=a=]) is read as dash reads it, a bracket expression that
+   ends at the first ] (X139, pspawn-known-issues.md: the patterns of
+   case, of ${x%...} and of pathname expansion; bash does as POSIX,
+   also for a symbol's name, [.space.]).
    The parser pass is done (X100, X99), its parse results recorded
    (40,465 accepted).  The corpus runs with D7: make corpus-all of
    2026-12-07, stored as proc-spawner/2026-12-07-post-0.14-parts in
@@ -539,7 +543,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (c) Not checked, as that part says: no conformance test suite was
    run against ShellSpawn; the review went through the code, module by
    module, so a requirement of the standard that the code has no line
-   for can have been missed; [.ch.] and [=a=] in a bracket expression.
+   for can have been missed.
    (d) Nobody has estimated the work of the two departures "not done"
    (characters in a locale neither UTF-8 nor POSIX's; jobs without
    each job's command).

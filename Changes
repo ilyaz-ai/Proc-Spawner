@@ -733,6 +733,22 @@ post-0.16
         prop_checkPrintfVar14, 15, 17, 18: '%*s\n' 1) have a valid
         conversion and the width 1.  The corpus runs were not made
         again.
+      - A departure from POSIX recorded, X139 (pspawn-known-issues.md):
+        README.md, "POSIX conformance", named one place as not looked
+        at, a collating symbol or an equivalence class in a bracket
+        expression.  Looked at now, 20 forms in dash, bash --posix and
+        ShellSpawn: ShellSpawn knows neither, and reads [[=a=]] as dash
+        does, the bracket expression [[=a=] and a ] (it matches a], not
+        a); bash does as POSIX says (XCU 2.14.1, XBD 9.3.5), also for a
+        symbol's name ([[.space.]]).  Not fixed.  It is a row of the
+        README's table of departures now (the sentence under "Not
+        checked" is gone), an item of the POD's list
+        (Proc::ShellSpawn, POSIX CONFORMANCE) and of X98's, a mark at
+        bracket_re, two TODO tests in t/posix-shellspawn.t; TODO.md, the
+        items on D7 and on the README's part.
+        make docs-check named the nine parts that draw on the corpus
+        runs, for the comment and the POD in Proc/ShellSpawn.pm: marked
+        in line.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

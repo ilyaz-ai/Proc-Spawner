@@ -210,4 +210,9 @@ SKIP: { skip 'signals sent to the shell itself: not on Windows', 3 if $WIN;
   is_sh(q{n=6; trap 'echo got' $n; kill -s ABRT $$; echo after}, "got\nafter\n|0", 'X121 (the number from an expansion)');
   is_sh(q{trap 'echo got' ABRT; kill -6 $$; echo after}, "got\nafter\n|0", 'X121 (a trap set by name, the signal sent by number)') }
 
+# X139 (open). XCU 2.14.1, XBD 9.3.5: in a bracket expression [.x.] is the character x, [=x=] x and its equivalents
+TODO: { local $TODO = 'X139: open';
+  is_sh(q{case a in [[=a=]]) echo y;; *) echo n;; esac; case - in [[.-.]]) echo y;; *) echo n;; esac}, "y\ny\n|0", 'X139 ([=a=] and [.-.] in a case pattern)');
+  is_sh(q{x=aXb; echo "${x%[[=X=]]*}|${x#*[[.X.]]}"}, "a|b\n|0", 'X139 (in the patterns of ${x%...} and ${x#...})') }
+
 done_testing;
