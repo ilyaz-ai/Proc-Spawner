@@ -397,6 +397,36 @@ post-0.16
         bash's $LINENO is the line where the word ends, ShellSpawn's the
         line where the command starts (echo "a $LINENO \ on line 2,
         c" on line 4: bash a 4, ShellSpawn a 2).  The rule is "as bash".
+      - X124's fix done again.  The first looked a descriptor's name up
+        under /dev/fd/ of the Perl process: right only where /dev/fd is
+        as on Linux with /proc, and on Windows nothing changed.  Now the
+        command's file is looked at through a duplicate of its
+        descriptor, with Perl's own file tests, which need no path; and
+        which names name a descriptor is the system's affair, found once
+        by trying with a pipe (a directory such as /dev/fd whose entry K
+        is descriptor K; /dev/stdin and the like where they are links
+        into one).  Where a name names none, it is looked at as it is,
+        as the program does.  On Windows all of them name descriptors,
+        as in Cygwin, MSYS2 and Git for Windows; for test -ef there,
+        Proc::Spawner::__win_same_file takes a reference to a
+        descriptor's number as well as a name (Spawner.xs), and
+        ShellSpawn's files_eq a filehandle.  The option fd's POD says
+        all this.
+        Checked against dash and coreutils' test program: 28 forms, all
+        the same, on Linux as it is, with /proc hidden, with a /dev
+        without stdin and fd, and with a /dev laid out as FreeBSD's
+        without fdescfs (stdin a link to fd/0, a device node).  Under
+        Wine (Strawberry Perl 5.38.2.2, built with its own gcc and
+        gmake): t/programs.t, t/portable.t and t/windows.t pass; 4 new
+        lines of t/portable.t (10 forms) give what they expect, and gave
+        1 (no such file) for all 10 without fd.  Not checked: real
+        Windows, and MSYS2's own test.  Tests: t/programs.t's block
+        rewritten (13 tests; which run depends on the system), the 4
+        Windows lines of t/portable.t.  Run on Linux: t/programs.t,
+        t/posix-programs.t, t/dash.t, t/pod.t, t/portable.t
+        (PORTABLE_TESTING=1), and t/programs.t with /proc hidden: all
+        pass.  make docs-check named the same nine parts as before:
+        marked in line, for the same reason.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

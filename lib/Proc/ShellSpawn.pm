@@ -117,13 +117,16 @@ sub os_path { my $p = shift; $WIN && $p eq '/dev/null' ? 'NUL' : $p }   # a redi
 # documents: both opened, and the volume's serial number with the 128-bit file ID compared (the 64-bit file index where
 # that is not there; Proc::Spawner::__win_same_file), the names made absolute first (Perl's directory, which a
 # pseudo-process does not share with the process); only if that cannot tell, the rest.  False if either does not exist.
+# Either may also be a Perl filehandle (X124, post-0.16: test's /dev/stdin and the like, the command's descriptor):
+# on Windows its descriptor goes to __win_same_file, as a reference to its number; it has no path for paths_eq.
 sub files_eq {
   my @a = stat $_[0] or return ''; my @b = stat $_[1] or return '';
   if ($WIN && defined &Proc::Spawner::__win_same_file) {
     require File::Spec; my $here = Cwd::getcwd();
-    my $r = Proc::Spawner::__win_same_file(map File::Spec->rel2abs($_, $here), @_[0, 1]);
+    my $r = Proc::Spawner::__win_same_file(map ref $_ ? \fileno($_) : File::Spec->rel2abs($_, $here), @_[0, 1]);
     return $r ? 1 : '' if defined $r }
-  $a[1] && $b[1] ? $a[0] == $b[0] && $a[1] == $b[1] : paths_eq(@_) }
+  return $a[0] == $b[0] && $a[1] == $b[1] if $a[1] && $b[1];
+  grep(ref, @_[0, 1]) ? '' : paths_eq(@_) }
 sub paths_eq {   # the same path once symbolic links, '.' and '..' are resolved (Windows: without regard to case); two
   my ($x, $y) = map Cwd::realpath($_), @_[0, 1];   # hard links to one file are not found the same this way
   defined $x && defined $y && ($WIN ? lc $x eq lc $y : $x eq $y) }
@@ -447,9 +450,8 @@ sub inproc {   # a program of %INPROC, run here: its output and messages in the 
   $ONBUILTIN->('Proc::ShellSpawn::inproc', $argv, {%$env}) if $ONBUILTIN;   # (measurement: no program runs)
   tr_("in-process: @$argv") if $TRACE;
   my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) },
-             # X124 (post-0.16): test's /dev/stdin, /dev/fd/N, ...: the command's descriptor, not this process's (no
-             # /dev/fd on Windows, where such names stay as they were)
-             $WIN ? () : (fd => sub { my $e = $map->{$_[0]}; $e ? $e->{fd} : undef }));
+             # X124 (post-0.16): test's /dev/stdin, /dev/fd/N, ...: the command's descriptor, not this process's
+             fd => sub { my $e = $map->{$_[0]}; $e ? $e->{fd} : undef });
   my ($out, $err, $st, $seq) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env, \%opt);
   my @seq = grep length $_->[1], @{$seq // [[2, $err], [1, $out]]};
   while (@seq) {   # X89: the pieces that their descriptors take at once, written at once; the rest, and an error, below

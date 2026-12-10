@@ -586,24 +586,34 @@ SKIP: { # JH4, part c (way A, provisionally; X63): kill's options are read once;
   print $h 'echo a b | { read x y; echo "got $x/$y $?"; }; read -r z </dev/null; echo "end $?"'; close $h;
   local $ENV{PARSER} = 'base'; local $ENV{TRY_FILE} = $f;
   is scalar(`"$^X" "$try" 2>&1`), "got a/b 0\nend 1\n", 'read with the default parser, ::Large not loaded (X103)' }
-SKIP: { # X124 (post-0.16): test's names of a descriptor (/dev/stdin, /dev/fd/N, /proc/self/fd/N and below them) are
-  # looked up in the command's descriptors, which OPT's fd gives; here the command's 0 and 5 are the fixtures' directory,
-  # and no other is open.  (The shell layer, against dash: t/batteries/fdbattery.txt.)
-  skip 'no /dev/fd here', 11 if $WIN || !-d '/dev/fd';
-  require POSIX; my $h = POSIX::open($dir, POSIX::O_RDONLY()) // die "$dir: $!";
-  my %fds = (0 => $h, 5 => $h); my $o = { fd => sub { $fds{$_[0]} } };
+{ # X124 (post-0.16): test's names of a descriptor of the looking process (/dev/stdin, /dev/fd/N, /proc/self/fd/N and
+  # names under them) are looked up in the command's descriptors, which OPT's fd gives, where such names name the
+  # looking process's descriptors on this system (Linux with /proc; on Windows always, as in Cygwin, MSYS2 and Git for
+  # Windows); elsewhere the name is looked at as it is.  (The shell layer against dash: t/batteries/fdbattery.txt; on
+  # Windows: t/portable.t.)
+  require POSIX;
   my $T = sub { my $opt = shift; (Proc::ShellSpawn::Programs::test(['test', @_], {}, $opt))[2] };
-  is $T->($o, '-d', '/dev/stdin'), 0, 'test -d /dev/stdin: the command\'s descriptor 0, a directory (X124)';
-  is $T->($o, '-c', '/dev/stdin'), 1, 'test -c /dev/stdin: not the Perl process\'s own (X124)';
-  is $T->($o, '-d', '//dev//fd/0'), 0, 'test -d //dev//fd/0: slashes doubled (X124)';
-  is $T->($o, '-e', '/dev/fd/5/file'), 0, 'test -e /dev/fd/5/file: a name under the descriptor (X124)';
-  is $T->($o, '-e', '/dev/fd/7'), 1, 'test -e /dev/fd/7: a descriptor the command does not have (X124)';
-  is $T->($o, '-e', '/dev/fd/05'), 1, 'test -e /dev/fd/05: no such name, as in /proc (X124)';
-  is $T->($o, '/dev/stdin', '-ef', '.'), 0, 'test /dev/stdin -ef .: the same directory (X124)';
-  is $T->($o, '.', '-ef', '/dev/fd/7'), 1, 'test . -ef /dev/fd/7: not open, false (X124)';
-  is $T->($o, '-h', '/dev/fd/7'), 1, 'test -h /dev/fd/7: no link where nothing is open (X124)';
-  SKIP: { skip '/dev/stdin is no symbolic link here', 1 unless -l '/dev/stdin';
-    is $T->({ fd => sub { undef } }, '-h', '/dev/stdin'), 0, 'test -h /dev/stdin with nothing open: the link in /dev, as for any process (X124)' }
-  is $T->({}, '-d', '/dev/fd/' . $h), 0, 'without OPT\'s fd: the Perl process\'s own descriptors, as before';
-  POSIX::close($h) }
+  my $f = POSIX::open("$dir/file", POSIX::O_RDONLY()) // die "$dir/file: $!";
+  my %fds = (0 => $f); my $o = { fd => sub { $fds{$_[0]} } };   # the command's 0: the fixture file; no other open
+  my $names = () = Proc::ShellSpawn::Programs::fd_named('/dev/stdin');
+  SKIP: { skip 'such names name no descriptor here', 8 unless $names;
+    is $T->($o, '-f', '/dev/stdin'), 0, 'test -f /dev/stdin: the command\'s descriptor 0, a file (X124)';
+    is $T->($o, '-c', '/dev/stdin'), 1, 'test -c /dev/stdin: not the Perl process\'s own (X124)';
+    is $T->($o, '-s', '/dev/fd/0'), 0, 'test -s /dev/fd/0: not empty (X124)';
+    is $T->($o, '-e', '/dev/fd/7'), 1, 'test -e /dev/fd/7: a descriptor the command does not have (X124)';
+    is $T->($o, '/dev/stdin', '-ef', 'file'), 0, 'test /dev/stdin -ef file: the same file (X124)';
+    is $T->($o, 'file', '-ef', '/dev/fd/7'), 1, 'test file -ef /dev/fd/7: not open, false (X124)';
+    is $T->($o, '-h', '/dev/fd/7'), 1, 'test -h /dev/fd/7: no link where nothing is open (X124)';
+    is $T->({ fd => sub { undef } }, '-h', '/dev/stdin'), 0, 'test -h /dev/stdin with nothing open: a link, as for any process (X124)' }
+  SKIP: { skip 'such names name no descriptor here', 0 + 3 unless $names;   # a directory as a descriptor (not Windows)
+    my $h = POSIX::open($dir, POSIX::O_RDONLY()); skip "no directory as a descriptor here", 3 unless defined $h;
+    local $fds{5} = $h;
+    is $T->($o, '-d', '//dev//fd/5'), 0, 'test -d //dev//fd/5: slashes doubled (X124)';
+    is $T->($o, '-e', '/dev/fd/5/file'), 0, 'test -e /dev/fd/5/file: a name under the descriptor (X124)';
+    is $T->($o, '-e', '/dev/fd/05'), 1, 'test -e /dev/fd/05: no such name (X124)';
+    POSIX::close($h) }
+  SKIP: { skip 'such names name descriptors here', 1 if $names;
+    is $T->($o, '-e', '/dev/stdin'), (-e '/dev/stdin' ? 0 : 1), 'test -e /dev/stdin, where it names no descriptor: the name as it is (X124)' }
+  is $T->({}, '-f', '/dev/stdin'), (-f '/dev/stdin' ? 0 : 1), 'without OPT\'s fd: the Perl process\'s own, as before';
+  POSIX::close($f) }
 done_testing;

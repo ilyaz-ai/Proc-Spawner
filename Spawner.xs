@@ -1050,14 +1050,22 @@ __win_same_file(a, b)
        and later).  GetFileInformationByHandleEx is looked up at run time (absent before Vista: linking it would keep
        the DLL from loading there).  An ID or index of all zeros identifies nothing: then that way cannot tell.  1 or
        0; undef if either name cannot be opened or no way can tell (the caller falls back; never "different" for "not
-       supported").  The names in the ANSI code page, as Perl's own file functions take them. */
+       supported").  The names in the ANSI code page, as Perl's own file functions take them.  Either may instead be a
+       reference to a C runtime descriptor's number (X124, post-0.16: test's /dev/stdin and the like): its own handle is
+       used, and not closed. */
     {
-        const char *n[2]; HANDLE h[2]; int i, r = -1;
-        n[0] = SvPV_nolen(a); n[1] = SvPV_nolen(b);
+        SV *arg[2]; HANDLE h[2]; int own[2], i, r = -1;
+        arg[0] = a; arg[1] = b;
         for (i = 0; i < 2; i++) {
             wchar_t w[32768];
-            h[i] = INVALID_HANDLE_VALUE;
-            if (!MultiByteToWideChar(CP_ACP, 0, n[i], -1, w, 32768)) continue;
+            h[i] = INVALID_HANDLE_VALUE; own[i] = 0;
+            if (SvROK(arg[i])) {
+                intptr_t o = _get_osfhandle((int)SvIV(SvRV(arg[i])));
+                if (o != -1 && o != -2) h[i] = (HANDLE)o;
+                continue;
+            }
+            own[i] = 1;
+            if (!MultiByteToWideChar(CP_ACP, 0, SvPV_nolen(arg[i]), -1, w, 32768)) continue;
             h[i] = CreateFileW(w, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
                                FILE_FLAG_BACKUP_SEMANTICS, NULL);
         }
@@ -1080,7 +1088,7 @@ __win_same_file(a, b)
                 r = y[0].dwVolumeSerialNumber == y[1].dwVolumeSerialNumber
                     && y[0].nFileIndexHigh == y[1].nFileIndexHigh && y[0].nFileIndexLow == y[1].nFileIndexLow;
         }
-        for (i = 0; i < 2; i++) if (h[i] != INVALID_HANDLE_VALUE) CloseHandle(h[i]);
+        for (i = 0; i < 2; i++) if (own[i] && h[i] != INVALID_HANDLE_VALUE) CloseHandle(h[i]);
         RETVAL = r < 0 ? &PL_sv_undef : newSViv(r);
     }
   OUTPUT:
