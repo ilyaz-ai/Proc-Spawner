@@ -12,3 +12,8 @@ for i in 1 2; do ./fds; done </dev/null | cat
 ./fds 2>&1 >/dev/null | cat
 ./fds 3>&1 1>&2 2>&3 3>&- 2>/dev/null
 while read x; do ./fds; done </etc/hostname
+test -d /dev/stdin <.; echo $?; test -c /dev/stdin <.; echo $?; [ -d /dev/stdin ] <.; echo $?; test -d /dev/stdin </dev/null; echo $?
+test -d /dev/fd/0 <.; echo $?; test -d /proc/self/fd/0 <.; echo $?; test -d /dev/fd/3 3<.; echo $?; test -e /dev/fd/3/fds 3<.; echo $?
+test -e /dev/fd/9; echo $?; test -e /dev/fd/9 9</dev/null; echo $?; echo x | { test -p /dev/stdin; echo $?; }
+test -h /dev/stdin <&-; echo $?; test -h /dev/fd/0 <&-; echo $?; test -e /dev/stdin <&-; echo $?
+test /dev/stdin -ef . <.; echo $?; test . -ef /dev/fd/9; echo $?; test -f /dev/stdout >/tmp/pspawn-h; echo $?; rm -f /tmp/pspawn-h

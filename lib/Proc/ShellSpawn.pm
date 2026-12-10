@@ -446,7 +446,10 @@ sub inproc {   # a program of %INPROC, run here: its output and messages in the 
   my $d = { map => $map };   # (write_fd's: the command's fds)
   $ONBUILTIN->('Proc::ShellSpawn::inproc', $argv, {%$env}) if $ONBUILTIN;   # (measurement: no program runs)
   tr_("in-process: @$argv") if $TRACE;
-  my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) });
+  my %opt = (cwd => $c->{sh}{cwd}, echo => $ECHO, isatty => sub { my $e = $map->{$_[0]}; $e && POSIX::isatty($e->{fd}) },
+             # X124 (post-0.16): test's /dev/stdin, /dev/fd/N, ...: the command's descriptor, not this process's (no
+             # /dev/fd on Windows, where such names stay as they were)
+             $WIN ? () : (fd => sub { my $e = $map->{$_[0]}; $e ? $e->{fd} : undef }));
   my ($out, $err, $st, $seq) = Proc::ShellSpawn::Programs->can($argv->[0] eq '[' ? 'test' : $argv->[0])->($argv, $env, \%opt);
   my @seq = grep length $_->[1], @{$seq // [[2, $err], [1, $out]]};
   while (@seq) {   # X89: the pieces that their descriptors take at once, written at once; the rest, and an error, below

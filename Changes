@@ -365,6 +365,29 @@ post-0.16
         coreutils' 59), mostly in branches for other shells; two of
         coreutils' edits change what its config.log holds.  Only the
         known issues changed; no test was run again.
+      - X124 fixed (pspawn-known-issues.md): test and [, inside Perl,
+        look at /dev/stdin, /dev/stdout, /dev/stderr, /dev/fd/N,
+        /proc/self/fd/N, /proc/thread-self/fd/N and a name under one of
+        them in the command's descriptors, as the program would in its
+        own: test -d /dev/stdin <. is 0 now, as in dash and bash.
+        ShellSpawn gives them to test by the new option fd of
+        Proc::ShellSpawn::Programs (POD), beside isatty, which -t
+        already had: the Perl process's descriptor that holds what the
+        command has as N, looked at under /dev/fd/; a descriptor that
+        the command does not have is no file.  -h and -L on /dev/stdin
+        itself still look at the link in /dev, as for any process.  Not
+        on Windows, which has no /dev/fd: there such names stay as they
+        were.  Tests: 11 in t/programs.t (7 of them failed before the
+        fix); 5 lines of t/batteries/fdbattery.txt, 17 forms, run in
+        dash and in ShellSpawn by t/dash.t (all 5 differed before).
+        Checked by hand against dash: 24 forms, all the same but
+        test /dev/stdin -nt /nonexistent <., where dash gives 1 and bash,
+        coreutils' test and ShellSpawn, before as after, give 0.  Run:
+        t/programs.t, t/posix-programs.t, t/dash.t, t/pod.t and, with
+        PORTABLE_TESTING=1, t/portable.t: all pass.  make docs-check
+        named nine parts for the two changed files: marked in line, since
+        no sample of the corpus (45,501) has test or [ with one of these
+        names; the corpus runs were not made again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
