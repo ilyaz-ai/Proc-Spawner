@@ -119,7 +119,8 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
   the number of words, then `expr`, `and_`, `term`) is that of coreutils' `test.c`: its messages and oddities are that order,
   so keep it.  After a change: all that `test` returns compared with the code before, and status and message with the
   program of coreutils 9.4, on random lists of words; a new case goes into `t/programs.t`, its answer recorded from the
-  program (`perl t/programs.t --record`).
+  program (`perl t/programs.t --record`).  `printf` and `pwd` there: after a change, status, output and messages compared with
+  the programs of coreutils 9.4 on random arguments in the same way (what differs by decision is counted apart).
 - The other builtins (`Proc::ShellSpawn::Builtins`; `Proc::ShellSpawn::Large`, which also has the functions, the
   declarations and the texts parsed at run time): the header of each lists its parts; a builtin is a sub `b_NAME`, by name
   in its group, under a line with the forms it takes; the calls of the shell layer are written out (`ProcSS::put`, `msg`,

@@ -116,6 +116,7 @@ sub unichar {   # gnulib's print_unicode_char, as coreutils 9.4's printf uses it
 # with c s, a precision not with c); %q takes nothing between % and the letter, %b (D7) what %s takes but a length.
 # [XCU printf] OPTIONS None: a first "--" discarded; --help, --version: [not POSIX: coreutils] (XCU 1.4)
 my %NOT = ("'" => 'aAceEosxX', I => 'aAceEosxX', '#' => 'cdisu', 0 => 'cs');
+my $INT_MAX = 2147483647;   # the largest width and precision of the C library's printf(3) (an int's limit)
 sub printf {
   my ($argv, $env) = @_; $env //= {};
   my ($name, @a) = @$argv;
@@ -124,10 +125,11 @@ sub printf {
   return ('', "$name: missing operand\nTry '$name --help' for more information.\n", 1) unless @a;
   my $fmt = shift @a;
   if (defined(my $o = printf_now($fmt, \@a))) { return ($o, '', 0) }   # (X89)
-  my ($out, $err, $bad, $flushed, @seq) = ('', '', 0, 0);
+  my ($out, $err, $bad, $flushed, $over, @seq) = ('', '', 0, 0, 0);   # $over: a conversion was too wide for printf(3)
   my $msg = sub { push @seq, [1, substr $out, $flushed], [2, "$name: $_[0]\n"]; $flushed = length $out; $err .= "$name: $_[0]\n" };
   my $warn = sub { $msg->(q_($env, $_[0]) . ": $_[1]"); $bad = 1 };
-  my $done = sub { ($out, $err, $_[0] // $bad, [@seq, [1, substr $out, $flushed]]) };
+  my $done = sub { my $st = $_[0] // $bad; $msg->('write error'), $st = 1 if $over;   # (as coreutils, when it ends)
+                   ($out, $err, $st, [@seq, [1, substr $out, $flushed]]) };
   my $num = sub {   # an argument as a number, with coreutils' messages; KIND i (intmax_t), u (uintmax_t), f (double)
     my ($s, $kind) = @_;
     return 0 if !defined $s || $s eq '';
@@ -176,29 +178,42 @@ sub printf {
         : $cv eq 'b' && $len ne '' || $as !~ /^[aAcdeEfFgGiosuxX]\z/ || grep(index($NOT{$_} // "", $as) >= 0, split //, $fl)
           || defined $p && $cv eq 'c';
       $invalid ||= defined $n ? $n == 0 || $w eq '*' || ($p // '') eq '*' || defined $numbered && !$numbered : $numbered;
-      if ($invalid) {   # (as written)
-        $msg->(substr($fmt, $from, pos($fmt) - $from) . ": invalid conversion specification"); return $done->(1) }
+      my $refuse = sub { $msg->(substr($fmt, $from, pos($fmt) - $from) . ": invalid conversion specification"); $done->(1) };   # (as written)
+      return $refuse->() if $invalid && (defined $n || $numbered);
+      # A width or a precision that an int does not hold (X133), as coreutils with the GNU C library: from an operand,
+      # printf ends there ("invalid field width", "invalid precision"; a negative precision: none); written in the format,
+      # or the width -2**31 from an operand: printf(3) fails, so the conversion takes its operand and gives nothing, and
+      # printf says "write error" when it ends, status 1.  [XCU printf unspec: R-program]
+      if ($w eq '*') { my $s = $a[$i++]; $w = 0 + $num->($s, 'i'); $took++;
+        if ($w < -$INT_MAX - 1 || $w > $INT_MAX) { $msg->('invalid field width: ' . q_($env, $s)); return $done->(1) }
+        $fl .= '-', $w = -$w if $w < 0 }
+      if (defined $p && $p eq '*') { my $s = $a[$i++]; $p = 0 + $num->($s, 'i'); $took++;
+        if ($p > $INT_MAX) { $msg->('invalid precision: ' . q_($env, $s)); return $done->(1) }
+        undef $p if $p < 0 }
+      return $refuse->() if $invalid;   # (after the operands of * and what is said of them, as coreutils: X135)
       $used = 1; $numbered = defined $n ? 1 : 0;
-      if ($w eq '*') { $w = 0 + $num->($a[$i++], 'i'); $took++; $fl .= '-', $w = -$w if $w < 0 }
-      if (defined $p && $p eq '*') { $p = 0 + $num->($a[$i++], 'i'); $took++; undef $p if $p < 0 }
+      my $toobig = ($w || 0) > $INT_MAX || ($p || 0) > $INT_MAX;
+      ($w, $p, $over) = ('', undef, 1) if $toobig;   # (what the conversion gives is dropped below)
       my $arg;
       if (defined $n) { $high = $n if $n > $high; $arg = $a[$base + $n - 1];
         $msg->(substr($fmt, $from, pos($fmt) - $from) . ": missing operand " . ($base + $n)), $bad = 1 unless defined $arg }
       else { $arg = $a[$i++]; $took++ if defined $arg }   # [XCU printf] none: "" or 0
       $fl =~ tr/'I//d;   # (grouping, the locale's digits: none in the C locale); I: [not POSIX: coreutils]
-      my $spec = "%$fl$w" . (defined $p ? ".$p" : '');
-      if ($cv eq 'q') { $out .= shell_quote($arg, $env) if defined $arg }   # (no argument: nothing); [not POSIX: coreutils]
+      my $spec = "%$fl$w" . (defined $p ? ".$p" : ''); my $t = '';   # $t: what this conversion gives
+      if ($cv eq 'q') { $t = shell_quote($arg, $env) if defined $arg }   # (no argument: nothing); [not POSIX: coreutils]
       elsif ($cv eq 'b') {
-        my ($t, $stop, $error) = esc($arg // '', 'b', $env);
-        if ($error) { $out .= $t; $msg->($error); return $done->(1) }   # what came before the bad escape, as coreutils
-        $out .= sprintf "${spec}s", $t; return $done->() if $stop }   # [XCU printf %b] \c ends all (after a precision too: unspec)
-      elsif ($cv eq 's') { $out .= sprintf "${spec}s", $arg // '' }
+        my ($body, $stop, $error) = esc($arg // '', 'b', $env);
+        if ($error) { $out .= $body; $msg->($error); return $done->(1) }   # what came before the bad escape, as coreutils
+        $t = sprintf "${spec}s", $body;
+        if ($stop) { $out .= $t unless $toobig; return $done->() } }   # [XCU printf %b] \c ends all (after a precision too: unspec)
+      elsif ($cv eq 's') { $t = sprintf "${spec}s", $arg // '' }
       # [XCU printf %c] the first byte; for "": [XCU printf unspec: R-program] (a NUL)
-      elsif ($cv eq 'c') { my $c = substr $arg // '', 0, 1; $out .= sprintf "${spec}s", length $c ? $c : "\0" }   # (none: a NUL)
-      elsif ($cv =~ /[di]/) { $out .= sprintf "${spec}d", $num->($arg, 'i') }   # [XCU printf]
-      elsif ($cv =~ /[ouxX]/) { $out .= sprintf "$spec$cv", $num->($arg, 'u') }
+      elsif ($cv eq 'c') { my $c = substr $arg // '', 0, 1; $t = sprintf "${spec}s", length $c ? $c : "\0" }   # (none: a NUL)
+      elsif ($cv =~ /[di]/) { $t = sprintf "${spec}d", $num->($arg, 'i') }   # [XCU printf]
+      elsif ($cv =~ /[ouxX]/) { $t = sprintf "$spec$cv", $num->($arg, 'u') }
       else { $radix //= numeric($env, sub { $_[0] });   # [XCU printf] LC_NUMERIC: the radix of e E f g G (here a A F too)
-        $out .= float($spec, $fl, $w, $p, $cv, $num->($arg, 'f'), $arg) =~ s/\./$radix/r } }
+        $t = float($spec, $fl, $w, $p, $cv, $num->($arg, 'f'), $arg) =~ s/\./$radix/r }
+      $out .= $t unless $toobig }
     if ($numbered) { last unless $high && $base + $high < @a; $base += $high }   # [XCU printf] the format reused
     else { last unless $i < @a && $took }
     pos $fmt = 0 }
@@ -219,8 +234,9 @@ sub printf_now {
     my ($pf, @k) = ('');
     while ($fmt =~ /\G(?:([^%\\]+)|\\([abfnrtv\\"])|(%%)|%([-+ 0]*)([0-9]*)((?:\.[0-9]*)?)([sdi]))/gc) {
       if (defined $1) { $pf .= $1 } elsif (defined $2) { $pf .= $2 eq '"' ? '"' : $SIMPLE{$2} } elsif (defined $3) { $pf .= '%%' }
-      else { my ($fl, $cv) = ($4, $7); if ($cv eq 's' && $fl =~ /[^-]/) { undef $pf; last }
-             $pf .= "%$fl$5$6" . ($cv eq 's' ? 's' : 'd'); push @k, $cv eq 's' ? 's' : 'd' } }
+      else { my ($fl, $w, $p, $cv) = ($4, $5, $6, $7);   # (a width or precision beyond an int: the general way, X133)
+             if ($cv eq 's' && $fl =~ /[^-]/ or length $w > 9 or length $p > 10) { undef $pf; last }
+             $pf .= "%$fl$w$p" . ($cv eq 's' ? 's' : 'd'); push @k, $cv eq 's' ? 's' : 'd' } }
     $NOW{$fmt} = defined $pf && (pos($fmt) // 0) == length $fmt ? [$pf, \@k] : 0 };   # (all of it read)
   $f or return;
   my $k = $f->[1]; return if @$a > @$k || !@$k && @$a;
@@ -247,8 +263,8 @@ sub float {   # a floating conversion: Perl's sprintf, but inf and nan as glibc 
     my $t = ($v < 0 ? '-' : $sign) . ($v != $v ? 'nan' : 'inf');
     return pad($fl =~ tr/0//dr, $w, $cv =~ /[EFGA]/ ? uc $t : $t) }
   if ($cv =~ /[fF]/ && defined $arg && $arg =~ /^\s*([-+]?)0*([0-9]{16,20})\s*\z/ && do { my $b = big($2); $b <= $UMAX }) {
-    my $prec = $p // 6; $prec ||= 0;
-    return pad($fl, $w, ($1 eq '-' ? '-' : $sign) . $2 . ($prec || $fl =~ /#/ ? '.' . '0' x $prec : '')) }
+    my ($minus, $digits) = ($1, $2); my $prec = $p // 6; $prec ||= 0;   # (kept: the match of # below takes $1 and $2, X134)
+    return pad($fl, $w, ($minus eq '-' ? '-' : $sign) . $digits . ($prec || $fl =~ /#/ ? '.' . '0' x $prec : '')) }
   sprintf "$spec$cv", $v }
 sub pad { my ($fl, $w, $t) = @_;   # a number's text in WIDTH, by the flags - and 0 (zeros after the sign)
   my $n = ($w || 0) - length $t; return $t if $n <= 0;
@@ -657,7 +673,8 @@ for a number, C<printf> takes an argument that starts with a quote (C<'c> or
 C<"c>): it gives the code point of the character C<c> in a UTF-8 locale, and
 further characters after C<c> are an error; C<printf> takes C<%n$>, and C<%b>
 with flags, a width and a precision, both of which coreutils 9.4 refuses,
-and it heeds C<LC_NUMERIC>;
+and it heeds C<LC_NUMERIC>; its status stays 1 after a C<\c> when an operand
+before it was no number (coreutils 9.4 ends with 0 there);
 
 =item *
 
@@ -676,7 +693,12 @@ The other known differences are listed under the number X21 in
 F<doc/pspawn-known-issues.md>.  Among them: C<--help> and C<--version> print a
 short text of their own, and C<true> and C<false> ignore them; C<printf>
 computes with Perl's floating-point numbers (a C<double>, where coreutils
-has a C<long double>); integers need a Perl with 64-bit integers.
+has a C<long double>); integers need a Perl with 64-bit integers.  C<printf>
+ignores the flag C<I> (with it the GNU C library 2.39 writes no digits for
+C<%If> in the C locale).  And C<printf> makes its whole output in memory
+before any of it is written: a width or a precision in the hundreds of
+millions, which the program writes as it goes, can exhaust the memory of the
+Perl process (known issue X136 in F<doc/pspawn-known-issues.md>).
 
 =head1 POSIX CONFORMANCE
 

@@ -42,6 +42,15 @@ my @c = (
  # X37: \u and \U as coreutils (the escape where the locale cannot encode the character; a surrogate is an error)
  ['printf', '\u20AC|\U0001F600|\u00e9|\u0041|\u0024|\U0010FFFF|\U00110000\n'], ['printf', 'a\ud800b'], ['printf', 'a\U0000DFFFb'],
  ['printf', '%b|', 'x\u20ACy', '\u007F\u00A0'], ['printf', '%b|', 'a\uDFFFb', 'z'], ['printf', '%b|', 'a\u20A'], ['printf', '\u20A'],
+ # X133: a width or a precision that an int does not hold: from an operand, in the format, on the quick path
+ [qw(printf a%*db\n 2147483648 5)], [qw(printf a%.*db\n 2147483648 5)], [qw(printf a%*db\n -2147483648 5)], [qw(printf a%*db\n -2147483649 5)],
+ [qw(printf a%.*db\n -5 7)], [qw(printf a%*db\n 99999999999999999999 5)], [qw(printf a%99999999999db\n 5)], [qw(printf a%.99999999999sb\n xyz)],
+ [qw(printf [%99999999999d] 1 2 3)], [qw(printf a%99999999999d%zq 1)], ['printf', '[%99999999999d]\c%s', 1, 2], [qw(printf %99999999999d\n 1)],
+ [qw(printf %.99999999999s\n x)], [qw(printf %.2147483647s|%-99999999999s|\n xyz abc)], [qw(printf [%2147483648d]%s\n 5 x)],
+ # X134: %f with # and no digits after the point, of an integer of 16 to 20 digits
+ [qw(printf %#.0f|%#.f|%#5.0F|%+#.0f|%#.2f\n 1234567890123456 12345678901234567890 18446744073709551615 -1234567890123456 1234567890123456)],
+ # X135: an invalid conversion with *: the operands of * are read first, with what is said of them
+ [qw(printf %*q x y)], ['printf', ':%-0*.0q%4.5d', 'inf', '1e10'], ['printf', '%.*v', '\n', 'a;b'], [qw(printf %*.*z 99999999999 3)],
 );
 # Where we differ from coreutils 9.4 on purpose (X21): its %q of a word with a ' and a character it escapes keeps a stale
 # state of gnulib's quotearg when it starts over (fixed in gnulib since): an extra '' at the start, or, when the word

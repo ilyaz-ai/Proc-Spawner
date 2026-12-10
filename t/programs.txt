@@ -628,6 +628,86 @@ LC_ALL=C	--	printf	\\u20A
 1		printf: missing hexadecimal number in escape\x0a
 LC_ALL=C.UTF-8	--	printf	\\u20A
 1		printf: missing hexadecimal number in escape\x0a
+LC_ALL=C	--	printf	a%*db\\n	2147483648	5
+1	a	printf: invalid field width: '2147483648'\x0a
+LC_ALL=C.UTF-8	--	printf	a%*db\\n	2147483648	5
+1	a	printf: invalid field width: \xe2\x80\x982147483648\xe2\x80\x99\x0a
+LC_ALL=C	--	printf	a%.*db\\n	2147483648	5
+1	a	printf: invalid precision: '2147483648'\x0a
+LC_ALL=C.UTF-8	--	printf	a%.*db\\n	2147483648	5
+1	a	printf: invalid precision: \xe2\x80\x982147483648\xe2\x80\x99\x0a
+LC_ALL=C	--	printf	a%*db\\n	-2147483648	5
+1	ab\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	a%*db\\n	-2147483648	5
+1	ab\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	a%*db\\n	-2147483649	5
+1	a	printf: invalid field width: '-2147483649'\x0a
+LC_ALL=C.UTF-8	--	printf	a%*db\\n	-2147483649	5
+1	a	printf: invalid field width: \xe2\x80\x98-2147483649\xe2\x80\x99\x0a
+LC_ALL=C	--	printf	a%.*db\\n	-5	7
+0	a7b\x0a	
+LC_ALL=C.UTF-8	--	printf	a%.*db\\n	-5	7
+0	a7b\x0a	
+LC_ALL=C	--	printf	a%*db\\n	99999999999999999999	5
+1	a	printf: '99999999999999999999': Numerical result out of range\x0aprintf: invalid field width: '99999999999999999999'\x0a
+LC_ALL=C.UTF-8	--	printf	a%*db\\n	99999999999999999999	5
+1	a	printf: \xe2\x80\x9899999999999999999999\xe2\x80\x99: Numerical result out of range\x0aprintf: invalid field width: \xe2\x80\x9899999999999999999999\xe2\x80\x99\x0a
+LC_ALL=C	--	printf	a%99999999999db\\n	5
+1	ab\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	a%99999999999db\\n	5
+1	ab\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	a%.99999999999sb\\n	xyz
+1	ab\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	a%.99999999999sb\\n	xyz
+1	ab\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	[%99999999999d]	1	2	3
+1	[][][]	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	[%99999999999d]	1	2	3
+1	[][][]	printf: write error\x0a
+LC_ALL=C	--	printf	a%99999999999d%zq	1
+1	a	printf: %zq: invalid conversion specification\x0aprintf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	a%99999999999d%zq	1
+1	a	printf: %zq: invalid conversion specification\x0aprintf: write error\x0a
+LC_ALL=C	--	printf	[%99999999999d]\\c%s	1	2
+1	[]	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	[%99999999999d]\\c%s	1	2
+1	[]	printf: write error\x0a
+LC_ALL=C	--	printf	%99999999999d\\n	1
+1	\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	%99999999999d\\n	1
+1	\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	%.99999999999s\\n	x
+1	\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	%.99999999999s\\n	x
+1	\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	%.2147483647s|%-99999999999s|\\n	xyz	abc
+1	xyz||\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	%.2147483647s|%-99999999999s|\\n	xyz	abc
+1	xyz||\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	[%2147483648d]%s\\n	5	x
+1	[]x\x0a	printf: write error\x0a
+LC_ALL=C.UTF-8	--	printf	[%2147483648d]%s\\n	5	x
+1	[]x\x0a	printf: write error\x0a
+LC_ALL=C	--	printf	%#.0f|%#.f|%#5.0F|%+#.0f|%#.2f\\n	1234567890123456	12345678901234567890	18446744073709551615	-1234567890123456	1234567890123456
+0	1234567890123456.|12345678901234567890.|18446744073709551615.|-1234567890123456.|1234567890123456.00\x0a	
+LC_ALL=C.UTF-8	--	printf	%#.0f|%#.f|%#5.0F|%+#.0f|%#.2f\\n	1234567890123456	12345678901234567890	18446744073709551615	-1234567890123456	1234567890123456
+0	1234567890123456.|12345678901234567890.|18446744073709551615.|-1234567890123456.|1234567890123456.00\x0a	
+LC_ALL=C	--	printf	%*q	x	y
+1		printf: 'x': expected a numeric value\x0aprintf: %*q: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	%*q	x	y
+1		printf: \xe2\x80\x98x\xe2\x80\x99: expected a numeric value\x0aprintf: %*q: invalid conversion specification\x0a
+LC_ALL=C	--	printf	:%-0*.0q%4.5d	inf	1e10
+1	:	printf: 'inf': expected a numeric value\x0aprintf: %-0*.0q: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	:%-0*.0q%4.5d	inf	1e10
+1	:	printf: \xe2\x80\x98inf\xe2\x80\x99: expected a numeric value\x0aprintf: %-0*.0q: invalid conversion specification\x0a
+LC_ALL=C	--	printf	%.*v	\\n	a;b
+1		printf: '\\\\n': expected a numeric value\x0aprintf: %.*v: invalid conversion specification\x0a
+LC_ALL=C.UTF-8	--	printf	%.*v	\\n	a;b
+1		printf: \xe2\x80\x98\\\\n\xe2\x80\x99: expected a numeric value\x0aprintf: %.*v: invalid conversion specification\x0a
+LC_ALL=C	--	printf	%*.*z	99999999999	3
+1		printf: invalid field width: '99999999999'\x0a
+LC_ALL=C.UTF-8	--	printf	%*.*z	99999999999	3
+1		printf: invalid field width: \xe2\x80\x9899999999999\xe2\x80\x99\x0a
 LC_ALL=C	--	printf	x%-0X% 10e|%+10c\\n	-inf	\xc3\xa9	255	-2.25
 1	x0 0.000000e+00|         2\x0axFFFFFFFFFFFFFFFE 0.000000e+00|         \x00\x0a	printf: '-inf': expected a numeric value\x0aprintf: '\\303\\251': expected a numeric value\x0aprintf: '-2.25': value not completely converted\x0a
 LC_ALL=C.UTF-8	--	printf	x%-0X% 10e|%+10c\\n	-inf	\xc3\xa9	255	-2.25

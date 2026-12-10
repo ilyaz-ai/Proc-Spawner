@@ -668,6 +668,71 @@ post-0.16
         corpus runs: marked in line (a warning less, and comments; what
         the modules do is the same).  The corpus runs were not made
         again.
+      - printf and pwd inside Perl (Proc::ShellSpawn::Programs) compared
+        with the programs of coreutils 9.4 on random arguments, as test
+        was: status, output and messages, in the C and the C.UTF-8
+        locale.  Three faults of ours in printf found and fixed, a
+        limit left, two bugs of others' seen (known issues X133 to X138,
+        pspawn-known-issues.md).
+        X133: a width or a precision that an int does not hold.  From an
+        operand (printf '%*d' 9223372036854775807 1) Perl died in the
+        caller's process ("Integer overflow in format string"); written
+        in the format (printf '%99999999999d' 1) Perl ended with "Out of
+        memory!".  Now as coreutils with the GNU C library: for *,
+        "invalid field width" or "invalid precision" and the end,
+        status 1; in the format, and for the width -2**31 from an
+        operand, the conversion takes its operand and writes nothing,
+        printf goes on, says "write error" when it ends, status 1.
+        X134: printf '%#.0f' of an integer of 16 to 20 digits wrote only
+        the point, with a warning of Perl's ("Use of uninitialized value
+        $2"): the digits were read from a match's variables after
+        another match.  Fixed.
+        X135: an invalid conversion with a * (printf '%*q' x y):
+        coreutils reads the operands of * first and says what is wrong
+        with them, then refuses the conversion; the module refused it at
+        once.  Now as coreutils (messages only; the status was the same).
+        X136, open, a limit: the printf inside Perl makes its whole
+        output in memory, so a width in the hundreds of millions, which
+        the program writes as it goes, can end Perl with "Out of
+        memory!" (tried: 900,000,000 with 1.5 GB allowed).  TODO.md,
+        part B; the POD says so.
+        X137, a bug of coreutils 9.4: printf ends with status 0 at a \c
+        whatever came before (printf '%d\c' x: the message, status 0);
+        POSIX: not zero; dash's and bash's builtins: 1.  The module
+        gives 1 (POSIX first), as before.
+        X138, a bug of the GNU C library 2.39: printf(3) with the flag I
+        and f, F, g or G writes no digits in the C locale (%If of 1.5:
+        "."); the module drops the flag and writes them, as before.
+        After the fixes, printf on 60,000 lists (seeds 11 to 13; 3 not
+        run, --help or --version alone): 52,921 the same; 7,076 differ
+        where the module departs from coreutils 9.4 by decision or by
+        those two bugs, counted by what the list holds (an operand 'c
+        with more after it 624, %b with a flag, a width or a precision
+        2,107, a floating conversion beyond a double's digits 2,167, %N$
+        2,023, %q of a word with a ' and a byte that it escapes 2, the
+        status after \c 84, the flag I in the C locale 69); none
+        otherwise.  pwd on 12,000 cases (seeds 1 and 2: the directory
+        plain or through symbolic links, 25 values of PWD, options also
+        wrong, operands, POSIXLY_CORRECT set or not): 11,580 the same,
+        420 where neither -L nor -P is given and POSIXLY_CORRECT is not
+        set (the default is -L, as POSIX says; coreutils: -P); none
+        otherwise.  No fault found in pwd.
+        t/programs.t: 20 forms more, their answers recorded from the
+        program (t/programs.txt: 2,354 runs, 40 more; no line of the
+        2,314 changed).  The POD of Proc::ShellSpawn::Programs,
+        DIFFERENCES FROM COREUTILS: the status after \c, the flag I, the
+        limit.  CLAUDE.md: a line on comparing printf and pwd.
+        TODO.md: X136 in part B; A29 (g), seen on the way: a text of
+        characters (Perl's UTF-8 flag) given to run is not encoded, as
+        Perl's system would.
+        make test: 27 files, 944 tests, pass.  make docs-check named
+        seven parts that draw on the corpus runs: marked in line.  Of
+        the 45,501 samples of the corpus 535 hold printf: none has a
+        width or precision of 10 digits or more, or # with a precision
+        of 0 before f, and the 4 with a * (ShellCheck's
+        prop_checkPrintfVar14, 15, 17, 18: '%*s\n' 1) have a valid
+        conversion and the width 1.  The corpus runs were not made
+        again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

@@ -433,6 +433,16 @@ and how to go on: doc/large-subset/large-subset-review.md.
         or caught by the caller; with its default action the process
         dies.  Proc::ShellSpawn ignores it while run runs; Proc::Spawner
         and the graph leave it to the caller.
+    (g) Found 2026-12-10: Proc::ShellSpawn::run takes its text as it
+        is.  A Perl string of characters (one with Perl's UTF-8 flag: a
+        literal under "use utf8", a line read through an :encoding
+        layer) is not encoded: its e-acute goes to a command as the one
+        byte 0xE9, where Perl's system gives the two bytes of UTF-8 for
+        such a string and 0xE9 for the same text as bytes; and printf
+        inside Perl says "value not completely converted" for it as a
+        number, where the same bytes get "expected a numeric value".
+        The POD says nothing of it.  Encode such a text as system does,
+        or document that the text is bytes?
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
@@ -554,6 +564,18 @@ and how to go on: doc/large-subset/large-subset-review.md.
    have no name: Linux only.  Aim: a comparison that does not depend on
    the C library, or on its numbering; and a decision whether
    Proc::Spawner should give such children what a fork gives.
+```
+
+<a id="my-b-x136-printf-inside-perl"></a>
+
+```text
+ - X136 (doc/pspawn-known-issues.md): printf inside Perl makes its whole
+   output in memory, so a width or precision in the hundreds of millions
+   (the program takes any up to 2**31-1, and writes as it goes) can end
+   Perl, and the caller's program, with "Out of memory!".  Ways: the
+   padding written in pieces as the loop takes them; or a bound above
+   which the program runs (none on Windows), or above which printf
+   fails as with a write error.  Which: the user's choice.
 ```
 
 <a id="my-b-dash-t-and-the-collation-locale"></a>
