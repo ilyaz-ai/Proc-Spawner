@@ -104,10 +104,15 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
   idiomatic Perl.  `Proc::ShellSubset` has no copy of that code (since post-0.16): it loads the small parser and, for the time
   of a parse (`middle()`), adds its options to it: the hook calls `%ALSO` (five in the small parser), entries of the tables
   `%DO`, `%EX`, `%UPTO`, and three subs put in the place of the small parser's; `::Large` adds its own in the same way, inside
-  `middle()`.  An option's code goes into the file of the parser that has the option; a new hook call in the small parser
-  only where no table entry or replaced sub will do.  The POSIX marks of the shared code, and the header that says how to
-  read them, are the small parser's.  After a change of the parsers' code: what each returns compared with the parsers
-  before it on the test strings and on every sample of the corpus (`doc/large-subset/tools/parts/prep.tar.xz` holds the
+  `middle()`.  `Proc::ShellSubset::Large` is written to be audited by a person (since post-0.16), keep it so: its parts in
+  the order that its header gives (the grammar from the top); each variable that a parse keeps on a line of its own, with
+  what it holds; each replacement a sub named `l_...`, listed in `large()`; the builtins' checks one table sorted by name
+  (`%CHK`), each entry under a line with the forms it takes; no line over 132 columns but the first; a comment that does
+  not fit beside its statement stands before it, never beside the next one.  An option's code goes into the file of the
+  parser that has the option; a new hook call in the small parser only where no table entry or replaced sub will do.  The
+  POSIX marks of the shared code, and the header that says how to read them, are the small parser's.  After a change of
+  the parsers' code: what each returns compared with the parsers before it on the test strings and on every sample of the
+  corpus (`doc/large-subset/tools/parts/prep.tar.xz` holds the
   samples and the stored scan, which `large-subset-reparse.pl` parses again), then the digest (above).
 - After any change: tests, `Changes` (under the `post-...` entry), commit, push (the stop hook insists).  After a record,
   report or measuring script changed: `make docs-check`, bring the named parts in line, `make docs-synced DOC=...`; a new

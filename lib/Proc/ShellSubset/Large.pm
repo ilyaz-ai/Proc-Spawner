@@ -1,70 +1,118 @@
 package Proc::ShellSubset::Large;  # The large subset (doc/large-subset/large-subset-spec.md): Proc::ShellSubset, and where it rejects, a wider grammar
 our $VERSION = '0.16';
-use strict; use warnings; use Proc::ShellSubset; use List::Util qw(pairs pairvalues);
+use strict; use warnings; use Proc::ShellSubset;
 
 # Proc::ShellSubset::Large::parse($string, %opt): what it returns, its options and what it adds to the tree are described
 # in the POD at the end, and only there (FUNCTIONS, parse; THE TREE).  A new option or a new kind of node gets its entry
-# there.  It first asks Proc::ShellSubset (with if while for case read assign param_ops on); only if that rejects the
-# string does it parse it again by the large grammar: Proc::ShellSubset's own code with some of its subs and tables
-# replaced for the time of the parse.
-# POSIX.1-2024 marks: as in Proc::ShellSubset::Small.
+# there.
+#
+# How it is built.  parse() asks Proc::ShellSubset first.  Where that refuses, large() parses the string by the wide
+# grammar: the code of Proc::ShellSubset::Small with what Proc::ShellSubset adds to it (its middle()), and with what this
+# file puts in the place of some of their subs and table entries for the time of the parse.  Each replacement is a sub
+# named l_...; large() has the list of them, and of the tables and switches of the two smaller parsers that it sets.
+# Nothing else of theirs is changed.
+#
+# The file, in this order:
+#   parse          the two grammars in turn; the check of either tree (treecheck)
+#   the state      what a parse by the wide grammar keeps: each variable, and what it holds
+#   the tables     the builtins by name; the regexes
+#   large          before the parse; the replacements; after the parse
+#   commands       the rest of a text (l_andor); function definitions (l_command); the simple command (l_simple)
+#   builtins       the forms of break, continue, read, export, readonly, local, cd; the other builtins' arguments (%CHK)
+#   redirections   here-documents (l_redir); the pass that takes their bodies out of the text before the parse (hdcut)
+#   words          quoted nulls beside "$@"; $'...'; patterns; braces
+#   expansions     $NAME, ${...}, $((...))
+#   names          the variables that a text may set
+#   aliases        an alias's value put into the text; where the parse stops for one known only when it runs
+#   lines          the line of a command, for $LINENO
+#
+# The comments name the rules as the documents do (F1, B1, P6, 3A, rule E, ...): doc/large-subset/large-subset-spec.md,
+# section 3, and large-subset-logical.md say what each is; X with a number is a known issue (doc/pspawn-known-issues.md),
+# A28 an item of TODO.md.  POSIX.1-2024 marks: as in Proc::ShellSubset::Small.
 
-my @OPTS = qw(if while for case read assign param_ops);
+my @ALWAYS = qw(if while for case read assign param_ops);   # Proc::ShellSubset's options that are always on here
+
 sub parse {
-  my ($s, %o) = @_; delete $o{brace};
+  my ($s, %o) = @_; delete $o{brace}; @o{@ALWAYS} = (1) x @ALWAYS;
   return { error => '/dev/tcp or /dev/udp (bash opens a socket)', pos => $-[0], last => 0, tree => [] }
     if $s =~ m{[<>]&?[ \t]*["']?/dev/(?:tcp|udp)/};   # before Proc::ShellSubset too, which takes it for a file [not POSIX: bash]
-  my $al = $s =~ /(?:^|[\s;&|(])alias\s/ || %{$o{aliases} // {}};   # B1: aliases are expanded by the large grammar only [XCU 2.3.1]
-  my $t = $al ? { error => '' } : Proc::ShellSubset::parse($s, %o, map +($_ => 1), @OPTS);
-  $t = Proc::ShellSubset::Small::large($s, %o, map +($_ => 1), @OPTS) if ref $t eq 'HASH' && $t->{error} !~ /^starts with - or \+/;
-  my $why = ref $t eq 'ARRAY' && treecheck($t, \%o);
+  my $wide = $s =~ /(?:^|[\s;&|(])alias\s/ || %{$o{aliases} // {}};   # B1: only the wide grammar expands aliases [XCU 2.3.1]
+  my $t = $wide ? undef : Proc::ShellSubset::parse($s, %o);
+  $t = Proc::ShellSubset::Small::large($s, %o) if !$t || ref $t eq 'HASH' && $t->{error} !~ /^starts with - or \+/;
+  my $why = ref $t eq 'ARRAY' && Proc::ShellSubset::Small::treecheck($t, \%o);
   $why ? { error => $why, pos => 0, last => 0, tree => [] } : $t }
-sub treecheck {   # rules for commands the base grammar accepts too: each argv with a literal name and a check (Q1: kill)
-  my @todo = (shift); local %Proc::ShellSubset::Small::O = %{shift // {}};
-  while (@todo) { my $x = shift @todo;
-    if (ref $x eq 'ARRAY') { push @todo, @$x }
-    elsif (ref $x eq 'HASH') {
-      if (ref $x->{argv} eq 'ARRAY' && @{$x->{argv}} && !ref $x->{argv}[0] && !$x->{fn} and my $c = $Proc::ShellSubset::Small::TREECHK{$x->{argv}[0]}) {
-        my $why = $c->(@{$x->{argv}}[1 .. $#{$x->{argv}}]); return $why if $why }
-      push @todo, values %$x } }
-  '' }
 
 package    # hidden from the PAUSE indexer: the module Proc::ShellSubset::Small lives in lib/Proc/ShellSubset/Small.pm
-  Proc::ShellSubset::Small;   # the replacements run inside Proc::ShellSubset::Small, as Proc::ShellSubset's additions do
-use List::Util qw(pairs pairvalues);
-our (%O, $M, @OPEN, $ATT, $LAST, $LOOP, $FORALL, $P24, %KW, %BI, %SH, $NM, $END, $B, $BN, %EX, $PIECE, $BRK, $SEP, %UPTO, %DO, @S, $X, $P);
-our @NUL;   # the empty quoted pieces of the word being read, by their places in @S
-our ($FUNC, @HD, $AP, $NOAT, %LOC, %UNSET) = 0;
-our ($SUBLOOP, $LN, $SRC, $LOFF, $CUT, @ASH) = (0, 0, '', 0, 0);   # loops around the subshell we are in (they end it: break, continue as dash, rule E [XCU break: unspec]);
-             #   whether $LINENO is used here, and the text, for line numbers (G8, rule E)
-our $NLP;   # X30: where $SRC's newlines are, found once per text, so that a command's line is a search, not a count from the start
-sub lineof {   # the line of position $_[0]: LOFF (lines before this text: the rest of a text, P1), and the newlines before it
-  my $q = opos(shift); $NLP //= do { my (@n, $i); $i = -1; push @n, $i while ($i = index($SRC, "\n", $i + 1)) >= 0; \@n };
-  my ($lo, $hi) = (0, scalar @$NLP); while ($lo < $hi) { my $m = ($lo + $hi) >> 1; $NLP->[$m] < $q ? ($lo = $m + 1) : ($hi = $m) }
-  $LOFF + 1 + $lo }
-our %FDEF;   # 3A (post-0.04): names this text defines as functions somewhere; commands by these names are left
-             #   to run time, where a function defined by then comes before the builtin (POSIX order) [XCU 2.9.1.4 1.c]
-our (%ALIAS, @AEXP, $ANEXT);   # B1: alias name -> [[position from which it holds, value or undef], ...] in this text;
-    # aliases being expanded [name, end position]; where the word after an alias whose value ends in a blank starts   # depth of function bodies; here-document bodies not yet used;
-    # position of the command; true where "$@" would join with IFS (dash) or blanks (bash); names made local; unset
-my ($o_command, $o_word, $o_bq, $o_andor, $o_pieces) = (\&command, \&word, \&bq, \&andor, \&pieces);   # the originals, called by the replacements
-my @INTER = qw(history fc bind help compopt logout);   # B2: interactive only; caller's option interactive => reject|nop|dash [XCU fc: impl-def
-                                                        #   in a non-interactive shell; others: not POSIX]
-my %LBI = map +($_ => 1), qw(chdir source let declare typeset shopt enable builtin caller dirs pushd popd disown
-  mapfile readarray suspend compgen complete), @INTER;                 # builtins the large subset still leaves to sh
-my %OWN = map +($_ => 1), qw(: . break cd command continue eval exec exit export getopts local read readonly
-  return set shift trap umask unset wait alias unalias jobs fg bg hash type times ulimit), @INTER;   # builtins it runs itself
-my %NOFN = map +($_ => 1), qw(break continue eval exec exit export readonly return set shift times trap unset
-  local source alias unalias);   # no function by these names: special builtins (dash: also local, bash: source); [XCU 2.9.5: not a special builtin's]
-             #   alias, unalias: aliases are a parse-time matter here (B1), so a call must be known to be the builtin
-our %REGBI = map +($_ => 1), qw(cd getopts read umask wait jobs fg bg hash type ulimit);   # regular builtins we run, which
-             #   'command NAME' and a not-yet-defined function by that name reach at run time (3A, post-0.04)
-my %TS = map +($_ => 1), qw(0 EXIT HUP INT QUIT ABRT FPE KILL PIPE ALRM TERM USR1 USR2 STOP);   # trap signals: names in [XCU 2.15 trap; XSI numbers]
-my %SIGN; { require Config; my @n = split ' ', $Config::Config{sig_name}; my @v = split ' ', $Config::Config{sig_num};
-  @SIGN{@v} = @n; $SIGN{0} = 'EXIT' }   # any case, or their numbers here (P6); KILL and STOP: nothing to do
-sub trapsig { my $s = shift; $TS{$s =~ /^[0-9]+\z/ ? $SIGN{$s} // '' : uc $s} }
-my %SETO = map +($_ => 1), qw(errexit nounset noglob noclobber allexport ignoreeof notify nolog);   # the last three do nothing (P6) [XCU 2.15 set -o;
-  # pipefail, monitor, vi, ...: subset: refused]
+  Proc::ShellSubset::Small;   # the wide grammar runs inside Proc::ShellSubset::Small, as Proc::ShellSubset's additions do
+use List::Util qw(pairkeys pairvalues);
+
+# The two smaller parsers' variables that are read or set here (their files say what each holds)
+our ($M, @OPEN, $LAST, @S, $X, $P, %KW, %BI, %SH, $NM, $END, $B, $BN, $SEP, %UPTO, $BRK, %DO, %EX);   # Proc::ShellSubset::Small's
+our (%O, $LOOP, $FORALL, $P24);                                                                      # Proc::ShellSubset's
+
+# ------------------------------------------------------------------ the state
+# What a parse by the wide grammar keeps.  large() makes every one of these local and sets it, except @NUL and $AP,
+# which the subs named with them make local; outside a parse they hold nothing.
+our $MAP;       # where each character of the text being parsed stood in the caller's string (hdcut took parts out); or undef
+our @HD;        # the here-document bodies that hdcut took out and no '<<' has claimed yet (hdcut says what each holds)
+our $FUNC;      # how many function bodies are around the command being read
+our %LOC;       # the names that some function of the text makes local
+our %UNSET;     # the names that an 'unset' of the text names => the position of the first such command
+our %FDEF;      # 3A (post-0.04): the builtins' names that the text defines as functions somewhere; a command by such a name
+                #   is left to run time, where a function defined by then comes before the builtin [XCU 2.9.1.4 1.c]
+our $SUBLOOP;   # how many loops are around the subshell that the command is in: break and continue end that subshell, as
+                #   dash (rule E) [XCU break: unspec]
+our $NOAT;      # true where "$@" would not be split, so that dash joins it with IFS and bash with blanks
+our @NUL;       # the empty quoted pieces ('', "") of the word being read, by their places in @S (l_pieces)
+our $AP;        # the position of the command whose arguments %CHK is checking (l_simple)
+our $LN;        # G8: whether the text uses $LINENO (never in the text of eval or of a trap: option nolineno)
+our $SRC;       #   the caller's string, for the lines and for the rest of a text
+our $LOFF;      #   how many lines stand before it in a longer text (option lineoff; P1)
+our $NLP;       #   where its newlines are, found once (X30: a command's line is a search, not a count from the start)
+our %ALIAS;     # B1: NAME => [[the position from which this holds, VALUE, or undef where an unalias holds], ...]
+our @AEXP;      #   the aliases whose value we are inside: [NAME, where the value ends]
+our $ANEXT;     #   where the word after an alias's value starts, if that value ended in a blank
+our @ASH;       #   how the values moved the text after them: [where the value ends, how much longer than its NAME]
+our $CUT;       # P1: the text has an alias definition that is known only when it runs; the parse stops at the next line
+
+# The subs and handlers that the wide grammar replaces and still calls, as the small parser has them
+my ($o_command, $o_andor, $o_redir, $o_word, $o_pieces) = (\&command, \&andor, \&redir, \&word, \&pieces);
+my ($o_sq, $o_dq, $o_ex, $o_gl, $o_br) = @DO{qw(sq dq ex gl br)};
+
+# ------------------------------------------------------------------ the tables
+# The builtins by name.  A command name in none of the first two is a program, or a function.
+my @INTER = qw(bind compopt fc help history logout);   # B2: of use in an interactive shell only: the option interactive
+  # says whether they are refused ('reject') or run [XCU fc: impl-def in a non-interactive shell; the others: not POSIX]
+my %LBI = map +($_ => 1), qw(builtin caller chdir compgen complete declare dirs disown enable let mapfile popd pushd
+  readarray shopt source suspend typeset);   # left to sh: refused
+my %OWN = map +($_ => 1), qw(. : alias bg break cd command continue eval exec exit export fg getopts hash jobs local read
+  readonly return set shift times trap type ulimit umask unalias unset wait), @INTER;   # run by the executor itself
+my %NOFN = map +($_ => 1), qw(alias break continue eval exec exit export local readonly return set shift source times
+  trap unalias unset);   # no function may have these names: special builtins [XCU 2.9.5: not a special builtin's], also
+  # local (dash) and source (bash); alias, unalias: aliases are a parse-time matter here (B1), so a call must be known
+  # to be the builtin
+our %REGBI = map +($_ => 1), qw(bg cd fg getopts hash jobs read type ulimit umask wait);   # the regular builtins of %OWN:
+  # 'command NAME', and a function of that name that is not defined yet, reach them at run time (3A, post-0.04).  (Read
+  # by Proc::ShellSpawn.)
+my %VIACMD = map +($_ => 1), qw(. : eval exit set shift times trap unset);   # the special builtins that 'command' may
+  # run (D7), each with its own check [XCU command; 2.8.1 note 1]
+my (%CHK, %TREECHK);   # the checks of the builtins' arguments: filled below, in the part on the builtins
+
+my %TS = map +($_ => 1), qw(EXIT HUP INT QUIT ABRT FPE KILL PIPE ALRM TERM USR1 USR2 STOP);   # the conditions of trap [XCU 2.15
+  # trap; XSI numbers], named in any case or by their numbers here, 0 for EXIT (P6); KILL and STOP: nothing to do
+my %SIGN; { require Config; @SIGN{split ' ', $Config::Config{sig_num}} = split ' ', $Config::Config{sig_name};
+  $SIGN{0} = 'EXIT' }   # number => name
+my %SETO = map +($_ => 1), qw(errexit nounset noglob noclobber allexport ignoreeof notify nolog);   # set -o NAME; the last
+  # three do nothing (P6) [XCU 2.15 set -o; pipefail, monitor, vi, ...: subset: refused]
+
+# The variables.  (%SH, the small parser's: the names that the shell sets, which a text may not use.)
+my @USABLE = qw(IFS OPTIND OLDPWD PPID);   # of %SH, those that a text may use here (PPID: both shells set it, post4-0.03)
+my %SETOK  = map +($_ => 1), qw(PS1 PS4 HOSTNAME PIPESTATUS BASH);   # of %SH, those that both shells let a text set (P3)
+                                                                     #   [XCU 2.5.3]
+my $NOSET  = qr/^(?:CDPATH|PPID|LINENO)\z/;   # may not be set [XCU 2.5.3: PPID, LINENO: an assignment: unspec: refused;
+                                              #   CDPATH: subset: refused]; HOME may (post-0.04), unlike in Proc::ShellSubset
+
+# The regexes
 my $PN = qr/$NM|[0-9]+|[?!#\$@*]/;   # what ${...} may name [XCU 2.5.1, 2.5.2; ${-}: subset: refused]
 my $DELIM = qr/(?:'[^']*'|"(?:[^"\\]|\\.)*"|\\.|[^ \t\n;&|()<>'"\\`])+/s;   # a here-document delimiter as written [XCU 2.10.2 r3]
 my $ARITH = qr{(?(DEFINE)                    # $((...)) with assignments (F10) and positional parameters
@@ -74,168 +122,487 @@ my $ARITH = qr{(?(DEFINE)                    # $((...)) with assignments (F10) a
   (?<atom> (?&w) (?: [-+!~] (?&w) )* (?: (?&num) | (?&v) | \( (?&e) (?&w) \) ) )
   (?<op>  (?&w) (?: << | >> | <= | >= | == | != | && | \|\| | [-+*/%<>&^|] ) )
   (?<c>   (?&atom) (?: (?&op) (?&atom) )* (?: (?&w) \? (?&e) (?&w) : (?&c) )? )
-  (?<e>   (?&w) [A-Za-z_][A-Za-z0-9_]* (?&w) (?: << | >> | [-+*/%&^|] )? = (?!=) (?&e) | (?&c) ) )}x;   # [XCU 2.6.4: C's assignment
-                                                                                                           #   operators]
+  (?<e>   (?&w) [A-Za-z_][A-Za-z0-9_]* (?&w) (?: << | >> | [-+*/%&^|] )? = (?!=) (?&e) | (?&c) ) )}x;   # [XCU 2.6.4: C's
+                                                                                                           #   assignment operators]
+# After a '{': its '}' follows, with no ',' and no '..' between them, which a brace expansion would need (P1)
+my $NOBRACE = qr/\G(?= (?&bal) \} )
+  (?(DEFINE) (?<bal> (?: [^{},. \t\n;&|()<>'"\\`\$] | \.(?!\.) | \\. | '[^']*' | "(?:[^"\\]|\\.)*" | \$(?![{(])
+                       | \{ (?&bal) \} )* ) )/sx;
+my $HDQ = qr/\G(?: (?<bn>\\\n) | \\. | (?<cq>") | \$\(\((?<ar>(?:[^()]++|\((?&ar)\))*)\)\) | (?<op>\$\() | (?<bq>`)
+       | [^"\\\$`]+ | . )/sx;   # hdcut's steps through the text: inside "..."
+my $HCODE = qr/\G(?: \$'(?:[^'\\]|\\.)*' | '[^']*' | (?<oq>") | (?<bn>\\\n) | \\. | \$\(\((?<ar>(?:[^()]++|\((?&ar)\))*)\)\)
+       | (?<![^ \t\n;&|()<>])\#[^\n]* | <<(?!<)(?<t>-?)[ \t]*(?<d>$DELIM) | (?<nl>\n) | (?<op>\$?\() | (?<cl>\))
+       | (?<bq>`) | [^'"\\\$#<\n()`]+ | . )/sx;   # and outside it
 
-my $LPIECE = do {   # Proc::ShellSubset's $PIECE, with '{' and '}' literal where no brace expansion can start (P1):
-  my $x = "$PIECE";   #   '}' always; '{' when its '}' has no ',' and no '..' inside, or when no '}' follows in the word
-  my ($lb, $def) = split /^----\n/m, <<'RE';
-(?<lit> \\ \z | \x7b (?= (?&bal) \x7d ) | \x7b (?! [^ \t\n;&|()<>]* \x7d ) | \x7d ) |
-----
- (?(DEFINE) (?<bal> (?: [^\x7b\x7d,. \t\n;&|()<>'"\\`\$] | \.(?!\.) | \\. | '[^']*' | "(?:[^"\\]|\\.)*"
-    | \$(?![\x7b(]) | \x7b (?&bal) \x7d )* ) )
-RE
-  my $i = index $x, '(?<ti>'; $i > 0 && $x =~ /\)\z/ or die 'P1: $PIECE changed';
-  substr($x, -1, 0) = $def; substr($x, $i, 0) = $lb;
-  qr/$x/ };
-my %SETOK = map +($_ => 1), qw(PS1 PS4 HOSTNAME PIPESTATUS BASH);   # shell-set names both shells let a string set (P3) [XCU 2.5.3]
+# ------------------------------------------------------------------ parse: the check of either tree
+sub refused { my ($why, $pos, $tree) = @_; { error => $why, pos => $pos, last => 0, tree => $tree // [] } }   # the error hash
 
-our %TREECHK;   # checks applied to the whole tree, also where the base grammar accepted the string (see Large::treecheck)
-# P5: [ and test are the program (coreutils), which decides every form; R1: except a literal < or > argument, which both
-# shells take as a string comparison and the program refuses.  Rule F (the user, 2026-11-03; post3-0.04): where the program
-# is wrong, we may do better: 's1 < s2' and 's1 > s2' alone (also after '!') are compared by the executor itself, by bytes as
-# both shells (POSIX 2024 adds them); other forms with < or > stay rejected unless the caller sets the option test_lt_gt.
-my $TOP = qr/^(?:!?=|==|<|>|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef|a|o)|!|\()\z/;   # what may stand before an operand
-$TREECHK{$_} = sub { my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq ']';   # [XCU test: < >: POSIX.1-2024's; compared by the executor without a PATH search: A28]
-  return '' if $O{test_lt_gt};
-  my @o = $a[0] && !ref $a[0] && $a[0] eq '!' ? @a[1 .. $#a] : @a;
-  return '' if @o == 3 && !ref $o[1] && $o[1] =~ /^[<>]\z/;   # rule F: the executor compares (Proc::ShellSpawn::Large::b_test)
-  for my $i (1 .. $#a - 1) { next if ref $a[$i] || $a[$i] !~ /^[<>]\z/ || !ref $a[$i - 1] && $a[$i - 1] =~ $TOP;
-    return "'$a[$i]' between two operands in '[' or 'test' (both shells compare strings, the program [ refuses; option test_lt_gt)" }
-  '' } for '[', 'test';
-sub status { @_ > 1 || @_ && !ref $_[0] && ($_[0] !~ /^(?:0|[1-9][0-9]{0,2})\z/ || $_[0] > 255) ? 'unsupported exit status' : '' }   # [XCU 2.15
-sub xstatus { @_ > 1 || @_ && !ref $_[0] && $_[0] !~ /^(?:0|[1-9][0-9]{0,8})\z/ ? 'unsupported exit status' : '' }   # exit: modulo 256 (P4)
-  #   return, exit: above 255: undefined (exit: modulo 256, as both); leading zeros, signs: refused]
-my %VIACMD = map +($_ => 1), qw(. : eval exit set shift times trap unset);   # special builtins 'command' may run (D7): their
-                                                                              #   own checks [XCU command; 2.8.1 note 1]
-my %CHK; %CHK = (   # literal arguments of the builtins run by the large subset: (arguments) -> reason to reject, or ''
-  '.'     => sub { my @a = @_; shift @a if @a > 1 && !ref $a[0] && $a[0] eq '--'; @a == 1 ? '' : "'.' with other than one argument" },   # [XCU 2.15 dot; XBD 12.2 G10]
-  exit    => \&xstatus,
-  alias   => sub { (grep !ref && /=/ && !/^[A-Za-z0-9_.\-]+=/, @_) ? "unsupported 'alias' argument" : '' },   # B1 [XBD 3.10: ! % , @
-    #   too: refused; '.': impl-def, as both]; a word with an
-                                                                                                             #   expansion: P1
-  unalias => sub { my $dd = @_ && !ref $_[0] && $_[0] eq '--'; my @a = @_[($dd ? 1 : 0) .. $#_];   # [XCU unalias; XBD 12.2 G10;
-    !$dd && @a == 1 && !ref $a[0] && $a[0] eq '-a' || ($dd || @a) && !grep(ref || /^-|=/, @a) ? '' : "unsupported 'unalias' form" },   #   '--' alone: A5]
-  jobs    => sub { my @a = @_; shift @a while @a && !ref $a[0] && $a[0] =~ /^-[lp]+\z/; shift @a if @a && !ref $a[0] && $a[0] eq '--';   # B3: as dash; -p, -l (rule E); '--' [XBD 12.2 G10];
-    (grep ref || !/^%(?:[1-9][0-9]*|[%+-])\z/, @a) ? "unsupported 'jobs' form" : '' },  #   then %N, %%, %+, %- (post-0.04)
-  times   => sub { @_ ? "unsupported 'times' form" : '' },   # [XCU 2.15 times: no operands]
-  hash    => sub { my $dd = @_ && !ref $_[0] && $_[0] eq '--'; (grep ref || /^-/ && ($dd || $_ ne '-r'), @_[($dd ? 1 : 0) .. $#_]) ? "unsupported 'hash' form" : '' },   # [XBD 12.2 G10]
-  type    => sub { my @a = @_; shift @a if @a && !ref $a[0] && $a[0] eq '--'; @a && !grep(ref || /^-/, @a) ? '' : "unsupported 'type' form" },   # [XCU 1.4: '--']
-  ulimit  => sub { my $r = 0; my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq '--';   # reading one limit only: [-H|-S] [-nsctvlmdf] [--]
-    for (@a) { return "unsupported 'ulimit' form (only reading a limit)" if ref || !/^-[HS]*[nsctvlmdf]?[HS]*\z/ || /^-\z/; $r += () = /[nsctvlmdf]/g }
-    $r > 1 ? "unsupported 'ulimit' form (only reading a limit)" : '' },
-  kill    => ($TREECHK{kill} = sub { my $p = '';   # a signal name with SIG, also -sig...: both shells refuse it, so we do too (Q1) [XCU kill:
-                                                   #   names without SIG; with it: unspec: refused]
-    for (@_) { next if ref; return "a 'SIG' signal name for 'kill' (both shells refuse it)" if /^-[Ss][Ii][Gg]/ || $p =~ /^-[sl]\z/ && /^SIG/i; $p = $_ } '' }),
-  pwd     => ($TREECHK{pwd} = sub {   # options both shells refuse: we refuse them too (Q1); also where the base grammar accepts it [XCU pwd]
-    for (@_) { last if ref($_) || !/^-/ || $_ eq '--'; /^-[LP]+\z/ or return "unsupported 'pwd' option (both shells refuse it)" } '' }),
-  return  => sub { &status },   # outside a function: an error, as bash (rule E) [XCU 2.15 return: unspec: rule E]
-  shift   => sub { @_ > 1 || @_ && !ref $_[0] && $_[0] !~ /^[0-9]+\z/ ? "unsupported 'shift' form" : '' },   # [XCU 2.15 shift]
-  wait    => sub { (grep !ref && !/^[0-9]+\z/, @_) ? "unsupported 'wait' argument" : '' },   # [XCU wait; job IDs: subset: refused]
-  umask   => sub { my @a = @_;   # -S (P4), '--' first; an octal mask or chmod's symbolic mode (post4-0.03; D7: all of it, as the executor)
-    while (@a && !ref $a[0] && $a[0] =~ /^-./) { my $o = shift @a; last if $o eq '--'; $o =~ /^-S+\z/ or return "unsupported 'umask' form" }
-    my $cl = qr/[ugoa]*(?:[-+=](?:[ugo]|[rwxXst]*))+/;   # [XCU umask; chmod symbolic_mode; XBD 12.2 G10]
-    @a > 1 || @a && !ref $a[0] && $a[0] !~ /^(?:[0-7]{1,4}|$cl(?:,$cl)*)\z/ ? "unsupported 'umask' form" : '' },
-  command => sub { my $f = $_[0] // return q{};   # command alone; command -v NAME; command [-p] PROGRAM ...: no builtin
-    my $dp = $f eq '-p' and shift, $f = $_[0] // return "unsupported 'command' form";            # -p (P4)
-    return $CHK{$f} ? $CHK{$f}->(@_[1 .. $#_]) : '' if !ref $f && !$dp && $VIACMD{$f};   # a special builtin (D7)
-    ref $f || $f eq '-v' && @_ == 2 || $f !~ /^-/ && (!$OWN{$f} || $REGBI{$f} && !$dp) && !$LBI{$f} ? '' : "unsupported 'command' form" },
-  getopts => sub { @_ < 2 ? "'getopts' without a variable name" : ref $_[1] ? ''   # [XCU getopts]
-    : $_[1] =~ /^$NM\z/ ? vname($_[1], $AP) && '' : "unsupported 'getopts' name" },
-  unset   => sub { my $f = ($_[0] // '') =~ /^-[vf]\z/ && shift;   # [XCU 2.15 unset; -fv, '--': from expansions only, A4 or as dash]
-    @_ or return "'unset' without a name";
-    for (@_) { if (ref) { return "unsupported 'unset' argument" if grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @$_; next }   # foo[$i]: bash's array
-               /^$NM\z/ or return "unsupported 'unset' argument"; $f eq '-f' or $UNSET{vname($_, $AP)} //= $AP } '' },
-  set     => sub { @_ or return "'set' without arguments (it lists)";   # [XCU 2.15 set; listing: subset: refused]
-    while (defined(my $o = shift)) { return '' if ref $o || $o eq '--' || $o !~ /^[-+]/;   # operands follow
-      if ($o =~ /^[-+]o\z/) { my $n = shift; return '' if ref $n;
-        $SETO{$n // ''} || ($n // '') =~ /^(?:vi|emacs)\z/ || ($n // '') eq 'history' && ($O{interactive} // 'nop') ne 'reject'
-          or return "unsupported 'set -o' form" }                            # B2: vi, emacs, history do nothing here
-      elsif ($o !~ /^[-+][eufCab]+\z/ && $o ne '+m') { return "unsupported 'set' option '$o'" } } '' },   # -b, +m: nothing (P6) [XCU set;
-                                                                                    #   -h -m -n -v -x: subset: refused]
-  trap    => sub { my @a = @_; shift @a if @a && !ref $a[0] && $a[0] eq '--';   # [XCU 2.15 trap; XBD 12.2 G10]
-    @a or return "'trap' without operands (it lists)";
-    my $x = $a[0]; return "unsupported 'trap' form" if !ref $x && $x =~ /^-./;   # -p: lists
-    shift @a unless !ref $x && $x =~ /^[0-9]+\z/;   # a number first: every operand a condition, reset (D7); else an action, and
-    return 'trap action outside the subset'      #   the conditions (none: nothing to do, D7) [XCU 2.15 trap]
-      if !ref $x && $x =~ /\S/ && $x ne '-' && $x !~ /^[0-9]+\z/ && ref large($x, %O, nolineno => 1) ne 'ARRAY';
-    (grep !ref && !trapsig($_), @a) ? "unsupported signal for 'trap'" : '' });
+sub treecheck {   # the tree $t, parsed by either grammar with the options %$o: why one of its commands is refused, or ''.
+                  #   Every command with a literal name that %TREECHK has is checked, unless a function may have that name (fn)
+  my ($t, $o) = @_; local %O = %{$o // {}}; my @todo = $t;
+  while (@todo) {
+    my $x = shift @todo;
+    if (ref $x eq 'ARRAY') { push @todo, @$x; next }
+    next unless ref $x eq 'HASH';
+    my $av = $x->{argv};
+    if (ref $av eq 'ARRAY' && @$av && !ref $$av[0] && !$x->{fn} and my $chk = $TREECHK{$$av[0]}) {
+      my $why = $chk->(@$av[1 .. $#$av]); return $why if $why }
+    push @todo, values %$x }
+  '' }
 
-sub large {   # the large grammar: Proc::ShellSubset::parse with replacements
-  my ($s, %o) = @_; no warnings 'redefine'; my $chk = delete $o{check}; $o{fdmulti} //= 1;   # rule E: as bash [XCU 2.7: one or more digits]
-  my $why = $s =~ /\0/ ? ['NUL character', $-[0]] : $chk && $chk->($s) ? [$chk->($s), 0] : undef;
-  my ($t, $map, @hd) = $why ? () : eval { hdcut($s) }; $why //= $@ if ref $@;
-  return { error => $$why[0], pos => $$why[1], last => 0, tree => [] } if $why;
-  local (@HD, $FUNC, $NOAT, %LOC, %UNSET, $FORALL, $P24) = (@hd); ($FUNC, $FORALL, $P24) = (0, 1, 1);
-  local %FDEF = map +($_ => 1), grep $OWN{$_} || $LBI{$_} || $CHK{$_} || $TREECHK{$_},   # 3A: names with checks of their own;
-    $s =~ /(?:^|[\s;&|(){}])($NM)[ \t]*\([ \t]*\)/g;                       #   a loose scan: a false hit only defers checks
-  local %BI = %LBI; local %SH = %SH; delete @SH{qw(IFS OPTIND OLDPWD PPID)};   # PPID: both shells set it (post4-0.03)
-  local ($SUBLOOP, $LN, $SRC, $LOFF, $CUT, $NLP, @ASH) = (0, $s =~ /LINENO/ && !$o{nolineno}, $s, $o{lineoff} // 0, 0); $LN ? delete $SH{LINENO} : ($SH{LINENO} = 1);   # G8: not in eval or trap text
-  delete $SH{UID} if $s =~ /(?:^|[\s;&|(){}])UID=/;   # G15 (rule E, as dash): an ordinary variable where the text sets it [not POSIX: bash's UID]
-  local %O = %o; my $r = middle(sub {   # on top of what the middle grammar adds to the small one
-  my $o_shell = \&shell; local *shell = sub { local $SUBLOOP = $SUBLOOP + ($LOOP // 0); $o_shell->(@_) };
-  delete @BI{@INTER} unless ($o{interactive} // 'nop') eq 'reject';
-  local %ALIAS = map +($_ => [[0, $o{aliases}{$_}]]), keys %{$o{aliases} // {}}; local (@AEXP, $ANEXT);
-  local *P = sub { my $p = shift; $M ? $$M[$p] // $$M[-1] : $map ? $$map[$p] // $$map[-1] : $p };
-  local *simple = \&l_simple; local *command = \&l_command; local *redir = \&l_redir;
-  local *arith = \&l_arith; local *vname = \&l_vname; local *word = \&l_word; local *xc = sub {};
-  local @EX{'$', '`'} = (\&l_dollar, sub { local $NOAT; &$o_bq });   # a $( ) or `...` starts afresh
-  local $PIECE = $LPIECE;
-  local $SEP = qr/;(?![;&])|\n/; local $UPTO{';;'} = qr/\G(?=;[;&]|esac$END)/;   # P24: ';&' ends a case item [XCU 2.9.4.3; 2.10 SEMI_AND]
-  local *andor = \&l_andor; local *pieces = \&l_pieces; local *dots = sub { 0 };   # no pattern is refused for '.' and '..' (rule E)
-  my ($o_sq, $o_dq, $o_ex, $o_gl, $o_br, $o_ti) = @DO{qw(sq dq ex gl br ti)};   # as the middle grammar left them
-  local @DO{qw(sq dq ex gl br ti)} = (
-    sub { $o_sq->(@_); push @NUL, $#S if $S[-1][1] eq '' },
-    sub { my $i = @S; $o_dq->(@_); push @NUL, $i if $i == $#S },
-    sub { $_[0] eq '$' && /\G'/gc ? push @S, [q => dsq($P)] : $o_ex->(@_) },   # $'...' (P24) [XCU 2.2.4]
-    sub { $X eq 'r' ? push @S, [q => shift] : $o_gl->(@_) },   # P6: a pattern in a redirection target is literal text [XCU 2.7]
-    sub { return push @S, [q => '['] if $X eq 'r';
-          return $o_br->(@_) if $X eq 'e' || /\G$BRK/;
-          /\G\^(\]?[^\] \t\n;&|()<>'"\\\$`{}^\/,]*\])/gc ? push @S, [g => "[^$1"]   # [^...] negates (rule E) [XCU 2.14.1 [^: unspec]
-            : bracket(\@S, $P) || $o_br->(@_) },                                        # quotes, expansions, '/' inside (post4-0.04)
-    sub { local $ENV{HOME} = $ENV{HOME} // ''; $o_ti->(@_) });   # G16 (rule E, as bash): ~ without HOME is the home in the password
-                                                                 #   file, so never refused [XCU 2.6.1: HOME unset: unspec: G16]
-  parse($t) });
-  if (ref $r eq 'ARRAY') {   # bodies read for a << that turned out to be text; unset of a name some function made local
-    @HD && !$CUT and return { error => 'here-document body not used', pos => $HD[0][2], last => 0, tree => $r };   # [XCU 2.3: an io_here's body: refused when
-                                                                                                                  #   the grammar did not read the << as one]
-    my ($n) = grep $LOC{$_}, sort { $UNSET{$a} <=> $UNSET{$b} } keys %UNSET;
-    return { error => "unset of '$n', which a function makes local", pos => $UNSET{$n}, last => 0, tree => $r } if $n }
-  $r->{last} = $$map[$r->{last}] if ref $r eq 'HASH' && $map;
+# ------------------------------------------------------------------ large: the wide grammar
+sub large {   # the string $s parsed by the wide grammar, with the options %o: the tree, or the error hash
+  my ($s, %o) = @_; my $check = delete $o{check}; $o{fdmulti} //= 1;   # rule E: as bash [XCU 2.7: one or more digits]
+
+  # Before the parse: the checks of the whole string; then hdcut takes the here-document bodies and the \-newlines out
+  return refused('NUL character', $-[0]) if $s =~ /\0/;
+  if ($check and my $why = $check->($s)) { return refused($why, 0) }
+  my ($t, $map, @hd) = eval { hdcut($s) };
+  if (my $e = $@) { die $e unless ref $e; return refused(@$e) }
+
+  # The state
+  local ($MAP, @HD) = ($map, @hd); local ($FUNC, $SUBLOOP, $NOAT, %LOC, %UNSET) = (0, 0);
+  local %FDEF = map +($_ => 1), grep $OWN{$_} || $LBI{$_} || $CHK{$_} || $TREECHK{$_},   # 3A: the names with checks of their
+    $s =~ /(?:^|[\s;&|(){}])($NM)[ \t]*\([ \t]*\)/g;                       #   own; a loose scan: a false hit only defers checks
+  local ($LN, $SRC, $LOFF, $NLP) = ($s =~ /LINENO/ && !$o{nolineno}, $s, $o{lineoff} // 0);
+  local %ALIAS = map +($_ => [[0, $o{aliases}{$_}]]), keys %{$o{aliases} // {}}; local (@AEXP, $ANEXT, @ASH, $CUT);
+
+  # The smaller parsers' tables and switches, as the wide grammar needs them
+  local %O  = %o;
+  local %BI = (%LBI, ($o{interactive} // 'nop') eq 'reject' ? (map +($_ => 1), @INTER) : ());   # the builtins refused
+  local %SH = %SH; delete @SH{@USABLE};   # (for a trap's action, parsed inside a parse, %SH is that parse's)
+  $LN ? delete $SH{LINENO} : ($SH{LINENO} = 1);
+  delete $SH{UID} if $s =~ /(?:^|[\s;&|(){}])UID=/;   # G15 (rule E, as dash): an ordinary variable where the text sets it
+                                                      #   [not POSIX: bash's UID]
+  local ($FORALL, $P24) = (1, 1);   # 'for NAME' without 'in'; ';&' in case, which needs the next two [XCU 2.9.4.3; 2.10 SEMI_AND]
+  local $SEP = qr/;(?![;&])|\n/; local $UPTO{';;'} = qr/\G(?=;[;&]|esac$END)/;
+
+  # The parse: the small parser's parse(), with what Proc::ShellSubset adds (middle), and with these replacements
+  my $r = middle(sub {
+    no warnings 'redefine';
+    local (*shell, *andor, *command, *simple, *redir) = (\&l_shell, \&l_andor, \&l_command, \&l_simple, \&l_redir);
+    local (*word, *pieces, *arith, *vname, *P) = (\&l_word, \&l_pieces, \&l_arith, \&l_vname, \&l_P);
+    local (*xc, *dots) = (sub {}, sub { 0 });   # nothing to check: exec may stand anywhere (F3); no pattern is refused
+                                                #   for '.' and '..' (rule E)
+    local @DO{qw(sq dq ex gl br ti bad)} = (\&l_sq, \&l_dq, \&l_ex, \&l_gl, \&l_br, \&l_ti, \&l_bad);
+    local @EX{'$', '`'} = (\&l_dollar, \&l_bq);
+    parse($t) });
+  if (ref $r eq 'HASH') { $r->{last} = $$map[$r->{last}] if $map; return $r }
+
+  # After the parse: what only the whole text shows
+  return refused('here-document body not used', $HD[0][2], $r) if @HD && !$CUT;   # a body was taken out for a '<<' that
+    # the grammar then read as text [XCU 2.3: an io_here's body: refused when the grammar did not read the << as one]
+  my ($n) = sort { $UNSET{$a} <=> $UNSET{$b} } grep $LOC{$_}, keys %UNSET;
+  return refused("unset of '$n', which a function makes local", $UNSET{$n}, $r) if defined $n;
   $r }
 
-sub opos { my $q = shift; $q -= $$_[1] for grep $$_[0] <= $q, @ASH; P($q) }   # [where, how much] alias values moved the rest (B1)
+sub l_P { my $p = shift; my $m = $M // $MAP; $m ? $$m[$p] // $$m[-1] : $p }   # a position in the text -> in the caller's string
 
-sub l_andor {   # P1: after an alias definition known only when it runs, the rest of the text is parsed then: one node holds it
-  my $ao = shift;   # [XCU 2.3.1: an alias change takes effect no later than the end of the complete_command: from the next line]
-  return $o_andor->($ao) unless $CUT && @OPEN == 1 && !$M && $LAST && substr($_, $LAST - 1, 1) eq "\n";
+sub l_shell {   # the middle parser's; the loops around a subshell are counted apart ($SUBLOOP)
+  local $SUBLOOP = $SUBLOOP + ($LOOP // 0); m_shell(@_) }
+
+# ------------------------------------------------------------------ commands
+sub l_andor {   # P1: after an alias definition known only when it runs ($CUT), the text from the next line on is parsed when
+                #   the tree gets there: one node holds it [XCU 2.3.1: an alias change takes effect no later than the end of
+                #   the complete_command: from the next line]
+  my $ao = shift;
+  return $o_andor->($ao)   # unless we are at the top of the text, at the start of a line
+    unless $CUT && @OPEN == 1 && !$M && $LAST && substr($_, $LAST - 1, 1) eq "\n";
   my $p = opos(pos); pos = length;
   push @$ao, [{ rest => substr($SRC, $p), lineoff => $LOFF + (substr($SRC, 0, $p) =~ tr/\n//) }] }
 
-sub l_pieces {   # an empty quoted piece next to "$@" stays a part of its own: a quoted null, one empty field with no
-  local @NUL; my @s = $o_pieces->(@_);   #   parameters [XCU 2.5.2 @]
-  $s[$_] = [x => ["'", '']] for (grep { my $x = $$_[1]; $$_[0] eq 'x' && ref $x && $$x[0] =~ /^"\$\{?\z/ && $$x[1] eq '@' } @s) ? @NUL : ();
+sub l_command {   # NAME() COMPOUND-COMMAND is a function definition (F1); anything else is the small parser's command
+                  #   [XCU 2.9.5; 2.10 function_definition]
+  my $pl = shift; my $p = pos;
+  unless (/\G($NM)$B\($B\)$BN/gc) {
+    my $i = @$pl; $o_command->($pl); my $c = $pl->[$i];
+    $c->{line} = lineof($p) if $LN;                                              # G8: the line where the command starts
+    E("'\$\@' as the word of 'case'", $p) if exists $c->{case} && at_in($c->{case});   # joined: IFS or blank
+    return $c }
+  my $n = $1; E("function named '$n'", $p) if $KW{$n} || $NOFN{$n};   # [XCU 2.10.2 r8; 2.9.5: not a special builtin]
+  /\G(?=[{(]|(?:if|while|until|for|case)$END)/ or E('function body not a compound command', pos);   # [XCU 2.10 function_body]
+  my @b; push @$pl, my $c = { func => $n, body => \@b };
+  local $FUNC = $FUNC + 1; local ($LOOP, $SUBLOOP) = (0, 0);         # the loops around a definition do not reach its body
+  { local $OPEN[@OPEN] = \@b; $o_command->(\@b) }
+  $c->{body} = $b[0];
+  $c }
+
+sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
+  my $pl = shift;
+  my (@env, @np, @av, @ap, @r, $kw);   # as in the small parser's simple: the settings, and their names with positions; the
+                                       #   words, and their positions; the redirections; the first word as written
+  my @dv;                              # what a declaration (export, readonly, local) declares: NAME, Word or undef, ...
+  if (%ALIAS) { /\G[ \t]*/gc; alias_expand() }   # B1: an alias as the command name [XCU 2.3.1]
+  my $p0 = pos;
+  push @$pl, my $c = { argv => \@av }; local $OPEN[@OPEN] = \@av;
+  while (/\G$B/gc, !/\G(?=[;&|()\n]|\z)/) {
+    my $p = pos;
+    if (defined $ANEXT && $p >= $ANEXT) { undef $ANEXT; next if alias_expand() }   # the word after an alias ending in a blank
+    E("unexpected '$1'", $p) if !@av && /\G([{}])$END/;   # '{' or '}' as a command name: a reserved word, not text (P1) [XCU 2.4]
+    E("'{NAME}' before a redirection (bash: a named descriptor)", $p) if /\G\{$NM\}[<>]/;   # exec {fd}>f (P1)
+                                                                                              #   [XCU 2.7: impl-def: refused]
+    if (my $r = redir()) { push @r, $r }
+    elsif (!@av and /\G($NM)(\+?)=/gc) { E("'$1+='", $p) if $2; push @np, ["$1", $p]; push @env, "$1", word('e') }
+    elsif (@av && $kw =~ /^(?:export|readonly|local)\z/) { push @dv, declared($kw, $p) }
+    else { push @av, word('a'); push @ap, $p; $kw //= substr $_, $p, pos() - $p } }
+  vname(@$_) for @np;   # settings may outlast special builtins [XCU 2.9.1.2]
+
+  if (!@av) {   # no command name: settings, redirections (D2), or both; then redirected first, as dash and POSIX (rule E)
+                #   [XCU 2.9.1.1 3, 4: may be reversed]
+    @env || @r or E('missing command', $p0);
+    # [XCU 2.9.3.1: '&' then '>f'; bash's &>: not POSIX: refused]
+    E("'&>' (dash: '&', then a redirection; bash: both outputs)", $p0 - 1)
+      if !@env && $p0 && substr($_, $p0 - 1, 2) eq '&>' && substr($_, $p0 - 2, 1) ne '&';
+    # [XCU 2.6.3: redirections alone in $( ): unspec: refused]
+    E("an input redirection without a command (bash: \$(<file) reads the file)", $p0) if !@env && grep $$_[1] =~ /^</, @r;
+    %$c = (@env ? (set => \@env) : (argv => []), @r ? (redir => \@r) : ()); return $c }
+  E("keyword '$kw'", $ap[0]) if $KW{$kw};                                        # also when it is a pattern, as [[ is
+  E("'NAME[' as a command (bash reads an array)", $ap[0]) if $kw =~ /^$NM\[/;   # [not POSIX: bash's arrays: refused]
+
+  my $n = $av[0];
+  if (!ref $n && $n eq 'exec') {                    # exec, anywhere: it ends the shell (F3)
+    shift @av; shift @ap;
+    if (!@av) { @r && !@env or E("'exec' without a command", $p0); %$c = (exec => 1, redir => \@r); return $c }
+    E("unsupported 'exec' form", $ap[0]) if !ref $av[0] && ($av[0] =~ /^-/ || $OWN{$av[0]} || $LBI{$av[0]});   # [XCU 2.15
+                                                                                         #   exec: a non-built-in utility]
+    $c->{exec} = 1 }
+  elsif (!ref $n && $FDEF{$n}) { $c->{fn} = 1 }     # 3A: maybe a function; else the builtin, with its checks, at run time
+  elsif (!ref $n) {                                 # a literal name (one from an expansion is decided at run time)
+    local $AP = $ap[0];
+    if    ($n =~ /^(?:break|continue)\z/)       { b_break($n, \@av, \@env, \@r) }
+    elsif ($n eq 'read')                         { b_read(\@av, \@ap) }
+    elsif ($BI{$n})                              { E("builtin '$n'", $AP) }
+    elsif ($n =~ /^(?:export|readonly|local)\z/) { return b_declare($c, $n, \@dv, \@env, \@r) }
+    elsif ($n eq 'cd')                           { return b_cd($c, \@av, \@env, \@r) }
+    elsif (my $chk = $CHK{$n})                   { my $why = $chk->(@av[1 .. $#av]); E($why, $AP) if $why }
+    alias_def($n, $p0, \@env, \@r, @av[1 .. $#av]) if $n =~ /^(?:alias|unalias)\z/ }
+  $c->{env} = \@env if @env; $c->{redir} = \@r if @r;
+  $c }
+
+# ------------------------------------------------------------------ builtins
+# Those with a form of their own.  l_simple calls each with what it needs of the command read: the words @$av and their
+# positions @$ap, the settings @$env before them, the redirections @$r, the node $c; $AP is the command's position.
+
+sub declared {   # one argument of export, readonly or local ($kw), which starts at $p: (NAME, Word or undef).  No splitting
+                 #   of the value (F5) [XCU 2.9.1.1 2: declaration utilities, known lexically; local: not POSIX, as both]
+  my ($kw, $p) = @_;
+  # export $v, export "$v", export $v=value: the name is known at run time (P4), and then the shells split an unquoted
+  # value and do not expand ~ in it [XCU 2.9.1.1 2: no assignment in isolation: regular expansion]
+  if ($kw eq 'export' && /\G(?|"\$(?|\{($NM)\}|($NM))"()$END|\$(?|\{($NM)\}|($NM))(?:(=)|$END))/gc) {
+    my ($v, $eq) = ($1, $2); my $w = $eq ? word('a') : undef;
+    E("unsupported 'export' value (not an assignment: split, no ~)", $p)
+      if ref $w && grep ref && ($$_[0] !~ /^"/ || $$_[0] eq '~'), @$w;
+    return [['"$', name($v, $p)]], $w }
+  /\G($NM)(?:(=)|$END)/gc or E("unsupported '$kw' argument", $p);
+  my ($n, $eq) = ($1, $2);
+  E("'$kw $n' without a value (dash sets it, bash does not)", $p) if $SETOK{$n} && !$eq;
+  (vname($n, $p), $eq ? word('e') : undef) }
+
+sub b_declare {   # export, readonly, local ($n) NAME[=value]...: the node { $n => [NAME, Word or undef, ...] }
+  my ($c, $n, $dv, $env, $r) = @_;
+  @$dv && !@$env && !@$r or E(@$dv ? "settings or redirections on '$n'" : "'$n' without arguments, or quoted", $AP);
+  if ($n eq 'local') {   # [not POSIX: local, as both]
+    $FUNC or E("'local' outside a function", $AP);
+    E("'local NAME' without a value", $AP) if grep !defined, pairvalues @$dv;
+    $LOC{$_} = 1 for pairkeys @$dv }
+  %$c = ($n => $dv); $c }
+
+sub b_break {   # break [N], continue [N]: N > the loops: the outermost (D7) [XCU break, continue]
+  my ($n, $av, $env, $r) = @_;
+  E("'$n' outside a loop", $AP) unless $LOOP + $SUBLOOP;   # in a subshell inside a loop: it ends the subshell (as dash)
+                                                           #   [XCU break: unspec]
+  E("unsupported '$n' form", $AP) if @$env || @$r || @$av > 2 || @$av == 2 && $$av[1] !~ /^[1-9][0-9]*\z/ }
+
+sub b_read {   # read [-r] [-d DELIM] [-p PROMPT] [--] NAME...: the options grouped as the executor reads them (-p: P6)
+               #   [XCU read OPTIONS; XBD 12.2 G5, G10; -p: not POSIX, as both]
+  my ($av, $ap) = @_; my $i = 1;
+  while (!ref $$av[$i] && ($$av[$i] // '') =~ /^-(.+)\z/s) {
+    my $o = $1; $i++; last if $o eq '-';
+    $o =~ /^r*(?:([dp])(.*))?\z/s or E("unsupported 'read' option", $$ap[$i - 1]);
+    next unless $1;
+    my $v = length $2 ? $2 : $$av[$i++];                         # the option's argument: the rest of the word, or the next
+    defined $v or E("'read -$1' without its argument", $$ap[$i - 2]);
+    E("'read -d' with a delimiter of more than one byte", $$ap[$i - 1]) if $1 eq 'd' && !ref $v && length $v > 1 }
+  $i <= $#$av or E("'read' without a variable name", $AP);
+  for my $j ($i .. $#$av) {
+    my ($w, $p) = ($$av[$j], $$ap[$j]);
+    if (ref $w) { E("unsupported 'read' argument", $p) if brackets($w); next }   # a name from an expansion: checked at run
+                                                                                 #   time (post-0.04)
+    $w =~ /^$NM\z/ or E("unsupported 'read' argument", $p);
+    vname($w, $p) } }
+
+sub b_cd {   # cd [-L | -P | -e]... [--] [DIR]: the last of -L and -P counts (P6); the node { cd => DIR, ... }
+             #   -e: no effect here (cd -P fails when it cannot tell the path) [XCU cd OPTIONS -e]
+  my ($c, $av, $env, $r) = @_; my ($i, $phys, $dd) = (1, 0, 0);
+  while (!ref $$av[$i] && ($$av[$i] // '') =~ /^-[LPe]+\z/) { $phys = $1 eq 'P' if $$av[$i] =~ /.*([LP])/; $i++ }
+  if ($i > 1 && !ref $$av[$i] && ($$av[$i] // '') eq '--') { $i++; $dd = 1 }
+  my $dir = $$av[$i];
+  !@$env && !defined $ENV{CDPATH} && (ref $dir || ($dir // '') !~ /^-./ && ($i == 1 || ($dir // '') ne '-'))
+    or E('unsupported cd form', $AP);   # 'cd -' is allowed (F12), but not after options
+  # X80: every operand word is kept, for the executor to expand; more than one operand is then an error, as bash (rule E, X54)
+  %$c = (cd => $dir, $phys ? (cd_p => 1) : (), $dd ? (cd_dd => 1) : (),
+         @$av > $i + 1 ? (cd_more => [@$av[$i + 1 .. $#$av]]) : (), @$r ? (redir => $r) : ());
+  $c }
+
+# The other builtins that the executor runs: NAME => the check of its arguments, which gets the Words after the name
+# (a string: literal text; a reference: a word with an expansion, checked when it runs) and returns why they are
+# refused, or ''.  l_simple calls it for a command with this literal name, 'command' for the names of %VIACMD.
+sub dashdash { my $a = shift; @$a && !ref $$a[0] && $$a[0] eq '--' ? shift @$a : '' }   # takes a first '--' off @$a: true if
+                                                                                        #   there was one
+sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} }   # has the Word a [ or ] in its text or in a
+                                                                                   #   pattern?  (NAME[...]: bash's array)
+%CHK = (
+  '.' => sub {   # . [--] FILE [XCU 2.15 dot; XBD 12.2 G10]
+    my @a = @_; dashdash(\@a) if @a > 1;
+    @a == 1 ? '' : "'.' with other than one argument" },
+  alias => sub {   # alias [NAME[=VALUE]]... (B1); a word with an expansion: known when it runs (P1)
+                   #   [XBD 3.10: ! % , @ in a name too: refused; '.': impl-def, as both]
+    (grep !ref && /=/ && !/^[A-Za-z0-9_.\-]+=/, @_) ? "unsupported 'alias' argument" : '' },
+  command => sub {   # command; command -v NAME; command [-p] NAME ARG... (-p: P4), where NAME is a program, a regular
+                     #   builtin that the executor runs (not after -p), or a special builtin of %VIACMD
+    my @a = @_; @a or return '';
+    my $p = !ref $a[0] && $a[0] eq '-p'; shift @a if $p;
+    my $n = shift @a // return "unsupported 'command' form";
+    return '' if ref $n;                                              # a name from an expansion: decided when it runs
+    return $CHK{$n} ? $CHK{$n}->(@a) : '' if !$p && $VIACMD{$n};      # a special builtin (D7)
+    $n eq '-v' && @a == 1 || $n !~ /^-/ && !$LBI{$n} && (!$OWN{$n} || $REGBI{$n} && !$p) ? '' : "unsupported 'command' form" },
+  exit => sub {   # exit [N]: N of up to 9 digits; taken modulo 256, as both shells (P4) [XCU 2.15 exit: above 255:
+                  #   undefined; leading zeros, signs: refused]
+    @_ > 1 || @_ && !ref $_[0] && $_[0] !~ /^(?:0|[1-9][0-9]{0,8})\z/ ? 'unsupported exit status' : '' },
+  getopts => sub {   # getopts OPTSTRING NAME [ARG...] [XCU getopts]
+    @_ >= 2 or return "'getopts' without a variable name";
+    my $n = $_[1]; return '' if ref $n;
+    $n =~ /^$NM\z/ or return "unsupported 'getopts' name";
+    vname($n, $AP); '' },
+  hash => sub {   # hash [-r] [NAME...]; hash -- NAME... [XBD 12.2 G10]
+    my @a = @_; my $dd = dashdash(\@a);
+    (grep ref || /^-/ && ($dd || $_ ne '-r'), @a) ? "unsupported 'hash' form" : '' },
+  jobs => sub {   # jobs [-lp]... [--] [%N | %% | %+ | %-]... (B3: as dash; -p, -l: rule E; the job IDs: post-0.04)
+                  #   [XBD 12.2 G10]
+    my @a = @_; shift @a while @a && !ref $a[0] && $a[0] =~ /^-[lp]+\z/; dashdash(\@a);
+    (grep ref || !/^%(?:[1-9][0-9]*|[%+-])\z/, @a) ? "unsupported 'jobs' form" : '' },
+  kill => sub {   # Q1: -SIGNAME, -sig..., or SIGNAME after -s or -l: both shells refuse the SIG prefix, so it is refused
+                  #   [XCU kill: names without SIG; with it: unspec: refused]
+    my $before = '';                                                  # the literal word before this one
+    for (grep !ref, @_) {
+      return "a 'SIG' signal name for 'kill' (both shells refuse it)" if /^-SIG/i || $before =~ /^-[sl]\z/ && /^SIG/i;
+      $before = $_ }
+    '' },
+  pwd => sub {   # pwd [-L | -P]...: the options that both shells refuse are refused (Q1) [XCU pwd]
+    for (@_) { last if ref || !/^-/ || $_ eq '--'; /^-[LP]+\z/ or return "unsupported 'pwd' option (both shells refuse it)" }
+    '' },
+  return => sub {   # return [N]: N from 0 to 255; outside a function: an error when it runs, as bash (rule E) [XCU 2.15
+                    #   return: unspec: rule E; above 255: undefined; leading zeros, signs: refused]
+    @_ > 1 || @_ && !ref $_[0] && ($_[0] !~ /^(?:0|[1-9][0-9]{0,2})\z/ || $_[0] > 255) ? 'unsupported exit status' : '' },
+  set => sub {   # set [-+eufCab]... [-o NAME | +o NAME]... [--] [ARG...]; -b, +m: they do nothing (P6) [XCU 2.15 set;
+                 #   listing: subset: refused; -h -m -n -v -x: subset: refused]
+    my @a = @_; @a or return "'set' without arguments (it lists)";
+    while (defined(my $o = shift @a)) {
+      return '' if ref $o || $o eq '--' || $o !~ /^[-+]/;             # operands follow
+      if ($o =~ /^[-+]o\z/) {
+        my $n = shift @a; return '' if ref $n; $n //= '';
+        $SETO{$n} || $n =~ /^(?:vi|emacs)\z/ || $n eq 'history' && ($O{interactive} // 'nop') ne 'reject'
+          or return "unsupported 'set -o' form" }                     # B2: vi, emacs, history do nothing here
+      elsif ($o !~ /^[-+][eufCab]+\z/ && $o ne '+m') { return "unsupported 'set' option '$o'" } }
+    '' },
+  shift => sub {   # shift [N] [XCU 2.15 shift]
+    @_ > 1 || @_ && !ref $_[0] && $_[0] !~ /^[0-9]+\z/ ? "unsupported 'shift' form" : '' },
+  times => sub { @_ ? "unsupported 'times' form" : '' },   # [XCU 2.15 times: no operands]
+  trap => sub {   # trap [--] ACTION CONDITION...; trap [--] N CONDITION... [XCU 2.15 trap; XBD 12.2 G10]
+    my @a = @_; dashdash(\@a);
+    @a or return "'trap' without operands (it lists)";
+    my $x = $a[0]; return "unsupported 'trap' form" if !ref $x && $x =~ /^-./;   # -p: it lists
+    my $reset = !ref $x && $x =~ /^[0-9]+\z/;   # a number first: every operand is a condition, to reset (D7); else an
+    shift @a unless $reset;                     #   action, then the conditions (none: nothing to do, D7)
+    return 'trap action outside the subset'     # a literal action is parsed when the trap is set: it must be in the subset
+      if !ref $x && !$reset && $x =~ /\S/ && $x ne '-' && ref large($x, %O, nolineno => 1) ne 'ARRAY';
+    (grep !ref && !trapsig($_), @a) ? "unsupported signal for 'trap'" : '' },
+  type => sub {   # type [--] NAME... [XCU 1.4: '--']
+    my @a = @_; dashdash(\@a);
+    @a && !grep(ref || /^-/, @a) ? '' : "unsupported 'type' form" },
+  ulimit => sub {   # ulimit [-H | -S] [-n | -s | -c | -t | -v | -l | -m | -d | -f] [--]: reading one limit only (B3)
+    my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq '--'; my $limits = 0;
+    for (@a) {
+      return "unsupported 'ulimit' form (only reading a limit)" if ref || !/^-[HS]*[nsctvlmdf]?[HS]*\z/ || $_ eq '-';
+      $limits++ if /[nsctvlmdf]/ }
+    $limits > 1 ? "unsupported 'ulimit' form (only reading a limit)" : '' },
+  umask => sub {   # umask [-S]... [--] [MASK]: MASK in octal, or chmod's symbolic mode (post4-0.03; D7: all of it, as the
+                   #   executor; -S: P4) [XCU umask; chmod symbolic_mode; XBD 12.2 G10]
+    my @a = @_;
+    while (@a && !ref $a[0] && $a[0] =~ /^-./) {
+      my $o = shift @a; last if $o eq '--'; $o =~ /^-S+\z/ or return "unsupported 'umask' form" }
+    my $clause = qr/[ugoa]*(?:[-+=](?:[ugo]|[rwxXst]*))+/;
+    @a > 1 || @a && !ref $a[0] && $a[0] !~ /^(?:[0-7]{1,4}|$clause(?:,$clause)*)\z/ ? "unsupported 'umask' form" : '' },
+  unalias => sub {   # unalias -a; unalias [--] NAME...; unalias -- (A5) [XCU unalias; XBD 12.2 G10]
+    my @a = @_; my $dd = dashdash(\@a);
+    return '' if !$dd && @a == 1 && !ref $a[0] && $a[0] eq '-a';
+    ($dd || @a) && !grep(ref || /^-|=/, @a) ? '' : "unsupported 'unalias' form" },
+  unset => sub {   # unset [-v | -f] NAME... [XCU 2.15 unset; -fv, '--': from expansions only, A4 or as dash]
+    my @a = @_; my $f = @a && !ref $a[0] && $a[0] =~ /^-[vf]\z/ ? shift @a : '';
+    @a or return "'unset' without a name";
+    for my $w (@a) {
+      if (ref $w) { return "unsupported 'unset' argument" if brackets($w); next }
+      $w =~ /^$NM\z/ or return "unsupported 'unset' argument";
+      $UNSET{vname($w, $AP)} //= $AP unless $f eq '-f' }              # (for the check at the end of large)
+    '' },
+  wait => sub {   # wait [PID...] [XCU wait; job IDs: subset: refused]
+    (grep !ref && !/^[0-9]+\z/, @_) ? "unsupported 'wait' argument" : '' },
+);
+
+sub trapsig { my $s = shift; $TS{$s =~ /^[0-9]+\z/ ? $SIGN{$s} // '' : uc $s} }   # is $s a condition that trap takes?
+
+# The checks made on the whole tree too (treecheck), so also where Proc::ShellSubset took the string
+my $TOP = qr/^(?:!?=|==|<|>|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef|a|o)|!|\()\z/;   # what may stand before an operand of test
+sub c_test {   # test, [: they are the program (coreutils), which decides every form (P5), except a literal < or > between
+               #   two operands, which both shells take for a string comparison and the program refuses (R1).
+               #   Rule F (the user, 2026-11-03; post3-0.04): 's1 < s2' and 's1 > s2' alone, also after '!', the executor
+               #   compares itself (Proc::ShellSpawn::Large::b_test); the other forms with < or > are refused unless the
+               #   caller sets the option test_lt_gt
+               #   [XCU test: < >: POSIX.1-2024's; compared by the executor without a PATH search: A28]
+  my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq ']';
+  return '' if $O{test_lt_gt};
+  my @o = @a && !ref $a[0] && $a[0] eq '!' ? @a[1 .. $#a] : @a;
+  return '' if @o == 3 && !ref $o[1] && $o[1] =~ /^[<>]\z/;
+  for my $i (1 .. $#a - 1) {
+    next if ref $a[$i] || $a[$i] !~ /^[<>]\z/ || !ref $a[$i - 1] && $a[$i - 1] =~ $TOP;
+    return "'$a[$i]' between two operands in '[' or 'test'"
+         . ' (both shells compare strings, the program [ refuses; option test_lt_gt)' }
+  '' }
+%TREECHK = ('[' => \&c_test, test => \&c_test, kill => $CHK{kill}, pwd => $CHK{pwd});
+
+# ------------------------------------------------------------------ redirections
+sub l_redir {   # a here-document (F4) [XCU 2.7.4]; any other redirection is the small parser's
+  my $p = pos;
+  E('here-string (bash)', $p) if /\G[0-9]*<<</;   # [not POSIX: bash, refused]
+  /\G([0-9]*)<<-?$B/gc or return $o_redir->();
+  my $n = $1;
+  E('target followed by a redirection operator (dash: a descriptor)', pos) if /\G[0-9]+[<>]/;   # (as the small parser's redir)
+  fdmulti($n, $p);                                                                               # (as the middle parser)
+  /\G($DELIM)/gc or E('missing here-document delimiter', pos);
+  my $h = shift @HD; $h && $$h[0] eq $1 or E('here-document body not found', $p);   # hdcut took the bodies out, in order
+  my $body = $$h[1];                                                                # a string: the delimiter was quoted,
+  [length $n ? 0 + $n : 0, '<<', ref $body ? heredoc(@$body) : $body] }             #   the body is literal [XCU 2.7.4]
+
+sub heredoc {   # the Word of a here-document's body $text ($map: its characters' places in the caller's string): as inside
+                #   "...", but " is ordinary [XCU 2.7.4]
+  local ($_, $M) = @_; local $NOAT = 1; my @s;
+  until (/\G\z/gc) {
+    next if /\G\\\n/gc;
+    if    (/\G(?:([^\\\$`]+)|\\([\$`\\])|(\\))/gc) { push @s, $+ }
+    elsif (/\G([\$`])/gc) { my $x = $1; bqdq(pos() - 1) if $x eq '`'; push @s, $EX{$x}->('"', pos() - 1) } }
+  mkword(@s) }
+
+sub hdcut {   # the first pass over the caller's string, before the grammar: takes out the here-document bodies, and each
+              #   \-newline outside '...' and comments (D2) [XCU 2.3; 2.2.1; 2.7.4].  Returns the string if there was nothing
+              #   to take out; else (the text left, the place of each of its characters in the string, the bodies in the
+              #   order of their '<<').  A body: [the delimiter as written, the body, the position of its '<<'], where the
+              #   body is a string if the delimiter was quoted (literal), else [text, the places of its characters].
+              #   Dies with [why, position] where the string is refused.
+  my $s = shift; local $_ = $s;
+  my ($t, @m) = '';   # the text left, and the place of each of its characters in the string
+  my (@hd, $cut);     # the bodies; was a \-newline taken out?
+  my $at = 0;         # up to here the string is copied to $t, or left out
+  my @pend;           # the '<<' of this line, whose bodies start at its end: [delimiter, '-' of '<<-', position, $depth]
+  my $depth = 0;      # how many ( and $( are open
+  my $inbq;           # are we inside `...`?
+  my @st;             # the open "...", each a 'q'; and for a $( opened inside one, the depth at which it closes
+  my $copy = sub { my $to = shift; $t .= substr $_, $at, $to - $at; push @m, $at .. $to - 1 };
+  my $skip = sub { my ($from, $to) = @_; $copy->($from); ($at, $cut) = ($to, 1) };
+  while (@st && $st[-1] eq 'q' ? /$HDQ/gc : /$HCODE/gc) {
+    if    (defined $+{bn}) { $skip->($-[0], pos) }
+    elsif (defined $+{ar}) {                                           # $(( )): only its \-newlines matter
+      my ($i, $e) = ($-[0], pos); $skip->($i, $i + 2), $i += 2 while ($i = index $_, "\\\n", $i) >= 0 && $i < $e }
+    elsif (defined $+{oq}) { push @st, 'q' }
+    elsif (defined $+{cq}) { pop @st }
+    elsif (defined $+{d}) {
+      die [$inbq ? 'here-document inside backquotes' : 'here-document delimiter with an expansion', $-[0]]
+        if $inbq || $+{d} =~ /\$/;   # [XCU 2.6.3: in backquotes: undefined; 2.7: expansions of the delimiter: unspec: refused]
+      push @pend, [$+{d}, $+{t}, $-[0], $depth] }
+    elsif (defined $+{op}) { push @st, $depth if @st && $st[-1] eq 'q'; $depth++ }
+    elsif (defined $+{cl}) {
+      $depth--;
+      die ["here-document in a '(' or '\$(' that ends on its line", $pend[-1][2]]   # [XCU 2.3: unspec]
+        if @pend && $depth < $pend[-1][3];
+      pop @st if @st && $st[-1] ne 'q' && $st[-1] == $depth }
+    elsif (defined $+{bq}) { $inbq = !$inbq }
+    elsif (defined $+{nl} && @pend) {                                  # the end of a line with '<<': their bodies follow
+      $copy->(pos);
+      for my $h (splice @pend) { push @hd, [$$h[0], hdbody(@$h), $$h[2]] }
+      $at = pos } }
+  @hd || $cut or return $s;
+  my $end = length; $copy->($end); push @m, $end;
+  ($t, \@m, @hd) }
+
+sub hdbody {   # reads, at pos, the body of the here-document with the delimiter $raw as written ($tab: '<<-'), whose '<<' is
+               #   at $p: the lines up to the one that is the delimiter [XCU 2.7.4]
+  my ($raw, $tab, $p) = @_; my ($body, $cont, @bm) = ('');
+  my $lit = $raw =~ /['"\\]/;   # a quoted delimiter: the body is literal
+  (my $d = $raw) =~ s{'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)}   # the delimiter, its quotes removed
+                     {$1 // (defined $2 ? $2 =~ s/\\([\$`"\\])/$1/gr : $3)}gse;
+  while (1) {   # a line at a time
+    # [XCU 2.7.4: should be an error: refused]
+    /\G([^\n]*)(\n?)/gc && ($1 ne '' || $2 ne '') or die ['unterminated here-document', $p];
+    my ($line, $nl, $c0) = ($1, $2, $-[1]);
+    if ($tab && !$cont) { $line =~ s/^(\t*)//; $c0 += length $1 }   # <<-: the leading tabs go, but not after a continued line
+                                                                    #   [XCU 2.7.4]
+    last if !$cont && $line eq $d;   # not right after a continued line; at the string's end no newline is needed [XCU 2.7.4]
+    $cont = !$lit && $nl && $line =~ /(?<!\\)(?:\\\\)*\\\z/;   # an unquoted body joins a line ending in \ to the next [XCU 2.7.4]
+    $body .= $line . $nl; push @bm, $c0 .. $c0 + length($line . $nl) - 1 }
+  $lit ? $body : [$body, [@bm, pos]] }
+
+# ------------------------------------------------------------------ words
+sub l_word {   # "$@" is not split in a setting's value (e), in a redirection target (r)
+  local $NOAT = $NOAT || $_[0] =~ /^[er]\z/; $o_word->(@_) }
+
+sub l_pieces {   # an empty quoted piece beside "$@" stays a part of its own: a quoted null, one empty field when there are
+                 #   no parameters [XCU 2.5.2 @]
+  local @NUL; my @s = $o_pieces->(@_);
+  if (grep $$_[0] eq 'x' && is_at($$_[1]) && $$_[1][0] =~ /^"/, @s) { $s[$_] = [x => ["'", '']] for @NUL }
   @s }
 
-sub bracket {   # after '[' (post4-0.04): a bracket expression with quoted members, expansions or '/', as both
-  my ($s, $p, $xq) = @_; my $p0 = pos; my @b = [g => '['];   # shells: quoted characters are members, not operators;
-  push @b, [g => $1] if /\G([!^])/gc;                           # an unquoted expansion's characters are active.  Pushes its
-  push @b, [g => ']'] if /\G\]/gc;                        # Parts on @$s and returns 1; or 0 with pos unchanged, if
-  until (/\G\]/gc) {                                      # the word ends first (then the '[' is literal)
+# The handlers of a word's pieces (%DO): each is the smaller parsers' handler, and what the wide grammar adds
+sub l_sq { $o_sq->(@_); push @NUL, $#S if $S[-1][1] eq '' }      # '...'; '' is an empty quoted piece
+sub l_dq { my $i = @S; $o_dq->(@_); push @NUL, $i if $i == $#S }   # "..."; "" too
+sub l_ex { $_[0] eq '$' && /\G'/gc ? push @S, [q => dsq($P)] : $o_ex->(@_) }   # $ or `; $'...' is quoted text [XCU 2.2.4]
+sub l_gl { $X eq 'r' ? push @S, [q => shift] : $o_gl->(@_) }   # * or ?; P6: in a redirection target, literal text [XCU 2.7]
+sub l_br {   # [: in a redirection target, literal text (P6); a plain bracket expression is the small parser's
+  return push @S, [q => '['] if $X eq 'r';
+  return $o_br->(@_) if $X eq 'e' || /\G$BRK/;
+  /\G\^(\]?[^\] \t\n;&|()<>'"\\\$`{}^\/,]*\])/gc ? push @S, [g => "[^$1"]   # [^...] negates (rule E) [XCU 2.14.1 [^: unspec]
+    : bracket(\@S, $P) || $o_br->(@_) }                                        # one with quotes, expansions, '/' inside
+                                                                               #   (post4-0.04)
+sub l_ti { local $ENV{HOME} = $ENV{HOME} // ''; m_ti(@_) }   # ~; (rule E, as bash) without HOME it is the home in the password
+                                                             #   file, so never refused [XCU 2.6.1: HOME unset: unspec: G16]
+sub l_bad {   # what the small parser cannot read: '}' is literal text; so is '{' where no brace expansion can start (P1):
+              #   where its '}' has no ',' and no '..' before it, or where no '}' follows in the word; and so is a backslash
+              #   that ends the string
+  my $c = shift;
+  return push @S, [u => $c] if $c eq '}' || $c eq '\\' || $c eq '{' && (/$NOBRACE/ || !/\G[^ \t\n;&|()<>]*\}/);
+  m_bad($c) }
+
+sub bracket {   # after '[' (post4-0.04): a bracket expression with quoted members, expansions or '/', read as both shells
+                #   do: quoted characters are members, not operators; an unquoted expansion's characters are active ($xq:
+                #   what the expansions are quoted by, inside "${...}").  Pushes its pieces onto @$s and returns 1; or
+                #   returns 0 with pos unchanged, if the word ends first (the '[' is literal then)
+  my ($s, $p, $xq) = @_; my $p0 = pos; my @b = [g => '['];
+  push @b, [g => $1] if /\G([!^])/gc;
+  push @b, [g => ']'] if /\G\]/gc;
+  until (/\G\]/gc) {
     my $q = pos;
     if    (/\G(\[:[a-z]+:\])/gc) { push @b, [g => $1] }
     elsif (/\G([^\] \t\n;&|()<>'"\\\$`{}^,\[\x00-\x1f\x7f]+|\[)/gc) { push @b, [g => $1] }
     elsif (/\G'([^']*)'/gc) { push @b, [q => $1] }
     elsif (/\G\\([^\n])/gc) { push @b, [q => $1] }
     elsif (/\G"/gc) { push @b, [q => '']; dq(\@b, $q) }
-    elsif (/\G([\$`])/gc) { push @b, [x => $EX{$1}->($xq // '', $q)] }   # $xq: inside "${...}"
+    elsif (/\G([\$`])/gc) { push @b, [x => $EX{$1}->($xq // '', $q)] }
     elsif (/\G[{}^,]/) { E('bracket expression with a quote, expansion or slash', $p) }
     else { pos = $p0; return 0 } }
   push @$s, @b, [g => ']']; 1 }
 
-sub dsq {   # P24, after "$'": the text up to the closing quote, its escapes done [XCU 2.2.4]
+sub dsq {   # after "$'" (which starts at $p): the text up to the closing quote, its escapes done [XCU 2.2.4]
   my $p = shift; my $t = '';
-  my %c = (q{"} => '"', q{'} => "'", '\\' => '\\', a => "\a", b => "\b", e => "\e", f => "\f", n => "\n", r => "\r", t => "\t", v => "\x0b");
+  my %c = (q{"} => '"', q{'} => "'", '\\' => '\\',
+           a => "\a", b => "\b", e => "\e", f => "\f", n => "\n", r => "\r", t => "\t", v => "\x0b");
   until (/\G'/gc) {
     if    (/\G([^'\\]+)/gc) { $t .= $1 }
     elsif (/\G\\([\\'"abefnrtv])/gc) { $t .= $c{$1} }
@@ -246,252 +613,127 @@ sub dsq {   # P24, after "$'": the text up to the closing quote, its escapes don
   E("NUL in \$'...'", $p) if $t =~ /\0/;   # unspec whether it ends the string
   $t }
 
-{ no warnings 'once'; *Proc::ShellSubset::large = \&large; *Proc::ShellSubset::settable = \&settable;
-  *Proc::ShellSubset::REGBI = \%REGBI; *Proc::ShellSubset::TREECHK = \%TREECHK }   # (their names for Proc::ShellSpawn)
-
-my $HDQ = qr/\G(?: (?<bn>\\\n) | \\. | (?<cq>") | \$\(\((?<ar>(?:[^()]++|\((?&ar)\))*)\)\) | (?<op>\$\() | (?<bq>`) | [^"\\\$`]+ | . )/sx;   # inside "..."
-my $HCODE = qr/\G(?: \$'(?:[^'\\]|\\.)*' | '[^']*' | (?<oq>") | (?<bn>\\\n) | \\. | \$\(\((?<ar>(?:[^()]++|\((?&ar)\))*)\)\)
-       | (?<![^ \t\n;&|()<>])\#[^\n]* | <<(?!<)(?<t>-?)[ \t]*(?<d>$DELIM) | (?<nl>\n) | (?<op>\$?\() | (?<cl>\))
-       | (?<bq>`) | [^'"\\\$#<\n()`]+ | . )/sx;
-sub hdcut {   # cut out the here-document bodies, and each \-newline outside '...' and comments (D2): [XCU 2.3; 2.2.1; 2.7.4]
-  my $s = shift; my (@pend, @hd, $t, @m, $inbq, @st, $cut); my ($at, $depth) = (0, 0);   #   (the rest, its
-  my $skip = sub { my ($from, $to) = @_; $t .= substr $s, $at, $from - $at; push @m, $at .. $from - 1;   # position
-    ($at, $cut) = ($to, 1) };                                                                     # map or undef, bodies)
-  while (@st && $st[-1] eq 'q' ? $s =~ /$HDQ/gc : $s =~ /$HCODE/gc) {   # @st: open "...", as 'q', and the depths of $(
-    if (defined $+{bn}) { $skip->($-[0], pos $s) }                       #   opened in them
-    elsif (defined $+{ar}) { my ($i, $e) = ($-[0], pos $s);             # \-newline inside $(( ))
-      $skip->($i, $i + 2), $i += 2 while ($i = index $s, "\\\n", $i) >= 0 && $i < $e }
-    elsif (defined $+{oq}) { push @st, 'q' }
-    elsif (defined $+{cq}) { pop @st }
-    elsif (defined $+{d}) {   # [delimiter as written, <<-, position, depth in ( and $(]
-      die [$inbq ? 'here-document inside backquotes' : 'here-document delimiter with an expansion', $-[0]] if $inbq || $+{d} =~ /\$/;   # [XCU
-        # 2.6.3: in backquotes: undefined; 2.7: expansions of the delimiter: unspec: refused]
-      push @pend, [$+{d}, $+{t}, $-[0], $depth] }
-    elsif (defined $+{op}) { push @st, $depth if @st && $st[-1] eq 'q'; $depth++ }
-    elsif (defined $+{cl}) { $depth--; die ["here-document in a '(' or '\$(' that ends on its line", $pend[-1][2]] if @pend && $depth < $pend[-1][3];   # [XCU 2.3: unspec]
-                             pop @st if @st && $st[-1] ne 'q' && $st[-1] == $depth }
-    elsif (defined $+{bq}) { $inbq = !$inbq }
-    elsif (defined $+{nl} && @pend) {
-      my $b0 = pos $s; $t .= substr $s, $at, $b0 - $at; push @m, $at .. $b0 - 1;
-      for (splice @pend) {   # body: [delimiter as written, Word (string) or [text, map], position]
-        my ($raw, $tab, $p) = @$_; my ($body, $cont, @bm) = ('');
-        my $lit = $raw =~ /['"\\]/;
-        (my $d = $raw) =~ s{'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)}{$1 // (defined $2 ? $2 =~ s/\\([\$`"\\])/$1/gr : $3)}gse;
-        while (1) {
-          $s =~ /\G([^\n]*)(\n?)/gc && ($1 ne '' || $2 ne '') or die ['unterminated here-document', $p];   # [XCU 2.7.4: should be an error: refused]
-          my ($line, $nl, $c0) = ($1, $2, $-[1]);
-          if ($tab && !$cont) { $line =~ s/^(\t*)//; $c0 += length $1 }   # <<-: tabs after line continuation [XCU 2.7.4]
-          last if !$cont && $line eq $d;   # not right after a continuation; the end of the string: a newline [XCU 2.7.4]
-          $cont = !$lit && $nl && $line =~ /(?<!\\)(?:\\\\)*\\\z/;   # an unquoted body joins a line ending in \ [XCU 2.7.4]
-          $body .= $line . $nl; push @bm, $c0 .. $c0 + length($line . $nl) - 1 }
-        push @hd, [$raw, $lit ? $body : [$body, [@bm, pos $s]], $p] }
-      $at = pos $s } }
-  @hd || $cut or return $s;
-  $t .= substr $s, $at; push @m, $at .. length($s);
-  ($t, \@m, @hd) }
-
-sub settable {   # post-0.04: a name known only at run time (read $v, export "$v"): may the large subset set it?
-  my $n = shift; return 0 unless $n =~ /^$NM\z/ && $n !~ /^(?:CDPATH|PPID|LINENO)\z/;
-  return 1 if $SETOK{$n};
-  local %SH = %SH; delete @SH{qw(IFS OPTIND OLDPWD PPID UID)};   # as large() does (UID: G15, where a string sets it)
-  local %O; eval { name($n, 0); 1 } }
-sub l_vname { my ($n, $p) = @_; E("assignment to '$n'", $p) if $n =~ /^(?:CDPATH|PPID|LINENO)\z/; $SETOK{$n} ? $n : name($n, $p) }   # HOME: post-0.04
-  # [XCU 2.5.3: PPID, LINENO: an assignment: unspec: refused; CDPATH: subset: refused]
-
-sub l_word { local $NOAT = $NOAT || $_[0] =~ /[er]/; &$o_word }   # a setting's value, a redirection target
-
-sub at_in { my $w = shift; ref $w and grep ref && $$_[0] =~ /^"?\$\{?\z/ && $$_[1] eq '@', @$w }   # [XCU 2.5.2 @: no field splitting: unspec]
+# ------------------------------------------------------------------ expansions
+sub is_at { my $x = shift; ref $x && $$x[0] =~ /^"?\$\{?\z/ && $$x[1] eq '@' }   # is the Part $@, ${@...}, "$@" or "${@...}"?
+sub at_in { my $w = shift; ref $w and grep is_at($_), @$w }   # has the Word a $@? [XCU 2.5.2 @: no field splitting: unspec]
+sub at_split {   # $@ only where it is split [XCU 2.5.2 @: unspec]
+  my ($n, $p) = @_; E("'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $p) if $n eq '@' && $NOAT }
 
 sub bqdq {   # after '`' inside "${...}" or a here-document: \" there is " in bash, \" in dash [XCU 2.2.3, 2.7.4: unspec: refused]
   my $p = shift; /\G((?:[^`\\]|\\.)*)/s and $1 =~ /\\"/ and E('\\" in backquotes here (dash and bash differ)', $p) }
 
-sub l_command {   # NAME() COMPOUND-COMMAND is a function definition (F1); anything else as in Proc::ShellSubset [XCU 2.9.5; 2.10 function_definition]
-  my $pl = shift; my $p = pos;
-  unless (/\G($NM)$B\($B\)$BN/gc) {
-    my $i = @$pl; my $c = $o_command->($pl);
-    $pl->[$i]{line} = lineof($p) if $LN && ref $pl->[$i] eq 'HASH';   # G8: the line where the command starts
-    E("'\$\@' as the word of 'case'", $p) if ref $c && exists $c->{case} && at_in($c->{case});   # joined: IFS or blank
-    return $c }
-  my $n = $1; E("function named '$n'", $p) if $KW{$n} || $NOFN{$n};   # [XCU 2.10.2 r8; 2.9.5: not a special builtin]
-  /\G(?=[{(]|(?:if|while|until|for|case)$END)/ or E('function body not a compound command', pos);   # [XCU 2.10 function_body]
-  my @b; push @$pl, my $c = { func => $n, body => \@b }; local $FUNC = $FUNC + 1; local ($LOOP, $SUBLOOP) = (0, 0);
-  { local $OPEN[@OPEN] = \@b; $o_command->(\@b) } $c->{body} = $b[0];
-  $c }
+sub l_bq { local $NOAT; bq(@_) }   # `...`: the small parser's; inside it "$@" is split again
 
-sub l_simple {
-  my $pl = shift; my (@env, @np, @av, @ap, @r, $kw, @dv); my $p0 = pos;   # @dv: NAME, Word or undef (declarations)
-  if (%ALIAS) { /\G[ \t]*/gc; alias_expand(); $p0 = pos }                 # B1: an alias as the command name [XCU 2.3.1]
-  push @$pl, my $c = { argv => \@av }; local $OPEN[@OPEN] = \@av;
-  while (/\G$B/gc, !/\G(?=[;&|()\n]|\z)/) {
-    my $p = pos;
-    if (defined $ANEXT && $p >= $ANEXT) { undef $ANEXT; next if alias_expand() }   # the word after an alias ending in a blank
-    E("unexpected '$1'", $p) if !@av && /\G([{}])$END/;   # '{' or '}' as a command name: a reserved word, not text (P1) [XCU 2.4]
-    E("'{NAME}' before a redirection (bash: a named descriptor)", $p) if /\G\{$NM\}[<>]/;   # exec {fd}>f (P1) [XCU 2.7: impl-def: refused]
-    if (my $r = redir()) { push @r, $r }
-    elsif (!@av and /\G($NM)(\+?)=/gc) { E("'$1+='", $p) if $2; my $n = $1; push @np, $n, $p; push @env, $n, word(q{e}) }
-    elsif (@av && $kw =~ /^(?:export|readonly|local)\z/) {                 # NAME[=value]: no splitting (F5) [XCU 2.9.1.1 2: declaration
-                                                                           #   utilities, known lexically; local: not POSIX, as both]
-      if ($kw eq 'export' && /\G(?|"\$(?|\{($NM)\}|($NM))"()$END|\$(?|\{($NM)\}|($NM))(?:(=)|$END))/gc) {   # export $v[=value], "$v": the name at run time (P4)
-        # [XCU 2.9.1.1 2: no assignment in isolation: regular expansion]
-        my ($v, $eq) = ($1, $2); my $w = $eq ? word(q{a}) : undef;      #   the shells split an unquoted value, and
-        E("unsupported 'export' value (not an assignment: split, no ~)", $p)   #   do not expand ~ in it
-          if ref $w && grep ref && ($$_[0] !~ /^"/ || $$_[0] eq '~'), @$w;
-        push @dv, [['"$', name($v, $p)]], $w; next }
-      /\G($NM)(?:(=)|$END)/gc or E("unsupported '$kw' argument", $p);
-      my ($n, $eq) = ($1, $2);
-      E("'$kw $n' without a value (dash sets it, bash does not)", $p) if $SETOK{$n} && !$eq;
-      push @dv, vname($n, $p), $eq ? word(q{e}) : undef }
-    else { push @av, word('a'); push @ap, $p; $kw //= substr $_, $p, pos() - $p } }
-  vname(@$_) for pairs @np;                                              # settings may outlast special builtins [XCU 2.9.1.2]
-  if (!@av) {   # settings alone, redirections alone (D2), or both: dash redirects before it expands the values,
-    @env || @r or E('missing command', $p0);                             #   bash after; so both only with no $ or `
-    E("'&>' (dash: '&', then a redirection; bash: both outputs)", $p0 - 1) if !@env && $p0 && substr($_, $p0 - 1, 2) eq '&>' && substr($_, $p0 - 2, 1) ne '&';   # [XCU 2.9.3.1:
-      # '&' then '>f'; bash's &>: not POSIX: refused]
-    E("an input redirection without a command (bash: \$(<file) reads the file)", $p0) if !@env && grep $$_[1] =~ /^</, @r;   # [XCU 2.6.3:
-      # redirections alone in $( ): unspec: refused]
-    # settings with redirections and a $, ` or here-document: redirected first, as dash and POSIX (rule E) [XCU 2.9.1.1 3, 4: may be reversed]
-    return %$c = (@env ? (set => \@env) : (argv => []), @r ? (redir => \@r) : ()) }
-  E("keyword '$kw'", $ap[0]) if $KW{$kw};                                # also when it is a pattern, as [[ is
-  E("'NAME[' as a command (bash reads an array)", $ap[0]) if $kw =~ /^$NM\[/;   # [not POSIX: bash's arrays: refused]
-  if (!ref $av[0] && $av[0] eq 'exec') {                                 # anywhere: it ends the shell (F3)
-    shift @av; shift @ap;
-    if (!@av) { @r && !@env or E("'exec' without a command", $p0); return %$c = (exec => 1, redir => \@r) }
-    E("unsupported 'exec' form", $ap[0]) if !ref $av[0] && ($av[0] =~ /^-/ || $OWN{$av[0]} || $LBI{$av[0]});   # [XCU 2.15 exec: a non-built-in utility]
-    $c->{exec} = 1 }
-  elsif (!ref($av[0]) && $FDEF{$av[0]}) { $c->{fn} = 1 }                # 3A: maybe a function; else the builtin's checks at run time
-  elsif (!ref(my $n = $av[0])) {                                          # a literal name; else decided at run time
-    local $AP = $ap[0];
-    if ($n =~ /^(?:break|continue)\z/) {
-      E("'$n' outside a loop", $AP) unless $LOOP + $SUBLOOP;   # in a subshell inside a loop: it ends the subshell (as dash) [XCU break: unspec]
-      E("unsupported '$n' form", $AP) if @env || @r || @av > 2 || @av == 2 && $av[1] !~ /^[1-9][0-9]*\z/ }   # N > the loops: the
-                                                                           #   outermost (D7) [XCU break, continue]
-    elsif ($n eq 'read') {   # read [-r] [-d DELIM] [-p PROMPT] [--] NAME..., grouped, as the executor reads them (-p: P6)
-      my $i = 1;   # [XCU read OPTIONS; XBD 12.2 G5, G10; -p: not POSIX, as both]
-      while (!ref $av[$i] && ($av[$i] // '') =~ /^-(.+)\z/s) { my $o = $1; $i++; last if $o eq '-';
-        $o =~ /^r*(?:([dp])(.*))?\z/s or E("unsupported 'read' option", $ap[$i - 1]);
-        next unless $1; my $v = length $2 ? $2 : $av[$i++];
-        defined $v or E("'read -$1' without its argument", $ap[$i - 2]);
-        E("'read -d' with a delimiter of more than one byte", $ap[$i - 1]) if $1 eq 'd' && !ref $v && length $v > 1 }
-      $i <= $#av or E("'read' without a variable name", $AP);
-      for my $j ($i .. $#av) {
-        if (ref $av[$j]) { E("unsupported 'read' argument", $ap[$j]) if grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$av[$j]}; next }   # a name from an
-        $av[$j] =~ /^$NM\z/ or E("unsupported 'read' argument", $ap[$j]); vname($av[$j], $ap[$j]) } }       #   expansion: checked at run time (post-0.04)
-    elsif ($BI{$n}) { E("builtin '$n'", $AP) }
-    elsif ($n =~ /^(?:export|readonly|local)\z/) {
-      @dv && !@env && !@r or E(@dv ? "settings or redirections on '$n'" : "'$n' without arguments, or quoted", $AP);
-      if ($n eq 'local') { $FUNC or E("'local' outside a function", $AP);   # [not POSIX: local, as both]
-        E("'local NAME' without a value", $AP) if grep !defined, pairvalues @dv; $LOC{$_->[0]} = 1 for pairs @dv }
-      return %$c = ($n => \@dv) }
-    elsif ($n eq 'cd') {                                                   # cd [-L|-P]... [--] [DIR] (P6: the last of -L, -P counts)
-      my ($i, $phys, $dd) = (1, 0, 0);   # -e: no effect here (cd -P fails when it cannot tell the path) [XCU cd OPTIONS -e]
-      while (!ref $av[$i] && ($av[$i] // '') =~ /^-[LPe]+\z/) { $phys = $1 eq 'P' if $av[$i] =~ /.*([LP])/; $i++ }
-      if ($i > 1 && !ref $av[$i] && ($av[$i] // '') eq '--') { $i++; $dd = 1 }
-      !@env && !defined $ENV{CDPATH} && (ref $av[$i] || ($av[$i] // '') !~ /^-./ && ($i == 1 || ($av[$i] // '') ne '-'))
-        or E('unsupported cd form', $AP);                                  # 'cd -' is allowed (F12), but not after options
-      return %$c = (cd => $av[$i], $phys ? (cd_p => 1) : (), $dd ? (cd_dd => 1) : (),   # X80: every operand word kept, for the
-        @av > $i + 1 ? (cd_more => [@av[$i + 1 .. $#av]]) : (), @r ? (redir => \@r) : ()) }   # executor to expand; then more than one
-                                                                           # operand is an error, as bash (rule E, X54)
-    if (my $chk = $CHK{$n}) { E($_, $AP) for grep $_, $chk->(@av[1 .. $#av]) }   # (the builtins' own marks: %CHK)
-    if ($n eq 'unalias' || $n eq 'alias' && grep ref || /=/, @av[1 .. $#av]) {                     # listing: anywhere
-      (grep ref, @av[1 .. $#av]) ? ($CUT = 1) : alias_def($n, $p0, \@env, \@r, @av[1 .. $#av]) } }   # P1: known only when it runs
-  $c->{env} = \@env if @env; $c->{redir} = \@r if @r;
-  $c }
-
-sub alias_at { my ($n, $p) = @_; my $v; for (@{$ALIAS{$n} // []}) { last if $$_[0] > $p; $v = $$_[1] } $v }
-sub alias_expand {   # B1: if the word at pos is an alias in force here, put its value in its place in the text; 1 if so [XCU 2.3.1]
-  my $p = pos; @AEXP = grep $$_[1] > $p, @AEXP;
-  /\G([A-Za-z0-9_.\-]+)(?=[ \t\n;&|()<>]|\z)/ or return 0; my $n = $1;
-  return 0 if grep $$_[0] eq $n, @AEXP;                               # not again inside its own value [XCU 2.3.1]
-  my $v = alias_at($n, $p); return 0 unless defined $v;
-  E("alias '$n' whose value starts with a keyword", $p) if $v =~ /^[ \t]*(\S+)/ && $KW{$1};   # [subset: refused]
-  substr($_, $p, length $n) = $v; pos = $p; push @AEXP, [$n, $p + length $v]; push @ASH, [$p + length $v, length($v) - length $n];
-  $ANEXT = $v =~ /[ \t]\z/ ? $p + length $v : undef; 1 }   # [XCU 2.3.1: a value ending in a blank: the next word too]
-sub alias_def {   # B1: alias NAME=VALUE / unalias: only as a whole top-level command, so that it surely runs before
-  my ($n, $p0, $env, $r, @a) = @_;                                    #   the lines after it, where the aliases hold
-  my $before = substr $_, 0, $p0;
-  return $CUT = 1   # P1 (the user, 2026-11-03: "go with better aliases"): whether it runs is known only when it runs,
-    unless @OPEN == 4 && !$FUNC && !@$env && !@$r && $before =~ /(?:\A|\n|[^;];)[ \t]*\z/ && /\G[ \t]*(?:#[^\n]*)?(?:\n|;(?!;)|\z)/;   #   so the text after
-  my $e = index $_, "\n", pos; $e = length($_) + 1 if $e < 0;          # from the next line on
-  if ($n eq 'alias') { for (@a) { push @{$ALIAS{$1}}, [$e, $2] if /^([^=]+)=(.*)\z/s } }
-  else { shift @a if @a && $a[0] eq '--'; push @{$ALIAS{$_}}, [$e, undef] for @a && $a[0] eq '-a' ? keys %ALIAS : @a } }
-
-sub l_redir {   # Proc::ShellSubset's, plus here-documents (F4) [XCU 2.7, 2.7.4]
-  my $p = pos;
-  E('process substitution (bash)', $p) if /\G[<>]\(/;
-  E('here-string (bash)', $p) if /\G[0-9]*<<</;   # [not POSIX: bash, refused]
-  /\G([0-9]*)(<<-?|>>|<>|>\||<&|>&|<|>)$B/gc or return;
-  E('target followed by a redirection operator (dash: a descriptor)', pos) if /\G[0-9]+[<>]/;   # x >&2>f (U4)
-  my ($n, $op) = ($1, $2);
-  E('multi-digit descriptor', $p) if length $n > 1 && !$O{fdmulti};
-  my $fd = length $n ? 0 + $n : $op =~ /^</ ? 0 : 1;
-  return [$fd, $op, /\G([0-9-])$END/gc ? $1 : E("'$op' takes one digit or '-'", pos)] if $op =~ /&/;
-  return [$fd, $op, word('r')] if $op !~ /^<</;
-  /\G($DELIM)/gc or E('missing here-document delimiter', pos);
-  my $h = shift @HD; $h && $$h[0] eq $1 or E('here-document body not found', $p);
-  my $bd = $$h[1]; ref $bd or return [$fd, '<<', $bd];                   # quoted delimiter: the body is literal [XCU 2.7.4]
-  my @s; local $_ = $$bd[0]; local $M = $$bd[1]; local $NOAT = 1;        # as inside "...", but " is ordinary [XCU 2.7.4]
-  until (/\G\z/gc) {
-    next if /\G\\\n/gc;
-    if    (/\G(?:([^\\\$`]+)|\\([\$`\\])|(\\))/gc) { push @s, $+ }
-    elsif (/\G([\$`])/gc) { my $x = $1; bqdq(pos() - 1) if $x eq '`'; push @s, $EX{$x}->('"', pos() - 1) } }
-  [$fd, '<<', mkword(@s)] }
-
-sub l_dollar {   # after '$': Proc::ShellSubset's forms, plus $1 $# $@ $* $$ and all POSIX ${...} forms (F1, F2, F9) [XCU 2.6.2; 2.5]
+sub l_dollar {   # after '$': $1 $# $@ $* $$ and every ${...} form of POSIX (F1, F2, F9) [XCU 2.6.2; 2.5]; the rest ($( ),
+                 #   $(( )), a '$' that starts nothing, the forms refused) is the small parser's dollar
   my ($q, $p) = @_;
-  return '$' unless /\G[A-Za-z_0-9{(@*#?\$!\[-]/ or !$q && /\G['"]/;
-  return [$q . '$((', arith($p)] if /\G\(\(/gc;
-  if (/\G\(/gc) { local $NOAT; my $l = shell(')', []); /\G\)/gc; return [$q . '$(', $l] }
-  if (/\G(?|\{($PN)\}|($NM|[0-9?!#\$@*]))/gc) {
-    E("'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $p) if $1 eq '@' && $NOAT;   # [XCU 2.5.2 @: unspec]
-    return [$q . '$', name("$1", $p)] }
-  return [$q . '${#', name("$1", $p)] if /\G\{#($NM|[0-9]+|[#?!\$])\}/gc;   # ${##} ${#?} ${#!} ${#$}: both shells (post-0.04)
-  if (!/\G\{#/ && /\G\{($PN)(:?[-+=?]|%%?|##?)/gc) {                    # not ${##} ${#-} ...: lengths in sh [XCU 2.6.2: with @ *: unspec,
-                                                                           #   rule E (G4); # with a missing word: ${#}]
+  if (/\G(?|\{($PN)\}|($NM|[0-9?!#\$@*]))/gc) { at_split($1, $p); return [$q . '$', name("$1", $p)] }
+  return [$q . '${#', name("$1", $p)] if /\G\{#($NM|[0-9]+|[#?!\$])\}/gc;   # also ${##} ${#?} ${#!} ${#$}: both shells (post-0.04)
+  # ${N OP word}; not ${##...}, ${#-...}: lengths in sh [XCU 2.6.2: with @ *: unspec, rule E (G4); # with a missing word: ${#}]
+  if (!/\G\{#/ && /\G\{($PN)(:?[-+=?]|%%?|##?)/gc) {
     my ($n, $op) = ($1, $2);
-
-    E("'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $p) if $n eq '@' && $NOAT;
+    at_split($n, $p);
     $op =~ /=/ ? $n =~ /^$NM\z/ ? vname($n, $p) : E("assignment to '\$$n'", $p) : name($n, $p);   # [XCU 2.6.2 =: variables only]
     local $NOAT = $NOAT || $q || $op =~ /=/;
     return [$q . '${', $n, $op, pword($q, $op =~ /[%#]/)] }
-  E(/\G['"\[]/ ? 'bash-only $ form' : 'unsupported parameter form', $p) }
+  local $NOAT; dollar($q, $p) }   # inside $( ) "$@" is split again
 
-sub pword {   # the Word of ${NAME OP word}, up to its '}'; $pat: a % or # form, whose Word is a pattern [XCU 2.6.2; 2.2.3: in "${...}" ' is
-              #   ordinary, \ escapes $ ` " \ } newline; " inside: unspec, as both (quotes); the 4 pattern forms: the outer "..." no effect]
-  my ($q, $pat) = @_; my @s;   # [kind, text]: u(nquoted) q(uoted) g(lob character) x(pansion)
+sub pword {   # the Word of ${NAME OP word}, up to its '}'; $pat: OP is % or #, and the Word is a pattern [XCU 2.6.2; 2.2.3: in
+              #   "${...}" ' is ordinary, \ escapes $ ` " \ } newline; " inside: unspec, as both (quotes); the 4 pattern
+              #   forms: the outer "..." no effect]
+  my ($q, $pat) = @_; my $p0 = pos; my @s;   # the pieces, as the small parser's: [kind, text]
   until (/\G\}/gc) {
     my $p = pos;
     next if /\G\\\n/gc;
     if    (/\G([^"'\\~*?\[{}\$`\n]+)/gc) { push @s, [u => $1] }
-    elsif (/\G([\$`])/gc) { my $x = $1; bqdq($p) if $x eq '`' && $q;   # X41: in a pattern the outer "..." does not quote
-      push @s, [x => $EX{$x}->($pat ? '' : $q, $p)] }                    #   an expansion's characters (POSIX; both shells)
+    elsif (/\G([\$`])/gc) {
+      my $x = $1; bqdq($p) if $x eq '`' && $q;
+      push @s, [x => $EX{$x}->($pat ? '' : $q, $p)] }   # X41: in a pattern the outer "..." does not quote an expansion's
+                                                        #   characters (POSIX; both shells)
     elsif (/\G\\(.)/sgc) { my $c = $1; push @s, $q && !$pat && $c !~ /[\$`"\\}]/ ? [u => "\\$c"] : [q => $c] }
     elsif (/\G'/gc) { push @s, $q && !$pat ? [u => "'"] : /\G([^']*)'/gc ? [q => $1] : E('unterminated quote', $p) }
     elsif (/\G"/gc) { push @s, [q => '']; dq(\@s, $p) }
     elsif ($pat && /\G([*?])/gc) { push @s, [g => $1] }
-    elsif ($pat && /\G\[/gc) { push @s, /\G($BRK)/gc ? [g => "[$1"]
-                                 : bracket(\@s, $p, '') ? () : [u => '['] }   # quotes, expansions inside (post4-0.04; X41: active)
+    elsif ($pat && /\G\[/gc) {   # a bracket expression: a plain one; one with quotes, expansions inside (post4-0.04; X41:
+                                 #   active); or text
+      /\G($BRK)/gc ? push @s, [g => "[$1"] : bracket(\@s, $p, '') || push @s, [u => '['] }
     elsif (!$pat && /\G([*?\[])/gc) { push @s, [u => $1] }   # ${x:-a?}: active only where the ${...} is unquoted (post4-0.04)
     else  { E(/\G\z/ ? "unterminated '\${'" : 'unsupported character in a ${...} word', $p) } }   # ~ { }: subset: refused
-  my $k = join '', map $$_[0], @s; my @v;
-  if ($pat) { push @v, defined $1 ? ['*', join '', map $$_[1], splice @s, 0, length $1] : (shift @s)->[1]
-                while $k =~ /([ug]*g[ug]*)|./g }
-  else { while ($k =~ /(q+)|./g) { my $t = join '', map $$_[1], my @x = splice @s, 0, length($1 // 1);
-           push @v, !defined $1 ? $x[0][1] : $q ? $t : ["'", $t] } }   # quoted text in an unquoted ${...}: not split
+  return parts($p0, @s) if $pat;   # as a word's pieces (dots() is off here: see large)
+  my $k = join '', map $$_[0], @s; my @v;   # else: quoted text in an unquoted ${...} is a Part of its own: not split
+  while ($k =~ /(q+)|./g) {
+    my @x = splice @s, 0, length($1 // '.');
+    if (!defined $1) { push @v, $x[0][1]; next }
+    my $t = join '', map $$_[1], @x; push @v, $q ? $t : ["'", $t] }
   mkword(@v) }
 
-sub l_arith {   # after '$((': the grammar with assignments; a variable assigned to must be assignable.  $( ), `...`, [XCU 2.6.4]
-  my $p = shift; my ($t, $d, @w) = ('', 0, '');   # ${#NAME} and $((...)) inside are expanded first (P2): then the Word
-  until (!$d && /\G\)\)/gc) {                      # of the text and those Parts, else the text alone
-    if    (/\G([^()\$`]+)/gc) { $t .= $1; $w[-1] .= $1 }
-    elsif (/\G\(/gc) { $d++; $t .= '('; $w[-1] .= '(' }
-    elsif (/\G\)/gc) { --$d >= 0 or E('bad arithmetic expression', $p); $t .= ')'; $w[-1] .= ')' }
-    elsif (/\G(\$(?:\{(?:$NM|[0-9]+|[?!#\$])\}|$NM|[0-9?!#\$]))/gc) { $t .= $1; $w[-1] .= $1 }   # substituted as text
-    elsif (/\G(?=\$\(|\$\{#|`)/) { my $x = /\G\$/gc ? '$' : /\G`/gc && '`';
+sub l_arith {   # after '$((': the expression with assignments, up to its '))'; a variable assigned to must be one that may
+                #   be set.  A $( ), `...` or ${#NAME} inside is expanded first (P2): then the result is the Word of the text
+                #   and those Parts, else the text alone [XCU 2.6.4]
+  my $p = shift; my ($t, $depth, @w) = ('', 0, '');   # $t: the text as the grammar sees it; @w: text and Parts in turn
+  until (!$depth && /\G\)\)/gc) {
+    if (/\G([^()\$`]+|[()]|\$(?:\{(?:$NM|[0-9]+|[?!#\$])\}|$NM|[0-9?!#\$]))/gc) {   # text; $NAME, $1, ${#} ... stay text
+      $depth += $1 eq '(' ? 1 : $1 eq ')' ? -1 : 0; $depth >= 0 or E('bad arithmetic expression', $p);
+      $t .= $1; $w[-1] .= $1 }
+    elsif (/\G(?=\$\(|\$\{#|`)/) {
+      my $x = /\G\$/gc ? '$' : /\G`/gc && '`';
       push @w, $EX{$x}->('"', pos() - 1), ''; $t .= '1' }   # the grammar sees an operand
     else { E('bad arithmetic expression', $p) } }
-  "$t" =~ /^((?&e))(?&w)\z$ARITH/ && $t !~ /\+\+|--/ or E('bad arithmetic expression', $p);
+  $t =~ /^((?&e))(?&w)\z$ARITH/ && $t !~ /\+\+|--/ or E('bad arithmetic expression', $p);
   while ($t =~ /\b($NM)(?=[ \t\n]*(?:<<|>>|[-+*\/%&^|])?=(?!=))|\b($NM)/g) { defined $1 ? vname("$1", $p) : name("$2", $p) }
   @w > 1 ? [grep ref || length, @w] : $w[0] }
+
+# ------------------------------------------------------------------ names
+sub l_vname {   # a variable that the text sets: NAME, or dies
+  my ($n, $p) = @_; E("assignment to '$n'", $p) if $n =~ $NOSET; $SETOK{$n} ? $n : name($n, $p) }
+
+sub settable {   # for Proc::ShellSpawn, when it runs (post-0.04): may a text set the variable $n, whose name was not known
+                 #   before (read $v, export "$v")?  As l_vname, in a text that sets UID (G15)
+  my $n = shift; return 0 unless $n =~ /^$NM\z/;
+  local %SH = %SH; delete @SH{@USABLE, 'UID'};
+  eval { l_vname($n, 0); 1 } ? 1 : 0 }
+
+# ------------------------------------------------------------------ aliases (B1)
+sub alias_at { my ($n, $p) = @_; my $v; for (@{$ALIAS{$n} // []}) { last if $$_[0] > $p; $v = $$_[1] } $v }   # $n's value at $p
+
+sub alias_expand {   # if the word at pos is an alias that holds here, puts its value in its place in the text: 1 if so
+                     #   [XCU 2.3.1]
+  my $p = pos; @AEXP = grep $$_[1] > $p, @AEXP;
+  /\G([A-Za-z0-9_.\-]+)$END/ or return 0; my $n = $1;
+  return 0 if grep $$_[0] eq $n, @AEXP;                               # not again inside its own value [XCU 2.3.1]
+  my $v = alias_at($n, $p) // return 0;
+  E("alias '$n' whose value starts with a keyword", $p) if $v =~ /^[ \t]*(\S+)/ && $KW{$1};   # [subset: refused]
+  substr($_, $p, length $n) = $v; pos = $p;
+  my $end = $p + length $v; push @AEXP, [$n, $end]; push @ASH, [$end, length($v) - length $n];
+  $ANEXT = $v =~ /[ \t]\z/ ? $end : undef;   # [XCU 2.3.1: a value ending in a blank: the next word too]
+  1 }
+
+sub alias_def {   # the command alias or unalias ($n) at $p0, with the arguments @a: what it changes holds from the next line
+                  #   on, if the command surely runs before that line: if it is a whole command at the top of the text.
+                  #   Else, and where an argument has an expansion, it is known only when it runs: the parse stops at the
+                  #   next line ($CUT, l_andor).  P1 (the user, 2026-11-03: "go with better aliases")
+  my ($n, $p0, $env, $r, @a) = @_;
+  return if $n eq 'alias' && !grep ref || /=/, @a;   # it only lists: anywhere
+  return $CUT = 1 if grep ref, @a;
+  return $CUT = 1 unless @OPEN == 4 && !$FUNC && !@$env && !@$r && substr($_, 0, $p0) =~ /(?:\A|\n|[^;];)[ \t]*\z/
+    && /\G[ \t]*(?:#[^\n]*)?(?:\n|;(?!;)|\z)/;
+  my $from = index $_, "\n", pos; $from = length($_) + 1 if $from < 0;
+  if ($n eq 'alias') { /^([^=]+)=(.*)\z/s and push @{$ALIAS{$1}}, [$from, $2] for @a }
+  else { dashdash(\@a); push @{$ALIAS{$_}}, [$from, undef] for @a && $a[0] eq '-a' ? keys %ALIAS : @a } }
+
+sub opos {   # a position in the text with the aliases' values in it -> in the caller's string
+  my $q = shift; $q -= $$_[1] for grep $$_[0] <= $q, @ASH; P($q) }
+
+# ------------------------------------------------------------------ lines (G8)
+sub lineof {   # the line of the position $_[0]: the lines before this text ($LOFF), and the newlines before it in the text
+  my $q = opos(shift);
+  $NLP //= do { my @n; my $i = -1; push @n, $i while ($i = index $SRC, "\n", $i + 1) >= 0; \@n };
+  my ($lo, $hi) = (0, scalar @$NLP);   # how many of them are before $q: found by halving
+  while ($lo < $hi) { my $mid = ($lo + $hi) >> 1; $NLP->[$mid] < $q ? ($lo = $mid + 1) : ($hi = $mid) }
+  $LOFF + 1 + $lo }
+
+# The names by which Proc::ShellSpawn reads these two
+{ no warnings 'once'; *Proc::ShellSubset::settable = \&settable; *Proc::ShellSubset::REGBI = \%REGBI }
 
 1;
 __END__
