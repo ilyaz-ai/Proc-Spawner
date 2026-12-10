@@ -902,8 +902,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-d-jk1-to-jk3-the"></a>
 
 ```text
- - JK1 to JK3, the decision page "Executor Idiom Review": its last three
-   items (JK1: its text is on the page only).
+ - JK1 and JK2, the decision page "Executor Idiom Review": two of its
+   last three items (JK1: its text is on the page only; JK3, test and [
+   in the way of Perl, is done: Changes, post-0.16).
 ```
 
 <a id="my-d-jk2-the-user-2026-11-15"></a>
@@ -922,15 +923,4 @@ and how to go on: doc/large-subset/large-subset-review.md.
    the last process has started, and what commands would then see a pipe
    closed at another moment ({ false || cat /etc/hostname; } | wc -l is
    the document's example); also X15, the reference cycles left there.
-```
-
-<a id="my-d-jk3-the-user-2026-11-15"></a>
-
-```text
- - JK3 (the user, 2026-11-15): whether to rewrite test and [ in
-   a Perlish way (Proc::ShellSpawn::Programs).  Today their eight
-   functions mirror coreutils 9.4's test.c one for one (posixtest, expr,
-   and, term, unary_operator, binary_operator, advance, beyond), which
-   keeps the messages (')' expected, found ']') and oddities (-l STRING)
-   the same; a rewrite must keep them, checked against the program.
 ```

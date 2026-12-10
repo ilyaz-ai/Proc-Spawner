@@ -35,6 +35,9 @@ my @c = (
    'test 3 = -l abc', 'test -l abc -eq -l', 'test -l', 'test -l -l -eq 2', 'test ! -l abc -eq 3', 'test ( -l abc -eq 3 )',
    '[ ( a ]', '[ ( a b ]', '[ a -a ]', '[ ! ]', '[ -f ]', '[ ( x -o ]', 'test ( x -o', '[ x -eq ]',
    '[ ( ( ( x ) ) ]', '[ a b ]', '[ ( ( = x ]', '[ ( ( ( ( ( x ]', 'test ( ( ( ( ( x'), ['[', '(', '(', '=', '', ']'], ['[', '(', '', ']'],
+ # X124: -l STRING beside -nt, -ot, -ef is refused (a -l that no word follows is a word); X125: -N to the fraction of a second
+ (map [split / /], 'test -l abc -nt file', 'test file -ot -l abc', 'test -l file -ef file', '[ file -ef -l file ]', 'test dir -nt -l',
+   'test x -a -l abc -ot file', 'test -N fresh', 'test ! -N fresh'),
  ['printf', '%q\n', "a'b\n"], ['printf', '%q\n', "\x1b'\f"], ['printf', '%q|%q|%q\n', "\xc3\xa9", "\xff", '{a,b}'],
  # X37: \u and \U as coreutils (the escape where the locale cannot encode the character; a surrogate is an error)
  ['printf', '\u20AC|\U0001F600|\u00e9|\u0041|\u0024|\U0010FFFF|\U00110000\n'], ['printf', 'a\ud800b'], ['printf', 'a\U0000DFFFb'],
@@ -179,7 +182,11 @@ my $dir = tempdir(CLEANUP => 1); chdir $dir or die "$dir: $!";
 mkdir 'dir' or die; for (['file', "x\n"], ['empty', ''], ['exe', "#!/bin/sh\n"]) { open my $f, '>', $_->[0] or die; print $f $_->[1]; close $f }
 chmod 0755, 'exe'; chmod 0644, 'file'; my $links = eval { symlink 'dir', 'link' } && -l 'link' && -d 'link';   # (Wine: made, but no link to a directory)
 utime time - 1000, time - 1000, 'dir';
-my %skip = (link => !$links, exe => $WIN, file => 0);   # (Windows: no execute bit; -x is the extension's)
+# fresh: read at .25 and written at .75 of the same second (X125); skipped where the file system keeps no such times
+{ open my $f, '>', 'fresh' or die; close $f }
+my $fresh = eval { require Time::HiRes; Time::HiRes::utime(1700000400.25, 1700000400.75, 'fresh');
+                   my @s = Time::HiRes::stat('fresh'); $s[9] - $s[8] == 0.5 };
+my %skip = (link => !$links, exe => $WIN, file => 0, fresh => !$fresh);   # (Windows: no execute bit; -x is the extension's)
 
 sub esc { my $s = shift; $s =~ s/([\\\t\n]|[^\x20-\x7e])/$1 eq "\\" ? '\\\\' : sprintf '\\x%02x', ord $1/ge; $s }
 sub unesc { my $s = shift; $s =~ s/\\(\\|x([0-9a-f]{2}))/defined $2 ? chr hex $2 : '\\'/ge; $s }
@@ -586,4 +593,11 @@ SKIP: { # JH4, part c (way A, provisionally; X63): kill's options are read once;
   print $h 'echo a b | { read x y; echo "got $x/$y $?"; }; read -r z </dev/null; echo "end $?"'; close $h;
   local $ENV{PARSER} = 'base'; local $ENV{TRY_FILE} = $f;
   is scalar(`"$^X" "$try" 2>&1`), "got a/b 0\nend 1\n", 'read with the default parser, ::Large not loaded (X103)' }
+# X126: a name that ends in a newline, of a file that is not there: no warning of Perl's on the standard error (stat and
+# open warn of "filename containing newline"), in test, cd and the search for a command
+{ my $f = "$dir/x126-cmd"; open my $h, '>', $f or die; binmode $h;
+  print $h qq{test -f "a\n"; echo "st=$?"; test "a\n" -nt b; echo "st=$?"; cd "nodir\n" 2>/dev/null; echo "st=$?"; "nocmd\n" 2>/dev/null; echo "st=$?"\n}; close $h;
+  local $ENV{TRY_FILE} = $f; my $o = `"$^X" "$try" 2>&1`;
+  ok $o !~ /newline|Unsuccessful/ && 4 == (() = $o =~ /^st=\d+$/mg), 'a name ending in a newline: no warning of Perl\'s (X126)' or diag $o }
+
 done_testing;
