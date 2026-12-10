@@ -344,6 +344,27 @@ post-0.16
         %OWN" (alias, unalias and command are not among them).  One
         detail of an answer, that {$(x)} is refused, was run and was not
         so: the runs around it showed X123 (the item before this one).
+      - Two bugs of ours in ShellSpawn (known issues X124 and X125,
+        pspawn-known-issues.md), found when the configure scripts of
+        Perl (blead of 2026-12-09, ./Configure -des -Dusedevel) and of
+        GNU coreutils 9.12 were run by ShellSpawn and what they wrote was
+        compared with what the shells' runs wrote.  X124: test and [,
+        which run inside Perl, look at /dev/stdin, /dev/fd/N and
+        /proc/self/fd/N as the Perl process has them, not as the
+        command's redirections make them: test -d /dev/stdin <. gives 1
+        where dash and bash give 0.  coreutils' configure asks
+        test -c /dev/stdin <. and so defines DEV_FD_MIGHT_BE_CHR in its
+        lib/config.h, which it does not under bash.  X125: compound
+        commands nested deeply (22 case commands, 120 if commands) make
+        Perl print "Deep recursion on subroutine" on the standard error.
+        Both are open.  Apart from them the two scripts wrote what the
+        shells' runs wrote, but the time of the run: every file of the
+        tree, with ShellSpawn running the script alone and with it
+        running every shell the script starts too.  Each script was first
+        edited where the large parser refuses it (Perl's 11 lines,
+        coreutils' 59), mostly in branches for other shells; two of
+        coreutils' edits change what its config.log holds.  Only the
+        known issues changed; no test was run again.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
