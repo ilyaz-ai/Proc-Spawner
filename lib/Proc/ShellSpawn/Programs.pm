@@ -270,107 +270,157 @@ sub shell_quote {
   "$q'" }
 
 # ------------------------------------------------------------------ test and [
-# coreutils' grammar: with 1 to 4 arguments the POSIX rules, else (and inside them where they say so) the expression
-# -o, -a, !, ( ), -l STRING as an integer.  The words are consumed from @W; for [, the ] stays in $BEYOND, past the
-# end, where coreutils' messages still see it ("')' expected, found ']'").
+# What coreutils 9.4's test takes.  With 1 to 4 words: POSIX's rules for that number of arguments.  With more, and where
+# those rules decide nothing: coreutils' expression, with -o, -a, !, ( ) and -l STRING, a string's length as an integer.
+# The words are read from the left, and each primary is evaluated as soon as it is read: which message a wrong
+# expression gets, and what a ( without its ) reads, follow from the order of the decisions below, which is coreutils'.
+# The parts: what one run keeps; the primaries (two tables); test; the rules by the number of words; the expression;
+# the operands (an integer, a file's name, its time, the locale's order).
 # [XCU test] 0 to 4 arguments by their number; where it says unspecified, and >4: [XCU test unspec: R-program]
 # -G -k -N -O: [XCU test impl-def: R-program] (of the form -operator)
-my %UNARY = map +($_ => 1), qw(-b -c -d -e -f -g -G -h -k -L -N -O -p -r -s -S -t -u -w -x -z -n);
-my %BINARY = map +($_ => 1), qw(= == != < > -eq -ne -lt -le -gt -ge -nt -ot -ef);   # ==: [not POSIX: coreutils]; < >: [XCU test]
-our (@W, $LAST, $BEYOND, $CMDENV, $OPT);
+
+# What one run keeps
+our @W;        # the words not read yet
+our $LAST;     # the last word of all, which "missing argument after" names
+our $BEYOND;   # of [: its ], which stands past the last word, where coreutils' messages still see it ("')' expected,
+               #   found ']'")
+our $CMDENV;   # the command's environment: the locale of the messages' quotes and of < and >
+our $OPT;      # OPT: cwd, isatty
+
+# The unary primaries, OP => code(OPERAND), true or false.  A file is the one its name leads to through symbolic links
+# (but for -h and -L), and one that is not there gives false; a relative name starts at OPT's cwd (path).  Where Perl
+# has an operator of the same letter and meaning, it is used.
+my %UNARY = (
+  '-b' => sub { -b path(shift) },   '-c' => sub { -c path(shift) },   '-d' => sub { -d path(shift) },
+  '-e' => sub { -e path(shift) },   '-f' => sub { -f path(shift) },   '-g' => sub { -g path(shift) },
+  '-G' => sub { my @s = stat path(shift) or return 0; $s[5] == (split ' ', $))[0] },   # the effective group's
+  '-h' => sub { -l path(shift) },   '-L' => sub { -l path(shift) },                      # [XCU test -h -L] not followed
+  '-k' => sub { -k path(shift) },
+  '-n' => sub { length shift },                                                          # [XCU test -n]
+  '-N' => sub { my @s = stat path(shift) or return 0; $s[9] > $s[8] },                   # modified after it was last read
+  '-O' => sub { my @s = stat path(shift) or return 0; $s[4] == $> },                     # the effective user's
+  '-p' => sub { -p path(shift) },
+  '-r' => sub { -r path(shift) },   '-w' => sub { -w path(shift) },   '-x' => sub { -x path(shift) },   # (by the mode bits)
+  '-s' => sub { -s path(shift) },                                                        # a size above 0
+  '-S' => sub { -S path(shift) },
+  '-t' => \&is_tty,
+  '-u' => sub { -u path(shift) },
+  '-z' => sub { !length shift },                                                         # [XCU test -z]
+);
+
+# The binary primaries, OP => code(LEFT, RIGHT), true or false.  Those of two integers are made from %INTEGER: int_of
+# gives each word's value, the left one first, and dies for a word that is no integer.
+my %INTEGER = (
+  '-eq' => sub { $_[0] == $_[1] },   '-ne' => sub { $_[0] != $_[1] },
+  '-lt' => sub { $_[0] <  $_[1] },   '-le' => sub { $_[0] <= $_[1] },
+  '-gt' => sub { $_[0] >  $_[1] },   '-ge' => sub { $_[0] >= $_[1] },
+);
+my %BINARY = (
+  '='   => sub { $_[0] eq $_[1] },                           # [XCU test]
+  '=='  => sub { $_[0] eq $_[1] },                           # [not POSIX: coreutils]
+  '!='  => sub { $_[0] ne $_[1] },                           # [XCU test]
+  '<'   => sub { collate(@_, $CMDENV) < 0 },                 # [XCU test] < > "in the current locale"
+  '>'   => sub { collate(@_, $CMDENV) > 0 },
+  '-ef' => sub { files_eq(map path($_), @_) },               # [XCU test -ef]
+  '-nt' => sub { newer(map path($_), @_) },                  # [XCU test -nt -ot]
+  '-ot' => sub { newer(map path($_), reverse @_) },
+  (map { my $cmp = $INTEGER{$_}; ($_ => sub { $cmp->(map int_of($_), @_) }) } keys %INTEGER),   # [XCU test]
+);
+
 sub test {
   my ($argv, $env, $opt) = @_;
   my ($name, @a) = @$argv; my $br = $name =~ m{(?:^|/)\[\z};   # [XCU test] [ by its name
   if ($br) {
     if (my @i = info('[', @a)) { return @i }   # [not POSIX: coreutils] (no ])
     return ('', "$name: missing " . q_($env // {}, ']') . "\n", 2) unless @a && pop(@a) eq ']' }   # [XCU test] >1
-  local (@W, $LAST, $BEYOND, $CMDENV, $OPT) = (@a); ($LAST, $BEYOND, $CMDENV, $OPT) = ($a[-1], $br ? ']' : undef, $env // {}, $opt // {});
-  my $r = eval { my $v = @W ? posix(scalar @W) : 0; die "extra argument " . q_($CMDENV, $W[0]) . "\n" if @W; $v ? 1 : 0 };
-  defined $r ? ('', '', $r ? 0 : 1) : ('', "$name: " . $@, 2) }   # [XCU test] 0 true, 1 false, >1 error
+  local @W = @a;
+  local $LAST = $a[-1];
+  local $BEYOND = $br ? ']' : undef;
+  local $CMDENV = $env // {};
+  local $OPT = $opt // {};
+  my $true = eval {
+    my $v = @W ? posix(scalar @W) : 0;   # [XCU test] 0 arguments: false
+    die "extra argument " . q_($CMDENV, $W[0]) . "\n" if @W;
+    $v ? 1 : 0 };
+  defined $true ? ('', '', $true ? 0 : 1) : ('', "$name: $@", 2) }   # [XCU test] 0 true, 1 false, >1 error
 
-sub beyond { die "missing argument after " . q_($CMDENV, $LAST) . "\n" }
-sub next_word { shift @W; beyond() unless @W; 1 }   # coreutils' advance(true)
-sub dash1 { defined $_[0] && $_[0] =~ /^-.\z/s }
+sub missing { die "missing argument after " . q_($CMDENV, $LAST) . "\n" }
+sub peek { @W ? $W[0] : missing() }   # the next word, not read yet; none: the error
+sub dash1 { $_[0] =~ /^-.\z/s }   # a word that has the form of a unary primary
+
+# The N words in front by POSIX's rules for N arguments, read.  $1 to $4 are the standard's names for them.
 sub posix {
   my $n = shift;
-  if ($n == 1) { return length shift @W }   # [XCU test] 1 argument
+  if ($n == 1) { return length shift @W }                                      # [XCU test] 1: $1 is not null
   if ($n == 2) {
-    return !posix(1) if $W[0] eq '!' && shift @W;   # [XCU test] 2: !
-    return unary_op() if $UNARY{$W[0]};   # [XCU test] 2: a unary primary
-    dash1($W[0]) ? die q_($CMDENV, $W[0]) . ": unary operator expected\n" : beyond() }   # [XCU test unspec: R-program]
+    return negated(1) if $W[0] eq '!';                                         # [XCU test] 2: $1 is !
+    return unary()    if $UNARY{$W[0]};                                        # [XCU test] 2: $1 is a unary primary
+    die q_($CMDENV, $W[0]) . ": unary operator expected\n" if dash1($W[0]);    # [XCU test unspec: R-program]
+    missing() }                                                                #   (coreutils' message for two other words)
   if ($n == 3) {
-    return binary_op(0) if $BINARY{$W[1]};   # [XCU test] 3: a binary primary first
-    return next_word() && !posix(2) if $W[0] eq '!';   # [XCU test] 3: !
-    return (shift @W, posix(1), shift @W)[1] if $W[0] eq '(' && $W[2] eq ')';   # [XCU test unspec: R-program]
-    return expr() if $W[1] =~ /^-[ao]\z/;   # -a -o: gone in 2024: [XCU test unspec: R-program]
-    die q_($CMDENV, $W[1]) . ": binary operator expected\n" }   # [XCU test unspec: R-program]
+    return binary()   if $BINARY{$W[1]};                                       # [XCU test] 3: $2 is a binary primary: first
+    return negated(2) if $W[0] eq '!';                                         # [XCU test] 3: $1 is !
+    return inside(1)  if $W[0] eq '(' && $W[2] eq ')';                         # [XCU test unspec: R-program]
+    return expr()     if $W[1] eq '-a' || $W[1] eq '-o';                       # gone in 2024: [XCU test unspec: R-program]
+    die q_($CMDENV, $W[1]) . ": binary operator expected\n" }                  # [XCU test unspec: R-program]
   if ($n == 4) {
-    return next_word() && !posix(3) if $W[0] eq '!';   # [XCU test] 4: !
-    return (shift @W, posix(2), shift @W)[1] if $W[0] eq '(' && $W[3] eq ')' }   # [XCU test unspec: R-program]
-  expr() }   # >4: [XCU test unspec: R-program]
-sub expr { beyond() unless @W; my $v = and_(); while (@W && $W[0] eq '-o') { shift @W; my $r = and_(); $v ||= $r } $v }
-sub and_ { my $v = term(); while (@W && $W[0] eq '-a') { shift @W; my $r = term(); $v &&= $r } $v }   # (every term evaluated)
-sub term {
-  my $neg = 0;
-  next_word(), $neg = !$neg while @W && $W[0] eq '!';
-  beyond() unless @W;
+    return negated(3) if $W[0] eq '!';                                         # [XCU test] 4: $1 is !
+    return inside(2)  if $W[0] eq '(' && $W[3] eq ')' }                        # [XCU test unspec: R-program]
+  expr() }                                                                     # >4: [XCU test unspec: R-program]
+sub negated { my $n = shift; shift @W; !posix($n) }                            # ! before N words
+sub inside { my $n = shift; shift @W; my $v = posix($n); shift @W; $v }        # ( and ) around N words
+
+# coreutils' expression: TERM [-a TERM]... [-o TERM [-a TERM]...]...; every term is evaluated, also where the value is
+# known without it
+sub expr { my $v = and_(); while (@W && $W[0] eq '-o') { shift @W; my $r = and_(); $v ||= $r } $v }
+sub and_ { my $v = term(); while (@W && $W[0] eq '-a') { shift @W; my $r = term(); $v &&= $r } $v }
+sub term {   # [!]... before one of: ( WORDS ); [-l] WORD OP WORD; -OP WORD; WORD
+  my $not = 0;
+  while (peek() eq '!') { shift @W; $not = !$not }
   my $v;
   if ($W[0] eq '(') {
-    next_word();
-    my ($close) = grep $W[$_] eq ')', 1 .. ($#W < 4 ? $#W : 4);   # the POSIX rules up to a ')' at most 4 words on
+    shift @W; peek();
+    # the words up to a ) that is at most 4 words on: by the rules for that number; no such ): all the words left
+    my ($close) = grep $W[$_] eq ')', 1 .. ($#W < 4 ? $#W : 4);
     $v = posix($close // scalar @W);
     my $at = @W ? $W[0] : $BEYOND;
     die q_($CMDENV, ')') . " expected" . (defined $at ? ", found " . q_($CMDENV, $at) : '') . "\n" unless defined $at && $at eq ')';
     shift @W }
-  elsif (@W >= 4 && $W[0] eq '-l' && $BINARY{$W[2]}) { shift @W; $v = binary_op(1) }   # -l: [not POSIX: coreutils]
-  elsif (@W >= 3 && $BINARY{$W[1]}) { $v = binary_op(0) }
-  elsif (dash1($W[0])) { die q_($CMDENV, $W[0]) . ": unary operator expected\n" unless $UNARY{$W[0]}; $v = unary_op() }
+  elsif (@W >= 4 && $W[0] eq '-l' && $BINARY{$W[2]}) { shift @W; $v = binary(1) }   # -l: [not POSIX: coreutils]
+  elsif (@W >= 3 && $BINARY{$W[1]}) { $v = binary() }
+  elsif (dash1($W[0])) { $UNARY{$W[0]} or die q_($CMDENV, $W[0]) . ": unary operator expected\n"; $v = unary() }
   else { $v = length shift @W }
-  $neg ? !$v : $v }
-sub unary_op { my $op = shift @W; beyond() unless @W; unary($op, shift @W) }
-sub binary_op {   # L: -l STRING before (already taken); -l STRING after counts for the integer operators only
-  my $l = shift;
-  my ($x, $op) = splice @W, 0, 2; my $y = shift @W;
-  my $r = $y eq '-l' && @W ? shift @W : undef;   # (coreutils: -l after the operator, with a word after it)
-  if ($op =~ /^-(?:eq|ne|lt|le|gt|ge)\z/) { $x = length $x if $l; $y = length $r if defined $r }
-  binary($x, $op, $y) }
+  $not ? !$v : $v }
+sub unary { my $op = shift @W; peek(); $UNARY{$op}->(shift @W) }   # -OP WORD
+sub binary {   # WORD OP WORD.  -l STRING in the place of a word is STRING's length, for an integer operator only: the
+               #   left -l is read already (LEFT_L); a right one counts when a word follows it, and that word is read
+               #   whatever the operator
+  my $left_l = shift;
+  my ($x, $op, $y) = splice @W, 0, 3;
+  my $right = $y eq '-l' && @W ? shift @W : undef;
+  if ($INTEGER{$op}) { $x = length $x if $left_l; $y = length $right if defined $right }
+  $BINARY{$op}->($x, $y) }
 
+# The operands
 sub int_of { my $s = shift;   # an integer of test: blanks around, a sign, digits (any length); else [XCU test unspec: R-program]
   # (X89, post-0.14: Perl's own integer where it holds the value, up to 18 digits; a Math::BigInt beyond)
   $s =~ /^[ \t]*([-+]?)0*([0-9]+)[ \t]*\z/ or die "invalid integer " . q_($CMDENV, $s) . "\n";
   length $2 <= 18 ? ($1 eq '-' ? 0 - $2 : 0 + $2) : big("$1$2") }
+sub is_tty { my $s = shift;   # -t: is the descriptor of that number a terminal?  [XCU test -t] "False if file_descriptor
+  # is not a valid file descriptor number" (abc, -1, beyond an int: false)
+  my ($d) = $s =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ or return 0;
+  $d = $d =~ /^[-+]?0*[0-9]{1,18}\z/ ? 0 + $d : big($d);
+  $d >= 0 && $d <= 2147483647 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
 sub path { my $f = shift; defined $OPT->{cwd} && length $f && !File::Spec->file_name_is_absolute($f) ? "$OPT->{cwd}/$f" : $f }
 sub mtime { my @s = eval { require Time::HiRes; Time::HiRes::stat($_[0]) }; @s = stat $_[0] unless @s; @s ? $s[9] : undef }
+sub newer {   # is the file A there, and B not there or modified before A?  [XCU test -nt -ot]
+  my ($new, $old) = map mtime($_), @_;
+  defined $new && (!defined $old || $new > $old) }
 sub collate {   # S1 against S2 by ENV's LC_COLLATE (strcoll: <0, 0, >0); an unknown locale: C (bytes) [XCU test < >]
   my ($x, $y, $env) = @_; my $loc = (grep defined && length, map $env->{$_}, qw(LC_ALL LC_COLLATE LANG))[0] // 'C';
   my $old = POSIX::setlocale(POSIX::LC_COLLATE()); my $set = !defined $old || $old ne $loc;
   $set &&= defined POSIX::setlocale(POSIX::LC_COLLATE(), $loc) || POSIX::setlocale(POSIX::LC_COLLATE(), 'C');
   my $r = POSIX::strcoll($x, $y); POSIX::setlocale(POSIX::LC_COLLATE(), $old) if $set && defined $old; $r }
-my %CMP = (eq => sub { $_[0] == 0 }, ne => sub { $_[0] != 0 }, lt => sub { $_[0] < 0 }, le => sub { $_[0] <= 0 },
-           gt => sub { $_[0] > 0 }, ge => sub { $_[0] >= 0 });
-sub binary {
-  my ($x, $op, $y) = @_;
-  return $x eq $y if $op eq '=' || $op eq '==';   # [XCU test] =; ==: [not POSIX: coreutils]
-  return $x ne $y if $op eq '!=';   # [XCU test] !=
-  return collate($x, $y, $CMDENV) * ($op eq '<' ? -1 : 1) > 0 if $op eq '<' || $op eq '>';   # [XCU test] < > "in the current locale"
-  return $CMP{$1}->(int_of($x) <=> int_of($y)) if $op =~ /^-(eq|ne|lt|le|gt|ge)\z/;   # [XCU test]
-  ($x, $y) = (path($x), path($y));
-  return files_eq($x, $y) if $op eq '-ef';   # [XCU test -ef]
-  my ($new, $old) = map mtime($_), $op eq '-nt' ? ($x, $y) : ($y, $x);
-  defined $new && (!defined $old || $new > $old) }   # [XCU test -nt -ot]
-sub unary {
-  my ($op, $f) = @_;
-  return !length $f if $op eq '-z';   # [XCU test -z]
-  return length $f if $op eq '-n';   # [XCU test -n]
-  # [XCU test -t] "False if file_descriptor is not a valid file descriptor number" (abc, -1, beyond an int: false)
-  if ($op eq '-t') { my ($d) = $f =~ /^[ \t]*([-+]?[0-9]+)[ \t]*\z/ or return 0; $d = $d =~ /^[-+]?0*[0-9]{1,18}\z/ ? 0 + $d : big($d);
-    return $d >= 0 && $d <= 2147483647 && ($OPT->{isatty} ? $OPT->{isatty}->("$d") : POSIX::isatty("$d")) }
-  $f = path($f);
-  return -l $f if $op eq '-h' || $op eq '-L';   # [XCU test -h -L] not followed
-  my @s = stat $f or return 0;   # [XCU test] links followed; none: false
-  return { -e => 1, -f => -f _, -d => -d _, -b => -b _, -c => -c _, -p => -p _, -S => -S _, -u => -u _, -g => -g _,
-           -k => -k _, -s => $s[7] > 0, -O => $s[4] == $>, -G => $s[5] == (split ' ', $))[0], -N => $s[9] > $s[8],
-           -r => -r $f, -w => -w $f, -x => -x $f }->{$op} }   # [XCU test] (Perl's -r -w -x: mode bits)
 
 # ------------------------------------------------------------------ pwd
 # As coreutils 9.4: -L, -P, --logical, --physical (abbreviated too), the last counts; options also after operands,
