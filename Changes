@@ -758,7 +758,11 @@ post-0.16
         expression shall match the character itself", XCU 2.14.1): a
         "[.", "[=" or "[:" without its valid expression and end, and a
         collating symbol of what is no collating element ([[.zz.]]
-        matches [z]); there dash and bash both do otherwise.  In case
+        matches [z]).  On these invalid forms dash and bash differ from
+        each other but in two, an unfinished "[=" and a class of two
+        characters ([[=a], [[=ab=]]), where the two shells do the same
+        and POSIX's text is followed against both (D7; TODO.md, A31;
+        X139's row has each form with what each shell matches).  In case
         patterns, ${x#p} and its like, and pathname expansion (for
         which a pattern with such a member is matched in Perl, in every
         locale).  Left: in a locale whose collation makes several

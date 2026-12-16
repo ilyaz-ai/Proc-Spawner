@@ -466,10 +466,26 @@ and how to go on: doc/large-subset/large-subset-review.md.
     procps-ng 4.0.4 takes no exit status after -l (kill -l 137); and
     two of bash 5.2.21 in
     X139's row (a non-matching list with an equivalence class,
-    [![=b=]], matches nothing; [=]=] is not the class of ]), whose
+    [![=b=]], matches nothing; a member before [=]=] is lost), whose
     development version was not looked at.  Act: report them (to
     bug-coreutils, the library's Bugzilla, procps-ng, bug-bash), or ask
     for the reports to be written.
+```
+
+<a id="my-a31"></a>
+
+```text
+31. X139, two forms of an invalid bracket expression where dash and
+    bash do the same as each other, and ShellSpawn (since 2026-12-16)
+    does what POSIX's text says, against both: an unfinished "[=",
+    as in [[=a] (both shells: a bracket expression of [, = and a;
+    POSIX: the first [ is itself, then the bracket expression [=a]),
+    and an equivalence class of two characters, [[=ab=]] (both
+    shells: the bracket expression [[=ab=] and a ]; POSIX: [ itself,
+    the bracket expression [=ab=], and a ]).  This is D7's way (POSIX
+    also where both shells do otherwise), not the case of D10 (the
+    shells differ).  Act: confirm, or have these two as both shells.
+    In every other form of X139 the two shells differ from each other.
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
