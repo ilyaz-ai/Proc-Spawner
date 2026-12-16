@@ -851,7 +851,13 @@ post-0.16
         The corpus runs were not made again.
         The ruling A5 (as dash, where the shells differ at run time)
         has in its row what was said of it on 2026-12-16 (D10): a weak
-        preference, mostly a stopgap.
+        preference, mostly a stopgap; and (D11) a historical
+        placeholder now: each case is first considered on its own
+        details, as if A5 were not there.  Of the 1,259 snippets of the
+        corpus where ShellSpawn is as dash and not as bash, 1,248 have
+        A5 alone as their reason in large-subset-match.tsv, with
+        nothing on what POSIX says of them: to be gone through by kind
+        (TODO.md, part B).
       - The two bugs of others of 2026-12-10 looked up in their
         development versions, by the source (pspawn-known-issues.md):
         X137 still stands in coreutils (print_esc_char: exit
