@@ -90,7 +90,8 @@ sub b_return {   # return [N] [XCU 2.15 return]
   $st += 0;   # [XCU 2.15 return unspec (>255): kept, A5]
   # [XCU 2.15 return: ends the function or dot script (b_dot's frame)]
   # [XCU 2.15 return unspec (eval or trap text, no function): A5]
-  $fr or return $c->{sh}{intext} ? ProcSS::leave($c, $st)   # outside a function or dot script, in eval or trap text: as exit
+  $fr or return $c->{sh}{intext} || $c->{inframe} ? ProcSS::leave($c, $st)   # outside a function or dot script, in eval or
+    # trap text: as exit; in a subshell made inside a function or dot script: the subshell ends, as in both shells (X144)
     : $c->{cond} ? ProcSS::msg($c, "return: can only `return' from a function or sourced script", ProcSS::done($k, 2))   # X48:
     : sfail($c, 2, "return: can only `return' from a function or sourced script");   # tested (&&, ||, !, if,
     # while): status 2, the shell goes on; else the shell ends, status 2: both as bash --posix (rule E)

@@ -210,9 +210,43 @@ SKIP: { skip 'signals sent to the shell itself: not on Windows', 3 if $WIN;
   is_sh(q{n=6; trap 'echo got' $n; kill -s ABRT $$; echo after}, "got\nafter\n|0", 'X121 (the number from an expansion)');
   is_sh(q{trap 'echo got' ABRT; kill -6 $$; echo after}, "got\nafter\n|0", 'X121 (a trap set by name, the signal sent by number)') }
 
-# X139 (open). XCU 2.14.1, XBD 9.3.5: in a bracket expression [.x.] is the character x, [=x=] x and its equivalents
-TODO: { local $TODO = 'X139: open';
-  is_sh(q{case a in [[=a=]]) echo y;; *) echo n;; esac; case - in [[.-.]]) echo y;; *) echo n;; esac}, "y\ny\n|0", 'X139 ([=a=] and [.-.] in a case pattern)');
-  is_sh(q{x=aXb; echo "${x%[[=X=]]*}|${x#*[[.X.]]}"}, "a|b\n|0", 'X139 (in the patterns of ${x%...} and ${x#...})') }
+# X139, decided 2026-12-16 (D10): as POSIX, not as dash.  XBD 9.3.5: in a bracket expression [.x.] is the character x, also
+# as the end of a range; [=x=] is x and its equivalents (x alone in the POSIX locale and in C.UTF-8)
+is_sh(q{for s in a - ']' b '[' .; do case $s in [[=a=]]|[[.-.]]|[[.].]]|[a[.[.]]) printf y;; *) printf n;; esac; done; echo}, "yyynyn\n|0", 'X139 ([=a=], [.-.], [.].], [.[.] in case patterns)');
+is_sh(q{for s in b c d; do case $s in [[.a.]-[.c.]]) printf y;; *) printf n;; esac; case $s in [![=b=]]) printf y;; *) printf n;; esac; done; echo}, "ynyyny\n|0", 'X139 (a collating symbol as the end of a range; a class in a non-matching list)');
+is_sh(q{x='a]b'; y=aXb; echo "${x#*[[.].]]}|${x%%[[.].]]*}|${y%[[=X=]]*}|${y#*[[.X.]]}"}, "b|a|a|b\n|0", 'X139 (in the patterns of ${x#...} and ${x%...})');
+is_sh(q{case 'a]' in [[."]".][=a=]]"]") echo y;; *) echo n;; esac; p='[[.a.][=b=]]'; case b in $p) echo y;; *) echo n;; esac}, "y\ny\n|0", 'X139 (a quoted character in a collating symbol; a pattern from an expansion)');
+is_sh(q{touch fa fb f- 'f]'; echo f[[=a=]] f[[.b.]] f[[.-.][.].]] f[![.a.][=b=]]}, "fa fb f- f] f- f]\n|0", 'X139 (pathname expansion)');
+is_sh(q{touch fa 'fé'; echo f[[.é.]] f[[=é=]]}, "fé fé\n|0", 'X139 (a character of two bytes, in a UTF-8 locale)', env => { LC_ALL => 'C.UTF-8' });
+is_sh(q{case é in [[.é.]]) echo y;; *) echo n;; esac}, "n\n|0", 'X139 (the same in the POSIX locale: two bytes are no collating element)', env => { LC_ALL => 'C' });
+# XCU 2.14.1: "A <left-square-bracket> that does not introduce a valid bracket expression shall match the character itself";
+# XBD 9.3.5: "[.", "[=" and "[:" "shall be followed by a valid expression and the matching terminating sequence", and "If
+# the string is not a collating element in the current locale, the expression is invalid" (dash and bash read these otherwise)
+is_sh(q{for s in '[z]' z '[.]' 'z]'; do case $s in [[.zz.]]) printf y;; *) printf n;; esac; done; for s in '[a' a '[=' =; do case $s in [[=a]) printf y;; *) printf n;; esac; done; echo}, "ynynynyn\n|0", 'X139 (no collating element; an unfinished [=: the [ is itself)');
+is_sh(q{for s in '[a.' '[' . ; do case $s in [a[.b]) printf y;; *) printf n;; esac; done; for s in '[:' : '[a'; do case $s in [[:a]) printf y;; *) printf n;; esac; done; echo}, "ynnyny\n|0", 'X139 (an unfinished [. or [:)');
+# X140. XBD 9.3.5: a range whose end comes before its start: "unspecified whether the expression matches nothing, or is
+# treated as invalid"; as both shells, it matches nothing (case took the whole pattern as its text)
+is_sh(q{for s in c 1 . '[c1-.]'; do case $s in [c1-.]) printf y;; *) printf n;; esac; done; for s in b a - '['; do case $s in [a-[a-c]) printf y;; *) printf n;; esac; done; echo}, "ynnnyynn\n|0", 'X140 (an empty range beside other members)');
+is_sh(q{case x in [b-a]) echo y;; *) echo n;; esac; case x in [!b-a]) echo y;; *) echo n;; esac; touch c; echo [c1-.] [b-a]}, "n\ny\nc [b-a]\n|0", 'X140 (nothing but an empty range; pathname expansion)');
+# X141. XBD 9.3.5: a ] right after the [ (or the !) is a member, so "[]" and "[!]" alone are no bracket expressions
+is_sh(q{for s in '[]' ']' '[]x' '['; do case $s in []*) printf y;; *) printf n;; esac; case $s in [!]) printf y;; *) printf n;; esac; done; echo}, "ynnnynnn\n|0", 'X141 ([]* and [!] in case)');
+is_sh(q{touch '[' ']' '[]x' a; echo []* []? [!] [!]a]}, "[]x []x [!] [\n|0", 'X141 (pathname expansion in a UTF-8 locale)', env => { LC_ALL => 'C.UTF-8' });
+# X142. XCU 2.5.2 @, *: "initially producing one field for each positional parameter that is set"; with an empty IFS
+# nothing is split, and the parameters stay apart (they were joined into one field)
+is_sh(q{set -- a b; IFS=; echo $*; set -- $*; echo $#; set -- 'a b' '' c; set -- $@; echo "$# $1"; set -- x$*y; echo "$# $1 $2"; x=$*; echo "$x"}, "a b\n2\n2 a b\n2 xa b cy\nxa bcy\n|0", 'X142 (unquoted $* and $@ with an empty IFS)');
+is_sh(q{set -- a.x 'b c.x'; IFS=; set -- ${@%.x}; echo "$# $2"; set --; set -- $*; echo $#; set -- 'p*'; touch p1 p2; echo $@}, "2 b c\n0\np1 p2\n|0", 'X142 (${@%p}; no parameters; a pattern in a parameter)');
+# X143. XCU set -e: "The -e setting shall be ignored when executing the compound list following the while, until, if, or
+# elif reserved word, a pipeline beginning with the ! reserved word, or any command of an AND-OR list other than the
+# last": also in a subshell, a pipeline's element and a command substitution made there
+is_sh(q{set -e; (false; echo one) || echo "or $?"; if (false; echo two); then echo then; fi; ! (false; echo three); echo "end $?"}, "one\ntwo\nthen\nthree\nend 1\n|0", 'X143 (a subshell before ||, as a condition, after !)');
+is_sh(q{set -e; x=$(false; echo four) || echo or; echo "[$x]"; if { false; echo five; } | cat; then echo then; fi; (false; echo six) && echo and}, "[four]\nfive\nthen\nsix\nand\n|0", 'X143 (a command substitution, a pipeline, a subshell before &&)');
+is_sh(q{set -e; f() { (false; echo seven); echo f2; }; f || echo or; echo "$(false; echo no)"; (false; echo no) | cat; echo "still $?"; (false; echo no); echo no}, "seven\nf2\n\nstill 0\n|1", 'X143 (where -e is not ignored it ends the subshell, and the shell after it)');
+# X144. XCU 2.15 return: "shall cause the shell to stop executing the current function or dot script": in a subshell made
+# inside one, that ends the subshell with the status, as in both shells (it was refused as outside a function)
+is_sh(q{f() { (return 4); echo "in $?"; }; f; g() { echo a | return 3; echo "pipe $?"; }; g; h() { x=$(return 5; echo no); echo "cs $? [$x]"; }; h}, "in 4\npipe 3\ncs 5 []\n|0", 'X144 (return in a subshell, a pipeline element, a command substitution of a function)');
+{ my $d = fresh(); touch("$d/s", qq{(return 8); echo "in-dot \$?"\n});
+  is_sh(q{. ./s; f() { ( (return 6); echo "inner $?" ); }; f}, "in-dot 8\ninner 6\n|0", 'X144 (in a dot script; two subshells deep)', dir => $d) }
+# X145. XCU cd 8.c: "replacing three or more leading <slash> characters with a single <slash>": exactly two stay
+is_sh(q{cd //; pwd; echo "$PWD"; cd tmp; pwd; cd ..; pwd; cd ///tmp; pwd; cd //tmp/..; pwd; cd //./tmp; pwd; cd -P //; pwd}, "//\n//\n//tmp\n//\n/tmp\n//\n//tmp\n/\n|0", 'X145 (cd with two slashes in front)');
 
 done_testing;

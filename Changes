@@ -749,6 +749,111 @@ post-0.16
         make docs-check named the nine parts that draw on the corpus
         runs, for the comment and the POD in Proc/ShellSpawn.pm: marked
         in line.
+      - X139 fixed, decided 2026-12-16 (D10): a collating symbol and an
+        equivalence class in a bracket expression are done as POSIX
+        says, not as dash does.  [.x.] is the character x, also as the
+        end of a range; [=x=] is x alone, as in the POSIX locale and in
+        C.UTF-8.  What POSIX calls invalid is done as it says ("A
+        <left-square-bracket> that does not introduce a valid bracket
+        expression shall match the character itself", XCU 2.14.1): a
+        "[.", "[=" or "[:" without its valid expression and end, and a
+        collating symbol of what is no collating element ([[.zz.]]
+        matches [z]); there dash and bash both do otherwise.  In case
+        patterns, ${x#p} and its like, and pathname expansion (for
+        which a pattern with such a member is matched in Perl, in every
+        locale).  Left: in a locale whose collation makes several
+        characters equal, or one collating element of several
+        characters, the locale's tables are not read; README.md has
+        that as the row of the table of departures (the row written on
+        2026-12-10 replaced), the POD and X98's list too.
+        With it, two faults of the same code found by random patterns:
+        X140, a range whose end comes before its start made case take
+        the whole pattern as its text ([c1-.] did not match c); it
+        holds nothing now, as in both shells (POSIX: unspecified
+        between that and invalid).  X141: "[]" and "[!]" alone were
+        read as bracket expressions without members; in a UTF-8 locale
+        echo []* listed the files [ and ].
+        Checked: 77 forms against bash in the C and the C.UTF-8 locale
+        (the same but for what POSIX calls invalid, a symbol's name,
+        [.space.], and two faults of bash: X139's row).  9,000 random
+        patterns (a new tool, kept with the project's tricks), each
+        by case, ${x#p}, ${x%%p} and pathname expansion in both
+        locales, against the modules before, bash and dash: on
+        patterns without "[.", "[=", "[:" nothing differs from the
+        modules before but 5 patterns of X140 and X141, nothing from
+        bash, and from dash only .* and .? (never . or ..) and [^
+        (rule E).
+      - Four more faults against POSIX, found by a list of 321 short
+        texts on what POSIX specifies (parameters, field splitting,
+        quoting, arithmetic, redirections, compound commands, shell
+        errors, set -e, the builtins), each run by dash, bash --posix
+        and ShellSpawn; where ShellSpawn was not as both shells, or as
+        dash alone, the standard's text was read (known issues X142 to
+        X145).
+        X142: $* or $@ outside double-quotes with an empty IFS: the
+        parameters were joined into one field (set -- a b; IFS=; set --
+        $*; echo $# gave 1).  Each stays a field of its own now (XCU
+        2.5.2; both shells).
+        X143: under set -e, a subshell, a pipeline's element or a
+        command substitution standing where -e is ignored (a condition,
+        after !, before && or ||) still ended at its first failing
+        command: set -e; (false; echo one) || echo or printed "or".  The
+        executor dropped its mark of such a place whenever it made a
+        new shell; the mark stays now (XCU set -e).  For a subshell and
+        a pipeline both shells do so; for a command substitution dash
+        does not and bash does: as bash there, by POSIX's sentence
+        (D10).
+        X144: return in a subshell made inside a function or a dot
+        script was refused as outside a function; it ends the subshell
+        with its status, as in both shells.
+        X145: cd // set PWD to /; exactly two slashes in front stay
+        (XCU cd, step 8.c; both shells).
+        Of the 321 texts, with the corrections: 189 the same in all
+        three; 39 as dash and not as bash (read one by one: a status of
+        2 where bash has 1 after an error; shift, unset and the like
+        ending the shell, as POSIX says and bash does not, X22; the
+        rest unspecified by POSIX); 18 as bash and not as dash (echo's
+        escapes, $'...', ;&, read -d, rule E, X143's command
+        substitution); 62 that the parser refuses (61) or the run (1);
+        13 that run and are as neither shell: 6 are X2 (wait $! of a
+        job without a process), the others a status, A4, cd's decided
+        ways (2), getopts, jobs, and kill -l 137, where the program
+        kill itself fails (X146, a bug of procps-ng 4.0.4).
+        So, besides X139 and X143's command substitution, no place was
+        found where ShellSpawn does as dash against what POSIX says.
+        Looked at and found unspecified by POSIX: cd - with OLDPWD
+        unset; getopts' OPTIND inside a group of options; $((y)) where
+        y holds a name; unset NAME of a function.
+        The project's fuzzer, 200 seconds (seed 6: 6,485 strings
+        taken): 18 where ShellSpawn stands alone, of the kinds known
+        (a background job's EXIT trap, wait $!, an unset name in $(( ))
+        under set -u); the 552 as dash and not as bash are a status
+        after an error (225 of 293 looked at), shift ending the shell,
+        and timing of background jobs.
+        read, 1,500 random lines with backslashes: TODO.md, A21.
+        Against the modules before on 9,000 random strings of builtin
+        commands: the same (2 vary from run to run).
+        t/posix-shellspawn.t: 21 tests of X139 to X145 (the two TODO
+        tests of X139 replaced).  make test: 27 files, 965 tests, pass.
+        make docs-check named the nine parts that draw on the corpus
+        runs: marked in line.  Of the 45,501 samples none has "[." or
+        "[=" in a bracket expression, an unquoted pattern with a
+        reversed range or with "[]" or "[!]" alone, an unquoted $* or
+        $@ with an empty IFS, or cd //; the 22 of ShellCheck's tests
+        that the parser takes and that have set -e beside a subshell or
+        a command substitution give the same with the modules before
+        and these, in an empty directory (not tried: the example
+        environments, where a program that fails could show X143).
+        The corpus runs were not made again.
+        The ruling A5 (as dash, where the shells differ at run time)
+        has in its row what was said of it on 2026-12-16 (D10): a weak
+        preference, mostly a stopgap.
+      - The two bugs of others of 2026-12-10 looked up in their
+        development versions, by the source (pspawn-known-issues.md):
+        X137 still stands in coreutils (print_esc_char: exit
+        (EXIT_SUCCESS) at \c); X138's cause is in the GNU C library's
+        data of the built-in C locale (outdigit_bytes left at 0), the
+        same lines in 2.39 and now.  TODO.md, A30: none is reported.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

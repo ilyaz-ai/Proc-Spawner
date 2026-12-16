@@ -176,7 +176,11 @@ sub derive {    # a context with its own map, which it holds
                  trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} } };   # sh: only ignored traps stay [XCU 2.13; trap]
     $d->{sh}{hash} = path_hash($d->{sh}, $sh->{hash});   # its own remembered paths, as they are now (H)
     my $scope = [];
-    $d->{loops} = []; delete @$d{qw(frame cond trapq)};   # (trapq: an exit in it ends no trap action [XCU exit])
+    # cond stays (X143): where set -e is ignored, it is ignored in the subshell, the pipeline's element or the command
+    # substitution made there too [XCU set -e: "ignored when executing" a condition, a ! pipeline, an and-or list's
+    # command but the last].  inframe (X144): this shell was made inside a function or dot script (b_return)
+    $d->{inframe} = 1 if $c->{frame};
+    $d->{loops} = []; delete @$d{qw(frame trapq)};   # (trapq: an exit in it ends no trap action [XCU exit])
     $d->{shell} = { scope => $scope, exit => shell_exit($d, $scope, $k) };
     weaken($LIVE{$d} = $d) }   # (for the wait at exit, K5)
   hold($_) for values %$map;
@@ -625,13 +629,25 @@ sub u8dec {   # bytes as characters: each UTF-8 sequence its character; a byte o
 sub u8enc {   # back to bytes
   my $s = shift; return $s unless $s =~ /[^\x00-\x7f]/;
   join '', map { my $n = ord; $n >= 0xDC80 && $n <= 0xDCFF ? chr($n - 0xDC00) : do { my $t = $_; utf8::encode($t); $t } } split //, $s }
+# A bracket expression after its '[', to its ']': $1 is the ! or ^, $2 the members.  A member: a quoted character (\x), a
+# class [:name:], a collating symbol [.x.], an equivalence class [=x=], or any other character; a ] right after the '[' (or
+# the !) is a member.  X139, decided 2026-12-16 (D10): as POSIX, not as dash.  "[.", "[=" and "[:" are special there and
+# "shall be followed by a valid expression and the matching terminating sequence"; a collating symbol of what is no
+# collating element makes the expression invalid; and a '[' that starts no valid bracket expression "shall match the
+# character itself".  So a "[." or "[=" that does not hold one character before its end (the locales known here have no
+# collating element of several), or a "[:" without its end, is no member: the scan fails, and each caller takes the '['
+# as itself and reads on after it.  [XBD 9.3.5; XCU 2.14.1]
+my $COLL = qr/\[([.=])(\\.|[^\\])\g{-2}\]/s;   # [.x.] or [=x=]: $1 is the . or =, $2 the character (quoted or not)
+# ([!^]?+ and \]?+: a ! or ^ in the first place is never a member, and a ] after it never the end, so that "[]" and
+# "[!]" are no bracket expressions: X141)
+my $BRACKET = qr/([!^]?+)(\]?+(?:\\.|\[:[a-z]+:\]|\[\.(?:\\.|[^\\])\.\]|\[=(?:\\.|[^\\])=\]|\[(?![.=:])|[^\]\\\[])*)\]/s;
 sub wide_glob {   # for bsd_glob, which matches bytes: the pattern with each ? and each bracket expression as *, so that it
   my $p = shift; my ($o, $n) = ('', 0);   # finds every name the pattern may match (path_re then chooses); undef: it has neither
   while ($p =~ /\G(?:(\\.)|(\?)|(\[)|(.))/gcs) {
     if (defined $2) { $o .= '*'; $n++; next }
     if (!defined $3) { $o .= $+; next }
     my $s = pos $p;
-    if ($p =~ /\G([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]/gcs) {
+    if ($p =~ /\G$BRACKET/gc) {
       if ("$1$2" =~ m{/}) { $o .= '\\['; pos($p) = $s } else { $o .= '*'; $n++ } }   # (with a '/': no bracket expression, as slash_brackets)
     else { $o .= '['; pos($p) = $s } }
   $n ? $o : undef }
@@ -640,7 +656,7 @@ sub path_re {   # a pattern of pathname expansion as a regex over characters: *,
   while ($p =~ /\G(?:\\(.)|(\*)|(\?)|(\[)|(.))/gcs) {
     if (!defined $4) { $o .= defined $2 ? '[^/]*' : defined $3 ? '[^/]' : quotemeta($1 // $5); next }
     my $s = pos $p;
-    if ($p =~ /\G([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]/gcs) { my ($n, $b) = ($1, $2);
+    if ($p =~ /\G$BRACKET/gc) { my ($n, $b) = ($1, $2);
       if ("$n$b" =~ m{/}) { $o .= '\\['; pos($p) = $s } else { $o .= '(?!/)' . bracket_re($n, $b) } }
     else { $o .= '\\['; pos($p) = $s } }
   $o }
@@ -663,7 +679,7 @@ sub slash_brackets {   # for bsd_glob: a bracket expression with a '/' is none, 
   while ($p =~ /\G(?:(\\.)|(\[)|(.))/gcs) {
     if (!defined $2) { $o .= $+; next }
     my $s = pos $p;
-    if ($p =~ /\G([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]/gcs) { my ($n, $b) = ($1, $2);
+    if ($p =~ /\G$BRACKET/gc) { my ($n, $b) = ($1, $2);
       if ("$n$b" =~ m{/}) { $o .= '\\['; pos($p) = $s }
       else { $b =~ s/\[:([a-z]+):\]/class_chars($1)/ge; $o .= ($n ? '[!' : '[') . "$b]" } }   # [^...]: [!...] (rule E) [XCU 2.14.1 unspec: rule E]
     else { $o .= '['; pos($p) = $s } }
@@ -749,6 +765,12 @@ sub expand {
   my $params = sub {   # "$@" and "${@#p}": one field per parameter; none: the field goes (L1), unless a part of the word outside
     $cur->{gone} = 1 unless @_;   # its double-quotes gives a quoted null (qnull, below) [XCU 2.5.2 @]
     for my $j (0 .. $#_) { if ($j) { push @f, $cur; $cur = fresh_field() } $add->($_[$j], 0) } };
+  my $unquoted = sub {   # $@ or $* outside double-quotes (also ${@#p}): its parameters as one text, joined by IFS's first
+    # character, which is then split at IFS.  With an empty IFS nothing is split, and each parameter is a field of its own
+    # (X142: they were joined into one); an empty one goes, as in both shells [XCU 2.5.2 @, *: "may be discarded"]
+    return $add->(join(ifs1($c), @_), 0, 1) if $how ne 'argv' || ($c->{sh}{vars}{IFS} // ' ') ne '';
+    my @p = grep length, @_;
+    for my $j (0 .. $#p) { if ($j) { push @f, $cur; $cur = fresh_field() } $add->($p[$j], 0, 1) } };
   my @parts = @$word; my $i = 0;
   # The parser keeps a string part where each quoted piece starts ('' when the piece starts with an expansion, or is empty),
   # merged with literal text next to it: a part belongs to the double-quotes of the string part before it; in a word with
@@ -767,11 +789,13 @@ sub expand {
         $g &&= !$c->{sh}{opt}{f};   # [XCU 2.6.6; set -f]
         # a UTF-8 locale and a ? or a bracket expression: bsd_glob lists what the wider pattern finds, and the pattern, as a
         # regex over characters, chooses among them (a pattern Perl cannot compile: by bytes, as elsewhere) [XCU 2.14.1; 2.14.3]
-        my $w = $g && u8ctype($c) ? wide_glob($p) : undef;
-        my $re = defined $w ? eval { my $r = path_re(u8dec($p)); qr/\A$r\z/su } : undef;
-        my @m = $g ? File::Glob::bsd_glob($base . ($re ? $w : slash_brackets($p)), File::Glob::GLOB_QUOTE()) : ();
+        # The same way, in any locale, for a collating symbol or an equivalence class, which bsd_glob does not know (X139)
+        my $u = u8ctype($c); my $pu = $u ? u8dec($p) : $p;   # (what a character is decides what one [.x.] is)
+        my $w = $g && ($u || $p =~ $COLL) ? wide_glob($pu) : undef;
+        my $re = defined $w ? eval { my $r = path_re($pu); $u ? qr/\A$r\z/su : qr/\A$r\z/s } : undef;
+        my @m = $g ? File::Glob::bsd_glob($base . ($re ? ($u ? u8enc($w) : $w) : slash_brackets($p)), File::Glob::GLOB_QUOTE()) : ();
         s{^\Q$c->{sh}{cwd}\E/}{} for $base ? @m : ();
-        @m = grep u8dec($_) =~ $re, @m if $re;
+        @m = grep +($u ? u8dec($_) : $_) =~ $re, @m if $re;
         @m = grep !dot_match($p, $_), @m;   # never . or .., in any component (rule E, as bash; X88) [XCU 2.14.3; . ..: may]
         @m = by_collation($c, @m) if @m > 1;   # the order: LC_COLLATE's [XCU 2.14.3]
         @m ? @m : $t } @f]) }
@@ -785,6 +809,7 @@ sub expand {
                                     : exists $c->{sh}{vars}{HOME} ? var($c, 'HOME')   #   file (G16); Windows: no user database,
                                     : ($WIN ? $ENV{USERPROFILE} : (getpwuid $<)[7]) // '~', 0) }   #   USERPROFILE [XCU 2.6.1; HOME unset: unspec, G16]
     elsif ($kind eq '"$' && $a[0] eq '@' && $how eq 'argv') { $params->(@{$c->{sh}{args}}) }   # "$@"
+    elsif ($kind eq '$' && $a[0] =~ /^[@*]\z/) { $unquoted->(@{$c->{sh}{args}}) }
     elsif ($q eq '$')      { my $v = getvar($c, $a[0]) // return; $add->($v, 0, $split) }
     elsif ($q eq '${#')    { my $v = getvar($c, $a[0]) // return; $add->(length(u8ctype($c) ? u8dec($v) : $v), 0, $split) }   # [XCU 2.6.2: "the length in characters"]
     elsif ($q eq '${')     {   # the word is expanded only if it is used, as in sh [XCU 2.6.2]
@@ -801,7 +826,8 @@ sub expand {
           if ($n eq '@' || $n eq '*') {   # G4 (rule E, as bash): from each parameter, then as $@ or $* would be [XCU 2.6.2 unspec: rule E]
             my @t = map $trim->($_), @{$c->{sh}{args}};
             if ($kind eq '"${' && $n eq '@' && $how eq 'argv') { $params->(@t) }   # "${@#p}": as "$@"
-            else { $add->(join(ifs1($c), @t), 0, $split) } }
+            elsif ($split) { $unquoted->(@t) }
+            else { $add->(join(ifs1($c), @t), 0, 0) } }
           else { $add->($trim->($v), 0, $split) }
           $next->() }) }
       my $word = $op =~ /[-=?]/ ? !$set : $set;
@@ -1089,14 +1115,27 @@ sub pattern_re {   # a case (or ${N%p}) pattern as a regex anchored at both ends
     expand($c, [$x], 'str', sub { $g .= $x->[0] =~ /^"/ ? glob_quote($_[0][0]) : $_[0][0]; $next->() }) }) }
 sub glob_re {   # a glob pattern (quoted characters escaped with '\') as a regex (? is what the regex's . is: a byte, or, for a pattern decoded in a UTF-8 locale, a character) [XCU 2.14.1]
   my $g = shift; my $re = '';
-  while ($g =~ /\G(?:(\*)|(\?)|\[([!^]?)(\]?(?:\\.|\[:[a-z]+:\]|[^\]\\])*)\]|\\(.)|(.))/gcs) {
+  while ($g =~ /\G(?:(\*)|(\?)|\[$BRACKET|\\(.)|(.))/gcs) {
     $re .= defined $1 ? '.*' : defined $2 ? '.' : defined $4 ? bracket_re($3, $4) : quotemeta($5 // $6) }
   $re }
 sub bracket_re {   # the members of a bracket expression: classes and ranges kept, every other character literal [XCU 2.14.1; \ inside: unspec, as both]
-  # [≠POSIX XCU 2.14.1 (XBD 9.3.5): [.x.] and [=x=] are not known: read as dash, the expression ends at the first ]; X139]
-  my ($neg, $b) = @_; my $o = '';
-  while ($b =~ /\G(?:(\[:[a-z]+:\])|\\(.)|(-)|(.))/gcs) { $o .= defined $1 ? $1 : defined $3 ? '-' : quotemeta($2 // $4) }
-  '[' . ($neg ? '^' : '') . $o . ']' }
+  # X139: a collating symbol [.x.] is the character x, also as the end of a range; an equivalence class [=x=] is x alone,
+  # as in the POSIX locale and in C.UTF-8, and no end of a range (a - after it is a member)
+  # [≠POSIX XBD 9.3.5 in a locale with collating elements of several characters, or with characters that it sorts as
+  # equal (primary equivalence classes): the locale's tables are not read]
+  # X140: a range is two characters with an unquoted - between them (a - first, last, or after a range is itself); one
+  # whose end comes before its start holds nothing, as in both shells [XBD 9.3.5 unspec (an empty range: matches nothing,
+  # or invalid): as both; ranges outside the POSIX locale unspec: by code]
+  my ($neg, $b) = @_; my @m;   # the members, in order: [TEXT, KIND]: c a character, - an unquoted -, C a class, e an
+  while ($b =~ /\G(?:(\[:[a-z]+:\])|$COLL|\\(.)|(-)|(.))/gcs) {   # equivalence class
+    push @m, defined $1 ? [$1, 'C'] : defined $2 ? [substr($3, -1), $2 eq '=' ? 'e' : 'c'] : defined $5 ? ['-', '-'] : [$4 // $6, 'c'] }
+  my $o = '';
+  for (my $i = 0; $i < @m; $i++) {
+    my ($x, $k) = @{$m[$i]};
+    if ($k =~ /[c-]/ && $i + 2 <= $#m && $m[$i + 1][1] eq '-' && $m[$i + 2][1] =~ /[c-]/) {   # a range
+      my $y = $m[$i + 2][0]; $o .= quotemeta($x) . '-' . quotemeta($y) if ord $x <= ord $y; $i += 2 }
+    else { $o .= $k eq 'C' ? $x : quotemeta $x } }
+  $o eq '' ? ($neg ? '(?s:.)' : '(?!)') : '[' . ($neg ? '^' : '') . $o . ']' }   # (nothing but empty ranges)
 
 sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash) [XCU 2.8.1]
   my ($c, $n, $v) = @_; my $sh = $c->{sh};
@@ -1157,7 +1196,10 @@ sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
       my @p; for (split $SEP, $rest) { next if $_ eq '' or $_ eq '.';   # dot-dot: the component before it must be a directory
         if ($_ ne '..') { push @p, $_; next }                              # (D7; dash: no check; bash --posix: 1) [XCU cd 8.b.i]
         @p or next; -d($pre . '/' . join('/', @p)) or return msg($c, "cd: can't cd to $d", done($k, 2)); pop @p }
-      $new = $pre . '/' . join '/', @p }
+      # exactly two slashes in front stay, in the operand or, for a relative one, in PWD (X145: they became one); three or
+      # more become one [XCU cd 8.c: "replacing three or more leading <slash> characters with a single <slash>"]
+      my $two = !$WIN && (is_abs($d) ? $d : $c->{sh}{cwd}) =~ m{^//(?!/)};
+      $new = $pre . ($two ? '//' : '/') . join '/', @p }
     $new && -d $new && ($WIN || -x _) or return msg($c, "cd: can't cd to $d", done($k, 2));   # X44: and searchable, as both shells [XCU cd 10]
     # readonly OLDPWD or PWD: cd fails, a regular builtin's error (the shell goes on): as dash, OLDPWD readonly changes nothing,
     # PWD readonly changes the directory and OLDPWD, not PWD (A5) [XBD 8.1 readonly: cd fails; XCU 2.15: no abort]
@@ -2159,10 +2201,12 @@ sets C<x> to C<a>, where POSIX gives C<a:>);
 
 =item *
 
-in a pattern's bracket expression, a collating symbol and an equivalence
-class (C<[.-.]>, C<[=a=]>) are not known: C<[[=a=]]> is read as dash reads
-it, the bracket expression C<[[=a=]> and a C<]>, so it matches C<a]> and not
-C<a> (known issue X139 in F<doc/pspawn-known-issues.md>);
+in a locale whose collation takes several characters as equal, or two
+characters as one collating element, the locale's tables are not read for a
+pattern's bracket expression: an equivalence class, C<[=a=]>, is its
+character alone, and a collating symbol of several characters, C<[.ch.]>,
+is invalid (the POSIX locale and C<C.UTF-8> have neither; known issue X139
+in F<doc/pspawn-known-issues.md>);
 
 =item *
 

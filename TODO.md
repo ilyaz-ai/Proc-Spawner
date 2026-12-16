@@ -321,6 +321,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
 21. X61's rest: `read` with backslashes in the line, where dash and bash
     differ from each other (found 2026-11-13 with X61's random cases):
     for the user to decide case by case (pspawn-known-issues.md, X61).
+    Tried again 2026-12-16, 1,500 random lines with backslashes, IFS
+    values, -r or not, 1 to 3 names: in 14 of the 16 where the three do
+    not agree dash stands alone (it drops what follows a backslash at
+    the line's end) and ShellSpawn does as bash; in 1 bash stands alone
+    (it drops a quoted blank at the end: b ,\:\  with IFS ": " and one
+    name); in 1 ShellSpawn stands alone: x \  (a quoted blank as the
+    whole last field) gives "x  ", both shells "x".  POSIX (XCU read)
+    has the quoted blank not split and not ignored, so "x  ": to
+    confirm, or to do as both shells.
 ```
 
 <a id="my-a22"></a>
@@ -445,6 +454,24 @@ and how to go on: doc/large-subset/large-subset-review.md.
         or document that the text is bytes?
 ```
 
+<a id="my-a30"></a>
+
+```text
+30. Bugs of others found 2026-12-10 and 2026-12-16, none reported
+    (pspawn-known-issues.md): X137, coreutils' printf ends with status 0
+    at \c after an operand that was no number (still in its development
+    version, by the source); X138, the GNU C library's printf(3) writes
+    no digits for %If in the C locale (the cause found in the source,
+    the same in its development version); X146, the program kill of
+    procps-ng 4.0.4 takes no exit status after -l (kill -l 137); and
+    two of bash 5.2.21 in
+    X139's row (a non-matching list with an equivalence class,
+    [![=b=]], matches nothing; [=]=] is not the class of ]), whose
+    development version was not looked at.  Act: report them (to
+    bug-coreutils, the library's Bugzilla, procps-ng, bug-bash), or ask
+    for the reports to be written.
+```
+
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
@@ -509,12 +536,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
    signal that ended a job.  Still by bytes: a locale with another
    character set of several bytes (EUC, Shift-JIS, GB18030); a class
    such as [:alpha:] in a locale of single bytes (ISO 8859) has its
-   ASCII members only.  Looked at 2026-12-10, and a departure too:
-   a collating symbol or an equivalence class in a bracket expression
-   ([.-.], [=a=]) is read as dash reads it, a bracket expression that
-   ends at the first ] (X139, pspawn-known-issues.md: the patterns of
-   case, of ${x%...} and of pathname expansion; bash does as POSIX,
-   also for a symbol's name, [.space.]).
+   ASCII members only.  A collating symbol and an equivalence class in
+   a bracket expression ([.-.], [=a=]) are done as POSIX says since
+   2026-12-16 (X139, D10); left: in a locale whose collation makes
+   several characters equal, or one collating element of several
+   characters, the locale's tables are not read ([=a=] is a alone,
+   [.ch.] invalid).
    The parser pass is done (X100, X99), its parse results recorded
    (40,465 accepted).  The corpus runs with D7: make corpus-all of
    2026-12-07, stored as proc-spawner/2026-12-07-post-0.14-parts in
