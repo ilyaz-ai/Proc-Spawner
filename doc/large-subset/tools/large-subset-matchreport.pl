@@ -12,7 +12,8 @@
 #     ShellSpawn    where they agree: as them, or differs; where they differ: with dash, with bash, with neither, or mixed;
 #     why     for every environment where ShellSpawn is not as both shells: a rule from KNOWN, else A4 (ShellSpawn ended with status 248
 #             and its message that a form outside the subset showed up at run time; post-0.11), else A5 (ShellSpawn as dash where
-#             the shells differ at run time), else messages on standard output, else a rule by the snippet's own codes
+#             the shells differ at run time; post-0.16: with the kind of the difference and what POSIX says of it, or, where
+#             POSIX says to do as dash did, D7: a5kind), else messages on standard output, else a rule by the snippet's own codes
 #             (interactive: B2; start: $0), else builtin-vs-coreutils (-calls, -q: in that environment ShellSpawn runs
 #             echo, printf, test, [, kill or pwd, which ShellSpawn does as coreutils, with arguments for which the
 #             coreutils program answers otherwise than the builtin of each shell ShellSpawn differs from, in status or
@@ -92,6 +93,66 @@ sub classify_out { my $s = shift;   # as classify, with each shell's prefix also
   my %t = map { my $sh = $_; ($sh => { %{$s->{$sh}}, out => ($s->{$sh}{out} // '') =~ s/$PFX{$sh}//gr }) } qw(dash bash shellspawn);
   classify(\%t) }
 
+# A5's kinds (post-0.16): where ShellSpawn does as dash and bash does otherwise, what it is that differs, told from the two
+# shells' results (the messages are those of dash 0.5.12 and bash 5.2.21) and the text, each with what POSIX.1-2024 says
+# of it (large-subset-environment.md, section 11, has the sentences).  Where POSIX says what to do, and it is what dash
+# and ShellSpawn do, the rule is D7; where POSIX leaves the matter open, A5 with the kind; no kind found: "A5" alone.
+my %A5RULE = (
+  expand => 'D7 (POSIX.1-2024 first): an expansion that fails ends the shell with a status from 1 to 125 (XCU sh, EXIT STATUS: "1-125 A non-interactive shell detected an error"): 2, as dash; bash -c ends with 127 (upstream-reports-bash.md of Proc-Spawner-results, item 1)',
+  pctjob => 'D7 (POSIX.1-2024 first): a word that starts with % is a command name like any other: not found, status 127 (XCU 2.9.1.4: "the command shall fail with an exit status of 127"), as dash; bash does fg or bg with it',
+  readbad => 'D7 (POSIX.1-2024 first): read with a word that is no name fails with a status above 1 (XCU read, EXIT STATUS: ">1 An error occurred"): 2, as dash; bash: 1',
+  redir => 'A5: a redirection fails: status 2, as dash; bash: 1. POSIX names no number (XCU 2.9.1.3: "an exit status greater than zero")',
+  cd => 'A5: cd fails: status 2, as dash; bash: 1. POSIX: ">0" (XCU cd, EXIT STATUS)',
+  time => 'A5: time is a program, as in dash; in bash a reserved word. POSIX allows both (XCU 2.4: "may be recognized as reserved words")',
+  test => 'A5: test or [ with -a, -o, -v or -R before one operand: status 2, as dash; bash has these as primaries. POSIX: "produce unspecified results" (XCU test)',
+  fgbg => 'A5: fg or bg with no job control: status 2, as dash; bash: 1. POSIX: ">0" (XCU fg and bg, EXIT STATUS)',
+  arithname => 'A5: $(( )) with a variable whose value is no number: an error, status 2, as dash; bash takes the value as an expression. POSIX leaves it to the shell (XCU 2.6.4: "not recognized by the shell")',
+  arithempty => 'A5: $(( )) with nothing in it: an error, status 2, as dash; bash: the value 0. POSIX: a shell "may recognize arithmetic expressions beyond those listed" (XCU 2.6.4)',
+  alias => 'A5: alias with a word that starts with -: the name of an alias, as in dash; in bash an option. POSIX lets a shell add options (XCU alias: "OPTIONS None."; XCU 1.4)',
+  shift => 'A5: shift with a count too large or no number: status 2, as dash; bash: 1. POSIX: "a non-zero exit status" (XCU shift)',
+  lastcmd => 'A5: the last command dies of a signal: the shell ends with status 128 + the signal, as dash; bash ran it in its own place and dies of the signal. POSIX allows both (XCU sh, EXIT STATUS: "executed without forking")',
+  bind => 'A5: bind is no builtin, as in dash; bash has it. POSIX: "the results are unspecified" (XCU 2.9.1.4, the table of names)',
+  readnoname => 'A5: read with no variable name: an error, status 2, as dash; bash reads into REPLY. POSIX has no such form (XCU read: "read [-r] [-d delim] var...")',
+  cdminus => 'A5: cd - with OLDPWD not set: the directory stays and is printed, status 0, as dash; bash: an error, status 1. POSIX: "unspecified if OLDPWD does not start with a <slash>" (XCU cd)',
+  unset => 'A5: unset with a word that is no name, or with -n: an error, status 2, as dash; bash: status 0. POSIX has neither form (XCU unset: "unset [-fv] name...")',
+  dot => 'A5: . with a file that is not found: the shell ends with status 2, as dash; bash: 1. POSIX names no number (XCU dot: "a non-interactive shell shall abort")',
+  exec => 'A5: exec with a first word that starts with --: the name of the command, as in dash; in bash an option. POSIX lets a shell add options (XCU exec: "OPTIONS None."; XCU 1.4)',
+  commandv => 'A5: command -v with a name that is not found: status 127, as dash; bash: 1. POSIX: ">0" (XCU command, EXIT STATUS)',
+  slashes => 'A5: a pattern with // gives the names with both slashes, as dash; bash gives one. POSIX does not say which (XCU 2.14.3: "one or more <slash> characters in the pattern")',
+  shlvl => 'A5: no SHLVL and no _ among the variables that commands get, as in dash; bash adds both. POSIX names neither',
+  seto => 'A5: set -o with an empty name: an error, status 2, as dash; bash lists the options, status 0. POSIX: ">0 An invalid option was specified" (XCU set, EXIT STATUS), if an empty name is one',
+);
+sub a5kind { my $s = shift; my ($d, $b, $t) = ($s->{dash}, $s->{bash}, $s->{text} // '');
+  my $msgs = sub { map s/^(?:(?:\S*\/)?(?:dash|bash)|sh): (?:line )?\d+: //r, grep length, split /\n/, $_[0] // '' };
+  my @de = $msgs->($d->{err}); my @be = $msgs->($b->{err}); my @dm = (@de, $msgs->($d->{out}));   # (2>&1: messages on standard output)
+  my ($ds, $bs) = ($d->{status} // '', $b->{status} // ''); my $st = "$ds/$bs";
+  my $time = $t =~ /(?:^|[;&|({\n]\s*)time\b/;
+  return 'time' if $time && $st ne '2/1';
+  return 'redir' if $st eq '2/1' && grep /cannot (?:create|open) |Bad file descriptor/, @dm;
+  return 'redir' if $st eq '2/1' && !@de && !@be && $t =~ /2> ?\S/;   # its message went where 2> sent it
+  return 'cd' if $st eq '2/1' && grep /^cd: can't cd to/, @de;
+  return 'expand' if $st eq '2/127' && $t =~ /\$\{\w+:?\?/;
+  return 'shift' if $st eq '2/1' && grep /^shift: /, @de;
+  if (grep /arithmetic expression|Illegal number/, @de) { return 'expand' if $st eq '2/127'; return 'arithname' if $bs ne '127' && grep /Illegal number/, @de;
+    return 'arithempty' if $bs ne '127' && grep /arithmetic expression: expecting primary: "\s*"/, @de }
+  return 'bind' if $t =~ /\bbind\b/ && grep /^bind: not found/, @de;
+  return 'alias' if grep /^alias: -\w+ not found/, @de;
+  return 'fgbg' if $st eq '2/1' && grep /^[fb]g: /, @de;
+  return 'pctjob' if grep(/^%\S*: not found/, @de) || $t =~ /^%/ && grep /[fb]g: no job control/, @be;
+  return 'test' if grep /^(?:\[|test): -[avoR]: unexpected operator/, @de;
+  return 'readnoname' if grep /^read: arg count/, @de;
+  return 'readbad' if $st eq '2/1' && grep /^read: .*bad variable name/, @de;
+  return 'dot' if $st eq '2/1' && grep /^\.: .*not found/, @de;
+  return 'unset' if grep /^unset: /, @de;
+  return 'seto' if grep /^set: Illegal option -o/, @de;
+  return 'exec' if grep /^exec: --\w+: not found/, @de;
+  return 'lastcmd' if $ds =~ /^\d+\z/ && $ds > 128 && $bs eq 'signal ' . ($ds - 128);
+  return 'shlvl' if ($b->{out} // '') =~ /^SHLVL$/m && ($d->{out} // '') !~ /^SHLVL$/m;
+  return 'cdminus' if $t =~ /^\s*cd -\s*\z/ && grep /OLDPWD not set/, @be;
+  return 'commandv' if $st eq '127/1' && $t =~ /^command -v \S+\s*\z/;
+  return 'slashes' if ($d->{rec} // '') ne ($b->{rec} // '') && ($d->{rec} // '') =~ s{//}{/}gr eq ($b->{rec} // '');
+  $time ? 'time' : undef }
+
 my %LV;   # id => S, H, A, U (the provenance), P (partially decided)
 my %CODE;   # id => its code in the provenance (the undecided codes, for the rules by code below)
 { open my $in, '<', $PROV or die "$PROV: $!"; while (<$in>) { next if /^#/; chomp; my ($id, $code) = split /\t/; $LV{$id} = substr $code, 0, 1; $CODE{$id} = $code } }
@@ -123,13 +184,14 @@ sub known { my ($id, $env, $cls) = @_;   # the rule for this sample in this envi
       return $r if defined $r } }
   my ($k) = $lab =~ /^s(\d+)\z/ or return undef; my $d = $DOES{$fam}{$id} && $DOES{$fam}{$id}[$k - 1] // return undef;
   for (@KDOES) { next if defined $cls && $_->[1] =~ /\bas bash\b/ && $cls ne '=bash'; return $_->[1] if $d =~ $_->[0] } undef }
-my (%C, %TXT, %MSGOUT, %A4);   # (%A4: id => label => ShellSpawn ended as A4 decides) id => label => class; id => text; id => label => the class with messages off stdout, if other
+my (%C, %TXT, %MSGOUT, %A4, %A5K);   # (%A5K: id => label => A5's kind there, a5kind; %A4: id => label => ShellSpawn ended as A4 decides) id => label => class; id => text; id => label => the class with messages off stdout, if other
 for my $r (@LOAD ? () : @RUNS) { my ($label, $dir) = $r =~ m{^([\w-]+(?:/[\w-]+)?)=(.+)\z} or die "-run $r: LABEL=DIR\n";
   my @f = glob "$dir/run-*.jsonl" or die "-run $r: no run-*.jsonl\n";
   for my $f (@f) { open my $in, '<', $f or die; while (<$in>) { my $s = eval { ss(decode_json($_)) } or next; next unless $s->{dash} && $s->{bash} && $s->{shellspawn};
     my $cl = classify($s); $C{$s->{id}}{$label} = $cl; $TXT{$s->{id}} //= $s->{text};
     $A4{$s->{id}}{$label} = 1 if ($s->{shellspawn}{status} // '') eq '248' && ($s->{shellspawn}{err} // '') =~ /^Proc::ShellSubset::Large: .* is not supported$/m;   # (post-0.11)
-    if ($cl =~ /^(?:SHELLSPAWN|=bash|neither)\z/) { my $c2 = classify_out($s); $MSGOUT{$s->{id}}{$label} = $c2 if $c2 ne $cl } } } }
+    my $c2; if ($cl =~ /^(?:SHELLSPAWN|=bash|neither)\z/) { $c2 = classify_out($s); $MSGOUT{$s->{id}}{$label} = $c2 if $c2 ne $cl }
+    delete $A5K{$s->{id}}{$label}; if ($cl eq '=dash' || ($c2 // '') eq '=dash') { my $k = a5kind($s); $A5K{$s->{id}}{$label} = $k if defined $k } } } }
 
 # builtin-vs-coreutils: each call's answers (status and output) by dash's builtin, bash's builtin and the program; the
 # calls ShellSpawn made, per sample and environment (as large-subset-threeway.pl collects them: made by our shell itself).
@@ -149,12 +211,12 @@ for my $f (@LOAD) { open my $in, '<', $f or die "-load $f: $!\n";   # -load: wha
     if (exists $r->{raw}) { !$r->{raw} == !$RAW or die "-load $f: saved " . ($r->{raw} ? 'with' : 'without') . " -raw, which classifies otherwise\n"; next }
     my $id = $r->{id};
     $C{$id}{$_} = $r->{C}{$_} for keys %{$r->{C} // {}}; $TXT{$id} //= $r->{TXT} if defined $r->{TXT};
-    $MSGOUT{$id}{$_} = $r->{M}{$_} for keys %{$r->{M} // {}}; $A4{$id}{$_} = 1 for keys %{$r->{A4} // {}};
+    $MSGOUT{$id}{$_} = $r->{M}{$_} for keys %{$r->{M} // {}}; $A4{$id}{$_} = 1 for keys %{$r->{A4} // {}}; $A5K{$id}{$_} = $r->{K}{$_} for keys %{$r->{K} // {}};
     $QC{$id}{$_} = $r->{QC}{$_} for keys %{$r->{QC} // {}} } }
 if ($SAVE) { open my $o, '>', $SAVE or die "-save $SAVE: $!\n"; my $j = JSON::PP->new->utf8->canonical;
   my %ids = map +($_ => 1), keys %C, keys %QC; print $o $j->encode({ raw => $RAW ? 1 : 0 }), "\n";   # (-raw classifies otherwise)
   for my $id (sort keys %ids) { print $o $j->encode({ id => $id, ($C{$id} ? (C => $C{$id}) : ()), (defined $TXT{$id} ? (TXT => $TXT{$id}) : ()),
-      ($MSGOUT{$id} ? (M => $MSGOUT{$id}) : ()), ($A4{$id} ? (A4 => $A4{$id}) : ()), ($QC{$id} ? (QC => $QC{$id}) : ()) }), "\n" }
+      ($MSGOUT{$id} ? (M => $MSGOUT{$id}) : ()), ($A4{$id} ? (A4 => $A4{$id}) : ()), ($A5K{$id} && %{$A5K{$id}} ? (K => $A5K{$id}) : ()), ($QC{$id} ? (QC => $QC{$id}) : ()) }), "\n" }
   close $o }
 my %BVC;   # id => label => 1 (applies), 0 (calls, none answers otherwise), 'nocall', 'unrecorded'
 sub bvc_of { my $v = $BVC{$_[0]} or return '-'; my @v = values %$v;   # over the environments where ShellSpawn is not as both shells
@@ -169,6 +231,7 @@ sub coreutils { my ($id, $label, $k) = @_; return undef unless $CALLS;
   $BVC{$id}{$label} = 1; 'builtin-vs-coreutils: ShellSpawn does echo, printf, test, [, kill, pwd as coreutils; the builtin of the shell it differs from answers otherwise' }
 
 my %AGREE = map +($_ => 1), qw(same msg=dash msg=bash msg-own SHELLSPAWN);
+sub a5 { my $k = $A5K{$_[0]}{$_[1]}; defined $k && $A5RULE{$k} || 'A5' }   # A5 with its kind, or D7 (a5kind)
 my (%T1, %T2, %T3, %N, @rows, %unex, @REC, %RULEN, %BOX, %WHY, %RUL, %MANY);
 my %AIC;   # -ai: id => its category; the rows the categories go to (the others stay undecided)
 my %AIROW = ('AI-strict' => 'S', 'AI-values passed on unchanged' => 'A1', 'AI-values passed on split' => 'A2');
@@ -189,8 +252,8 @@ for my $id (sort keys %C) { my $lv = $LV{$id} or next; my $c = $C{$id}; next unl
   for my $i (@nt) { my $k = $cl[$i]; next unless $k =~ /^(?:SHELLSPAWN|=dash|=bash|neither)\z/;
     my $bvc = coreutils($id, $env[$i], $k);   # checked wherever ShellSpawn is not as both shells, whatever other rule applies
     my $mo = $MSGOUT{$id}{$env[$i]};   # the difference is (also) in messages on standard output, each shell's own prefix
-    my $r = known($id, $env[$i], $k) // ($A4{$id}{$env[$i]} ? 'A4: outside the subset at run time (status 248)' : $k eq '=dash' ? 'A5' : defined $mo && $mo =~ /^(?:same|msg)/ ? 'messages on standard output'
-      : defined $mo && $mo eq '=dash' ? 'A5' : code_or_bvc($id, $bvc));
+    my $r = known($id, $env[$i], $k) // ($A4{$id}{$env[$i]} ? 'A4: outside the subset at run time (status 248)' : $k eq '=dash' ? a5($id, $env[$i]) : defined $mo && $mo =~ /^(?:same|msg)/ ? 'messages on standard output'
+      : defined $mo && $mo eq '=dash' ? a5($id, $env[$i]) : code_or_bvc($id, $bvc));
     if (!defined $r) { $none = 1; $rules{'none'} = 1 } else { $rules{$r} = 1; $prop = 1 if $r =~ /\(proposed\)\z/;
       $chance = 1 if $r =~ /^chance:/; $open = 1 if $r =~ /^open:/ } }
   my $why = !%rules ? '-' : $none ? 'no' : $open ? 'open' : $chance ? 'chance' : $prop ? 'proposed' : 'yes';
@@ -320,7 +383,8 @@ if ($OUT) { open my $o, '>:utf8', $OUT or die; print $o <<'H', map "$_\n", @rows
 # section 11).  Columns (tab): id; level (S strict, H held, A almost strict, P partially decided, U undecided);
 # environments (the base run, its setups, step 3's base runs and setups); shells (agree, some, differ, timeout: beyond the messages); ShellSpawn where the
 # shells agree (as them, differs); ShellSpawn where they differ (dash, bash, neither, mixed); why (yes, proposed, chance, open, no, -); the
-# rules found; stable (base and base2 alike) or unstable; the class in each environment; builtin-vs-coreutils, checked in
+# rules found (A5 with the kind of the difference between dash and bash and what POSIX.1-2024 says of it; where POSIX says to
+# do as dash did, D7: the kinds are in section 11); stable (base and base2 alike) or unstable; the class in each environment; builtin-vs-coreutils, checked in
 # every environment where ShellSpawn is not as both shells, whatever other rule applies (applies in every one, in some, does
 # not apply: such calls but none answers otherwise, or no such call; - where there is nothing to check).  Messages count
 # nowhere (post-0.11: also not on standard output or in files; large-subset-match-raw.md has the former comparison).
