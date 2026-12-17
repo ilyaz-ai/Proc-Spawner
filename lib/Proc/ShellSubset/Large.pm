@@ -67,7 +67,8 @@ our %FDEF;      # 3A (post-0.04): the builtins' names that the text defines as f
                 #   is left to run time, where a function defined by then comes before the builtin [XCU 2.9.1.4 1.c]
 our $SUBLOOP;   # how many loops are around the subshell that the command is in: break and continue end that subshell, as
                 #   dash (rule E) [XCU break: unspec]
-our $NOAT;      # true where "$@" would not be split, so that dash joins it with IFS and bash with blanks
+our $NOAT;      # true where "$@" would not be split, so that dash joins it with IFS and bash with blanks; 'value' where
+                #   that is a setting's value or a here-document, which the option defer leaves to the run (l_dollar)
 our @NUL;       # the empty quoted pieces ('', "") of the word being read, by their places in @S (l_pieces)
 our $AP;        # the position of the command whose arguments %CHK is checking (l_simple)
 our $LN;        # G8: whether the text uses $LINENO (never in the text of eval or of a trap: option nolineno)
@@ -244,6 +245,8 @@ sub l_shell {   # the middle parser's; the loops around a subshell are counted a
 # refusal in the command's place: the string is taken, and Proc::ShellSpawn stops the shell when it gets to that node
 # [not POSIX: A4].  A compound command is refused as a whole for what is its own (the word of case, its patterns, the
 # words of for, its redirections); the commands inside it are refused each for itself.
+# One refusal is left to the run in another way, since it depends on what holds then: $@ where it is not split, in a
+# setting's value or a here-document, is the Part ['$@', LINE] of a command that is taken (l_dollar).
 sub R {   # ($why, $position): a refusal that the grammar can read past
   return $o_E->(@_) unless $SLOT;
   @$SLOT = ($_[0], P($_[1])) unless @$SLOT;
@@ -555,7 +558,7 @@ sub l_redir {   # a here-document (F4) [XCU 2.7.4]; any other redirection is the
 
 sub heredoc {   # the Word of a here-document's body $text ($map: its characters' places in the caller's string): as inside
                 #   "...", but " is ordinary [XCU 2.7.4]
-  local ($_, $M) = @_; local $NOAT = 1; my @s;
+  local ($_, $M) = @_; local $NOAT = 'value'; my @s;
   until (/\G\z/gc) {
     next if /\G\\\n/gc;
     if    (/\G(?:([^\\\$`]+)|\\([\$`\\])|(\\))/gc) { push @s, $+ }
@@ -622,7 +625,7 @@ sub hdbody {   # reads, at pos, the body of the here-document with the delimiter
 
 # ------------------------------------------------------------------ words
 sub l_word {   # "$@" is not split in a setting's value (e), in a redirection target (r)
-  local $NOAT = $NOAT || $_[0] =~ /^[er]\z/; $o_word->(@_) }
+  local $NOAT = $NOAT || ($_[0] eq 'e' ? 'value' : $_[0] eq 'r'); $o_word->(@_) }
 
 sub l_pieces {   # an empty quoted piece beside "$@" stays a part of its own: a quoted null, one empty field when there are
                  #   no parameters [XCU 2.5.2 @]
@@ -700,14 +703,18 @@ sub l_bq { local $NOAT; bq(@_) }   # `...`: the small parser's; inside it "$@" i
 sub l_dollar {   # after '$': $1 $# $@ $* $$ and every ${...} form of POSIX (F1, F2, F9) [XCU 2.6.2; 2.5]; the rest ($( ),
                  #   $(( )), a '$' that starts nothing, the forms refused) is the small parser's dollar
   my ($q, $p) = @_;
-  if (/\G(?|\{($PN)\}|($NM|[0-9?!#\$@*]))/gc) { at_split($1, $p); return [$q . '$', name("$1", $p)] }
+  if (/\G(?|\{($PN)\}|($NM|[0-9?!#\$@*]))/gc) {
+    # The option defer: $@ in a setting's value or a here-document is left to the run, as the Part ['$@', its line].  There
+    # the two shells do the same unless there are two or more parameters and IFS does not begin with a space
+    return ['$@', $O{nolineno} ? () : lineat(P($p))] if $1 eq '@' && $SLOT && ($NOAT // '') eq 'value';
+    at_split($1, $p); return [$q . '$', name("$1", $p)] }
   return [$q . '${#', name("$1", $p)] if /\G\{#($NM|[0-9]+|[#?!\$])\}/gc;   # also ${##} ${#?} ${#!} ${#$}: both shells (post-0.04)
   # ${N OP word}; not ${##...}, ${#-...}: lengths in sh [XCU 2.6.2: with @ *: unspec, rule E (G4); # with a missing word: ${#}]
   if (!/\G\{#/ && /\G\{($PN)(:?[-+=?]|%%?|##?)/gc) {
     my ($n, $op) = ($1, $2);
     at_split($n, $p);
     $op =~ /=/ ? $n =~ /^$NM\z/ ? vname($n, $p) : R("assignment to '\$$n'", $p) : name($n, $p);   # [XCU 2.6.2 =: variables only]
-    local $NOAT = $NOAT || $q || $op =~ /=/;
+    local $NOAT = $NOAT || $q || $op =~ /=/; $NOAT = 1 if $NOAT && $op =~ /[%#]/;   # (in a pattern: never left to the run)
     return [$q . '${', $n, $op, pword($q, $op =~ /[%#]/)] }
   if ($SLOT && /\G(?:-|\{-\})/gc) { R('unsupported parameter form', $p); return [$q . '$', '-'] }   # the option defer: $- is
                                                                              #   read [XCU 2.5.2 -: subset: refused]

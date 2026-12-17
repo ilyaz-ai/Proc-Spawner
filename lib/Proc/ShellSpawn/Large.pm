@@ -54,6 +54,14 @@ sub x_rest {   # P1 (post2-0.04): the rest of the text after a line with an alia
 sub x_refused {   # the parser's option defer: a command outside the subset that the parser read past is reached: A4, with
   # the reason and, where the parser counted lines, the line of the refusal [not POSIX: A4]
   my ($c, $x) = @_; unsupported($c, (defined $x->{lineno} ? "line $x->{lineno}: " : '') . $x->{refused}) }
+sub p_at {   # the parser's option defer: the Part ['$@', LINE], $@ where it is not split, in a setting's value or a
+  # here-document.  dash joins the parameters by IFS's first character there, bash by a space: the same with fewer than two
+  # parameters, or with an IFS that begins with a space (or is unset); otherwise A4 [XCU 2.5.2 @: no field splitting: unspec]
+  my ($c, $x, $k) = @_; my $a = $c->{sh}{args};
+  return unsupported($c, (defined $x->[1] ? "line $x->[1]: " : '')
+    . "'\$\@' where it is not split, with two or more parameters and an IFS that does not begin with a space (dash joins with IFS, bash with spaces)")
+    if @$a > 1 && ProcSS::ifs1($c) ne ' ';
+  $k->(join ' ', @$a) }
 sub b_late {   # 3A (post-0.04): a command whose name the text also defines as a function, which is not defined (yet):
   # parsed again from its expanded words, quoted, so that the builtin's own checks apply as they would have at parse time
   # [XCU 2.9.1.4 c-e: no function (yet): the builtin]
