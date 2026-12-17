@@ -973,7 +973,8 @@ post-0.16
         section 3 of large-subset-state.md, its .html copy and the nine
         parts that draw on the corpus runs: marked in line (without the
         option the modules do what they did; the corpus runs were not
-        made again).
+        made again).  After the merge, make test of the committed tree:
+        28 files, 1,029 tests, pass.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
