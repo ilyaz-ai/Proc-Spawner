@@ -14,10 +14,11 @@ no warnings 'recursion';   # commands nested 100 deep are no cause for a warning
 # replacement, and every table and switch of the two smaller parsers that it sets; it changes nothing else of theirs.
 #
 # The file, in this order:
-#   parse          the two grammars in turn; the check of either tree (treecheck)
+#   parse          the two grammars in turn; the check of either tree (treecheck); the refusals left in a tree (deferred)
 #   the state      what a parse by the wide grammar keeps: each variable, and what it holds
 #   the tables     the builtins by name; the regexes
 #   large          before the parse; the replacements; after the parse
+#   refusals       the option defer: a refusal that the grammar reads past (R), and the node left for its command
 #   commands       the rest of a text (l_andor); function definitions (l_command); the simple command (l_simple)
 #   builtins       the forms of break, continue, read, export, readonly, local, cd; the other builtins' arguments (%CHK)
 #   redirections   here-documents (l_redir); the pass that takes their bodies out of the text before the parse (hdcut)
@@ -78,9 +79,12 @@ our @AEXP;      #   the aliases whose value we are inside: [NAME, where the valu
 our $ANEXT;     #   where the word after an alias's value starts, if that value ended in a blank
 our @ASH;       #   how the values moved the text after them: [where the value ends, how much longer than its NAME]
 our $CUT;       # P1: the text has an alias definition that is known only when it runs; the parse stops at the next line
+our $SLOT;      # the option defer: the refusal that the grammar read past in the command being read: [] while there is none,
+                #   then [why, where in the caller's string]; false outside a command, and without the option
+our $SOFT;      #   true while a sub of the smaller parsers runs whose refusals can be read past (l_name)
 
 # The subs and handlers that the wide grammar replaces and still calls, as the small parser has them
-my ($o_command, $o_andor, $o_redir, $o_word, $o_pieces) = (\&command, \&andor, \&redir, \&word, \&pieces);
+my ($o_command, $o_andor, $o_redir, $o_word, $o_pieces, $o_E) = (\&command, \&andor, \&redir, \&word, \&pieces, \&E);
 my ($o_sq, $o_dq, $o_ex, $o_gl, $o_br) = @DO{qw(sq dq ex gl br)};
 
 # ------------------------------------------------------------------ the tables
@@ -144,7 +148,8 @@ my $HCODE = qr/\G(?: \$'(?:[^'\\]|\\.)*' | '[^']*' | (?<oq>") | (?<bn>\\\n) | \\
 sub refused { my ($why, $pos, $tree) = @_; { error => $why, pos => $pos, last => 0, tree => $tree // [] } }   # the error hash
 
 sub treecheck {   # the tree $t, parsed by either grammar with the options %$o: why one of its commands is refused, or ''.
-                  #   Every command with a literal name that %TREECHK has is checked, unless a function may have that name (fn)
+                  #   Every command with a literal name that %TREECHK has is checked, unless a function may have that name (fn).
+                  #   With the option defer the command becomes the node of its refusal instead, and the answer is ''
   my ($t, $o) = @_; local %O = %{$o // {}}; my @todo = $t;
   while (@todo) {
     my $x = shift @todo;
@@ -152,9 +157,23 @@ sub treecheck {   # the tree $t, parsed by either grammar with the options %$o: 
     next unless ref $x eq 'HASH';
     my $av = $x->{argv};
     if (ref $av eq 'ARRAY' && @$av && !ref $$av[0] && !$x->{fn} and my $chk = $TREECHK{$$av[0]}) {
-      my $why = $chk->(@$av[1 .. $#$av]); return $why if $why }
+      my $why = $chk->(@$av[1 .. $#$av]);
+      if ($why) { return $why unless $O{defer}; my @line = map +(line => $_), grep defined, $x->{line};
+                  %$x = (refused => $why, @line); next } }
     push @todo, map $x->{$_}, sort keys %$x }   # sorted: the first reason found must not depend on Perl's order of a hash
   '' }
+
+sub deferred {   # the nodes { refused => ... } of the tree $t (the option defer), in the order of their places in the string;
+                 #   those without a place (treecheck's) last
+  my @todo = shift; my @r;
+  while (@todo) {
+    my $x = shift @todo;
+    if (ref $x eq 'ARRAY') { push @todo, @$x; next }
+    next unless ref $x eq 'HASH';
+    if (exists $x->{refused}) { push @r, $x; next }
+    push @todo, map $x->{$_}, sort keys %$x }
+  my @at = grep defined $_->{pos}, @r;
+  ((sort { $a->{pos} <=> $b->{pos} } @at), grep !defined $_->{pos}, @r) }
 
 # ------------------------------------------------------------------ large: the wide grammar
 sub large {   # the string $s parsed by the wide grammar, with the options %o: the tree, or the error hash
@@ -174,6 +193,7 @@ sub large {   # the string $s parsed by the wide grammar, with the options %o: t
     $s =~ /(?:^|[\s;&|(){}])($NM)[ \t]*\([ \t]*\)/g;
   local ($LN, $SRC, $LOFF, $NLP) = ($s =~ /LINENO/ && !$o{nolineno}, $s, $o{lineoff} // 0);
   local %ALIAS = map +($_ => [[0, $o{aliases}{$_}]]), keys %{$o{aliases} // {}}; local (@AEXP, $ANEXT, @ASH, $CUT);
+  local ($SLOT, $SOFT);
 
   # The smaller parsers' tables and switches, as the wide grammar needs them
   local %O  = %o;
@@ -194,8 +214,16 @@ sub large {   # the string $s parsed by the wide grammar, with the options %o: t
                                                 #   for '.' and '..' (rule E)
     local @DO{qw(sq dq ex gl br ti bad)} = (\&l_sq, \&l_dq, \&l_ex, \&l_gl, \&l_br, \&l_ti, \&l_bad);
     local @EX{'$', '`'} = (\&l_dollar, \&l_bq);
+    local (*E, *name) = (\&l_E, \&l_name) if $O{defer};   # the small parser's name refuses through R
     parse($t) });
-  if (ref $r eq 'HASH') { $r->{last} = $$map[$r->{last}] if $map; return $r }
+  if (ref $r eq 'HASH') {
+    $r->{last} = $$map[$r->{last}] if $map;
+    return $r unless $o{defer} && @{$r->{tree}};
+    # The option defer, where the grammar could not read on.  All before the command at the top of the text in which it
+    # stopped was read as whole commands; that command, and with it the rest of the text, is one node of the refusal
+    my $t = $r->{tree}; pop @$t if ref pop @$t eq 'HASH';   # the command (after it E's mark, if it stopped between two)
+    push @$t, [[refusal({}, $r->{error}, $r->{pos})]];
+    return $t }
 
   # After the parse: what only the whole text shows
   return refused('here-document body not used', $HD[0][2], $r) if @HD && !$CUT;   # a body was taken out for a '<<' that
@@ -208,6 +236,25 @@ sub l_P { my $p = shift; my $m = $M // $MAP; $m ? $$m[$p] // $$m[-1] : $p }   # 
 
 sub l_shell {   # the middle parser's; the loops around a subshell are counted apart ($SUBLOOP)
   local $SUBLOOP = $SUBLOOP + ($LOOP // 0); m_shell(@_) }
+
+# ------------------------------------------------------------------ refusals (the option defer)
+# A refusal is made by E where the grammar cannot read on (an error of syntax; a form whose end it does not know), and by
+# R where it can: the text is read as the grammar reads it, and only its meaning is not taken.  Without the option the
+# two are the same.  With it, R keeps the first refusal of the command being read, and l_command leaves the node of that
+# refusal in the command's place: the string is taken, and Proc::ShellSpawn stops the shell when it gets to that node
+# [not POSIX: A4].  A compound command is refused as a whole for what is its own (the word of case, its patterns, the
+# words of for, its redirections); the commands inside it are refused each for itself.
+sub R {   # ($why, $position): a refusal that the grammar can read past
+  return $o_E->(@_) unless $SLOT;
+  @$SLOT = ($_[0], P($_[1])) unless @$SLOT;
+  () }
+sub l_E { $SOFT ? R(@_) : $o_E->(@_) }       # E for the time of a parse with the option
+sub l_name { local $SOFT = 1; m_name(@_) }   # name: a variable that the shell sets is read as any other name
+sub refusal {   # makes the command $c the node of the refusal $why found at $p (in the caller's string)
+  my ($c, $why, $p) = @_; my @line = map +(line => $_), grep defined, $c->{line};   # (line: G8, where the command starts)
+  %$c = (refused => $why, pos => $p, $O{nolineno} ? () : (lineno => lineat($p)), @line);
+  $c }
+sub refused_or { my $c = shift; $SLOT && @$SLOT ? refusal($c, @$SLOT) : $c }   # the command as l_command returns it
 
 # ------------------------------------------------------------------ commands
 sub l_andor {   # P1: after an alias definition known only when it runs ($CUT), the text from the next line on is parsed when
@@ -222,18 +269,19 @@ sub l_andor {   # P1: after an alias definition known only when it runs ($CUT), 
 sub l_command {   # NAME() COMPOUND-COMMAND is a function definition (F1); anything else is the small parser's command
                   #   [XCU 2.9.5; 2.10 function_definition]
   my $pl = shift; my $p = pos;
+  local $SLOT = $O{defer} && [];   # the option defer: this command's refusal, if the grammar reads past one
   unless (/\G($NM)$B\($B\)$BN/gc) {
     my $i = @$pl; $o_command->($pl); my $c = $pl->[$i];
     $c->{line} = lineof($p) if $LN;                                              # G8: the line where the command starts
-    E("'\$\@' as the word of 'case'", $p) if exists $c->{case} && at_in($c->{case});   # joined: IFS or blank
-    return $c }
-  my $n = $1; E("function named '$n'", $p) if $KW{$n} || $NOFN{$n};   # [XCU 2.10.2 r8; 2.9.5: not a special builtin]
+    R("'\$\@' as the word of 'case'", $p) if exists $c->{case} && at_in($c->{case});   # joined: IFS or blank
+    return refused_or($c) }
+  my $n = $1; R("function named '$n'", $p) if $KW{$n} || $NOFN{$n};   # [XCU 2.10.2 r8; 2.9.5: not a special builtin]
   /\G(?=[{(]|(?:if|while|until|for|case)$END)/ or E('function body not a compound command', pos);   # [XCU 2.10 function_body]
   my @b; push @$pl, my $c = { func => $n, body => \@b };
   local $FUNC = $FUNC + 1; local ($LOOP, $SUBLOOP) = (0, 0);         # the loops around a definition do not reach its body
   { local $OPEN[@OPEN] = \@b; $o_command->(\@b) }
   $c->{body} = $b[0];
-  $c }
+  refused_or($c) }
 
 sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
   my $pl = shift;
@@ -250,7 +298,7 @@ sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
     E("'{NAME}' before a redirection (bash: a named descriptor)", $p) if /\G\{$NM\}[<>]/;   # exec {fd}>f (P1)
                                                                                               #   [XCU 2.7: impl-def: refused]
     if (my $r = redir()) { push @r, $r }
-    elsif (!@av and /\G($NM)(\+?)=/gc) { E("'$1+='", $p) if $2; push @np, ["$1", $p]; push @env, "$1", word('e') }
+    elsif (!@av and /\G($NM)(\+?)=/gc) { R("'$1+='", $p) if $2; push @np, ["$1", $p]; push @env, "$1", word('e') }
     elsif (@av && $kw =~ /^(?:export|readonly|local)\z/) { push @dv, declared($kw, $p) }
     else { push @av, word('a'); push @ap, $p; $kw //= substr $_, $p, pos() - $p } }
   vname(@$_) for @np;   # settings may outlast special builtins [XCU 2.9.1.2]
@@ -262,7 +310,7 @@ sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
     E("'&>' (dash: '&', then a redirection; bash: both outputs)", $p0 - 1)
       if !@env && $p0 && substr($_, $p0 - 1, 2) eq '&>' && substr($_, $p0 - 2, 1) ne '&';
     # [XCU 2.6.3: redirections alone in $( ): unspec: refused]
-    E("an input redirection without a command (bash: \$(<file) reads the file)", $p0) if !@env && grep $$_[1] =~ /^</, @r;
+    R("an input redirection without a command (bash: \$(<file) reads the file)", $p0) if !@env && grep $$_[1] =~ /^</, @r;
     %$c = (@env ? (set => \@env) : (argv => []), @r ? (redir => \@r) : ()); return $c }
   E("keyword '$kw'", $ap[0]) if $KW{$kw};                                        # also when it is a pattern, as [[ is
   E("'NAME[' as a command (bash reads an array)", $ap[0]) if $kw =~ /^$NM\[/;   # [not POSIX: bash's arrays: refused]
@@ -270,8 +318,8 @@ sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
   my $n = $av[0];
   if (!ref $n && $n eq 'exec') {                    # exec, anywhere: it ends the shell (F3)
     shift @av; shift @ap;
-    if (!@av) { @r && !@env or E("'exec' without a command", $p0); %$c = (exec => 1, redir => \@r); return $c }
-    E("unsupported 'exec' form", $ap[0]) if !ref $av[0] && ($av[0] =~ /^-/ || $OWN{$av[0]} || $LBI{$av[0]});   # [XCU 2.15
+    if (!@av) { @r && !@env or R("'exec' without a command", $p0); %$c = (exec => 1, redir => \@r); return $c }
+    R("unsupported 'exec' form", $ap[0]) if !ref $av[0] && ($av[0] =~ /^-/ || $OWN{$av[0]} || $LBI{$av[0]});   # [XCU 2.15
                                                                                          #   exec: a non-built-in utility]
     $c->{exec} = 1 }
   elsif (!ref $n && $FDEF{$n}) { $c->{fn} = 1 }     # 3A: maybe a function; else the builtin, with its checks, at run time
@@ -279,11 +327,12 @@ sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
     local $AP = $ap[0];
     if    ($n =~ /^(?:break|continue)\z/)       { b_break($n, \@av, \@env, \@r) }
     elsif ($n eq 'read')                         { b_read(\@av, \@ap) }
-    elsif ($BI{$n})                              { E("builtin '$n'", $AP) }
+    elsif ($BI{$n})                              { R("builtin '$n'", $AP) }
     elsif ($n =~ /^(?:export|readonly|local)\z/) { return b_declare($c, $n, \@dv, \@env, \@r) }
     elsif ($n eq 'cd')                           { return b_cd($c, \@av, \@env, \@r) }
-    elsif (my $chk = $CHK{$n})                   { my $why = $chk->(@av[1 .. $#av]); E($why, $AP) if $why }
-    alias_def($n, $p0, \@env, \@r, @av[1 .. $#av]) if $n =~ /^(?:alias|unalias)\z/ }
+    elsif (my $chk = $CHK{$n})                   { my $why = $chk->(@av[1 .. $#av]); R($why, $AP) if $why }
+    alias_def($n, $p0, \@env, \@r, @av[1 .. $#av])   # (a command left as a refusal defines nothing: the shell stops there)
+      if $n =~ /^(?:alias|unalias)\z/ && !($SLOT && @$SLOT) }
   $c->{env} = \@env if @env; $c->{redir} = \@r if @r;
   $c }
 
@@ -304,45 +353,45 @@ sub declared {   # one argument of export, readonly or local ($kw), which starts
   # value and do not expand ~ in it [XCU 2.9.1.1 2: no assignment in isolation: regular expansion]
   if ($kw eq 'export' && /\G(?|"\$(?|\{($NM)\}|($NM))"()$END|\$(?|\{($NM)\}|($NM))(?:(=)|$END))/gc) {
     my ($v, $eq) = ($1, $2); my $w = $eq ? word('a') : undef;
-    E("unsupported 'export' value (not an assignment: split, no ~)", $p)
+    R("unsupported 'export' value (not an assignment: split, no ~)", $p)
       if ref $w && grep ref && ($$_[0] !~ /^"/ || $$_[0] eq '~'), @$w;
     return [['"$', name($v, $p)]], $w }
-  /\G($NM)(?:(=)|$END)/gc or E("unsupported '$kw' argument", $p);
+  /\G($NM)(?:(=)|$END)/gc or do { R("unsupported '$kw' argument", $p); word('a'); return };   # (read past: the word)
   my ($n, $eq) = ($1, $2);
-  E("'$kw $n' without a value (dash sets it, bash does not)", $p) if $SETOK{$n} && !$eq;
+  R("'$kw $n' without a value (dash sets it, bash does not)", $p) if $SETOK{$n} && !$eq;
   (vname($n, $p), $eq ? word('e') : undef) }
 
 sub b_declare {   # export, readonly, local ($n) NAME[=value]...: the node { $n => [NAME, Word or undef, ...] }
   my ($c, $n, $dv, $env, $r) = @_;
-  @$dv && !@$env && !@$r or E(@$dv ? "settings or redirections on '$n'" : "'$n' without arguments, or quoted", $AP);
+  @$dv && !@$env && !@$r or R(@$dv ? "settings or redirections on '$n'" : "'$n' without arguments, or quoted", $AP);
   if ($n eq 'local') {   # [not POSIX: local, as both]
-    $FUNC or E("'local' outside a function", $AP);
-    E("'local NAME' without a value", $AP) if grep !defined, pairvalues @$dv;
+    $FUNC or R("'local' outside a function", $AP);
+    R("'local NAME' without a value", $AP) if grep !defined, pairvalues @$dv;
     $LOC{$_} = 1 for pairkeys @$dv }
   %$c = ($n => $dv); $c }
 
 sub b_break {   # break [N], continue [N]: N > the loops: the outermost (D7) [XCU break, continue]
   my ($n, $av, $env, $r) = @_;
-  E("'$n' outside a loop", $AP) unless $LOOP + $SUBLOOP;   # in a subshell inside a loop: it ends the subshell (as dash)
+  R("'$n' outside a loop", $AP) unless $LOOP + $SUBLOOP;   # in a subshell inside a loop: it ends the subshell (as dash)
                                                            #   [XCU break: unspec]
-  E("unsupported '$n' form", $AP) if @$env || @$r || @$av > 2 || @$av == 2 && $$av[1] !~ /^[1-9][0-9]*\z/ }
+  R("unsupported '$n' form", $AP) if @$env || @$r || @$av > 2 || @$av == 2 && $$av[1] !~ /^[1-9][0-9]*\z/ }
 
 sub b_read {   # read [-r] [-d DELIM] [-p PROMPT] [--] NAME...: the options grouped as the executor reads them (-p: P6)
                #   [XCU read OPTIONS; XBD 12.2 G5, G10; -p: not POSIX, as both]
   my ($av, $ap) = @_; my $i = 1;
   while (!ref $$av[$i] && ($$av[$i] // '') =~ /^-(.+)\z/s) {
     my $o = $1; $i++; last if $o eq '-';
-    $o =~ /^r*(?:([dp])(.*))?\z/s or E("unsupported 'read' option", $$ap[$i - 1]);
+    $o =~ /^r*(?:([dp])(.*))?\z/s or return R("unsupported 'read' option", $$ap[$i - 1]);
     next unless $1;
     my $v = length $2 ? $2 : $$av[$i++];                         # the option's argument: the rest of the word, or the next
-    defined $v or E("'read -$1' without its argument", $$ap[$i - 2]);
-    E("'read -d' with a delimiter of more than one byte", $$ap[$i - 1]) if $1 eq 'd' && !ref $v && length $v > 1 }
-  $i <= $#$av or E("'read' without a variable name", $AP);
+    defined $v or return R("'read -$1' without its argument", $$ap[$i - 2]);
+    R("'read -d' with a delimiter of more than one byte", $$ap[$i - 1]) if $1 eq 'd' && !ref $v && length $v > 1 }
+  $i <= $#$av or return R("'read' without a variable name", $AP);
   for my $j ($i .. $#$av) {
     my ($w, $p) = ($$av[$j], $$ap[$j]);
-    if (ref $w) { E("unsupported 'read' argument", $p) if brackets($w); next }   # a name from an expansion: checked at run
+    if (ref $w) { R("unsupported 'read' argument", $p) if brackets($w); next }   # a name from an expansion: checked at run
                                                                                  #   time (post-0.04)
-    $w =~ /^$NM\z/ or E("unsupported 'read' argument", $p);
+    $w =~ /^$NM\z/ or return R("unsupported 'read' argument", $p);
     vname($w, $p) } }
 
 sub b_cd {   # cd [DIR]; cd -L | -P | -e ... [--] [DIR]: a '--' is taken only after an option; the last of -L and -P counts
@@ -353,7 +402,7 @@ sub b_cd {   # cd [DIR]; cd -L | -P | -e ... [--] [DIR]: a '--' is taken only af
   if ($i > 1 && !ref $$av[$i] && ($$av[$i] // '') eq '--') { $i++; $dd = 1 }
   my $dir = $$av[$i];
   !@$env && !defined $ENV{CDPATH} && (ref $dir || ($dir // '') !~ /^-./ && ($i == 1 || ($dir // '') ne '-'))
-    or E('unsupported cd form', $AP);   # 'cd -' is allowed (F12), but not after options
+    or R('unsupported cd form', $AP);   # 'cd -' is allowed (F12), but not after options
   # X80: every operand word is kept, for the executor to expand; more than one operand is then an error, as bash (rule E, X54)
   %$c = (cd => $dir, $phys ? (cd_p => 1) : (), $dd ? (cd_dd => 1) : (),
          @$av > $i + 1 ? (cd_more => [@$av[$i + 1 .. $#$av]]) : (), @$r ? (redir => $r) : ());
@@ -489,6 +538,12 @@ sub c_test {   # test, [: they are the program (coreutils), which decides every 
 sub l_redir {   # a here-document (F4) [XCU 2.7.4]; any other redirection is the small parser's
   my $p = pos;
   E('here-string (bash)', $p) if /\G[0-9]*<<</;   # [not POSIX: bash, refused]
+  # The option defer: '>&' or '<&' before a word that is neither a digit nor '-' (>&$fd), which the small parser's redir
+  # refuses where it stands, is read here, with its word [XCU 2.7.5, 2.7.6: a word that gives digits or '-': refused]
+  if ($SLOT && /\G([0-9]*)([<>]&)$B(?![0-9-]$END|[0-9]+[<>])/gc) {
+    my ($n, $op) = ($1, $2); fdmulti($n, $p);
+    R("'$op' takes one digit or '-'", pos);
+    return [length $n ? 0 + $n : $op eq '<&' ? 0 : 1, $op, word('r')] }
   /\G([0-9]*)<<-?$B/gc or return $o_redir->();
   my $n = $1;
   E('target followed by a redirection operator (dash: a descriptor)', pos) if /\G[0-9]+[<>]/;   # (as the small parser's redir)
@@ -595,6 +650,7 @@ sub l_bad {   # what the small parser cannot read: '}' is literal text; so is a 
   my $c = shift;
   return push @S, [u => $c] if $c eq '}' || $c eq '\\'
     || $c eq '{' && (/$NOBRACE/ || /\G[^ \t\n;&|()<>'"\\`}]*(?=[ \t\n;&|)<>]|\z)/);
+  if ($c eq '{' && $SLOT) { R("unquoted '{'", $P); return push @S, [u => $c] }   # the option defer: refused, read as text
   m_bad($c) }
 
 sub bracket {   # after '[' (post4-0.04): a bracket expression with quoted members, expansions or '/', read as both shells
@@ -634,10 +690,10 @@ sub dsq {   # after "$'" (which starts at $p): the text up to the closing quote,
 sub is_at { my $x = shift; ref $x && $$x[0] =~ /^"?\$\{?\z/ && $$x[1] eq '@' }   # is the Part $@, ${@...}, "$@" or "${@...}"?
 sub at_in { my $w = shift; ref $w and grep is_at($_), @$w }   # has the Word a $@? [XCU 2.5.2 @: no field splitting: unspec]
 sub at_split {   # $@ only where it is split [XCU 2.5.2 @: unspec]
-  my ($n, $p) = @_; E("'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $p) if $n eq '@' && $NOAT }
+  my ($n, $p) = @_; R("'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $p) if $n eq '@' && $NOAT }
 
 sub bqdq {   # after '`' inside "${...}" or a here-document: \" there is " in bash, \" in dash [XCU 2.2.3, 2.7.4: unspec: refused]
-  my $p = shift; /\G((?:[^`\\]|\\.)*)/s and $1 =~ /\\"/ and E('\\" in backquotes here (dash and bash differ)', $p) }
+  my $p = shift; /\G((?:[^`\\]|\\.)*)/s and $1 =~ /\\"/ and R('\\" in backquotes here (dash and bash differ)', $p) }
 
 sub l_bq { local $NOAT; bq(@_) }   # `...`: the small parser's; inside it "$@" is split again
 
@@ -650,9 +706,11 @@ sub l_dollar {   # after '$': $1 $# $@ $* $$ and every ${...} form of POSIX (F1,
   if (!/\G\{#/ && /\G\{($PN)(:?[-+=?]|%%?|##?)/gc) {
     my ($n, $op) = ($1, $2);
     at_split($n, $p);
-    $op =~ /=/ ? $n =~ /^$NM\z/ ? vname($n, $p) : E("assignment to '\$$n'", $p) : name($n, $p);   # [XCU 2.6.2 =: variables only]
+    $op =~ /=/ ? $n =~ /^$NM\z/ ? vname($n, $p) : R("assignment to '\$$n'", $p) : name($n, $p);   # [XCU 2.6.2 =: variables only]
     local $NOAT = $NOAT || $q || $op =~ /=/;
     return [$q . '${', $n, $op, pword($q, $op =~ /[%#]/)] }
+  if ($SLOT && /\G(?:-|\{-\})/gc) { R('unsupported parameter form', $p); return [$q . '$', '-'] }   # the option defer: $- is
+                                                                             #   read [XCU 2.5.2 -: subset: refused]
   local $NOAT; dollar($q, $p) }   # inside $( ) "$@" is split again
 
 sub pword {   # the Word of ${NAME OP word}, up to its '}'; $pat: OP is % or #, and the Word is a pattern [XCU 2.6.2; 2.2.3: in
@@ -695,14 +753,16 @@ sub l_arith {   # after '$((': the expression with assignments, up to its '))'; 
     elsif (/\G(?=\$\(|\$\{#|`)/) {
       my $x = /\G\$/gc ? '$' : /\G`/gc && '`';
       push @w, $EX{$x}->('"', pos() - 1), ''; $t .= '1' }   # the grammar sees an operand
+    elsif ($SLOT && /\G\$(?=[{\@*])/gc) {                    # the option defer: $@, $*, any other ${...}: refused, and
+      R('bad arithmetic expression', $p); $EX{'$'}->('"', pos() - 1); $t .= '1' }   # read as an expansion
     else { E('bad arithmetic expression', $p) } }
-  $t =~ /^((?&e))(?&w)\z$ARITH/ && $t !~ /\+\+|--/ or E('bad arithmetic expression', $p);
+  $t =~ /^((?&e))(?&w)\z$ARITH/ && $t !~ /\+\+|--/ or R('bad arithmetic expression', $p);
   while ($t =~ /\b($NM)(?=[ \t\n]*(?:<<|>>|[-+*\/%&^|])?=(?!=))|\b($NM)/g) { defined $1 ? vname("$1", $p) : name("$2", $p) }
   @w > 1 ? [grep ref || length, @w] : $w[0] }
 
 # ------------------------------------------------------------------ names
 sub l_vname {   # a variable that the text sets: NAME, or dies
-  my ($n, $p) = @_; E("assignment to '$n'", $p) if $n =~ $NOSET; $SETOK{$n} ? $n : name($n, $p) }
+  my ($n, $p) = @_; R("assignment to '$n'", $p) if $n =~ $NOSET; $SETOK{$n} ? $n : name($n, $p) }
 
 sub settable {   # for Proc::ShellSpawn, when it runs (post-0.04): may a text set the variable $n, whose name was not known
                  #   before (read $v, export "$v")?  As l_vname, in a text that sets UID (G15)
@@ -745,15 +805,18 @@ sub opos {   # a position in the text with the aliases' values in it -> in the c
   my $q = shift; $q -= $$_[1] for grep $$_[0] <= $q, @ASH; P($q) }
 
 # ------------------------------------------------------------------ lines (G8)
-sub lineof {   # the line of the position $_[0]: the lines before this text ($LOFF), and the newlines before it in the text
-  my $q = opos(shift);
+sub lineof { lineat(opos(shift)) }   # the line of the position $_[0] in the text being parsed
+sub lineat {   # the line of the position $q in the caller's string: the lines before this text ($LOFF), and the newlines
+               #   before $q in it
+  my $q = shift;
   $NLP //= do { my @n; my $i = -1; push @n, $i while ($i = index $SRC, "\n", $i + 1) >= 0; \@n };
   my ($lo, $hi) = (0, scalar @$NLP);   # how many of them are before $q: found by halving
   while ($lo < $hi) { my $mid = ($lo + $hi) >> 1; $NLP->[$mid] < $q ? ($lo = $mid + 1) : ($hi = $mid) }
   $LOFF + 1 + $lo }
 
-# The names by which Proc::ShellSpawn reads these two
-{ no warnings 'once'; *Proc::ShellSubset::settable = \&settable; *Proc::ShellSubset::REGBI = \%REGBI }
+# The names by which Proc::ShellSpawn reads these two; and the public name of deferred
+{ no warnings 'once'; *Proc::ShellSubset::settable = \&settable; *Proc::ShellSubset::REGBI = \%REGBI;
+  *Proc::ShellSubset::Large::deferred = \&deferred }
 
 1;
 __END__
@@ -827,7 +890,7 @@ refused: bash would open a network connection.
 
 The options are those of L<Proc::ShellSubset/parse>, with two differences:
 C<brace> is ignored (brace expansion is bash's alone), and C<fdmulti> is on
-unless the caller gives it as C<0>.  The parser has five more options; the
+unless the caller gives it as C<0>.  The parser has six more options; the
 second, third and fourth are for the use of L<Proc::ShellSpawn>, and a
 program that only parses does not need them.
 
@@ -868,7 +931,62 @@ L<Proc::ShellSpawn> does itself.  With the option every form is taken; that
 suits an executor whose C<test> knows the two, as the one inside Perl of
 L<Proc::ShellSpawn::Programs> does.
 
+=item C<< defer => 1 >>
+
+Does not refuse a string for a command that the parser can read but does
+not take: a command whose text it reads to the end as the grammar reads
+it, and of which only the meaning is outside the subset.  Such are a
+variable that the shell sets (C<$RANDOM>), C<$@> where it is not split,
+C<$->, an unquoted C<{>, C<< >&$fd >>, C<NAME+=>, an expansion inside
+C<$(( ))> that the grammar does not take, a built-in command that is left to
+sh, and a form of the other built-in commands that is refused.  The tree
+then has a node C<refused>, with the reason, in the place of that command
+(L</THE TREE>); the commands before and after it are parsed as always.
+L<Proc::ShellSpawn> runs such a tree until it gets to such a node, and stops
+the shell there with the status 248.  A refused command that the run never
+gets to (in a branch that is not taken, in a function that is not called)
+has no effect.  The option is meant for long scripts written for many
+shells, such as the F<configure> scripts that Autoconf makes: there the
+branches for other shells hold what the subset does not take.
+
+A compound command is refused as a whole for what is its own: the word of
+C<case> and its patterns, the words of C<for>, its redirections.  The
+commands inside it are refused each for itself.  A function definition is
+refused for its name; the commands of its body each for itself.
+
+Where the parser cannot read on (an error of syntax, or a form whose end it
+does not know, such as bash's C<[[ ]]>), it keeps what stands before the
+command at the top of the string in which it stopped, and one node
+C<refused> stands for that command and for all that follows it.
+
+What concerns the string as a whole is refused with the option too: a NUL
+character; a first character C<-> or C<+>; the callback of C<check>; a
+redirection to a name under F</dev/tcp/> or F</dev/udp/>; a here-document
+that cannot be cut out of the text before the parse (its delimiter has an
+expansion, it has no end, it stands inside backquotes, or in a C<( )> that
+ends on its line); the body of a here-document that no C<<< << >>> took; and
+C<unset> of a name that a function of the string makes C<local>.  A C<trap>
+whose action, written in the string, has a refused command is taken as it
+is: the action is parsed again when the trap is set, and the refusal is met
+when the action runs.
+
+A string that is taken without the option has the same tree with it.  A
+string with a node C<refused> may run in part before the shell stops; so,
+unlike a refused string, it cannot be given to F</bin/sh> instead.  A caller
+who wants to decide before the run asks L</deferred> for the nodes.
+
 =back
+
+=head2 deferred
+
+  my @nodes = Proc::ShellSubset::Large::deferred($tree);
+
+The nodes C<refused> of a tree that was parsed with the option C<defer>:
+the hashes that stand in the tree, in the order of their places in the
+string (those without a place last).  An empty list for a tree without such
+a node.  The list is of the tree alone: the texts that are parsed only when
+the string runs (of C<eval>, of C<.>, the action of a trap) may have refused
+commands of their own, which are met when those texts run.
 
 =head1 THE SUBSET
 
@@ -943,7 +1061,9 @@ C<suspend> and C<typeset>.
 What can be known only when the string runs (the text of C<eval>, a command
 name from an expansion) cannot be refused here.  If it turns out to be
 outside the subset, L<Proc::ShellSpawn> stops that shell with the status
-248.
+248.  With the option C<defer> the same holds for a command that the parser
+could read but did not take: the string is taken, and the shell stops when
+it gets to that command.
 
 =head1 THE TREE
 
@@ -956,6 +1076,7 @@ The tree of L<Proc::ShellSubset/THE TREE>, with these additions.
            | { set => [...], redir => [Redir, ...] }
            | { case => Word, in => [...], fall => [N, ...] }
            | { rest => TEXT, lineoff => N }
+           | { refused => REASON, pos => N, lineno => N }
   Redir    = [ FD, '<<', Word ]
   Part     = [ '$', N ] | [ '${', N, OP, Word ]
            | [ "'", 'text' ]
@@ -988,6 +1109,21 @@ on, and N the number of lines before it.  L<Proc::ShellSpawn> parses TEXT
 when it gets there, with the aliases that are defined by then.  A program
 that only parses can do the same: parse TEXT in turn, with the options
 C<aliases> and C<< lineoff => N >>.
+
+C<refused> stands in the place of a command that is outside the subset, in
+a tree parsed with the option C<defer>; without that option no tree has it.
+REASON says why, in the words that the key C<error> of the error hash has
+for a refused string; C<pos> is the position in the string where the
+refusal was found (the first one, if the command has several), and
+C<lineno> the line of that position (counted from 1, plus the option
+C<lineoff>).
+C<lineno> is absent with the option C<nolineno>.  C<pos> and C<lineno> are
+both absent where the refusal was found in the tree after the parse (the
+forms of C<test>, C<[>, C<kill> and C<pwd> named under L</parse>).  As any
+command, the node has C<< line => N >> in a string that uses C<$LINENO>.
+Where the parser could not read on, the node is the last command of the
+tree, and stands for the rest of the string too; its REASON and C<pos> are
+those of the place where the parser stopped.
 
 =item Redir
 

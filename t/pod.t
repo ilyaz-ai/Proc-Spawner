@@ -39,7 +39,7 @@ my %public = (
   'Proc::Spawner::Loop::POSIX' => [qw(new begin end read write child cancel wait pipe)],
   'Proc::ShellSpawn' => [qw(run wait_all sh_main)],
   'Proc::ShellSpawn::Programs' => [qw(echo printf test pwd true false help version)],
-  'Proc::ShellSubset' => ['parse'], 'Proc::ShellSubset::Small' => ['parse'], 'Proc::ShellSubset::Large' => ['parse'],
+  'Proc::ShellSubset' => ['parse'], 'Proc::ShellSubset::Small' => ['parse'], 'Proc::ShellSubset::Large' => [qw(parse deferred)],
 );
 for my $pkg (sort keys %public) {
   (my $f = "$pkg.pm") =~ s{::}{/}g;

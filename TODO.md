@@ -488,7 +488,59 @@ and how to go on: doc/large-subset/large-subset-review.md.
     In every other form of X139 the two shells differ from each other.
 ```
 
+<a id="my-a32"></a>
+
+```text
+32. The option defer of Proc::ShellSubset::Large (post-0.16; Changes;
+    large-subset-spec.md, section 5): a command outside the subset that
+    the parser can read past stops the shell only when the run gets to
+    it.  It is off unless asked for (PROC_SHELLSPAWN_DEFER=1).  Built
+    with these choices, none of them the user's:
+    (a) a refused command reached inside $( ), ( ), a pipeline's
+        element or a background job stops that shell alone, and the
+        shell around it goes on with the status 248: what A4 does for
+        everything else that is left to the run.  (A configure script
+        probes in such shells with 2>/dev/null, and takes a failure for
+        "this shell lacks it": there the stop is silent.)
+    (b) where the parser cannot read on, the command at the top of the
+        text in which it stopped, and all after it, are one refusal
+        (the shells too run a script up to what they cannot read);
+    (c) what is read past: the list in the spec.  Not read past: an
+        unknown ${...} form, [[ ]], (( )), <( ), arrays, and the like;
+    (d) a compound command is refused as a whole for its own words (a
+        case for one of its patterns, also where an earlier pattern
+        would have matched);
+    (e) a trap's action written in the text is not looked into: its
+        refused commands are met when the action runs.
+    What the option does not help with: a refused command that every
+    run reaches.  In Perl's Configure that is 8 of the 11 lines that
+    had to be edited (all of them $@ where it is not split, while IFS
+    is the default, so that dash and bash do the same there); in the
+    configure of coreutils 9.12, by the text (not run): PS2=, the '{'
+    of eval NAME_${v}=\${${v}+set}, POSIXLY_CORRECT read and set,
+    $(( $* )) in a function made by eval.
+    Act: confirm or change (a) to (e); and say whether a refusal that
+    depends on what holds when the command runs ($@ not split: only
+    where IFS does not start with a space and there are two or more
+    parameters) is to become a check made then, case by case, so that
+    such scripts run unedited.
+```
+
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
+
+<a id="my-b-the-option-defer-the-two"></a>
+
+```text
+ - The option defer (post-0.16; A32): the two configure scripts run to
+   their end with it, not done.  Perl's Configure with only the 8 edits
+   of the lines that every run reaches ($@ where it is not split), and
+   the configure of coreutils 9.12 with only the edits that its runs
+   reach, each by ShellSpawn with PROC_SHELLSPAWN_DEFER=1, compared
+   with the run by dash (or bash) as on 2026-12-10: which of the nodes
+   (6 and 35) a run reaches, and whether what the scripts write is the
+   same.  Known so far: Perl's Configure, unedited, passes the nodes of
+   lines 103, 195 and 196 and stops at line 5087.
+```
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 

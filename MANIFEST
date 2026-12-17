@@ -144,6 +144,7 @@ t/between.t
 t/blocks.t
 t/dash-known.txt
 t/dash.t
+t/defer.t
 t/docs-sync.t
 t/echo-shells.txt
 t/fds

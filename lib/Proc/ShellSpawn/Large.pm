@@ -18,7 +18,7 @@ use Proc::ShellSpawn;
 #
 # The parts: what the handlers share (the status and the errors of what is outside the subset, a text parsed and run);
 # texts that only the run can parse (a builtin left to sh, the rest after an alias definition, a builtin named as a
-# function is); functions (x_func, call, b_return); the declarations export, readonly, local; exec with redirections
+# function is), and a command that the parser left as refused (its option defer); functions (x_func, call, b_return); the declarations export, readonly, local; exec with redirections
 # only; the builtins by name: command, dot, eval, getopts, pwd, set, shift, test, umask, unset; those of signals and
 # jobs: kill, trap (with the running of its actions), wait.
 
@@ -51,6 +51,9 @@ sub x_rest {   # P1 (post2-0.04): the rest of the text after a line with an alia
   my $t = parse_text($c, $x->{rest}, "a command after an alias definition", aliases($c), lineoff => $x->{lineoff}) // return;
   return $k->($sh->{q}) unless @$t;
   ProcSS::x_list($c, $t, $tail, $k) }
+sub x_refused {   # the parser's option defer: a command outside the subset that the parser read past is reached: A4, with
+  # the reason and, where the parser counted lines, the line of the refusal [not POSIX: A4]
+  my ($c, $x) = @_; unsupported($c, (defined $x->{lineno} ? "line $x->{lineno}: " : '') . $x->{refused}) }
 sub b_late {   # 3A (post-0.04): a command whose name the text also defines as a function, which is not defined (yet):
   # parsed again from its expanded words, quoted, so that the builtin's own checks apply as they would have at parse time
   # [XCU 2.9.1.4 c-e: no function (yet): the builtin]
@@ -529,7 +532,8 @@ does: F<doc/large-subset/large-subset-spec.md>, sections 3 and 5.
 
 248: the exit status with which the shell stops when something outside the
 subset shows up only while the string runs (the text of C<eval> that the
-parser refuses, say).  The message on the standard error is
+parser refuses, say; with the parser's option C<defer>, also a command of the
+string that the parser read past).  The message on the standard error is
 C<Proc::ShellSubset::Large: ... is not supported>, and it is what
 C<Proc::ShellSpawn::run> then returns.  (sh gives the status 2 for a syntax
 error; since 2 is common among commands, 248 was chosen, a number that

@@ -900,6 +900,80 @@ post-0.16
         them.  One snippet keeps A5 with no kind (NB:9729).  Not done (TODO.md, part B): whether
         ShellSpawn stays as dash in each open kind; the snippets where
         ShellSpawn is as bash, as neither, or mixed.
+      - Proc::ShellSubset::Large: the option defer (off unless the caller
+        gives it; for the executor PROC_SHELLSPAWN_DEFER=1, or
+        $Proc::ShellSpawn::PARSE{defer}).  A command outside the subset
+        that the parser can read to its end is then no reason to refuse
+        the string: the tree has a node { refused => REASON, pos => N,
+        lineno => N } in the command's place, and Proc::ShellSpawn stops
+        the shell there, with the status 248 and "line N: REASON is not
+        supported", only if the run gets to it (as it does for a text of
+        eval outside the subset: A4).  Where the parser cannot read on,
+        what stands before that command at the top of the text is kept,
+        and one node stands for the rest.  What concerns the whole
+        string is refused as before.  It is for long scripts written for
+        many shells (Perl's Configure, the configure of Autoconf), whose
+        branches for other shells hold what the subset does not take; it
+        does nothing for a refused command that every run reaches.
+        Proc::ShellSubset::Large::deferred(TREE), new, lists the nodes.
+        The POD of the three modules has the option, the node, the
+        function and the variable; large-subset-spec.md, sections 4 and
+        5: what is read past, what a node replaces, and the cost (a
+        string with a node may run in part, so it cannot be given to sh
+        instead; inside $( ), ( ), a pipeline's element or a background
+        job only that shell stops, as with all of A4).
+        The code is the large parser's alone.  At the 28 places of it
+        where the grammar reads on after a refusal, R stands for E,
+        which is E without the option; at 4 places a form that was
+        refused where it stood is now read, with the option (>&WORD, an
+        unquoted '{', $-, an expansion in $(( ))); the small parser's
+        check of a variable's name runs with its E replaced.  The two
+        smaller parsers' files are as they were.
+        Checked, without the option, against the parsers before: no
+        difference on the 1,145 test strings and 50,000 random strings
+        with random sets of the options (parsercmp.pl, seed 1), on
+        300,000 random commands of the builtins (builtincmp.pl, seed 1),
+        on no sample of the corpus (45,501); the stored scan parsed
+        again is the same byte for byte; the time for the test strings
+        is the same (2.6 to 2.8 s for the large parser, before and
+        after).  The new digest is
+        307ee06c8e02bab95a2cc37688c8814c3ffb402b7fa097abbca8e66c5fa492a1
+        (large-subset-state.md, section 3, and its .html).
+        Checked, with the option, on 148,936 strings (the test strings
+        with three sets of options, the corpus, 100,000 random strings):
+        a string that is taken without the option has the same tree
+        with it; one that is refused without it is a tree with a node,
+        or is refused as a whole for a reason of the whole string
+        (8,889), or is a trap whose action alone is outside the subset
+        (8: the action is parsed when the trap is set); no parse died
+        or warned.  Of the corpus's 1,968 refused samples 1,946 become
+        trees with a node, but in 1,669 of these every command at the
+        top is a node: the corpus is of short command strings, which
+        the option is not for.
+        On the two scripts that had to be edited by hand before they
+        ran (2026-12-10).  Perl's Configure (blead f4c2a346, 26,467
+        lines), unedited: refused at line 103 without the option; with
+        it a tree with 6 nodes (lines 103, 195, 196, 5087, 5571, 5631),
+        and a run by ShellSpawn passes the first three, which it does
+        not reach (the branch for DJGPP; CDPATH set), and stops at line
+        5087, dflt=${1+"$@"}, which every run reaches (status 248, after
+        3 s and 38 lines of output).  So of the 11 lines edited then, 3
+        need no edit with the option; the other 8 are $@ where it is
+        not split, where every run gets to them (5 of them in texts for
+        eval).  The configure of coreutils 9.12 (107,499 lines),
+        unedited: refused at line 26 without the option; with it a tree
+        with 35 nodes, parsed in 6 s (1 s to the refusal without it).
+        Not run: either script to its end with the option (TODO.md,
+        part B).
+        Tests: t/defer.t, new (68: the trees; each refusal that is read
+        past; the rest of a text; what is refused as a whole; the runs;
+        the variable); with t/pod.t, t/parsers.t, t/posix-large.t,
+        t/posix-shellspawn.t, t/posix-builtins.t, t/options.t,
+        t/records.t: 8 files, 564 tests, pass.  make docs-check named
+        section 3 of large-subset-state.md, its .html copy and the nine
+        parts that draw on the corpus runs: marked in line (without the
+        option the modules do what they did; the corpus runs were not
+        made again).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

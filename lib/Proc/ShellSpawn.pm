@@ -33,6 +33,10 @@ our $TRACE; *TRACE = \$Proc::Spawner::TRACE;   # undef, or a code ref given one 
 our %PARSE = map +($_ => 1), qw(assign param_ops if while for case read empty);   # options for Proc::ShellSubset and
                                                                                   # Proc::ShellSubset::Large
   # (empty, post4-0.04: a string with no command, or only comments, runs as nothing, status 0, as in both shells; also eval '') [XCU sh EXIT STATUS 0]
+# PROC_SHELLSPAWN_DEFER=1 (or $PARSE{defer} = 1 later): the option defer of Proc::ShellSubset::Large, for the strings and
+# for the texts read when they run [not POSIX: A4].  An environment variable, so that it reaches the shells a script starts.
+die "PROC_SHELLSPAWN_DEFER: '$ENV{PROC_SHELLSPAWN_DEFER}' is neither 0 nor 1\n" unless ($ENV{PROC_SHELLSPAWN_DEFER} // 0) =~ /\A[01]\z/;
+$PARSE{defer} = 1 if $ENV{PROC_SHELLSPAWN_DEFER};
 # The parser for run(STRING): run(STRING, parser => CODE), CODE->(TEXT) returning a tree or an error hash.
 # Default (EXPERIMENTAL, awaiting approval):
 # the largest of Proc::ShellSubset::Large, Proc::ShellSubset, Proc::ShellSubset::Small that the
@@ -1047,6 +1051,7 @@ sub x_cmd {
   return $x->{redir} ? with_redirs($c, $x->{redir}, undef, $k, sub { x_set($_[0], $x, $_[2]) }) : x_set($c, $x, $k) if $x->{set};   # (D2: as dash, redirect
     # first; failed: no setting, status 2; the values are expanded with the redirections in force; JH2, post-0.12) [XCU 2.9.1.1: may swap 3, 4]
   return handler('Proc::ShellSpawn::Large::x_rest')->($c, $x, $tail, $k) if exists $x->{rest};   # P1
+  return handler('Proc::ShellSpawn::Large::x_refused')->($c, $x, $tail, $k) if exists $x->{refused};   # the parser's option defer
   if (my ($h) = $x->{ext} // map $KIND{$_}, grep exists $x->{$_}, sort keys %KIND) { return handler($h)->($c, $x, $tail, $k) }
   with_redirs($c, $x->{redir}, $tail, $k, sub {
     my ($c, $tail, $k) = @_;
@@ -1692,7 +1697,9 @@ it loads L<Proc::ShellSubset>.  It calls the first two with the options
 C<assign>, C<param_ops>, C<if>, C<while>, C<for>, C<case>, C<read> and
 C<empty> on (what each does: L<Proc::ShellSubset/parse>); the third has no
 options.  To parse with other options, parse the string yourself and give
-C<run> the tree, or give it the option C<parser>.
+C<run> the tree, or give it the option C<parser>.  One more option of
+L<Proc::ShellSubset::Large> has a switch here: C<defer>
+(C<PROC_SHELLSPAWN_DEFER>, under L</ENVIRONMENT>).
 
 =head2 sh_main, and the module as sh
 
@@ -1888,6 +1895,20 @@ standard error.  The commands before it have run, so such a string cannot
 simply be given to F</bin/sh> afterwards.  The status alone does not tell
 this case from a command that itself ended with 248; the message does.
 
+With the option C<defer> of L<Proc::ShellSubset::Large>
+(C<PROC_SHELLSPAWN_DEFER>, under L</ENVIRONMENT>) a string is not refused
+for a command outside the subset that the parser can read past.  Such a
+command is then one more thing that is seen only when the string runs: the
+commands before it run; if the shell gets to it, the shell stops with the
+status 248 and the message
+C<Proc::ShellSubset::Large: line N: REASON is not supported>, REASON being
+the parser's reason and N the line of the string (no line for the text of
+C<eval> and of a trap's action); if the shell never gets to it, the string
+runs as if the command were not there.  As everywhere, "the shell" is the
+one that the command is in: inside C<$( )>, C<( )>, an element of a pipeline
+or a background job, only that shell stops, and the shell around it sees the
+status 248.
+
 The full rules: F<doc/parsers/shell-subset-spec.md> for the first two
 parsers, F<doc/large-subset/large-subset-spec.md> for the third.  How many
 of the command strings found in real programs each parser takes, and how
@@ -2036,6 +2057,25 @@ nothing.  Here the seven run whatever C<PATH> holds.  (Whether this stays so
 is an open decision: item A28 of F<TODO.md>.)  C<none> conforms, except for
 the comparisons just named.  A list: as C<all> for the names listed, as
 C<none> for the others.
+
+=item C<PROC_SHELLSPAWN_DEFER> (C<$Proc::ShellSpawn::PARSE{defer}>)
+
+C<1>: the parser L<Proc::ShellSubset::Large> is called with its option
+C<defer>, for the strings and for the texts that are parsed when they run
+(of C<eval>, of C<.>, of a trap's action).  A command outside the subset
+that the parser can read past is then no reason to refuse a string; the
+shell stops with the status 248 if it gets to such a command
+(L</THE LANGUAGE>; what is read past: L<Proc::ShellSubset::Large/parse>).
+C<0> (the default): such a string is refused before anything of it runs.
+The two smaller parsers have no such option.  Being in the environment, the
+setting also reaches the shells that a string starts, where those are this
+module (L</sh_main, and the module as sh>).
+
+POSIX: C<0> is the refusal that is not counted as a departure.  With C<1>, a
+run that gets to no such command is the run of a string of the subset.  A
+run that stops at one departs, as a run does that stops at a text of
+C<eval> outside the subset: POSIX specifies what the command does, and the
+shell stops instead.
 
 =item C<PROC_SHELLSPAWN_END> (C<$Proc::ShellSpawn::END_WAIT>)
 
