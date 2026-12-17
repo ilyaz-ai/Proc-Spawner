@@ -864,6 +864,42 @@ post-0.16
         (EXIT_SUCCESS) at \c); X138's cause is in the GNU C library's
         data of the built-in C locale (outdigit_bytes left at 0), the
         same lines in 2.39 and now.  TODO.md, A30: none is reported.
+      - The corpus snippets with A5 as their reason (TODO.md, part B)
+        gone through by kind, from the stored runs of 2026-12-07 (no
+        shell run).  large-subset-matchreport.pl tells, where ShellSpawn
+        does as dash and bash does otherwise, what it is that differs
+        (a5kind: from the two shells' statuses and messages and the
+        text), and the record names the kind beside A5 with what
+        POSIX.1-2024 says of it; where POSIX says what to do, the rule
+        is D7.  Each sentence was read in the standard.  Of the 1,248
+        snippets that had A5 alone, 1,213 have only kinds that POSIX
+        leaves open (20 kinds; the widest: a redirection that fails,
+        status 2 in dash and 1 in bash, in 1,112 of them), and 35 have a
+        kind where POSIX says to do what dash does (24 of them nothing
+        else): an expansion that fails outside a subshell ends the shell
+        with a status from 1 to 125 (XCU sh, EXIT STATUS; bash -c: 127),
+        21; %1 is a command name like any other (XCU 2.9.1.4), 11; read
+        with a word that is no name fails with a status above 1 (XCU
+        read), 4.  No kind where POSIX says one thing and ShellSpawn
+        does another: the modules are as they were.
+        Checked: the kinds of the 1,248 against a sorting made apart, by
+        a script with rules of its own (one snippet differs, NB:8208,
+        where the tool is the more exact: two kinds in two
+        environments); of the four records that the tool writes, only
+        large-subset-match.tsv changes, in its column of rules alone
+        (1,308 of 1,920 rows); the same record and report from its
+        -save and -load (the kind is saved); in the reports only the
+        counts of A5 and D7 change (the match: A5 1,309 to 1,285
+        snippets, D7 111 to 146).  large-subset-environment.md, section
+        11: the table "A5 by kind", with dash, bash, POSIX's sentence
+        and the snippets of each kind; its section 12, README.md and
+        large-subset-match-raw.md: the counts.  The three other parts
+        that draw on the record (pspawn-shell-windows.md, section 2;
+        large-subset-review.md; large-subset-state.md, section 7) name
+        no ruling of these snippets: marked in line after a search for
+        them.  One snippet keeps A5 with no kind (NB:9729).  Not done (TODO.md, part B): whether
+        ShellSpawn stays as dash in each open kind; the snippets where
+        ShellSpawn is as bash, as neither, or mixed.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

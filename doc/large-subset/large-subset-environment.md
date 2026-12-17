@@ -757,7 +757,7 @@ The three columns on the right split each box by the commands its snippets run:
 
 ¹ As above.
 ² D7 2, A4 1, Q2 1.
-³ A5 1,258, D7 11.
+³ A5 1,234, D7 46.
 ⁴ G16 230, builtin-vs-coreutils 132, D7 91, B2 32, rule E 12, R3 (2026-12-03) 1.
 ⁵ B2 37, $0 36, A4 17, builtin-vs-coreutils 8, D7 1, Q2 1, the runner 1.
 ⁶ A5 42, R3 (2026-12-03) 30, builtin-vs-coreutils 7, D7 3, rule E 3, G16 2.
@@ -788,14 +788,14 @@ coreutils ≠ dash = bash                    5
 run by 157 + 88 snippets                 401   ALL: ShellSpawn = coreutils
 ```
 
-**The rulings**, by how many snippets' records name each ([`tools/large-subset-match.tsv`](tools/large-subset-match.tsv), the rules found, in some environment), whatever the snippet's group in tree 2; builtin-vs-coreutils is named only where no other ruling comes before it (below) (so A5's 1,309 are 1,308 legalized and 1 chance, G16's 232 and D7's 111 are all legalized, builtin-vs-coreutils' 148 are all legalized, and rule E's 16 are 15 legalized and 1 not legalized; a snippet may need more than one, so the footnotes of tree 2 may add up to more than their box; the rulings themselves: section 1 of [`large-subset-state.md`](large-subset-state.md#my-section-1), and [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) for those given by snippet):
+**The rulings**, by how many snippets' records name each ([`tools/large-subset-match.tsv`](tools/large-subset-match.tsv), the rules found, in some environment), whatever the snippet's group in tree 2; builtin-vs-coreutils is named only where no other ruling comes before it (below) (so A5's 1,285 are 1,284 legalized and 1 chance, G16's 232 and D7's 146 are all legalized, builtin-vs-coreutils' 148 are all legalized, and rule E's 16 are 15 legalized and 1 not legalized; a snippet may need more than one, so the footnotes of tree 2 may add up to more than their box; the rulings themselves: section 1 of [`large-subset-state.md`](large-subset-state.md#my-section-1), and [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv) for those given by snippet):
 
 | Ruling | What it says | Snippets |
 |---|---|---|
-| <a id="my-ruling-a5"></a>A5 | where dash and bash differ at run time, ShellSpawn may side with dash (a weak preference, mostly a stopgap; where POSIX says what to do, that decides, not dash: D7, said again 2026-12-16 (D10)). A historical placeholder now, decided 2026-12-16 (D11): it is still taken into account, but each case is first considered on its own details, as if A5 were not there | 1,309 |
+| <a id="my-ruling-a5"></a>A5 | where dash and bash differ at run time, ShellSpawn may side with dash (a weak preference, mostly a stopgap; where POSIX says what to do, that decides, not dash: D7, said again 2026-12-16 (D10)). A historical placeholder now, decided 2026-12-16 (D11): it is still taken into account, but each case is first considered on its own details, as if A5 were not there. The record names, beside A5, the kind of the difference between dash and bash and what POSIX.1-2024 says of it: [A5 by kind](#my-a5-kinds), under this table | 1,285 |
 | <a id="my-ruling-g16"></a>G16 | `~` with `HOME` unset: the home from the password file, as bash | 232 |
 | <a id="my-ruling-builtin-vs-coreutils"></a>builtin-vs-coreutils | R-program (the user, 2026-11-02): ShellSpawn does the six commands as the programs, where dash and bash differ by their builtins; checked command by command (the ≠coreutil column) | 148 |
-| <a id="my-ruling-d7"></a>D7 | POSIX.1-2024 first: where POSIX.1-2024 decides, ShellSpawn does as it says, whichever shell differs: `~` with `HOME` empty one empty field (XCU 2.6.1), the word of `${parameter%word}` always expanded (2.6.2), a descriptor of two digits (2.7), `cd ""` an error and dot-dot after a name that is no directory failing (cd), `.` of a directory ending the shell (2.15, 2.8.1), and the forms the parser takes by D7 done as bash: `$'...'` (2.2.4), `read -d`, `;&` (2.9.4.3), `cd -e` (named by snippet or by the setups' doing in [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv)) | 111, and 1 with A5 |
+| <a id="my-ruling-d7"></a>D7 | POSIX.1-2024 first: where POSIX.1-2024 decides, ShellSpawn does as it says, whichever shell differs: `~` with `HOME` empty one empty field (XCU 2.6.1), the word of `${parameter%word}` always expanded (2.6.2), a descriptor of two digits (2.7), `cd ""` an error and dot-dot after a name that is no directory failing (cd), `.` of a directory ending the shell (2.15, 2.8.1), and the forms the parser takes by D7 done as bash: `$'...'` (2.2.4), `read -d`, `;&` (2.9.4.3), `cd -e` (named by snippet or by the setups' doing in [`tools/large-subset-match-known.tsv`](tools/large-subset-match-known.tsv)); and three kinds of difference between dash and bash where POSIX says to do what dash does, told from the two shells' results ([A5 by kind](#my-a5-kinds), its first three rows) | 146, and 1 with A5 |
 | <a id="my-ruling-b2"></a>B2 | the interactive builtins (`history`, `fc`, `bind`, `help`, ...) do nothing here | 69 |
 | <a id="my-ruling-dollar-0"></a>`$0` | each shell is started under its own name | 41 |
 | <a id="my-ruling-r3"></a>R3 (2026-12-03) | `cd` with more than one operand, written in the text or made by an expansion: "too many arguments", status 1, as bash (rule E's `cdargs`; POSIX leaves it to the application, XBD 12.1); `PROC_SHELLSPAWN_CD_EXTRA_OPERANDS=ignore` gives dash's way (`large-subset-match-known.tsv` names the environments) | 31 |
@@ -804,6 +804,34 @@ run by 157 + 88 snippets                 401   ALL: ShellSpawn = coreutils
 | <a id="my-ruling-r2"></a>R2 (2026-12-01) | where each step of ShellSpawn's run follows a decided ruling, the whole is legalized, although it matches neither shell (`large-subset-match-known.tsv` names the environments) | 2 |
 | <a id="my-ruling-q2"></a>Q2 | `printf -v` stays with the program | 2 |
 | <a id="my-ruling-the-runner"></a>the runner | `. script` sources the runner's own stand-in for the program `script`, which logs the shell's `$0`: a difference of the test, not of the shells | 1 |
+
+<a id="my-a5-kinds"></a>**A5 by kind.** Where ShellSpawn does as dash and bash does otherwise, [`tools/large-subset-matchreport.pl`](tools/large-subset-matchreport.pl) (`a5kind`) tells from the two shells' results what it is that differs, and the record names it with what POSIX.1-2024 says of it. In every row of this table dash and bash differ from each other, and ShellSpawn does what dash does. In the first three rows POSIX says what to do, and it is what dash does: their ruling is D7, not A5. In the other rows POSIX leaves the matter open, and A5 stays the reason. No kind was found where POSIX says one thing and ShellSpawn does another. Snippets: those whose record names the kind in some environment; a snippet may have several kinds. One snippet keeps A5 with no kind: `NB:9729`, `echo $(date) "1" | tee -a log.csv` with a pattern in the value, which matches `log.csv` in bash and not in dash (which of a pipeline's commands starts first).
+
+| Kind | dash, and ShellSpawn | bash | POSIX.1-2024 | Snippets |
+|---|---|---|---|---|
+| an expansion fails outside a subshell: `$(( ))` with a wrong expression, `${x:?}` | the shell ends with status 2 | `bash -c` ends with status 127 (item 1 of [the report on bash](https://github.com/ilyaz-ai/Proc-Spawner-results/blob/main/upstream-reports-bash.md)) | D7. XCU sh, EXIT STATUS: "1-125 A non-interactive shell detected an error other than *command_file* not found, … including but not limited to syntax, redirection, or variable assignment errors" | 21 |
+| `%1`, `%string` as a command | a command name like any other: not found, status 127 | does `fg` or `bg` with it: "no job control", status 1 | D7. XCU 2.9.1.4: "If the search is unsuccessful, the command shall fail with an exit status of 127" | 11 |
+| `read` with a word that is no name (`read ""`) | "bad variable name", status 2 | "not a valid identifier", status 1 | D7. XCU read, EXIT STATUS: "1 End-of-file was detected. >1 An error occurred." | 4 |
+| a redirection fails (`> dir/file` with no such directory, into a directory, into a read-only file; `< file` with no such file) | status 2 | status 1 | open: no number. XCU 2.9.1.3, of a command with no name: "shall immediately fail with an exit status greater than zero"; XCU 2.8.1 says only whether the shell exits | 1,126 |
+| `cd` fails | status 2 | status 1 | open. XCU cd, EXIT STATUS: ">0 … an error occurred" | 75 |
+| `time command` | `time` is a program (the runs have none, or a stand-in that only records the call) | `time` is a reserved word: runs the command and writes the times | open. XCU 2.4: among the words that "may be recognized as reserved words"; then "the behavior shall be as specified for the *time* utility" | 20 |
+| `test` or `[` with `-a`, `-o`, `-v` or `-R` before one operand | "unexpected operator", status 2 | has these primaries: status 0 or 1 | open. XCU test, 2 arguments: "Otherwise, produce unspecified results." | 14 |
+| `fg`, `bg` with no job control | status 2 | status 1 | open. XCU fg: "If job control is disabled, the *fg* utility shall exit with an error"; EXIT STATUS: ">0 An error occurred." | 13 |
+| `alias` with a word that starts with `-` (`alias -g`, `-s`, `-p`) | the name of an alias: "not found", status 1 | an option: `-g`, `-s` invalid, status 2; `-p` lists the aliases, status 0 | open. XCU alias: "OPTIONS None."; XCU 1.4: "the implementation need not support any options", and names "arbitrary options that the implementation may provide as an extension" | 6 |
+| `$(( ))` with a variable whose value is no number (`x=y1; $((x))`) | "Illegal number", the shell ends with status 2 | takes the value as an expression: a name there is a variable, unset, 0 | open. XCU 2.6.4: the expansion fails if "the contents of a shell variable used in the expression are not recognized by the shell" | 5 |
+| the last command dies of a signal (`yes` at the limit of a file's size) | the shell ends with status 128 + the signal's number | ran the command in its own place, without a fork: dies of the signal | open. XCU sh, EXIT STATUS: "unless the last command the shell invoked was executed without forking, in which case the wait status seen by the parent process of the shell shall be the wait status of the last command the shell invoked" | 5 |
+| `shift` with a count that is too large or no number | status 2 | status 1 | open. XCU shift: "may be treated as an error and a non-interactive shell may exit; if the shell does not exit in this case, a non-zero exit status shall be returned" | 5 |
+| `bind` | no builtin: not found | its builtin | open. XCU 2.9.1.4, of the names of its table, `bind` among them: "the results are unspecified" | 4 |
+| `$(( ))` with nothing in it, after the expansions | "expecting primary", the shell ends with status 2 | the value 0 | open. XCU 2.6.4 has no empty expression in its rules, and "As an extension, the shell may recognize arithmetic expressions beyond those listed." | 4 |
+| `read` with no variable name | "arg count", status 2 | reads into `REPLY`: status 0, or 1 at the end of the input | open: no such form. XCU read, SYNOPSIS: `read [-r] [-d delim] var...` | 4 |
+| `cd -` with `OLDPWD` not set | the directory stays, its name is printed, status 0 | "OLDPWD not set", status 1 | open. XCU cd: "The behavior is unspecified if *OLDPWD* does not start with a <slash> character." | 2 |
+| `unset` with a word that is no name (`unset a.txt`), or with `-n` | an error, the shell ends with status 2 | status 0 | open: neither form. XCU unset, SYNOPSIS: `unset [-fv] name...` | 2 |
+| `. file` with no such file | the shell ends with status 2 | the shell ends with status 1 | open: no number. XCU dot: "If no readable file is found, a non-interactive shell shall abort" | 1 |
+| `exec` with a first word that starts with `--` (`exec --flags`) | the name of the command: not found | an option: invalid, status 2 | open. XCU exec: "OPTIONS None."; XCU 1.4, as for `alias` | 1 |
+| `command -v` with a name that is not found | status 127 | status 1 | open. XCU command, EXIT STATUS: ">0 The *command_name* could not be found or an error occurred." | 1 |
+| a pattern with `//` after a part with `*` (`bla.*$//g`) | the names with both slashes | the names with one slash | open: both are names of the file. XCU 2.14.3: "The <slash> character in a pathname shall be explicitly matched by using one or more <slash> characters in the pattern" | 1 |
+| the variables that a command gets | no `SHLVL`, no `_` | adds `SHLVL` and `_` | open: POSIX names neither variable | 1 |
+| `set -o ""` | "Illegal option", the shell ends with status 2 | lists the options, status 0 | open, as long as an empty name may count as no name. XCU set, EXIT STATUS: ">0 An invalid option was specified, or an error occurred." | 1 |
 
 Builtin-vs-coreutils holds in 157 snippets in every environment where ShellSpawn ≠ a shell (and in 8 more in some). In 17 of them another ruling is listed first (A5 14, Q2 2, D7 1: ShellSpawn = coreutils = dash ≠ bash, `printf -v`, and `read -d` in `NB:4577`), and only that one is named: 157+8−17=148, the table's count (in one more, G16 is listed first and builtin-vs-coreutils after it). Builtin-vs-coreutils is applied before chance guessed from a snippet's codes (`pid`, `time`, ...): in 61 snippets with such codes the difference is the command's, and repeatable (`printf '%(%s)T' -1`, `echo -e "... $(date)"`). The report knows A4 by ShellSpawn's status 248 and its message.
 
@@ -943,7 +971,8 @@ The match over them: [`tools/large-subset-matchreport.pl`](tools/large-subset-ma
 ├── 1,312  ShellSpawn = dash = bash, in every environment
 ├──     1  dash = bash; ShellSpawn ≠ them                legalized by Q2
 └── 1,173  dash ≠ bash, in some or all environments
-     ├── 1,094  ShellSpawn = dash                       legalized 1,092 (A5; D7 too in 10: cd ""); chance 2
+     ├── 1,094  ShellSpawn = dash                       legalized 1,092 (A5 1,089; D7 15: cd "" 10, each with A5 too, and
+     │                                                  an expansion that fails 5, 2 of them with A5 too); chance 2
      │                                                  (xargs ls -lhrt, file times; cat lol | sed … > lol, a race)
      ├──    68  ShellSpawn = bash
      │          ├── 67  legalized by rulings            builtin-vs-coreutils 58, D7 6, rule E 3
@@ -978,7 +1007,7 @@ A fixed clock (`-env clock`, libfaketime) was tried and dropped: libfaketime 0.9
 ├──   2  timeout (in all three)
 ├──   2  dash = bash; ShellSpawn ≠ them             A4 1, not legalized 1 (command & progress -m -p $!, X2)
 └── 502  dash ≠ bash, in some or all environments
-     ├── 120  ShellSpawn = dash                     rulings 119 (A5 118, D7 1), chance 1 (NB:5776, … | tee bar)
+     ├── 120  ShellSpawn = dash                     rulings 119 (A5 106, D7 22, both in 9), chance 1 (NB:5776, … | tee bar)
      ├── 296  ShellSpawn = bash                     rulings 290 (G16, D7, builtin-vs-coreutils, B2, rule E, $0),
      │                                              chance 1 (NB:685, two head on one pipe), not legalized 5
      ├──  42  ShellSpawn ≠ dash, ShellSpawn ≠ bash  rulings 33 (A4, B2, builtin-vs-coreutils, D7 and A5), chance 9

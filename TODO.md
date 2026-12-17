@@ -617,19 +617,17 @@ and how to go on: doc/large-subset/large-subset-review.md.
 
 ```text
  - The snippets with A5 alone (decided 2026-12-16, D11: A5 is a
-   historical placeholder; each case first on its own details).  Of the
-   1,259 corpus snippets where ShellSpawn is as dash and not as bash
-   (doc/large-subset/tools/large-subset-match.tsv), 1,248 name A5 as
-   their only reason; the record says nothing of what POSIX specifies
-   there (POSIX is named through D7 in 112 snippets).  To do: from the
-   stored runs (Proc-Spawner-results, the collection
-   2026-12-07-post-0.14-parts), sort the 1,248 by the kind of
-   difference between dash and bash; read each kind against POSIX's
-   text; where POSIX says what to do, do it (D7, D10) and give the
-   snippets a ruling D7 in large-subset-match-known.tsv; where it
-   leaves the matter open, say so in the record beside A5.  Then the
-   432 as bash, the 101 as neither and the mixed ones, in the same
-   way.
+   historical placeholder; each case first on its own details).  Done,
+   2026-12-17, for the 1,259 corpus snippets where ShellSpawn is as dash
+   and not as bash: the record (large-subset-match.tsv) names the kind
+   of the difference between dash and bash and what POSIX.1-2024 says
+   of it (doc/large-subset/large-subset-environment.md, section 11,
+   "A5 by kind": 3 kinds where POSIX says to do what dash does, D7;
+   20 that POSIX leaves open, the widest a redirection that fails,
+   status 2 in dash and 1 in bash).  To do: for each open kind, whether
+   ShellSpawn stays as dash (the preference for dash is a weak one,
+   D10); and the 432 as bash, the 101 as neither and the mixed ones,
+   in the same way.
 ```
 
 <a id="my-b-x136-printf-inside-perl"></a>

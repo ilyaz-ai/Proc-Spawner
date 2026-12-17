@@ -92,7 +92,7 @@ As in [section 11 of `large-subset-environment.md`](large-subset-environment.md#
 
 ¹ As above.
 ² D7 2, A4 1, Q2 1.
-³ A5 1,247, D7 11.
+³ A5 1,223, D7 46.
 ⁴ G16 230, builtin-vs-coreutils 132, D7 91, B2 32, rule E 12, R3 (2026-12-03) 1.
 ⁵ B2 37, $0 36, A4 17, builtin-vs-coreutils 8, messages 8, A5 4, D7 1, Q2 1, the runner 1.
 ⁶ A5 42, R3 (2026-12-03) 30, builtin-vs-coreutils 7, D7 3, rule E 3, G16 2.
@@ -110,14 +110,14 @@ ShellSpawn differs from at least one shell in 1,918 = 5 + 1,913 snippets (5 wher
 - chance: 54;
 - not legalized: 8 (the 7 of section 11, and `test 2>&1 > cow`).
 
-The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,856. Three count snippets outside the legalized group too: A5 1,309 = 1,302 legalized + 6 chance + 1 not legalized; rule E 16 = 15 + 1 not legalized. What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
+The rulings, by how many snippets' records name each, whatever the snippet's group (as in section 11). A snippet may need more than one ruling, so these counts add up to more than 1,856. Three count snippets outside the legalized group too: A5 1,285 = 1,278 legalized + 6 chance + 1 not legalized; rule E 16 = 15 + 1 not legalized. What each ruling says: [section 11 of `large-subset-environment.md`](large-subset-environment.md#my-section-11).
 
 | Ruling | Snippets |
 |---|---|
-| A5 | 1,309 |
+| A5 | 1,285 |
 | G16 | 232 |
 | builtin-vs-coreutils | 148 |
-| D7 | 111 |
+| D7 | 146 |
 | B2 | 69 |
 | $0 | 41 |
 | R3 (2026-12-03) | 31 |
