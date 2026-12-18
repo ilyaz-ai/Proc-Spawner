@@ -1,0 +1,48 @@
+# large-subset-match-posix.tsv (post-0.16): what POSIX.1-2024 says of the matter of each rule that large-subset-match.tsv
+# names, for that record's last column (large-subset-matchreport.pl -posix; large-subset-environment.md, section 11).
+# Columns (tab): WHO (* every snippet; a snippet's ID; text:REGEX: the snippets whose text matches); RULE (the start of
+# the rule's text; "none": a snippet with no rule); VERDICT; POSIX (the sentence, read in the standard, and what dash, bash
+# and ShellSpawn do where the rule does not say it).  The first line that fits a snippet and a rule gives the verdict; a
+# rule that no line fits: "not read".  The verdicts: "says; WHO does it, WHO does not": POSIX says what to do; "open":
+# POSIX does not choose between what dash does and what bash does (unspecified, implementation-defined, a form that its
+# synopsis has not, or a bound that both meet); "no matter of POSIX": chance, the runner, the wording of messages.
+NB:9614	A4: outside the subset	says; none of the three does it (dash and bash do the same)	command with an option it has not (-n, from a program's answer): XCU command, EXIT STATUS: "127 An error occurred in the command utility or the utility specified by command_name could not be found."; dash and bash: status 2; ShellSpawn refuses the form, status 248
+text:\bread -rd\b	A4: outside the subset	open	read -d with a delimiter of more than one byte: XCU read, OPTIONS: "Otherwise, the behavior is unspecified."; ShellSpawn refuses the form
+text:\beval\b	A4: outside the subset	open	eval with a first word that starts with - (a program's answer): XCU eval: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash takes the word as the command, bash as an option, ShellSpawn refuses the text
+*	A4: set without arguments	says; dash and bash do it, ShellSpawn does not	XCU set: "If no options or arguments are specified, set shall write the names and values of all shell variables in the collation sequence of the current locale."; ShellSpawn refuses the form (README.md, "POSIX conformance")
+*	A4: export without a name	open	XCU export: "When no arguments are given, the results are unspecified."; with a word that is no name: ">0", which all three give (dash 2, bash 1, ShellSpawn 248)
+*	A5: 	open	the rule has the sentence
+*	A5	open	which command of a pipeline starts first (a pattern in one command matches a file that another makes): XCU 2.9.2 does not say
+*	B2: 	open	XCU 2.9.1.4: history, bind, help, logout are names of its table, "the results are unspecified"; XCU fc: of the User Portability Utilities option, for "commands previously entered to an interactive sh"; compopt: XCU 1.7, "Whether any additional utility is considered an intrinsic utility is implementation-defined."; set -o history: an option that POSIX has not
+*	D7 (POSIX.1-2024 first) and A5: $	says; ShellSpawn and bash do it, dash does not	the rule has the sentence; time: open (A5)
+*	D7 (POSIX.1-2024 first): $'...'	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): ${parameter%%word}	says; ShellSpawn and dash do it, bash does not	the rule has the sentence; here the parameter is null, where dash expands the word
+*	D7 (POSIX.1-2024 first): . of a directory	says; ShellSpawn does it, dash and bash do not (the two differ)	the rule has the sentence
+*	D7 (POSIX.1-2024 first): ;&	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): a descriptor number of two digits	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): a word that starts with %	says; ShellSpawn and dash do it, bash does not	the rule has the sentence; bash's %1 is a short form of fg %1, no utility's name (XCU 1.7 lets a shell make further utilities intrinsic)
+*	D7 (POSIX.1-2024 first): an expansion that fails	says; ShellSpawn and dash do it, bash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): cd -e	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): cd with an empty operand	says; ShellSpawn does it, dash and bash do not (the two do the same)	the rule has the sentence
+*	D7 (POSIX.1-2024 first): dot-dot after a component	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): read -d DELIM	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): read with a word that is no name	says; ShellSpawn and dash do it, bash does not	the rule has the sentence
+*	D7 (POSIX.1-2024 first): ~ with HOME empty	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
+*	G16: 	open	XCU 2.6.1: "If HOME is unset, the results are unspecified."
+*	Q2 	open	printf -v: XCU printf: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash and bash: status 2 (they do the same); ShellSpawn, as the program: -v is the format
+*	R2 	open	both steps are open: G16, and the status of a redirection that fails (A5)
+*	R3 	open	the rule has the sentence
+*	$0: 	open	XCU sh: "special parameter 0 shall be set to the value of the first argument passed to sh from its parent"; each of the three does so, with its own name
+*	builtin-vs-coreutils	open	by the call that differs: echo with -n, -e or a backslash: XCU echo, "the results are implementation-defined"; kill with a word that is no process ID (dash 2, bash and the program 1): XCU kill, ">0 An error occurred."; test or [ with ==, -N: XCU test, "Otherwise, produce unspecified results."; printf with %q, %(...)T or another wrong conversion: XCU printf, "does not form a valid conversion specification, the behavior is unspecified"; printf -v: "OPTIONS None."; printf with \x: "The interpretation of a <backslash> followed by any other sequence of characters is unspecified."; kill -l: XCU kill, the separator "shall be either a <newline> or a <space>"
+*	chance: 	no matter of POSIX	the result changes from run to run
+*	messages	no matter of POSIX	the wording of messages
+text:\[\^	none	open	XCU 2.14.1: "A bracket expression starting with an unquoted <circumflex> character produces unspecified results."; dash: an ordinary character, bash and ShellSpawn: negation
+text:\breturn\b	none	open	return outside a function: XCU return: "If the shell is not currently executing a function or dot script, the results are unspecified."
+text:\$LINENO	none	open	XCU 2.5.3, LINENO, of the User Portability Utilities option: "If the shell is not currently executing a script or function, the value of LINENO is unspecified."; dash: empty, bash and ShellSpawn: the line
+*	open: X2	says; dash and bash do it, ShellSpawn does not	XCU 2.5.2, !: "the decimal process ID associated with the most recent asynchronous AND-OR list"; ShellSpawn: empty when the job starts no process (doc/pspawn-known-issues.md, X2)
+*	rule E (error): cd without HOME	open	XCU cd: "If no directory operand is given and the HOME environment variable is empty or undefined, the default behavior is implementation-defined"
+*	rule E (error): return outside a function	open	XCU return: "If the shell is not currently executing a function or dot script, the results are unspecified."
+*	rule E (harm): a pattern never matches . or ..	open	XCU 2.14.3: "if directory entries for dot and dot-dot exist, they may be ignored"
+*	rule E (platform): [^...]	open	XCU 2.14.1: "A bracket expression starting with an unquoted <circumflex> character produces unspecified results."
+*	the runner: 	no matter of POSIX	a stand-in of the runner
+*	D7 (POSIX.1-2024 first): 	says; ShellSpawn does it	the rule has the sentence

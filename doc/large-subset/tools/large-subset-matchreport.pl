@@ -66,13 +66,16 @@ sub kill_program {   # X104 (post-0.14): does ShellSpawn's b_kill (Proc/ShellSpa
   return 0 if !@ids && "@a" ne '-s';
   if (defined $s) { $s = $SIGNAME{$s} // $s if $s =~ /^[0-9]+\z/; $s =~ s/^SIG// }
   !(defined $s && ($s eq 'EXIT' || $SIGNUM{$s}) && !grep(!/^-?[0-9]+\z/, @ids) && ($text // '') =~ /\$\$/) }
-my ($PROV, @SETUPS, $KNOWN, $OUT, $RECOUT, @RUNS, $CALLS, @QRUNS, $RAW, $STEP3, $CLASS, $AIF, $FULL, $SAVE, @LOAD);
-GetOptions('prov=s' => \$PROV, 'setups=s' => \@SETUPS, 'known=s' => \$KNOWN, 'o=s' => \$OUT, 'record=s' => \$RECOUT, 'run=s' => \@RUNS, 'calls=s' => \$CALLS, 'q=s' => \@QRUNS, 'raw' => \$RAW, 'step3' => \$STEP3, 'class=s' => \$CLASS, 'ai=s' => \$AIF, 'full' => \$FULL, 'save=s' => \$SAVE, 'load=s' => \@LOAD)
+my ($PROV, @SETUPS, $KNOWN, $OUT, $RECOUT, @RUNS, $CALLS, @QRUNS, $RAW, $STEP3, $CLASS, $AIF, $FULL, $SAVE, @LOAD, $POSIXF);
+GetOptions('prov=s' => \$PROV, 'setups=s' => \@SETUPS, 'known=s' => \$KNOWN, 'o=s' => \$OUT, 'record=s' => \$RECOUT, 'run=s' => \@RUNS, 'calls=s' => \$CALLS, 'q=s' => \@QRUNS, 'raw' => \$RAW, 'step3' => \$STEP3, 'class=s' => \$CLASS, 'ai=s' => \$AIF, 'full' => \$FULL, 'save=s' => \$SAVE, 'load=s' => \@LOAD, 'posix=s' => \$POSIXF)
   && $PROV && (@RUNS || @LOAD) or die "usage: $0 -prov PROVENANCE.tsv [-setups SAMPLES.tsv] [-known KNOWN.tsv] [-o MATCH.tsv] [-record OUT.tsv [-full]] [-save FILE] -run LABEL=DIR ... | -load FILE ...\n";
 # -save FILE (post-0.14): what the runs gave each sample (its class in each environment, its text, the classes with messages
 # off standard output, A4, its calls of -q), one JSON line per sample, for -load.  -load FILE (repeatable): those of
 # several parts of the corpus (doc/large-subset/tools/parts) in place of reading -run and -q: the same report as from
 # their runs joined, without reading them again.
+# -posix FILE (post-0.16; with -calls): large-subset-match-posix.tsv, what POSIX.1-2024 says of the matter of each rule: one
+# more column in -o, the verdict of each rule found, in the rules' order ("says; ShellSpawn and dash do it, bash does not",
+# "open", "no matter of POSIX", "not read"), and a table of the verdicts in the report.
 
 # The classes, as large-subset-runreport.pl computes them (its norm and classify, copied).
 my @P = qw(status out rec files);
@@ -230,7 +233,15 @@ sub coreutils { my ($id, $label, $k) = @_; return undef unless $CALLS;
     grep({ my $a = $ANS{$_}; $a && $a->{program} ne $a->{$x} && (!defined $a->{shellspawn} || $a->{shellspawn} eq $a->{program}) } @$calls) or do { $BVC{$id}{$label} = 0; return undef } }
   $BVC{$id}{$label} = 1; 'builtin-vs-coreutils: ShellSpawn does echo, printf, test, [, kill, pwd as coreutils; the builtin of the shell it differs from answers otherwise' }
 
+my @PX; my %PXN;   # -posix: [WHO, the rule's start, the verdict]; verdict => the snippets whose record has it
+if ($POSIXF) { $CALLS or die "-posix needs -calls (the column before its own)\n"; open my $in, '<:utf8', $POSIXF or die "$POSIXF: $!";
+  while (<$in>) { next if /^#/ || !/\S/; chomp; my ($who, $rule, $verdict) = split /\t/; push @PX, [$who, $rule, $verdict] } }
+sub posix_of { my ($id, $rule) = @_;   # what POSIX says of this rule's matter in this snippet: the first line that fits
+  for my $p (@PX) { my $w = $p->[0]; next unless index($rule, $p->[1]) == 0;
+    return $p->[2] if $w eq '*' || $w eq $id || $w =~ /^text:(.*)/s && ($TXT{$id} // '') =~ /$1/ }
+  'not read' }
 my %AGREE = map +($_ => 1), qw(same msg=dash msg=bash msg-own SHELLSPAWN);
+sub posix_col { my ($id, @r) = @_; my @v = map posix_of($id, $_), @r; my %u = map +($_ => 1), @v; $PXN{$_}++ for keys %u; join(' | ', @v) || '-' }
 sub a5 { my $k = $A5K{$_[0]}{$_[1]}; defined $k && $A5RULE{$k} || 'A5' }   # A5 with its kind, or D7 (a5kind)
 my (%T1, %T2, %T3, %N, @rows, %unex, @REC, %RULEN, %BOX, %WHY, %RUL, %MANY);
 my %AIC;   # -ai: id => its category; the rows the categories go to (the others stay undecided)
@@ -267,7 +278,7 @@ for my $id (sort keys %C) { my $lv = $LV{$id} or next; my $c = $C{$id}; next unl
   push @{$BOX{$shells eq 'timeout' ? 'timeout' : $shells eq 'agree' ? ($oa eq 'as them' ? 'all' : 'SHELLSPAWN') : $od}}, $id;
   $WHY{$id} = $why; $RUL{$id} = [sort keys %rules];
   push @rows, join "\t", $id, $lv, scalar(@env), $shells, $oa || '-', $od || '-', $why, join(' | ', sort keys %rules) || '-', $stable || '-',
-    join(' ', map "$env[$_]:$cl[$_]", 0 .. $#env), $CALLS ? bvc_of($id) : ()
+    join(' ', map "$env[$_]:$cl[$_]", 0 .. $#env), $CALLS ? bvc_of($id) : (), $POSIXF ? posix_col($id, sort keys %rules) : ()
     unless $shells eq 'agree' && $oa eq 'as them';   # -o: every sample but those where all three agree everywhere
   if (defined $DEPS{''}{$id}) { my @s = map $c->{$_}, setups_of($c, ''); my $b = $cl[0];   # the step-2 record (its own environments)
     my %with = map +($_ => 1), qw(same msg=dash msg=bash msg-own =dash =bash);   # ShellSpawn on the side of a shell (or both)
@@ -363,6 +374,8 @@ if ($CALLS) { my (%k, %sn);   # the commands those samples run, each run alone f
     map sprintf("| %-22s | %5s |\n", $_, fmtn($n{$_})), sort { $n{$b} <=> $n{$a} || $a cmp $b } keys %n }
 print "\nNot legalized:\n", map { (my $t = $TXT{$_} // '') =~ s/\n/ \x{23CE} /g; sprintf "  %s%s\t%s\n", $_, $WHY{$_} eq 'open' ? ' (TODO)' : '', substr($t, 0, 100) }
   sort grep { cat_of($_) eq 'N' } @REST;
+print "\nWhat POSIX.1-2024 says of the rules' matters, by how many snippets' records have each verdict (a snippet may have more than one):\n",
+  map sprintf("| %-70s | %5s |\n", $_, fmtn($PXN{$_})), sort { $PXN{$b} <=> $PXN{$a} || $a cmp $b } keys %PXN if $POSIXF;
 if ($CALLS) { my %n; $n{bvc_of($_)}++ for keys %BVC;
   print "\nbuiltin-vs-coreutils, checked wherever ShellSpawn is not as both shells (whatever other rule applies):\n",
     map sprintf("| %5d | %s |\n", $n{$_}, $_), sort keys %n }
@@ -386,7 +399,10 @@ if ($OUT) { open my $o, '>:utf8', $OUT or die; print $o <<'H', map "$_\n", @rows
 # rules found (A5 with the kind of the difference between dash and bash and what POSIX.1-2024 says of it; where POSIX says to
 # do as dash did, D7: the kinds are in section 11); stable (base and base2 alike) or unstable; the class in each environment; builtin-vs-coreutils, checked in
 # every environment where ShellSpawn is not as both shells, whatever other rule applies (applies in every one, in some, does
-# not apply: such calls but none answers otherwise, or no such call; - where there is nothing to check).  Messages count
+# not apply: such calls but none answers otherwise, or no such call; - where there is nothing to check); with -posix, what
+# POSIX.1-2024 says of the matter of each rule found, in the rules' order (says, and which of ShellSpawn, dash and bash do it;
+# open: POSIX does not choose between what dash does and what bash does; no matter of POSIX; the sentences are in
+# large-subset-match-posix.tsv, by rule: awk -F'\t' '$12 ~ /says/' gives the snippets where POSIX says what to do).  Messages count
 # nowhere (post-0.11: also not on standard output or in files; large-subset-match-raw.md has the former comparison).
 H
 sub unshipped { my $r = 'doc/large-subset/tools/large-subset-env-' . ($STEP3 ? $CLASS // 'control' : 'setups') . '.tsv';   # (-full: none)
