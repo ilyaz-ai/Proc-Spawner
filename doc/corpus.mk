@@ -276,7 +276,8 @@ corpus-endmodes : $(CENDRUNS)
 	D=$(CORPUS)/endmodes; A=; for m in shell all none; do r=1; while test -d $$D/$$m/r$$r; do A="$$A $$m=$$D/$$m/r$$r"; r=`expr $$r + 1`; done; done; \
 	mkdir -p $(CREC); $(PERL) $(CT)/large-subset-repeat.pl -v -o $(CREC)/large-subset-endmodes.tsv $$A > $$D/repeat.txt
 
-#: corpus-match        (root; records) section 11 of large-subset-environment.md: large-subset-match.tsv,
+#: corpus-match        (root; records) section 11 of large-subset-environment.md: large-subset-match.tsv (its last
+#:                     column, what POSIX.1-2024 says of each rule, from large-subset-match-posix.tsv),
 #:                     large-subset-match-calls.jsonl, large-subset-env-setups.tsv; the report in CORPUS/match.txt,
 #:                     the former comparison of messages in CORPUS/match-raw.txt (large-subset-match-raw.md); every
 #:                     snippet over all the environments it ran in: the base run, step 2's setups, and step 3's runs
@@ -299,12 +300,13 @@ corpus-match : $(CORPUS)/run/.done $(CORPUS)/step2/.done $(CORPUS)/step3/.done $
 	  $(CRUN) $(CENV) -q -setup $(CORPUS)/step2/setup-$$k.jsonl -only @$(CORPUS)/match/q.ids $(CSAMPLES) $(CORPUS)/match/qs$$k || exit 1; k=`expr $$k + 1`; done; \
 	$(CTHREE) -shellspawn . -order $(CORPUS)/samples.jsonl -save $(CORPUS)/match/threeway.save -db $(CREC)/large-subset-match-calls.jsonl \
 	  $(CORPUS)/match/qbase $(CORPUS)/match/qs* $$T3 > $(CORPUS)/match/threeway.txt && \
-	$(PERL) $(CT)/large-subset-matchreport.pl $$P -o $(CREC)/large-subset-match.tsv -calls $(CREC)/large-subset-match-calls.jsonl -save $(CORPUS)/match/match.save $$Q $$R > $(CORPUS)/match.txt && \
+	$(PERL) $(CT)/large-subset-matchreport.pl $$P -posix $(CT)/large-subset-match-posix.tsv -o $(CREC)/large-subset-match.tsv -calls $(CREC)/large-subset-match-calls.jsonl -save $(CORPUS)/match/match.save $$Q $$R > $(CORPUS)/match.txt && \
 	$(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CREC)/large-subset-env-setups.tsv -calls $(CREC)/large-subset-match-calls.jsonl -save $(CORPUS)/match/match-raw.save $$Q $$R > $(CORPUS)/match-raw.txt
 
 #: corpus-rereport     (root; records) the reports and records of the stored runs in CORPUS made again with this
-#:                     tree's tools, no shell run (large-subset-rereport.sh): after a change of a report tool or of
-#:                     large-subset-match-known.tsv, or for a collection of Proc-Spawner-results unpacked into CORPUS;
+#:                     tree's tools, no shell run (large-subset-rereport.sh): after a change of a report tool, of
+#:                     large-subset-match-known.tsv or of large-subset-match-posix.tsv, or for a collection of
+#:                     Proc-Spawner-results unpacked into CORPUS;
 #:                     the records the runs write themselves (three-way, calls) stay; afterwards make corpus-stamp
 corpus-rereport : pure_all
 	@$(CROOT)

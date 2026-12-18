@@ -29,7 +29,7 @@ text:\beval\b	A4: outside the subset	open	eval with a first word that starts wit
 *	D7 (POSIX.1-2024 first): read with a word that is no name	says; ShellSpawn and dash do it, bash does not	the rule has the sentence
 *	D7 (POSIX.1-2024 first): ~ with HOME empty	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
 *	G16: 	open	XCU 2.6.1: "If HOME is unset, the results are unspecified."
-*	Q2 	open	printf -v: XCU printf: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash and bash: status 2 (they do the same); ShellSpawn, as the program: -v is the format
+*	Q2 	open	printf -v: XCU printf: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash has no -v; bash has it, and in these snippets it lacks the variable's name or the format: both end with status 2; ShellSpawn, as the program: -v is the format
 *	R2 	open	both steps are open: G16, and the status of a redirection that fails (A5)
 *	R3 	open	the rule has the sentence
 *	$0: 	open	XCU sh: "special parameter 0 shall be set to the value of the first argument passed to sh from its parent"; each of the three does so, with its own name

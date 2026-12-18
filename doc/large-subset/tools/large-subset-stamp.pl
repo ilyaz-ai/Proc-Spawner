@@ -25,6 +25,7 @@ our %RECORD = (   # record => [relation, what rewrites it]
   "$T/large-subset-step3.tsv"                  => [made => "make corpus-provenance, $RR"],
   "$T/large-subset-ai-classes.tsv"             => [read => "kept by hand: after an edit, make corpus-rereport, or make corpus-all if a snippet moves into or out of step 3's classes"],
   "$T/large-subset-match-known.tsv"            => [read => 'kept by hand: after an edit, make corpus-rereport'],
+  "$T/large-subset-match-posix.tsv"            => [read => 'kept by hand (each sentence read in POSIX.1-2024): after an edit, make corpus-rereport'],
   "$T/large-subset-run-differences.tsv"        => [made => "make corpus-runreport, $RR"],
   "$T/large-subset-builtins-differences.tsv"   => [made => "make corpus-builtins, $RR"],
   "$T/large-subset-threeway-db.jsonl"          => [made => 'make corpus-threeway'],

@@ -95,7 +95,7 @@ MARGS = R="-run base=$(C)/run -run base=$(C)/step2/base -run base2=$(C)/step2/ba
 	  while test -d $$D/s$$k; do R="$$R -run $$F/s$$k=$$D/s$$k"; test -d $$D/qs$$k && Q="$$Q -q $$F/s$$k=$$D/qs$$k"; k=`expr $$k + 1`; done; done; \
 	P="-prov $(CPROV) -setups $(C)/step2/setup-samples.tsv $$S -known $(KNOWN) -ai $(CAI)"
 $(S)match : $(S)db-match $(S)calls
-	$(MARGS); $(PERL) $(CT)/large-subset-matchreport.pl $$P -o $(CT)/large-subset-match.tsv -calls $(CT)/large-subset-match-calls.jsonl $(if $(LOAD),$(call ld,match/match.save),$$Q $$R) > $(C)/match.txt && touch $@
+	$(MARGS); $(PERL) $(CT)/large-subset-matchreport.pl $$P -posix $(CT)/large-subset-match-posix.tsv -o $(CT)/large-subset-match.tsv -calls $(CT)/large-subset-match-calls.jsonl $(if $(LOAD),$(call ld,match/match.save),$$Q $$R) > $(C)/match.txt && touch $@
 $(S)matchraw : $(S)db-match $(S)calls
 	$(MARGS); $(PERL) $(CT)/large-subset-matchreport.pl $$P -raw -record $(CT)/large-subset-env-setups.tsv -calls $(CT)/large-subset-match-calls.jsonl $(if $(LOAD),$(call ld,match/match-raw.save),$$Q $$R) > $(C)/match-raw.txt && touch $@
 

@@ -68,7 +68,7 @@ sub kill_program {   # X104 (post-0.14): does ShellSpawn's b_kill (Proc/ShellSpa
   !(defined $s && ($s eq 'EXIT' || $SIGNUM{$s}) && !grep(!/^-?[0-9]+\z/, @ids) && ($text // '') =~ /\$\$/) }
 my ($PROV, @SETUPS, $KNOWN, $OUT, $RECOUT, @RUNS, $CALLS, @QRUNS, $RAW, $STEP3, $CLASS, $AIF, $FULL, $SAVE, @LOAD, $POSIXF);
 GetOptions('prov=s' => \$PROV, 'setups=s' => \@SETUPS, 'known=s' => \$KNOWN, 'o=s' => \$OUT, 'record=s' => \$RECOUT, 'run=s' => \@RUNS, 'calls=s' => \$CALLS, 'q=s' => \@QRUNS, 'raw' => \$RAW, 'step3' => \$STEP3, 'class=s' => \$CLASS, 'ai=s' => \$AIF, 'full' => \$FULL, 'save=s' => \$SAVE, 'load=s' => \@LOAD, 'posix=s' => \$POSIXF)
-  && $PROV && (@RUNS || @LOAD) or die "usage: $0 -prov PROVENANCE.tsv [-setups SAMPLES.tsv] [-known KNOWN.tsv] [-o MATCH.tsv] [-record OUT.tsv [-full]] [-save FILE] -run LABEL=DIR ... | -load FILE ...\n";
+  && $PROV && (@RUNS || @LOAD) or die "usage: $0 -prov PROVENANCE.tsv [-setups SAMPLES.tsv] [-known KNOWN.tsv] [-o MATCH.tsv [-calls CALLS.jsonl [-posix POSIX.tsv]]] [-record OUT.tsv [-full]] [-save FILE] -run LABEL=DIR ... | -load FILE ...\n";
 # -save FILE (post-0.14): what the runs gave each sample (its class in each environment, its text, the classes with messages
 # off standard output, A4, its calls of -q), one JSON line per sample, for -load.  -load FILE (repeatable): those of
 # several parts of the corpus (doc/large-subset/tools/parts) in place of reading -run and -q: the same report as from

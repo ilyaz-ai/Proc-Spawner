@@ -1,8 +1,9 @@
 #!/bin/sh
 # large-subset-rereport.sh (post-0.13): the reports and records of stored corpus runs made again with the tools of this
 # tree, without running any shell: the report commands of doc/corpus.mk, in its order (make corpus-rereport).  For a
-# change of a report tool or of a list a report reads (large-subset-match-known.tsv, -ai-classes.tsv), and for a
-# collection of Proc-Spawner-results unpacked into CORPUS.  The records the runs themselves write stay as they are:
+# change of a report tool or of a list a report reads (large-subset-match-known.tsv, -match-posix.tsv,
+# -ai-classes.tsv), and for a collection of Proc-Spawner-results unpacked into CORPUS.  The records the runs
+# themselves write stay as they are:
 # large-subset-threeway-db.jsonl, -threeway-differences.tsv and the three *-calls.jsonl (make corpus-threeway,
 # corpus-step3, corpus-match run again for those).  Afterwards: make corpus-stamp (large-subset-tables-used.tsv).
 #
@@ -69,6 +70,6 @@ S=; for f in control:step3 affects-shell:step3-affects-shell; do F=${f%%:*}; D=$
   R="$R -run $F/base=$D/base -run $F/base2=$D/base2"; Q="$Q -q $F/base=$D/qbase -q $F/base2=$D/qbase"; k=1
   while test -d $D/s$k; do R="$R -run $F/s$k=$D/s$k"; test -d $D/qs$k && Q="$Q -q $F/s$k=$D/qs$k"; k=$((k+1)); done; done
 P="-prov $CPROV -setups $CORPUS/step2/setup-samples.tsv $S -known $KNOWN -ai $CAI"
-$PERL $CT/large-subset-matchreport.pl $P -o $CT/large-subset-match.tsv -calls $CT/large-subset-match-calls.jsonl $Q $R > $CORPUS/match.txt
+$PERL $CT/large-subset-matchreport.pl $P -posix $CT/large-subset-match-posix.tsv -o $CT/large-subset-match.tsv -calls $CT/large-subset-match-calls.jsonl $Q $R > $CORPUS/match.txt
 $PERL $CT/large-subset-matchreport.pl $P -raw -record $CT/large-subset-env-setups.tsv -calls $CT/large-subset-match-calls.jsonl $Q $R > $CORPUS/match-raw.txt
 echo "== done: the records in $CT; then make corpus-stamp"
