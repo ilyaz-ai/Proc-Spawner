@@ -1118,6 +1118,11 @@ post-0.16
         delimiter: unspec" at the refusal of a here-document delimiter
         with a '$' is wrong (XCU 2.7.4: "The delimiter shall be the
         word itself"); 16 corpus samples have that refusal first.
+        Decided 2026-12-18 (D12): the 11 go, the 4 are narrowed, an
+        action of a text on the shell itself (ulimit that sets a
+        limit) is to be controlled by a variable, and with each change
+        it is looked at whether the parsers get simpler (TODO.md, part
+        B, "The refusals that go").  Not started.
         What switching bash's POSIX mode off changes inside the
         subset (unset POSIXLY_CORRECT before the text): of 507 texts
         that the parser takes (the battery of POSIX texts and the tests'

@@ -665,13 +665,58 @@ and how to go on: doc/large-subset/large-subset-review.md.
     set -x and trap without operands do differ between the shells, in
     how a word with a blank or a quote is printed. Not looked at: the
     refusals that the hand-written tests have no text for. The scripts
-    and their outputs are not in the distribution. Act: say which
-    refusals go; each one that goes changes the parse results. Found
-    the other way round, a text taken though the shells differ: known
-    issue X147 (OPTIND).
+    and their outputs are not in the distribution. Found the other way
+    round, a text taken though the shells differ: known issue X147
+    (OPTIND).
+    Decided 2026-12-18 (D12): the refusals that nothing supports go;
+    the four that are wider than what supports them are narrowed to
+    that; an action of a text on the shell itself, which inside Perl
+    would act on the calling program ((h): ulimit that sets a limit),
+    is controlled by a variable; and while this is done, it is looked
+    at whether the parsers can be made simpler. The work: part B, "The
+    refusals that go". Nothing of it is done yet.
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
+
+<a id="my-b-the-refusals-that-go"></a>
+
+```text
+ - The refusals that go (A33, decided 2026-12-18 (D12)). In the large
+   parser and in ShellSpawn, each with its tests, its place in the POD
+   and in the specification, and the comparisons with the parsers
+   before (what differs must be these forms alone; the parse results
+   are measured again at the end):
+   remove: (a) break and continue outside a loop (nothing happens,
+   status 0); (b) exec alone; (e) a carriage return, as any other
+   character of a word; (f) '$' in a here-document's delimiter (the
+   word itself is the delimiter; the comment "unspec" there is wrong);
+   (i) exit with leading zeros (decimal); (j) ~"root"; (k) and A32
+   (h): a '{' whose '}' follows with a ${NAME} between them, or with a
+   '..' that makes no sequence (known issue X148); (l) ${NAME op word}
+   inside $(( )); (n) command -p before a builtin, command before
+   export and readonly; (q) export $v=VALUE with the value split as a
+   word; (s) and A32 (g), (i): assignments to PS2, HOSTTYPE, MACHTYPE,
+   OSTYPE, OPTERR, SHLVL, a read of $PS4, BASH_ENV and READLINE_LINE
+   as ordinary variables;
+   narrow: (d) '{', '}' and ',' in a bracket expression, refused only
+   where a whole {...,...} stands there; (g) a here-document inside
+   backquotes, refused only when its body holds a backquote; (m)
+   CDPATH: an empty value and unset taken (another value: a search in
+   cd, or the refusal as it is); (r) >&WORD with an expansion: checked
+   when the command runs (a number: the descriptor; anything else: the
+   stop), and A32 (f), $@ where it is not split, in the same way (the
+   branch defer-at-run has it for the option defer only);
+   a variable for the actions of a text on the shell itself ((h)
+   ulimit that sets a limit): its name, what it covers and what
+   happens without it are to be proposed with the change;
+   the messages and comments of the refusals that stay say what
+   supports each ((o) and the others; 38 messages "unsupported ...",
+   23 comments "subset: refused", 17 "unspec: refused": Changes,
+   post-0.16);
+   and, with each removal, whether the parsers get simpler by it (a
+   table entry, a check or a hook that is no longer needed).
+```
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
