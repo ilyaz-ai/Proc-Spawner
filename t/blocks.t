@@ -16,7 +16,7 @@ is $?, 0, 'large-subset-blocks.pl ran' or diag $out;
 sub lines { open my $i, '<', $_[0] or die "$_[0]: $!"; <$i> }
 my @b = map $j->decode($_), lines("$d/b.jsonl");
 is_deeply [grep /ARRAY\(0x/, map $_->{text}, @b], [], 'no reference address in the blocks\' texts (X106)';
-is_deeply [sort map $_->{text}, grep $_->{ids}[0] eq 'T:export', @b], ['export "$foo"'], 'export $foo: the name\'s word';
+is_deeply [sort map $_->{text}, grep $_->{ids}[0] eq 'T:export', @b], ['export $foo'], 'export $foo: the word that gives the name';
 ok((grep $_->{text} eq 'date +%s' && $_->{reasons} =~ /\btime\b/, @b), 'the command substitution inside $(( )): a block of its own');
 my %r = map { chomp; my @c = split /\t/; ($c[0] => { map +($_ => 1), split ' ', $c[2] }) } grep !/^id\t/, lines("$d/l.tsv");
 ok $r{'T:arith'}{$_}, "\$((\$(date +%s) - \$x)): $_" for qw(program prog-output time vars);

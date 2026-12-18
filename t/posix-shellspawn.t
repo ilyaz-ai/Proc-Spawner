@@ -280,5 +280,33 @@ is_sh("x=a\rb\001; echo \${#x}; case \$x in a?b?) echo match;; esac; y=\177\014\
   is_sh(q{echo "[$PS4]"; unset PS4; echo "[${PS4-unset}]"; PS2=a HOSTTYPE=b; PS2=c; MACHTYPE=d OSTYPE=e OPTERR=0 SHLVL=9; BASH_ENV=f READLINE_LINE=g; echo "$BASH_ENV$READLINE_LINE"},
         "[+ ]\n[unset]\nfg\n|0", 'D12 (PS4; the names a text may set)');
   is_sh(q{echo "[$PS4]"}, "[zz]\n|0", 'D12 (PS4 from the environment)', env => { PS4 => 'zz' }) }
+# a '{' is text unless bash 5.2 would expand it (its rule: a '}' for it after a ',' or a '..' at its own level; then a ','
+# anywhere between them, or a sequence of two integers or two letters); in a setting's value, and in the word and the
+# patterns of case, bash expands none
+is_sh(q~v=x; echo {${v}} a{${v}}b {$v} {1..${v}} x_${v}=\${${v}+set} {1..a} {a..1} {1..} {..} {a..3} {1...3} {"a,b"} {'a,b'} {a\,b} {$(echo a,b)} {{a}} {a}} {{a} { {} a{ a}~,
+      q~{x} a{x}b {x} {1..x} x_x=${x+set} {1..a} {a..1} {1..} {..} {a..3} {1...3} {a,b} {a,b} {a,b} {a,b} {{a}} {a}} {{a} { {} a{ a}~ . "\n|0", 'D12, X148 (braces that bash does not expand)');
+is_sh(q{x={a,b}; echo "$x"; case {a,b} in {a,b}) echo m;; esac; case a in {a,b}) echo m;; *) echo n;; esac; v=x; x=1; eval y_${v}=\${${v}+set}; echo "$y_x"}, "{a,b}\nm\nn\nset\n|0",
+      'D12 (braces in a setting, in case; the form of Autoconf: eval x_${v}=\${${v}+set})');
+# '{', '}', ',' and a '^' that is not the first are members of a bracket expression as any other character
+is_sh(q~touch a '{' ',' ab '}' '^'; echo [{a] [a,] [,a] [}] [{}] [,] [a^] [}{]* [!{}]~, "a { , a , a } { } , ^ a { } , ^ a\n|0", 'D12 ({ } , ^ in a bracket expression: pathname expansion)', env => { LC_ALL => 'C' });
+is_sh(q~case '{' in [{a]) echo m1;; esac; case , in [a,]) echo m2;; esac; case '}' in [}a]) echo m3;; esac; case ^ in [a^]) echo m4;; esac; x='a{b'; echo ${x%[{]*} ${x#*[{,]}~, "m1\nm2\nm3\nm4\na b\n|0",
+      'D12 ({ } , ^ in a bracket expression: case, ${x%p})');
+# XCU 2.6.4: "all tokens in the expression shall undergo parameter expansion, command substitution, and quote removal"
+is_sh(q{echo $(( ${x:-1} + 1 )) $(( ${#HOME} > 0 )); x=5; echo $(( ${x%5}1 + 1 )) $(( ${x+2} * 3 )) $(( ${x:+$x} + ${y:-2} )) $(( ${x#4} )) $(( ${y:=7} + y )); set -- 3 4; echo $(( $1 + ${2:-9} )) $(( ${3:-9} )); x=2; echo $(( ${x:-1}${x:-1} )) $(( -${x:-1} )) $(( (${x:-1}) * 2 ))},
+      "2 1\n2 6 7 5 14\n7 9\n22 -2 4\n|0", 'D12 (${x:-w}, ${x%p}, ${x+w}, ${x:=w} inside $(( )))', env => { HOME => '/h' });
+# XCU command: -p changes the search for a program, a builtin after it is the builtin; a declaration utility after
+# command is one still; XCU 2.8.1 note 1: a special builtin's error does not end the shell when command runs it
+is_sh(q{command -p cd /; pwd; command export a=1; echo "[$a]"; command readonly r=2; echo "[$r]"; command -p export b=3; echo "[$b]"; b='x y'; command export a=$b; echo "[$a]"}, "/\n[1]\n[2]\n[3]\n[x y]\n|0",
+      'D12 (command -p before a builtin; command before export and readonly)');
+is_sh(q{readonly r=1; { command export r=2; } 2>/dev/null; echo "on $? $r"; { command readonly r=3; } 2>/dev/null; echo "on $? $r"}, "on 2 1\non 2 1\n|0", 'D12 (command export of a readonly name: status 2, as dash; the shell goes on)');
+is_sh(q{command -p eval 'echo ev'; command -p : ; echo "st=$?"; command -p umask 022; umask; command -p type cd >/dev/null; echo "t=$?"; command -p set -- a b; echo "$#"; command -p shift; echo "$1"; command -p pwd >/dev/null; echo "p=$?"; command -p test a = a; echo "t=$?"; command command echo x; command -p command echo y; command -p; echo "e=$?"},
+      "ev\nst=0\n0022\nt=0\n2\nb\np=0\nt=0\nx\ny\ne=0\n|0", 'D12 (command -p before special and regular builtins; command command)');
+is_sh(q{f() { echo fun; }; command -p f 2>/dev/null; echo "st=$?"; for i in 1 2; do command break; echo no; done; echo "end $?"; command continue; echo "c $?"; g() { command return 3; echo no; }; g; echo "r=$?"; command -p exit 4},
+      "st=127\nend 0\nc 0\nr=3\n|4", 'D12 (command -p does not run a function; command before break, continue, return, exit)');
+# an argument of export or readonly that does not begin with a written NAME is a word as any other: split, no ~ after '='
+is_sh(q{v=a; y='p q'; export $v=$y; echo "[$a] [${q-unset}]"; HOME=/h; export $v=~/q; echo "[$a]"; unset a; v='a b'; export $v; echo "[${a-u}] [${b-u}]"; v=a; export "$v"=1 ${v}b=2 "${v}c=3 4"; echo "[$a] [$ab] [$ac]"; v=; export $v a=5; echo "st=$? [$a]"},
+      "[p] [unset]\n[~/q]\n[u] [u]\n[1] [2] [3 4]\nst=0 [5]\n|0", 'D12 (export $v=value: the word split, its fields the names)');
+is_sh(q{v=a; touch a=x a=y; export $v=*; echo "[$a]"; y='p q'; readonly $v=$y; echo "[$a]"}, "[y]\n[p]\n|0", 'D12 (export $v=*: pathname expansion; readonly $v=value)');
+is_sh(q{v=; export $v; echo no}, "Proc::ShellSubset::Large: 'export' without arguments (it lists) is not supported\n|248", 'D12 (export of words that give nothing: it would list, outside the subset)');
 
 done_testing;

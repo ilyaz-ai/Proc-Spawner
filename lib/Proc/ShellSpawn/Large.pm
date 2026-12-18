@@ -104,25 +104,34 @@ sub b_return {   # return [N] [XCU 2.15 return]
   ProcSS::release_ctx($c); ProcSS::drop_loops(@$l[($fr->{nloops} // 0) .. $#$l]); $fr->{ret}->($st) }   # [XCU 2.9.5]
 
 # ------------------------------------------------------------------ declarations
-sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(NAME) after the value is set
+sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(NAME) after the value is set.  A NAME that is a
+  # Word: an argument written with no NAME in front (export $v=value; parser item P4), expanded as any word; each field
+  # it gives is NAME or NAME=VALUE (both shells split it, and expand no ~ in it)
   my ($c, $list, $k, $each, $what) = @_; my @l = @$list; my @pairs; push @pairs, [splice @l, 0, 2] while @l;
   my @log;   # NAME or NAME=VALUE as set, for $Proc::ShellSpawn::ONBUILTIN (measurement)
-  ProcSS::each_async(\@pairs, sub { my ($p, $next) = @_; my ($n, $w) = @$p;
-    my $set = sub { my $m = shift;   # the name is known: its value, if one is given, then $each
-      return push(@log, $m), $each->($m), $next->() unless defined $w;
-      # [XCU 2.8.1; export, readonly EXIT STATUS: a readonly name]
-      ProcSS::expand_str($c, $w, sub { my $v = shift; push @log, "$m=$v"; ProcSS::setvar($c, $m, $v) or return; $each->($m); $next->() }) };
-    return $set->($n) unless ref $n;
-    ProcSS::expand_str($c, $n, sub { my $m = shift;   # export $v[=value] (parser item P4): the name known only now
-      Proc::ShellSubset::settable($m) or return unsupported($c, "the name '$m' in 'export'");   # post-0.04:
-        # the old test let every name pass
-        # [XCU 2.15 export, readonly (12.2 G10): '--' known only now: A4]
-      $set->($m) }) },
-    sub { $Proc::ShellSpawn::ONBUILTIN->("x_$what", [$what, @log], {}) if $what && $Proc::ShellSpawn::ONBUILTIN; $k->(0) }) }
+  my $n = 0;   # how many names there were
+  my $set = sub { my ($m, $v) = @_; $n++;   # the value, if there is one, then $each: 1, or 0 after the shell has ended
+    # [XCU 2.8.1; export, readonly EXIT STATUS: a readonly name]
+    if (defined $v) { push @log, "$m=$v"; ProcSS::setvar($c, $m, $v) or return 0 } else { push @log, $m }
+    $each->($m); 1 };
+  ProcSS::each_async(\@pairs, sub { my ($p, $next) = @_; my ($m, $w) = @$p;
+    return ProcSS::expand_list($c, [$m], 'argv', sub {
+      for my $f (@{$_[0]}) { my ($name, $v) = split /=/, $f, 2;
+        # post-0.04: the old test let every name pass.  What is no name that a text may set, an option ('-p', '--'):
+        # outside the subset [XCU 2.15 export, readonly (12.2 G10): '--' known only now: A4]
+        Proc::ShellSubset::settable($name // '') or return unsupported($c, "the name '" . ($name // '') . "' in '$what'");
+        $set->($name, $v) or return }
+      $next->() }) if ref $m;
+    return $set->($m) && $next->() unless defined $w;
+    ProcSS::expand_str($c, $w, sub { $set->($m, shift) and $next->() }) },
+    sub { return unsupported($c, "'$what' without arguments (it lists)") unless $n;   # every word gave nothing
+          $Proc::ShellSpawn::ONBUILTIN->("x_$what", [$what, @log], {}) if $what && $Proc::ShellSpawn::ONBUILTIN; $k->(0) }) }
+sub declare_ctx {   # the context of a declaration: after 'command' (the node's viacmd) the error of a readonly name does not
+  my ($c, $x, $k) = @_; $x->{viacmd} ? { %$c, held => 0, viacmd => $k } : $c }   # end the shell [XCU 2.8.1 note 1]
 # [XCU 2.15 export: the export attribute; =word sets the value]
-sub x_export   { my ($c, $x, $tail, $k) = @_; declare($c, $x->{export}, $k, sub { $c->{sh}{exp}{$_[0]} = 1 }, 'export') }
+sub x_export   { my ($c, $x, $tail, $k) = @_; declare(declare_ctx($c, $x, $k), $x->{export}, $k, sub { $c->{sh}{exp}{$_[0]} = 1 }, 'export') }
 # [XCU 2.15 readonly: the readonly attribute; =word sets the value]
-sub x_readonly { my ($c, $x, $tail, $k) = @_; declare($c, $x->{readonly}, $k, sub { $c->{sh}{ro}{$_[0]} = 1 }, 'readonly') }
+sub x_readonly { my ($c, $x, $tail, $k) = @_; declare(declare_ctx($c, $x, $k), $x->{readonly}, $k, sub { $c->{sh}{ro}{$_[0]} = 1 }, 'readonly') }
 sub x_local {   # [XCU 2.9.1.4 b unspec (local): A5]
   my ($c, $x, $tail, $k) = @_; my $saved = $c->{frame} && $c->{frame}{saved};   # (a dot script's: its function's, if any)
   return ProcSS::fail($c, 2, "local: not in a function") unless $saved;   # A5 (reached only dynamically) [not POSIX: dash]
@@ -169,17 +178,19 @@ sub b_command {   # command; command -v NAME; command [-p] NAME [ARG]... [XCU co
   # only expansions make them: outside the subset at run time (A4), not a program named -n [XCU command (12.2 G10) '--': A4]
   return unsupported($c, "'command " . ($a[0] eq '-p' ? "-p $a[1]" : $a[0]) . "'")
     if $a[0] =~ /^-/ && $a[0] ne '-p' || $a[0] eq '-p' && ($a[1] // '') =~ /^-/;
-  if ($a[0] eq '-p') {   # command -p PROGRAM ... (parser item P4): looked up in a default PATH, run with the PATH it has
-    # [XCU command -p]
-    shift @a; return (ProcSS::cmd_of($a[0]) // [''])->[0] !~ /b_test\z|^\z/ || $c->{sh}{cmd}{$a[0]}
-      ? unsupported($c, "'command -p $a[0]'")
-      : ProcSS::spawn($c, $c->{map}, \@a, $env, $k, $DEFPATH) }
+  # command -p NAME ... (parser item P4): a program is looked up in a default PATH, and run with the PATH it has; a
+  # builtin is the builtin, as without -p (both shells) [XCU command -p]
+  my $path = $a[0] eq '-p' ? do { shift @a; $DEFPATH } : undef;
+  return $k->(0) unless @a;   # command -p alone: nothing, as both shells
+  # export, readonly: declarations, which the parser reads; made by an expansion: outside the subset
+  return unsupported($c, "'command $a[0]'") if $a[0] =~ /^(?:export|readonly|local)\z/;
   return b_late($c, \@a, $env, $k) if $Proc::ShellSubset::REGBI{$a[0]};   # a builtin, not a function: its checks, then it (3A)
   # [XCU command: no function lookup]
-  if (my $e = ProcSS::cmd_of($a[0])) {   # a builtin, not a function; a special builtin's error (sfail) does not end the
-    $c->{viacmd} = $k if $Proc::ShellSpawn::SPECIAL{$a[0]};   # shell [XCU 2.8.1 note 1]
-    return ProcSS::handler($e->[0])->($c, \@a, $env, $k, $e->[1]) }
-  ProcSS::spawn($c, $c->{map}, \@a, $env, $k) }   # [XCU command]
+  my $e = ProcSS::cmd_of($a[0]);
+  if ($e && !($path && $e->[0] =~ /b_test\z/)) {   # a builtin, not a function (after -p, test and [ are the programs); a
+    $c->{viacmd} = $k if $Proc::ShellSpawn::SPECIAL{$a[0]};   # special builtin's error (sfail) does not end the shell
+    return ProcSS::handler($e->[0])->($c, \@a, $env, $k, $e->[1]) }   # [XCU 2.8.1 note 1]
+  ProcSS::spawn($c, $c->{map}, \@a, $env, $k, $path) }   # [XCU command]
 
 sub b_dot {   # . [--] FILE [ARG]... [XCU 2.15 dot]
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;

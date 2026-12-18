@@ -36,6 +36,12 @@ my %tree = (   # the whole expected tree, where acceptance alone would not show 
   q~LS:358~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",["b ",["\"\$","x"],"\n"]]]}]],[[{"argv" => ["cat"],"redir" => [[0,"<<","b \$x\n"]]}]]]~,
   q~LS:361~ => q![[[{"argv" => ["echo","~root","~root",["~",["\$","x"]],[["~","a+b"]],[["~","root"],"/x"],[["~","nosuch"]]]}]],[[{"set" => ["p",["~root:",["~","root"],":",["~","a=b"]]]}]]]!,
   q~LS:364~ => q~[[[{"argv" => ["echo","a\rb","\1\177\f"]}]],[[{"set" => ["x","\e[0m"]}]]]~,
+  q~LS:370~ => q~[[[{"argv" => ["cmd"],"env" => ["x","{a,b}","y","{1..3}"]}]],[[{"case" => "{a,b}","in" => [["{a,b}"],[],["{1..3}"],[]]}]]]~,
+  q~LS:379~ => q~[[[{"argv" => ["echo",[["*","[{a]"]],[["*","[a,]"]],[["*","[,a]"]],[["*","[}]"]],[["*","[a^]"]],[["*","[!{}]"]],[["*","["],"{",["*","a,]"]]]}]]]~,
+  q~LS:380~ => q~[[[{"argv" => ["echo",[["\$((",[" ",["\"\${","x",":-",1]," + 1 "]]],[["\$((",[" ",["\"\${","x","%",5],"1 "]]],[["\$((",[" -",["\"\${","x","+",2]," * (",["\"\${#","x"],") "]]]]}]]]~,
+  q~LS:383~ => q![[[{"export" => ["a",[["\$","b"]],"c",[["~",""],"/q"]],"viacmd" => 1}]],[[{"readonly" => ["r",1],"viacmd" => 1}]]]!,
+  q~LS:388~ => q~[[[{"export" => [[["\$","v"],"=",["\$","y"]],undef,["",["\"\$","v"],"=1"],undef,[["\$","v"],"b=2"],undef,[["\$","v"]],undef,"a",1]}]],[[{"readonly" => [[["\$","v"],"=",["\$","y"]],undef]}]]]~,
+  q~LS:230~ => q![[[{"export" => [[["\$","v"],"=~/q"],undef]}]]]!,
   q~LS:365~ => q~[[[{"set" => ["PS2",""]}]],[[{"argv" => ["cmd"],"env" => ["HOSTTYPE","a","MACHTYPE","b","OSTYPE","c","OPTERR",0,"SHLVL",1]}]],[[{"argv" => ["echo",["",["\"\$","PS4"]],[["\$","BASH_ENV"]]]}]],[[{"set" => ["READLINE_LINE","x"]}]],[[{"export" => ["PS4",undef]}]]]~,
   q~LS:60~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",[["\"\$","HOME"],"-x \"q\"\n"]]]}]],[[{"argv" => ["echo","after"]}]]]~,
   q~LS:61~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<","a \$x\n"]]}]]]~,
@@ -258,22 +264,22 @@ rej -  LS:218  echo {x{a,b}}
 rej -  LS:219  { echo a }
 ok  -  LS:220  echo $(($(echo 6) / 2)) $((${#HOME} > 0)) $((`echo 2` * 3)) $(( $((1+2)) * 2 ))
 ok  -  LS:221  x=4; echo "$(( $(echo $x) * 2 ))"
-rej -  LS:222  echo $(( ${x:-1} ))
+ok  -  LS:222  echo $(( ${x:-1} ))
 rej -  LS:223  echo $(( $(echo 1)++ ))
 ok  -  LS:224  PS1='> '; PS4='+ '; HOSTNAME=h PIPESTATUS=1 BASH=x
 rej -  LS:225  export PS1
 rej -  LS:226  echo "$PS1"
 rej -  LS:227  LINENO=5
 ok  -  LS:228  v=x; export $v="$y" ${v}; export $v
-rej -  LS:229  export $v=$y
-rej -  LS:230  export $v=~/q
+ok  -  LS:229  export $v=$y
+ok  -  LS:230  export $v=~/q
 ok  -  LS:231  exit 1000
 rej -  LS:232  exit 4294967296
 rej -  LS:233  f() { return 1000; }
 ok  -  LS:234  umask 022; umask -S
 ok  -  LS:235  umask -S 077
 ok  -  LS:236  command -p ls /
-rej -  LS:237  command -p cd /
+ok  -  LS:237  command -p cd /
 rej -  LS:238  {a; }
 rej -  LS:239  echo a; }
 ok  -  LS:240  { echo }; }
@@ -375,7 +381,7 @@ ok  -  LS:319  grep ^[\>\<] f; ls [a"]"] [!"x"]* ["$v"x] [$v] c['^']
 ok  -  LS:320  find . | grep /path/to/something[^/]*$; echo a[/]*
 ok  -  LS:321  x=a.b; echo ${x%["."]*} "${x#*[.]}"; read -r -p "${1:-Are you sure? [y/N]} " r; echo ${1:-a?}
 rej -  LS:322  unset foo[$i]
-rej -  LS:323  echo [{a]
+ok  -  LS:323  echo [{a]
 # D7, the parser's pass against POSIX.1-2024: its additions dash 0.5.12 lacks (p24: not checked with dash -n), and the
 # literal forms of what the executor runs
 ok  p24  LS:324  printf '%s|' $'a\tb' $'\x41\101' $'it\'s' $'\cA\c?' "$'x'"
@@ -397,7 +403,7 @@ rej -  LS:339  hash -- -r
 ok  -  LS:340  trap - INT; trap -- 'echo x' INT; trap 0 2; trap ''
 rej -  LS:341  trap --
 ok  -  LS:342  command shift; command . ./f; command eval 'echo x'; command exit 3
-rej -  LS:343  command export a=1
+ok  -  LS:343  command export a=1
 ok  -  LS:344  for i in 1; do (for j in 2; do break 2; done); continue 9; done
 # -p's argument in the same word as other options (corpus snippet SC:Analytics.hs:prop_checkArrayWithoutIndex11; not POSIX, as both)
 ok  -  LS:345  read -rpfoobar r
@@ -428,3 +434,26 @@ ok  -  LS:365  PS2=; HOSTTYPE=a MACHTYPE=b OSTYPE=c OPTERR=0 SHLVL=1 cmd; echo "
 rej -  LS:366  echo $PS2
 rej -  LS:367  export OSTYPE
 rej -  LS:368  echo ~0
+ok  -  LS:369  v=x; echo {${v}} a{${v}}b {1..${v}} x_${v}=\${${v}+set} {1..a} {a..1} {1..} {..} {a..3} {$(echo a,b)} {{a}} {a}} {"a,b"}
+ok  -  LS:370  x={a,b} y={1..3} cmd; case {a,b} in {a,b}) ;; {1..3}) ;; esac
+rej -  LS:371  echo {a}b,c}
+rej -  LS:372  echo a{},b}
+rej -  LS:373  echo {a..c..2}
+rej -  LS:374  export z={a,b}
+rej -  LS:375  echo x >f{1..2}
+rej -  LS:376  echo [{a,b}]
+rej -  LS:377  echo {$(echo a),b}
+rej -  LS:378  echo {a,${v}}
+ok  -  LS:379  echo [{a] [a,] [,a] [}] [a^] [!{}] ["{"a,]
+ok  -  LS:380  echo $(( ${x:-1} + 1 )) $(( ${x%5}1 )) $(( -${x+2} * (${#x}) ))
+rej -  LS:381  echo $(( 1 ${o:-+} 2 ))
+ok  -  LS:382  command -p cd /; command -p eval 'echo x'; command -p read v; command command echo x; command -p; command break; command -p continue 2; f() { command return 3; }
+ok  -  LS:383  command -p export a=$b c=~/q; command readonly r=1
+rej -  LS:384  command -p -v ls
+rej -  LS:385  command local x=1
+rej -  LS:386  command export
+rej -  LS:387  command break 0
+ok  -  LS:388  export $v=$y "$v"=1 ${v}b=2 $v a=1; readonly $v=$y
+rej -  LS:389  export -p
+rej -  LS:390  export 1x=2
+rej -  LS:391  f() { local $v=1; }

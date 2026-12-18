@@ -1152,7 +1152,7 @@ sub bracket_re {   # the members of a bracket expression: classes and ranges kep
 
 sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash) [XCU 2.8.1]
   my ($c, $n, $v) = @_; my $sh = $c->{sh};
-  return do { fail($c, 2, "$n: is read only"); 0 } if $sh->{ro}{$n};
+  return do { sfail($c, 2, "$n: is read only"); 0 } if $sh->{ro}{$n};   # (after 'command': the shell goes on, sfail)
   %{$sh->{hash}} = () if $n eq 'PATH' && $sh->{hash};   # every assignment to PATH clears the remembered paths, as dash (H) [XCU hash; 2.9.1.4 1.e.i]
   $sh->{exp}{$n} = 1 if $sh->{opt}{a}; $sh->{vars}{$n} = $v; 1 }   # [XCU set -a]
 
