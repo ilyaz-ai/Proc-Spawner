@@ -633,10 +633,12 @@ and how to go on: doc/large-subset/large-subset-review.md.
         PS2=, BASH_ENV, a '{' with ${NAME} after it.
     Sorted, 2026-12-18, by whether anything supports the refusal:
     - Nothing does, in the shells or in ShellSpawn: (a), (b), (e),
-      (f), (i), (j), (k), (l), (n), (q), (s). For (b), (f), (j) and
-      (l) POSIX says what to do, and both shells do it. The comment in
-      the code at (f), "expansions of the delimiter: unspec", is
-      wrong: XCU 2.7.4 says "The delimiter shall be the word itself".
+      (f), (i), (j), (k), (l), (n), (q), (s). For (b), (f) and (l)
+      POSIX says what to do, and both shells do it; for (a) and (j)
+      POSIX leaves the result open (XCU break; 2.6.1: no portable
+      login name), and both shells do the same. The comment in the
+      code at (f), "expansions of the delimiter: unspec", is wrong:
+      XCU 2.7.4 says "The delimiter shall be the word itself".
     - The refusal is wider than what supports it: (d) the shells
       differ only where a whole {...,...} stands inside the brackets,
       which bash expands first; (g) POSIX leaves undefined only a
