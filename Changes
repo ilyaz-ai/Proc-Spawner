@@ -1111,6 +1111,13 @@ post-0.16
         open).  The refusal of a '{' with a ${NAME} after it, or with
         a '..' that makes no sequence, is now a known issue too (X148,
         open): the documents say since 0.03 that such a '{' is taken.
+        The 19 kinds sorted (TODO.md, A33): nothing supports 11 of
+        the refusals; 4 are wider than what supports them; 2 rest on
+        something of ShellSpawn's own; 1 is not written and rare; 1
+        fails alike in both shells.  The comment "expansions of the
+        delimiter: unspec" at the refusal of a here-document delimiter
+        with a '$' is wrong (XCU 2.7.4: "The delimiter shall be the
+        word itself"); 16 corpus samples have that refusal first.
         What switching bash's POSIX mode off changes inside the
         subset (unset POSIXLY_CORRECT before the text): of 507 texts
         that the parser takes (the battery of POSIX texts and the tests'

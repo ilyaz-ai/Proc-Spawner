@@ -631,16 +631,42 @@ and how to go on: doc/large-subset/large-subset-review.md.
         the assignment differs: bash sets them, dash does not); every
         use of READLINE_LINE; and the three of A32 (g), (h), (i):
         PS2=, BASH_ENV, a '{' with ${NAME} after it.
-    For some of these the reason may be ShellSpawn's and not the
-    shells' (h, m: what a builtin inside Perl cannot do or does not
-    do); the code then ought to say so. set -x and trap without
-    operands do differ, in how a word with a blank or a quote is
-    printed. Not looked at: the refusals that the hand-written tests
-    have no text for. The scripts and their outputs are not in the
-    distribution. Act: say which of (a) to (s) the parser is to take;
-    each one taken changes the parse results. Found the other way
-    round, a text taken though the shells differ: known issue X147
-    (OPTIND).
+    Sorted, 2026-12-18, by whether anything supports the refusal:
+    - Nothing does, in the shells or in ShellSpawn: (a), (b), (e),
+      (f), (i), (j), (k), (l), (n), (q), (s). For (b), (f), (j) and
+      (l) POSIX says what to do, and both shells do it. The comment in
+      the code at (f), "expansions of the delimiter: unspec", is
+      wrong: XCU 2.7.4 says "The delimiter shall be the word itself".
+    - The refusal is wider than what supports it: (d) the shells
+      differ only where a whole {...,...} stands inside the brackets,
+      which bash expands first; (g) POSIX leaves undefined only a
+      here-document in backquotes whose body holds a backquote (XCU
+      2.6.3); (m) an empty CDPATH, and unset CDPATH, need nothing, and
+      another value needs a search that ShellSpawn's cd does not have;
+      (r) the shells differ only when the word is no number, which is
+      known when the command runs.
+    - Something of ShellSpawn's own supports it: (h) a shell's ulimit
+      limits the shell itself and so its children; inside Perl that
+      would limit the calling program for the rest of its life (for
+      the children alone, Proc::Spawner's rlimit would do it); (o)
+      alias and unalias are done when the text is parsed, as the
+      code's comment says, and a function named as a special builtin
+      is refused by both shells.
+    - Not written, and rare: (c). The same failure in both shells, so
+      nothing to gain: (p).
+    How many of the 45,501 corpus samples have one of these as their
+    first refusal (by message, so with other forms of the same
+    message): unquoted '{' 67; here-document delimiter with an
+    expansion 16; bad arithmetic expression 14; unsupported exit
+    status 9; '>&' takes one digit 6; hash 5; ulimit 4; ~ 3; outside a
+    loop 3; command 1.
+    set -x and trap without operands do differ between the shells, in
+    how a word with a blank or a quote is printed. Not looked at: the
+    refusals that the hand-written tests have no text for. The scripts
+    and their outputs are not in the distribution. Act: say which
+    refusals go; each one that goes changes the parse results. Found
+    the other way round, a text taken though the shells differ: known
+    issue X147 (OPTIND).
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
