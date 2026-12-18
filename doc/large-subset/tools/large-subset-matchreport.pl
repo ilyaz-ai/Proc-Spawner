@@ -401,7 +401,7 @@ if ($OUT) { open my $o, '>:utf8', $OUT or die; print $o <<'H', map "$_\n", @rows
 # every environment where ShellSpawn is not as both shells, whatever other rule applies (applies in every one, in some, does
 # not apply: such calls but none answers otherwise, or no such call; - where there is nothing to check); with -posix, what
 # POSIX.1-2024 says of the matter of each rule found, in the rules' order (says, and which of ShellSpawn, dash and bash do it;
-# open: POSIX does not choose between what dash does and what bash does; no matter of POSIX; the sentences are in
+# open: POSIX does not choose between what the three do, nearly always between dash's way and bash's; no matter of POSIX; the sentences are in
 # large-subset-match-posix.tsv, by rule: awk -F'\t' '$12 ~ /says/' gives the snippets where POSIX says what to do).  Messages count
 # nowhere (post-0.11: also not on standard output or in files; large-subset-match-raw.md has the former comparison).
 H

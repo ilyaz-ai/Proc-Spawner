@@ -4,9 +4,10 @@
 # the rule's text; "none": a snippet with no rule); VERDICT; POSIX (the sentence, read in the standard, and what dash, bash
 # and ShellSpawn do where the rule does not say it).  The first line that fits a snippet and a rule gives the verdict; a
 # rule that no line fits: "not read".  The verdicts: "says; WHO does it, WHO does not": POSIX says what to do; "open":
-# POSIX does not choose between what dash does and what bash does (unspecified, implementation-defined, a form that its
-# synopsis has not, or a bound that both meet); "no matter of POSIX": chance, the runner, the wording of messages.
-NB:9614	A4: outside the subset	says; none of the three does it (dash and bash do the same)	command with an option it has not (-n, from a program's answer): XCU command, EXIT STATUS: "127 An error occurred in the command utility or the utility specified by command_name could not be found."; dash and bash: status 2; ShellSpawn refuses the form, status 248
+# POSIX does not choose between what the three do, nearly always between what dash does and what bash does (unspecified,
+# implementation-defined, a form that its synopsis has not, a bound that all meet, or, for $0, a value that each has by
+# the name it was started under); "no matter of POSIX": chance, the runner, the wording of messages.
+NB:9614	A4: outside the subset	says; none of the three does it (dash and bash do the same)	command with an option it has not (-n, from the output of a command substitution): XCU command, EXIT STATUS: "127 An error occurred in the command utility or the utility specified by command_name could not be found."; a reading: an option that the utility has not is such an error (for alias, exec, eval, printf, whose error status POSIX gives as ">0" or not at all, the like case is open); dash and bash: status 2; ShellSpawn refuses the form, status 248
 text:\bread -rd\b	A4: outside the subset	open	read -d with a delimiter of more than one byte: XCU read, OPTIONS: "Otherwise, the behavior is unspecified."; ShellSpawn refuses the form
 text:\beval\b	A4: outside the subset	open	eval with a first word that starts with - (a program's answer): XCU eval: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash takes the word as the command, bash as an option, ShellSpawn refuses the text
 *	A4: set without arguments	says; dash and bash do it, ShellSpawn does not	XCU set: "If no options or arguments are specified, set shall write the names and values of all shell variables in the collation sequence of the current locale."; ShellSpawn refuses the form (README.md, "POSIX conformance")
@@ -16,8 +17,8 @@ text:\beval\b	A4: outside the subset	open	eval with a first word that starts wit
 *	B2: 	open	XCU 2.9.1.4: history, bind, help, logout are names of its table, "the results are unspecified"; XCU fc: of the User Portability Utilities option, for "commands previously entered to an interactive sh"; compopt: XCU 1.7, "Whether any additional utility is considered an intrinsic utility is implementation-defined."; set -o history: an option that POSIX has not
 *	D7 (POSIX.1-2024 first) and A5: $	says; ShellSpawn and bash do it, dash does not	the rule has the sentence; time: open (A5)
 *	D7 (POSIX.1-2024 first): $'...'	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
-*	D7 (POSIX.1-2024 first): ${parameter%%word}	says; ShellSpawn and dash do it, bash does not	the rule has the sentence; here the parameter is null, where dash expands the word
-*	D7 (POSIX.1-2024 first): . of a directory	says; ShellSpawn does it, dash and bash do not (the two differ)	the rule has the sentence
+*	D7 (POSIX.1-2024 first): ${parameter%%word}	says; ShellSpawn does it, bash does not, dash only where the parameter is null (where it is unset the two do the same)	the rule has the sentence; in the snippet's runs the parameter is unset (the base runs: neither shell expands the word) or null (three setups: dash expands it, bash does not)
+*	D7 (POSIX.1-2024 first): . of a directory	says; ShellSpawn does it, dash and bash do not (the two differ)	the rule has the sentence; a reading: a directory is no readable file
 *	D7 (POSIX.1-2024 first): ;&	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
 *	D7 (POSIX.1-2024 first): a descriptor number of two digits	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
 *	D7 (POSIX.1-2024 first): a word that starts with %	says; ShellSpawn and dash do it, bash does not	the rule has the sentence; bash's %1 is a short form of fg %1, no utility's name (XCU 1.7 lets a shell make further utilities intrinsic)
@@ -29,7 +30,7 @@ text:\beval\b	A4: outside the subset	open	eval with a first word that starts wit
 *	D7 (POSIX.1-2024 first): read with a word that is no name	says; ShellSpawn and dash do it, bash does not	the rule has the sentence
 *	D7 (POSIX.1-2024 first): ~ with HOME empty	says; ShellSpawn and bash do it, dash does not	the rule has the sentence
 *	G16: 	open	XCU 2.6.1: "If HOME is unset, the results are unspecified."
-*	Q2 	open	printf -v: XCU printf: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash has no -v; bash has it, and in these snippets it lacks the variable's name or the format: both end with status 2; ShellSpawn, as the program: -v is the format
+*	Q2 	open	printf -v: XCU printf: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash has no -v; bash has it, and in these snippets it lacks the variable's name or the format: printf's status is 2 in both; ShellSpawn, as the program: -v is the format
 *	R2 	open	both steps are open: G16, and the status of a redirection that fails (A5)
 *	R3 	open	the rule has the sentence
 *	$0: 	open	XCU sh: "special parameter 0 shall be set to the value of the first argument passed to sh from its parent"; each of the three does so, with its own name
