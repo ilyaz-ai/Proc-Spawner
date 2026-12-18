@@ -963,8 +963,8 @@ post-0.16
         eval).  The configure of coreutils 9.12 (107,499 lines),
         unedited: refused at line 26 without the option; with it a tree
         with 35 nodes, parsed in 6 s (1 s to the refusal without it).
-        Not run: either script to its end with the option (TODO.md,
-        part B).
+        (Either script run to its end with the option: the last item
+        of post-0.16.)
         Tests: t/defer.t, new (68: the trees; each refusal that is read
         past; the rest of a text; what is refused as a whole; the runs;
         the variable); with t/pod.t, t/parsers.t, t/posix-large.t,
@@ -975,6 +975,47 @@ post-0.16
         option the modules do what they did; the corpus runs were not
         made again).  After the merge, make test of the committed tree:
         28 files, 1,029 tests, pass.
+      - The option defer on the two scripts, run to their end
+        (2026-12-17; as an ordinary user; the shells that the scripts
+        start are the system's).  Perl's Configure (blead f4c2a346) with
+        the 8 lines edited that have $@ where it is not split, by
+        ShellSpawn with PROC_SHELLSPAWN_DEFER=1: status 0, 56 s (by
+        dash: 39 s); every file of the tree as after the run by dash,
+        but Configure (the edits) and the configuration time (config.sh
+        2 lines, config.h 1); the output, 957 lines, the same; no
+        message; none of the 3 nodes left (lines 103, 195, 196) reached.
+        The configure of coreutils 9.12, started as bash is once dash
+        has had it run again (CONFIG_SHELL=/bin/bash _as_can_reexec=no,
+        as on 2026-12-10), with 11 lines edited (59 then): status 0,
+        86 s (the run by /bin/sh: 66 s); every file that it makes as in
+        that run, but the trees' names; config.log lacks 1,160 lines
+        (1,158 of the cache variables' listing, 2 of the run of the
+        getopt probe's program, as on 2026-12-10); the output the same
+        but the timestamp; the same 6 lines of warnings.
+        The 11 lines were found one run after another, each run stopping
+        at the next refused command that it reached: PS2= (line 53);
+        BASH_ENV in the text for eval of the loop that unsets inherited
+        variables; the '{' of eval NAME_${v}=\${${v}+set} (4109, with
+        4111 beside it) and of eval test \${NAME_${v}+y} (6737, then
+        14406); the GNU getopt probe, which reads and sets
+        POSIXLY_CORRECT (one stop, at 24894; edited with it 24899,
+        24900, 25121, and 25106 for the run of its program).  Of the 35
+        nodes of the unedited script: 10 are reached in the main shell
+        (the lines named; 25121 has two); 4 only in a subshell, where
+        the stop gives the empty output that the script reads as "no"
+        (set -o, line 29; set, lines 5183, 5199, 5200); 21 are not
+        reached (the zsh alias, set -o posix, BASH_ENV and $- in the
+        two blocks that run configure again, >&$4, $@ joined, the other
+        branch of the getopt probe, five more '{', $RANDOM).
+        dash 0.5.12 and bash 5.2.21 compared on $@ where it is not
+        split, 539 cases (7 values of IFS, 7 lists of parameters, 11
+        forms): in a setting's value, also of export and inside a
+        ${...} there, and in a here-document, the two give the same
+        whenever IFS begins with a space or is unset, or there are
+        fewer than two parameters; with two or more and another IFS
+        they differ in every case.  In a redirection's target they
+        differ with the default IFS too.  TODO.md, A32: what this
+        leaves to decide, and the branch defer-at-run.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

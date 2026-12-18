@@ -513,34 +513,44 @@ and how to go on: doc/large-subset/large-subset-review.md.
     (e) a trap's action written in the text is not looked into: its
         refused commands are met when the action runs.
     What the option does not help with: a refused command that every
-    run reaches.  In Perl's Configure that is 8 of the 11 lines that
-    had to be edited (all of them $@ where it is not split, while IFS
-    is the default, so that dash and bash do the same there); in the
-    configure of coreutils 9.12, by the text (not run): PS2=, the '{'
-    of eval NAME_${v}=\${${v}+set}, POSIXLY_CORRECT read and set,
-    $(( $* )) in a function made by eval.
-    Act: confirm or change (a) to (e); and say whether a refusal that
-    depends on what holds when the command runs ($@ not split: only
-    where IFS does not start with a space and there are two or more
-    parameters) is to become a check made then, case by case, so that
-    such scripts run unedited.
+    run reaches.  Both scripts were run to their end with it
+    (2026-12-17; Changes).  Perl's Configure then needs 8 of the 11
+    lines edited: all of them $@ where it is not split, while IFS is
+    the default.  The configure of coreutils 9.12 needs 11 lines (59
+    before): PS2=; BASH_ENV read through eval; four '{' before a
+    ${...} in a word for eval; the GNU getopt probe's POSIXLY_CORRECT
+    (5 lines).
+    Act: confirm or change (a) to (e).  And decide, one by one, what
+    such scripts still stop at:
+    (f) $@ where it is not split.  In a setting's value and in a
+        here-document dash and bash give the same unless there are two
+        or more parameters and IFS does not begin with a space
+        (measured: Changes).  A check made when the command runs, with
+        the option only, is written but not finished, on the branch
+        defer-at-run (one commit on main's 0ea7664): the parser leaves
+        the Part ['$@', LINE], and the executor stops there (A4) only
+        in the case where the shells differ.  Tried there: 637 cases
+        against dash and bash (the same wherever the two agree, a stop
+        wherever they differ), and Perl's Configure with no edit:
+        status 0, every file as by dash but the configuration time.
+        Missing there: t/defer.t (two of its tests expect the refusal
+        that this replaces; none tests the new Part), the POD, the
+        spec, Changes, the comparisons with the parsers before.  Wanted:
+        finish it and merge; not wanted: the branch is to be deleted.
+    (g) PS2=: the parser lets a text set PS1 and PS4, not PS2.
+    (h) '{' before ${NAME} where no ',' and no '..' stands up to its
+        '}', as in eval x_${v}=\${${v}+set}: bash expands no brace
+        there; the parser refuses, since its check of a '{' looks
+        through no ${ (known issue X123).
+    (i) ${BASH_ENV+y}: a name that bash reads when it starts and never
+        sets; the parser refuses every name BASH_...
+    (j) POSIXLY_CORRECT, which bash ties to set -o posix: no proposal;
+        the edit stays.
+    (g) to (i) would change what the parser takes without the option
+    too, so the parse results.
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
-
-<a id="my-b-the-option-defer-the-two"></a>
-
-```text
- - The option defer (post-0.16; A32): the two configure scripts run to
-   their end with it, not done.  Perl's Configure with only the 8 edits
-   of the lines that every run reaches ($@ where it is not split), and
-   the configure of coreutils 9.12 with only the edits that its runs
-   reach, each by ShellSpawn with PROC_SHELLSPAWN_DEFER=1, compared
-   with the run by dash (or bash) as on 2026-12-10: which of the nodes
-   (6 and 35) a run reaches, and whether what the scripts write is the
-   same.  Known so far: Perl's Configure, unedited, passes the nodes of
-   lines 103, 195 and 196 and stops at line 5087.
-```
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>
 
