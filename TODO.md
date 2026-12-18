@@ -457,7 +457,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-a30"></a>
 
 ```text
-30. Bugs of others found 2026-12-10 and 2026-12-16, none reported
+30. Bugs of others found 2026-12-10, 2026-12-16 and 2026-12-17, none reported
     (pspawn-known-issues.md): X137, coreutils' printf ends with status 0
     at \c after an operand that was no number (still in its development
     version, by the source); X138, the GNU C library's printf(3) writes
@@ -467,9 +467,15 @@ and how to go on: doc/large-subset/large-subset-review.md.
     two of bash 5.2.21 in
     X139's row (a non-matching list with an equivalence class,
     [![=b=]], matches nothing; a member before [=]=] is lost), whose
-    development version was not looked at.  Act: report them (to
-    bug-coreutils, the library's Bugzilla, procps-ng, bug-bash), or ask
-    for the reports to be written.
+    development version was not looked at; and one of dash 0.5.12 and
+    bash 5.2.21 alike, a possible one: command with an option that it
+    has not (command -n true) ends with status 2, where POSIX.1-2024
+    has 127 (XCU command, EXIT STATUS; the sources of both development
+    versions have the same, neither was run:
+    doc/large-subset/large-subset-environment.md, section 11, "Found").
+    Act: report them (to bug-coreutils, the library's Bugzilla,
+    procps-ng, bug-bash, the dash list), or ask for the reports to be
+    written.
 ```
 
 <a id="my-a31"></a>
@@ -678,18 +684,31 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-the-snippets-with-a5-alone"></a>
 
 ```text
- - The snippets with A5 alone (decided 2026-12-16, D11: A5 is a
-   historical placeholder; each case first on its own details).  Done,
-   2026-12-17, for the 1,259 corpus snippets where ShellSpawn is as dash
-   and not as bash: the record (large-subset-match.tsv) names the kind
-   of the difference between dash and bash and what POSIX.1-2024 says
-   of it (doc/large-subset/large-subset-environment.md, section 11,
-   "A5 by kind": 3 kinds where POSIX says to do what dash does, D7;
-   20 that POSIX leaves open, the widest a redirection that fails,
-   status 2 in dash and 1 in bash).  To do: for each open kind, whether
-   ShellSpawn stays as dash (the preference for dash is a weak one,
-   D10); and the 432 as bash, the 101 as neither and the mixed ones,
-   in the same way.
+ - The corpus snippets where the three are not alike, against POSIX
+   (decided 2026-12-16, D11: A5 is a historical placeholder; each case
+   first on its own details).  Done, 2026-12-17 and 2026-12-18, for
+   every one of the 1,907 snippets where ShellSpawn is not as both
+   shells: the record (large-subset-match.tsv) names, beside A5, the
+   kind of the difference between dash and bash, and its last column
+   has what POSIX.1-2024 says of each ruling's matter: says, and which
+   of ShellSpawn, dash and bash do it; open; no matter of POSIX
+   (doc/large-subset/large-subset-environment.md, section 11: "A5 by
+   kind", "What POSIX.1-2024 says, snippet by snippet", "Where POSIX
+   says what to do").  POSIX says what to do in 152 snippets, and
+   ShellSpawn does it in 147.  To decide:
+   (a) for each kind that POSIX leaves open, whether ShellSpawn stays
+   as dash (the preference for dash is a weak one, D10); the widest: a
+   redirection that fails, status 2 in dash and 1 in bash;
+   (b) the 5 snippets where POSIX says what to do and ShellSpawn does
+   not: set without arguments (3; dash and bash list the variables,
+   ShellSpawn stops the text, ruling A4); command with an option that
+   it has not (1; POSIX: status 127; dash and bash: 2, the two do the
+   same; ShellSpawn stops the text, A4); $! of a job that starts no
+   process (1; X2, item A5 above);
+   (c) the reading behind "%1 as a command is not found" (11 snippets,
+   D7): XCU 1.7 lets a shell have further utilities of its own, and
+   bash's %1, which does fg %1, was read as no utility's name; read as
+   one, the 11 are open.
 ```
 
 <a id="my-b-x136-printf-inside-perl"></a>

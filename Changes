@@ -1016,6 +1016,72 @@ post-0.16
         they differ in every case.  In a redirection's target they
         differ with the default IFS too.  TODO.md, A32: what this
         leaves to decide, and the branch defer-at-run.
+      - Every corpus snippet where ShellSpawn, dash and bash are not
+        alike is marked with what POSIX.1-2024 says of it (TODO.md,
+        part B), from the stored runs of 2026-12-07 (no shell run).
+        large-subset-match.tsv has one more column, the 12th: for each
+        rule found in a snippet, a verdict on the rule's matter: POSIX
+        says what to do (with which of ShellSpawn, dash and bash do it,
+        and, where neither shell does, whether the two do the same as
+        each other); POSIX leaves it open; or it is no matter of POSIX.
+        The verdicts are read from a new list kept by hand,
+        large-subset-match-posix.tsv (by rule; by snippet where a rule
+        covers several matters; each with the standard's sentence,
+        read in the standard), by large-subset-matchreport.pl -posix,
+        which corpus-match (doc/corpus.mk), large-subset-rereport.sh
+        and parts/central.mk pass.  Of the 1,907 snippets, 152 have a
+        matter where POSIX says what to do (16 matters), and ShellSpawn
+        does it in 147: as bash and not dash in 95, as dash and not
+        bash in 36, where neither shell does in 16 (cd "", 13: dash
+        and bash do the same as each other; . of a directory, 3: the
+        two differ).  In 5 it does not: set without arguments (3) and
+        command with an option that it has not (1) stop the text as
+        outside the subset (A4); $! is empty after a job that starts
+        no process (1; X2).  1,797 snippets have a matter that POSIX
+        leaves open, 50 one that is no matter of POSIX (chance 49, the
+        runner 1); a snippet may count under more than one.  The 13
+        snippets that timed out have no verdict.  The modules are as
+        they were.
+        Found: command with an option that it has not ends with status
+        2 in dash 0.5.12 and in bash 5.2.21, where POSIX has 127 (XCU
+        command, EXIT STATUS): a possible bug of each; the sources of
+        their development versions have the same (TODO.md, A30).
+        large-subset-environment.md, section 11: the table of the
+        rulings has a column with what POSIX says of each ruling's
+        matter; new: "What POSIX.1-2024 says, snippet by snippet" (the
+        verdicts and their counts) and "Where POSIX says what to do"
+        (the 16 matters, each with what dash does, what bash does,
+        whether the two do the same, the standard's sentence and what
+        ShellSpawn does; each run again in the three shells).
+        README.md, the part on the 1,907 snippets: a paragraph with
+        these counts.  doc/large-subset/README.md, doc/test-pools.md:
+        the new list.  A name of the standard in angle brackets
+        (<slash>, <left-square-bracket>) stood raw in four places of
+        two documents, where a Markdown renderer drops it as an unknown
+        tag: written with &lt; now (section 11's table "A5 by kind";
+        pspawn-known-issues.md, X139 and X145).
+        Checked: the record made by the tool as committed, as an
+        ordinary user, outputs apart, then copied and stamped: its
+        first 11 columns are those of the record before; every rule
+        has a verdict ("not read" nowhere); the same record and report
+        from -save and -load.  The tool before the option, run beside
+        it on the same stored runs, writes the record as it was, byte
+        for byte; the new tool's report differs from its report only
+        by the new table, and the tool's three other records, the two
+        reports of step 3 and the report with messages compared are
+        the same.  Every quotation of the list and of section 11
+        searched in the standard's pages (pubs.opengroup.org,
+        2026-12-18): all found.  t/reports.t: 7 new tests (the option
+        on a small record; the form of the list's lines); t/records.t
+        and t/docs-sync.t pass.  make docs-check named seven parts for
+        the changed record and tool: section 11 and the README's part
+        are brought in line; the other five show nothing of the new
+        column, and what they draw on is the same (the record's first
+        11 columns, the reports named above): marked in line.
+        Not done: whether ShellSpawn stays as dash in each kind that
+        POSIX leaves open, and what to do with the 5 (TODO.md, part
+        B); the possible bug is not reported; nothing run under Wine
+        (no code of the modules changed).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
