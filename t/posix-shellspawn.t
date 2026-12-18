@@ -249,4 +249,36 @@ is_sh(q{f() { (return 4); echo "in $?"; }; f; g() { echo a | return 3; echo "pip
 # X145. XCU cd 8.c: "replacing three or more leading <slash> characters with a single <slash>": exactly two stay
 is_sh(q{cd //; pwd; echo "$PWD"; cd tmp; pwd; cd ..; pwd; cd ///tmp; pwd; cd //tmp/..; pwd; cd //./tmp; pwd; cd -P //; pwd}, "//\n//\n//tmp\n//\n/tmp\n//\n//tmp\n/\n|0", 'X145 (cd with two slashes in front)');
 
+# Decided 2026-12-18 (D12): what dash 0.5.12 and bash --posix 5.2.21 run alike is run so (these forms were refused).
+# The expected outputs are those of both shells.
+# break and continue with no loop around them, or with one only around the call of the function they are in, do nothing,
+# status 0 (XCU break: "If there is no enclosing loop, the behavior is unspecified"); from the text of eval, of a dot
+# script and of a trap's action they reach the loop that is being run
+is_sh(q{break; echo "a $?"; false; continue 2; echo "b $?"; (break; echo c); echo x | break; echo "d $?"}, "a 0\nb 0\nc\nd 0\n|0", 'D12 (break, continue: no loop)');
+is_sh(q{f() { break; echo "f $?"; }; g() { b=continue; $b; echo "g $?"; }; for i in 1 2; do f; g; eval break; echo no; done; echo end}, "f 0\ng 0\nend\n|0",
+      'D12, X150 (break in a function that a loop calls: nothing; in the text of eval: the loop ends)');
+is_sh(q{for i in 1 2; do echo x | break; break | cat; echo "i=$i"; done; for i in 1 2; do x=$(break; echo no); echo "[$x]"; done}, "i=1\ni=2\n[]\n[]\n|0",
+      "D12 (break in a pipeline's element, in a command substitution: it ends that shell)");
+SKIP: { skip 'signals', 1 if $WIN;
+  is_sh(q{trap "break" USR1; for i in 1 2 3; do kill -USR1 $$; echo no; done; echo "end $?"; trap "continue" USR1; for i in 1 2; do kill -USR1 $$; echo no; done; echo end2},
+        "end 0\nend2\n|0", "D12 (break and continue in a trap's action act on the loop that the action interrupted)") }
+is_sh(q{echo break > f; for i in 1 2; do . ./f; echo no; done; echo end; alias x=echo; echo "alias $?"}, "end\nalias 0\n|0", 'D12 (break in a dot script; then no longer in its text)');
+# exec with no operands: XCU exec: "If exec is specified with no operands, ... exit status 0"; redirections and the settings before it stay
+is_sh(q{exec; echo "a $?"; false; exec; echo "b $?"; x=1 exec; echo "c $x $?"; y=2 exec 3>&1; echo "d $y" >&3; (exec); echo "e $?"}, "a 0\nb 0\nc 1 0\nd 2\ne 0\n|0", 'D12 (exec alone)');
+# exit and return: decimal, leading zeros and a '+' allowed
+is_sh(q{(exit 07); echo $?; (exit 010); echo $?; (exit +7); echo $?; (exit 0256); echo $?; f() { return 010; }; f; echo $?; f() { return +07; }; f; echo $?; exit 00000000000000000000000000009},
+      "7\n10\n7\n0\n10\n7\n|9", 'D12 (exit, return: zeros in front, a +)');
+# XCU 2.7.4: "The delimiter shall be the word itself": a '$' in it is no expansion
+is_sh(qq{x=E; cat <<\$x\nb \$x\nE\n\$x\ncat <<"\${x}"\nc \$x\n\${x}\ncat <<a\$\nd\na\$\n}, "b E\nE\nc \$x\nd\n|0", 'D12 (a $ in the delimiter of a here-document)');
+# XCU 2.6.1: a tilde-prefix with a quoted character is no tilde-prefix; a login name that is not portable, or that no user
+# has: unspecified, the word stays as written in both shells
+is_sh(q{u=root; echo ~"root" ~\root ~$u ~a+b ~nosuchuser/x ~~ ~a@b; p=~"root":~nosuchuser:~a=b; echo "$p"}, "~root ~root ~root ~a+b ~nosuchuser/x ~~ ~a\@b\n~root:~nosuchuser:~a=b\n|0", 'D12 (~ before a quote, an expansion, a name that no user has)');
+# a control character is a character of a word as any other
+is_sh("x=a\rb\001; echo \${#x}; case \$x in a?b?) echo match;; esac; y=\177\014\013; echo \${#y}", "4\nmatch\n3\n|0", 'D12 (control characters outside quotes)');
+# PS4 is '+ ' in both shells; a text may set PS2, HOSTTYPE, MACHTYPE, OSTYPE, OPTERR, SHLVL; BASH_ENV and READLINE_LINE are ordinary variables
+{ local $ENV{PS4}; delete $ENV{PS4};
+  is_sh(q{echo "[$PS4]"; unset PS4; echo "[${PS4-unset}]"; PS2=a HOSTTYPE=b; PS2=c; MACHTYPE=d OSTYPE=e OPTERR=0 SHLVL=9; BASH_ENV=f READLINE_LINE=g; echo "$BASH_ENV$READLINE_LINE"},
+        "[+ ]\n[unset]\nfg\n|0", 'D12 (PS4; the names a text may set)');
+  is_sh(q{echo "[$PS4]"}, "[zz]\n|0", 'D12 (PS4 from the environment)', env => { PS4 => 'zz' }) }
+
 done_testing;

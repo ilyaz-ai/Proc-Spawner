@@ -43,7 +43,9 @@ for (['x=$MACHTYPE; : ${BASH_VERSION+y}', [["shell-set variable 'MACHTYPE'", 1],
      ['echo $(( $* + 1 )) $(( ${x:-1} )); echo $(( x++ )) $(( 1 + ))', [['bad arithmetic expression', 1], ['bad arithmetic expression', 1]]],
      ['x=${1:=a}' . "\ncat <<E\n" . '`echo \"a\"`' . "\nE", [["assignment to '\$1'", 1], ['\\" in backquotes here (dash and bash differ)', 3]]],
      ['a+=b c; <f; let x=1; shopt -s y', [["'a+='", 1], ['an input redirection without a command (bash: $(<file) reads the file)', 1], ["builtin 'let'", 1], ["builtin 'shopt'", 1]]],
-     ['exec; exec -a x y; break; while :; do continue 0; done', [["'exec' without a command", 1], ["unsupported 'exec' form", 1], ["'break' outside a loop", 1], ["unsupported 'continue' form", 1]]],
+     ['exec -a x y; break 0; while :; do continue 0; done', [["unsupported 'exec' form", 1], ["unsupported 'break' form", 1], ["unsupported 'continue' form", 1]]],
+     ['echo ~+; x=~0; echo ~root:x', [["'~+' (bash: a directory that it keeps; dash: a login name)", 1], ["'~0' (bash: a directory that it keeps; dash: a login name)", 1],
+        ["'~NAME:' in an argument (bash ends the login name at the ':', dash at a '/')", 1]]],
      ['read -n 1 x; read -d; read; read a.b; read -d ab x', [["unsupported 'read' option", 1], ["'read -d' without its argument", 1], ["'read' without a variable name", 1],
         ["unsupported 'read' argument", 1], ["'read -d' with a delimiter of more than one byte", 1]]],
      ['export -p; export $a=~; readonly; local x=1; f() { local x; }; x=1 export y', [["unsupported 'export' argument", 1], ["unsupported 'export' value (not an assignment: split, no ~)", 1],
@@ -51,7 +53,7 @@ for (['x=$MACHTYPE; : ${BASH_VERSION+y}', [["shell-set variable 'MACHTYPE'", 1],
      ['cd -x; x=1 cd /', [['unsupported cd form', 1], ['unsupported cd form', 1]]],
      ['set; set -o posix; (set -x); trap; kill -SIGINT 1; alias "!x=y"; exit -1; wait %1', [["'set' without arguments (it lists)", 1], ["unsupported 'set -o' form", 1],
         ["unsupported 'set' option '-x'", 1], ["'trap' without operands (it lists)", 1], ["a 'SIG' signal name for 'kill' (both shells refuse it)", 1], ["unsupported 'alias' argument", 1],
-        ['unsupported exit status', 1], ["unsupported 'wait' argument", 1]]],
+        ["exit status '-1' (dash and bash differ from 2^31 on, and for a '-')", 1], ["unsupported 'wait' argument", 1]]],
      ['set() { :; }; echo ok', [["function named 'set'", 1]]]) {
   my ($s, $want) = @$_; my $p = plain($s);
   is_deeply nodes(defer($s)), $want, "read past: $s";
@@ -78,7 +80,7 @@ for (["echo a; if x; then [[ a ]]; fi; echo c", [[[{ argv => ['echo', 'a'] }]], 
 
 # 4. what is refused as a whole with the option too: what is known of the whole string only
 for (["echo a\0", 'NUL character'], ['-x', 'starts with - or +: sh would read it as options'],
-     ["echo a; cat <<\$x\nb\n\$x", 'here-document delimiter with an expansion'],
+     ["echo a; cat <<\$(x)\nb\n\$(x)", "here-document delimiter with '\$(', an open '\${' or a '\$' before a quote (dash and bash read it differently)"],
      ['f() { local a=1; }; unset a', "unset of 'a', which a function makes local"],
      ['echo a; exec 3<>/dev/tcp/h/80', '/dev/tcp or /dev/udp (bash opens a socket)']) {
   my ($s, $want) = @$_; my $t = defer($s);

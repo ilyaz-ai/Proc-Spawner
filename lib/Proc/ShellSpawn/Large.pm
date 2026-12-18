@@ -75,10 +75,11 @@ sub call {   # NAME ARGS...: the body in this shell, with its own positional par
   my $saved = \%saved; my $intext = $sh->{intext};   # (a return from eval or trap text inside: no longer in that text)
   # [XCU 2.9.5: $1... restored; 2.9.1.2 unspec (settings kept?): A5]
   my $ret = sub { my $st = shift; restore($sh, $saved); $sh->{args} = $old; $sh->{intext} = $intext; ProcSS::defer($k, $st) };
-  # [XCU 2.15 break unspec (a loop outside the function): A4, parser]
+  # [XCU 2.15 break unspec (a loop outside the function): it does nothing there, as both shells: loops, outloops]
   # A frame: saved (local's, undef in a dot script outside a function), ret (return's continuation), nloops (loops of
   # the context outside it: return releases only those after them), trapq (a trap action's frame: $? before the action)
-  ProcSS::x_cmd({ %$c, loops => [], held => 0, frame => { saved => $saved, ret => $ret, nloops => 0 } }, $body, undef, $ret) }
+  ProcSS::x_cmd({ %$c, loops => [], outloops => 0, tabandon => undef, held => 0,
+                  frame => { saved => $saved, ret => $ret, nloops => 0 } }, $body, undef, $ret) }
 sub restore {   # put back variables a function changed with local, or settings before its call
   my ($sh, $saved) = @_;
   for my $n (keys %$saved) { my ($had, $v, $exp) = @{delete $saved->{$n}};
@@ -441,7 +442,11 @@ sub run_trap {   # a trap's action; $? is kept [XCU 2.15 trap: $? kept; as eval]
   # the function or dot script the action interrupted (run_pending's: what waited for the action is dropped)
   my ($c, $s, $k, $abandon) = @_; my $sh = $c->{sh}; my $a = $sh->{trap}{$s}; my $q = $sh->{q};
   return $k && $k->(0) unless defined $a && $a ne '';
-  my $tc = { %$c, loops => [], held => 0, intrap => 1, trapq => $q };
+  # The loops that the action interrupted are its loops too: break and continue in it act on them, as in both shells;
+  # what waited for the action is then dropped (b_break calls tabandon with the loop it goes to)
+  my $outer = $c->{loops};
+  my $tc = { %$c, held => 0, intrap => 1, trapq => $q,
+             tabandon => $abandon && sub { my $to = shift; $abandon->() if grep $_ == $to, @$outer } };
   if (my $fr = $c->{frame}) {   # return in the action ends it and the function or dot script it interrupted, with that
     my $l = $c->{loops};        # one's loops [XCU 2.15 return; 2.9.5]
     $tc->{frame} = { saved => $fr->{saved}, nloops => 0, trapq => $q, ret => sub {

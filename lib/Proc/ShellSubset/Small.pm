@@ -176,13 +176,19 @@ our %DO = (   # what to do with the piece that $PIECE found, by its kind there: 
         ? E('bracket expression with a quote, expansion or slash', $P) : [g => '['] },
   ti  => sub {   # ~ at the start of the word, or after an unquoted ':' in a setting, is an expansion
     return push @S, [u => '~'] if @S && !($X eq 'e' && $S[-1][0] eq 'u' && $S[-1][1] =~ /:\z/);
-    my $te = $X eq 'e' ? qr{(?=[/:])|$END} : qr{(?=/)|$END};    # ~ also before ':' in a setting [XCU 2.6.1; NAME=~ in an argument: no]
-    /\G((?:[A-Za-z0-9._][A-Za-z0-9._-]*)?)$te/gc or E('unsupported ~ form', $P);   # [XCU 2.6.1: a portable login name; else unspec: refused]
-    E('~ without HOME', $P) if $1 eq '' && !defined $ENV{HOME};                    # [XCU 2.6.1: HOME unset: unspec: refused]
-    push @S, [x => ['~', $1]] },
+    push @S, tilde($X eq 'e' ? qr{(?=[/:])|$END} : qr{(?=/)|$END}) },   # ~ also before ':' in a setting [XCU 2.6.1; NAME=~ in an
+                                                                        #   argument: no]
   lit => sub { push @S, [u => shift] },
   bad => sub { E({"'" => 'unterminated quote', '\\' => 'final backslash', '{' => "unquoted '{'", '}' => "unquoted '}'"}->{$_[0]}   # [XCU 2.2.2; 2.2.1 unspec]
                  // sprintf('control character \\x%02x', ord shift), $P) });
+
+sub tilde {   # the piece for a '~' that starts an expansion; the login name after it ends where $te matches
+  my $te = shift;
+  /\G((?:[A-Za-z0-9._][A-Za-z0-9._-]*)?)$te/gc or E('unsupported ~ form', $P);   # [XCU 2.6.1: a portable login name; else unspec: refused]
+  my $n = $1;
+  E("'~$n' (bash: the directory it is in; dash: a login name)", $P) if $n =~ /^0+\z/;   # ~0: bash's directory stack (X149)
+  E('~ without HOME', $P) if $n eq '' && !defined $ENV{HOME};                             # [XCU 2.6.1: HOME unset: unspec: refused]
+  [x => ['~', $n]] }
 
 sub word {   # $X: a(rgument), e(nv value), r(edirection target)
   local $X = shift; my $p0 = pos; local $ATT = $ATT // $#OPEN;

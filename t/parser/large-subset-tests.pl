@@ -29,6 +29,14 @@ my %tree = (   # the whole expected tree, where acceptance alone would not show 
   q~LS:23~ => q~[[[{"argv" => ["echo",["",["\"\${","x",":-","'a'"]],[["\${","x",":-",[["'","a  b"]]]],["",["\"\${","x","#","a"]],[["\${","x","%","*"]]]}]]]~,
   q~LS:40~ => q~[[[{"set" => ["cmd","ls"]}]],[[{"argv" => [[["\$","cmd"]],"-d","/"]}]]]~,
   q~LS:43~ => q~[[[{"exec" => 1,"redir" => [[1,">","log"],[2,">&",1]]}]]]~,
+  q~LS:44~ => q~[[[{"exec" => 1,"redir" => []}]]]~,
+  q~LS:65~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<","b\n"]]}]]]~,
+  q~LS:352~ => q~[[[{"argv" => ["break"]}]],[[{"argv" => ["continue",2]}]],[[{"argv" => ["echo","x"]},{"argv" => ["break"]}]],[[{"do" => [[[{"argv" => ["echo","x"]},{"argv" => ["continue"]}]]],"for" => "i","in" => [1]}]],[[{"body" => {"group" => [[[{"argv" => ["continue"]}]]]},"func" => "f"}]]]~,
+  q~LS:353~ => q~[[[{"argv" => [],"env" => ["x",1],"exec" => 1}]],[[{"argv" => [],"env" => ["x",1],"exec" => 1,"redir" => [[1,">","f"]]}]]]~,
+  q~LS:358~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",["b ",["\"\$","x"],"\n"]]]}]],[[{"argv" => ["cat"],"redir" => [[0,"<<","b \$x\n"]]}]]]~,
+  q~LS:361~ => q![[[{"argv" => ["echo","~root","~root",["~",["\$","x"]],[["~","a+b"]],[["~","root"],"/x"],[["~","nosuch"]]]}]],[[{"set" => ["p",["~root:",["~","root"],":",["~","a=b"]]]}]]]!,
+  q~LS:364~ => q~[[[{"argv" => ["echo","a\rb","\1\177\f"]}]],[[{"set" => ["x","\e[0m"]}]]]~,
+  q~LS:365~ => q~[[[{"set" => ["PS2",""]}]],[[{"argv" => ["cmd"],"env" => ["HOSTTYPE","a","MACHTYPE","b","OSTYPE","c","OPTERR",0,"SHLVL",1]}]],[[{"argv" => ["echo",["",["\"\$","PS4"]],[["\$","BASH_ENV"]]]}]],[[{"set" => ["READLINE_LINE","x"]}]],[[{"export" => ["PS4",undef]}]]]~,
   q~LS:60~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",[["\"\$","HOME"],"-x \"q\"\n"]]]}]],[[{"argv" => ["echo","after"]}]]]~,
   q~LS:61~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<","a \$x\n"]]}]]]~,
   q~LS:62~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<","one\n"]]}]],[[{"argv" => ["cat"],"redir" => [[0,"<<","two\n"]]}]]]~,
@@ -47,7 +55,7 @@ my %tree = (   # the whole expected tree, where acceptance alone would not show 
 while (<DATA>) {
   chomp; next unless /\S/ && !/^#/;
   my ($exp, $opt, $id, $s) = /^(ok|rej)\s+(\S+)\s+(\S+)\s+(.*)$/ or die "bad line $_";
-  $s =~ s/\@N/\n/g; $s =~ s/\@T/\t/g; $s =~ s/\@R/\r/g;
+  $s =~ s/\@N/\n/g; $s =~ s/\@T/\t/g; $s =~ s/\@R/\r/g; $s =~ s/\@X([0-9a-f]{2})/chr hex $1/ge;   # @X7f: that byte
   my %o = map { /=/ ? split(/=/, $_, 2) : ($_ => 1) } grep length && $_ ne '-', split /,/, $opt;   # NAME or NAME=VALUE
   my $t = Proc::ShellSubset::Large::parse($s, %o); my $ok = ref $t eq 'ARRAY'; $n++;
   my $m = $ok eq ($exp eq 'ok') && (!$ok || !exists $tree{$id} || Dumper($t) eq $tree{$id})
@@ -72,7 +80,7 @@ rej -  LS:10  f(){ local x; }
 rej -  LS:11  local x=1
 ok  -  LS:12  return
 ok  -  LS:13  f(){ while :; do return 1; done; }
-rej -  LS:14  while :; do f(){ break; }; done
+ok  -  LS:14  while :; do f(){ break; }; done
 ok  -  LS:15  echo $1 ${10} $# $@ "$*" $0
 ok  -  LS:16  set -- a b; shift; echo $1; shift $n
 rej -  LS:17  shift a
@@ -98,7 +106,7 @@ ok  -  LS:40  cmd=ls; $cmd -d /
 ok  -  LS:41  "$EDITOR" file
 ok  -  LS:42  echo a; exec true; echo c
 ok  -  LS:43  exec >log 2>&1
-rej -  LS:44  exec
+ok  -  LS:44  exec
 rej -  LS:45  exec -a x ls
 rej -  LS:46  exec cd /
 ok  -  LS:47  ! exec false
@@ -113,7 +121,7 @@ ok  -  LS:61  cat <<-'E'@N@Ta $x@N@TE
 ok  -  LS:62  cat <<E1; cat <<E2@None@NE1@Ntwo@NE2
 ok  -  LS:63  cat <<E@Na\$x `echo bq` \@Nb@NE
 rej -  LS:64  cat <<E@Nno end
-rej -  LS:65  cat <<$x@Nb@N$x
+ok  -  LS:65  cat <<$x@Nb@N$x
 rej -  LS:66  cat <<<word
 ok  -  LS:67  echo $((1<<2)) <<E@Nx@NE
 ok  -  LS:68  cat <<"E" <<-F@Na@NE@N@Tb@N@TF
@@ -161,7 +169,7 @@ rej -  LS:119  shopt -s x
 ok  -  LS:120  type ls
 ok  -  LS:121  IFS=: read -r a b; read x; for IFS in a; do b; done
 rej -  LS:122  CDPATH=x
-rej -  LS:123  break
+ok  -  LS:123  break
 # arithmetic (F10)
 ok  -  LS:130  echo $((x=5)) $((y+=1)) $(( $1 + $# )) $((a<<=1))
 rej -  LS:131  echo $((i++))
@@ -343,7 +351,7 @@ ok  -  LS:301  command cd /tmp; command read x; command umask 022
 # post-0.04: rule E choices (doc/large-subset/large-subset-logical.md): break, continue in a subshell in a loop end it (as dash);
 # ${@#p} on each parameter (G4); $LINENO (G8; not in eval or trap text); UID an ordinary variable where set (G15); jobs %N
 ok  -  LS:302  for v in a; do (cd "$v" || continue; echo x); x=$(break); echo a | { continue; }; done
-rej -  LS:303  (continue)
+ok  -  LS:303  (continue)
 ok  -  LS:304  set -- ab; echo ${@#a} "${*%b}" ${*##a} "${@%%b*}"
 ok  -  LS:305  echo $LINENO@Nif true; then@N  echo ${LINENO} $((LINENO + 1))@Nfi
 rej -  LS:306  trap 'echo $LINENO' EXIT
@@ -401,3 +409,22 @@ rej -  LS:348  echo {$(echo x),y}
 rej -  LS:349  echo {"a b",c}; echo {a\ b,c}
 rej -  LS:350  echo {`echo x`,y}
 ok  -  LS:351  echo {a,b; echo a{; echo {"a,b"}; echo {$x; echo {a}; echo {}
+# Decided 2026-12-18 (D12): the refusals for which dash and bash --posix do the same, and nothing of ShellSpawn's own
+# speaks, are gone; each form below with what stays refused beside it
+ok  -  LS:352  break; continue 2; echo x | break; for i in 1; do echo x | continue; done; f() { continue; }
+ok  -  LS:353  x=1 exec; x=1 exec >f
+rej -  LS:354  exec -a x y
+ok  -  LS:355  exit 07; exit +7; exit 00000000000000000000000000007; f() { return 010; return +7; }
+rej -  LS:356  exit -1
+rej -  LS:357  f() { return 0256; }
+ok  -  LS:358  cat <<$x@Nb $x@N$x@Ncat <<"${x}"@Nb $x@N${x}
+rej -  LS:359  cat <<$(x)@Nb@N$(x)
+rej -  LS:360  cat <<${x@Nb@N${x
+ok  -  LS:361  echo ~"root" ~\root ~$x ~a+b ~root/x ~nosuch; p=~"root":~root:~a=b
+rej -  LS:362  echo ~+
+rej -  LS:363  echo ~root:x
+ok  -  LS:364  echo a@Rb @X01@X7f@X0c; x=@X1b[0m
+ok  -  LS:365  PS2=; HOSTTYPE=a MACHTYPE=b OSTYPE=c OPTERR=0 SHLVL=1 cmd; echo "$PS4" $BASH_ENV; READLINE_LINE=x; export PS4
+rej -  LS:366  echo $PS2
+rej -  LS:367  export OSTYPE
+rej -  LS:368  echo ~0

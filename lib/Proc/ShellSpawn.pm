@@ -156,7 +156,10 @@ sub open_end {  # an end on a file, or undef with $!
 # A context: what the commands run in it get.
 #   map   => { CHILD_FD => end, or undef for closed }; fds not listed are ours, inherited as they are
 #   sh    => the shell state: vars, exp(orted names), cwd, q ($?), bang ($!), qsub
-#   loops => [ { brk => K, cont => K, scope => [contexts] }, ... ] of the enclosing loops
+#   loops => [ { brk => K, cont => K, scope => [contexts] }, ... ] of the enclosing loops, in this shell and, inside a
+#            function, in the function
+#   outloops => how many loops are around this shell, in the shells that it was made in (0 inside a function): there
+#            break and continue end this shell, as dash (b_break)
 #   shell => { exit => K, scope => [contexts] } for exit
 #   held  => 1 if this context holds its map's ends; released by release_ctx, once
 #   owner => the context that holds this map: this one, or the one that this is a copy of.  The copies made for a
@@ -184,12 +187,14 @@ sub derive {    # a context with its own map, which it holds
     # substitution made there too [XCU set -e: "ignored when executing" a condition, a ! pipeline, an and-or list's
     # command but the last].  inframe (X144): this shell was made inside a function or dot script (b_return)
     $d->{inframe} = 1 if $c->{frame};
+    $d->{outloops} = around($c);
     $d->{loops} = []; delete @$d{qw(frame trapq)};   # (trapq: an exit in it ends no trap action [XCU exit])
     $d->{shell} = { scope => $scope, exit => shell_exit($d, $scope, $k) };
     weaken($LIVE{$d} = $d) }   # (for the wait at exit, K5)
   hold($_) for values %$map;
   push @{ @{$d->{loops}} ? $d->{loops}[-1]{scope} : $d->{shell}{scope} }, $d;
   $d }
+sub around { my $c = shift; ($c->{outloops} // 0) + @{$c->{loops}} }   # how many loops break and continue see from $c
 sub leave { my ($c, $st) = @_; drop_loops(@{$c->{loops}}); $c->{shell}{exit}->($st) }   # exit
 sub drop_loops {   # loops left for good without their end (exit, return, break N or continue N from inside them): their
   # contexts released, and the cycles through their break and continue broken (X102: else each stayed in memory)
@@ -200,7 +205,7 @@ sub shell_exit {   # the end of a shell: its EXIT trap first (once; an exit insi
     return if $state == 2;
     my $a = $state == 0 && $c && delete $c->{sh}{trap}{EXIT};
     if (defined $a && $a ne '' and ref(my $t = $c->{sh}{parse}->($a, nolineno => 1)) eq 'ARRAY') {
-      $state = 1; my $tc = { %$c, loops => [], held => 0, cond => undef, frame => undef, trapq => $st };   # (b_exit) [XCU exit]
+      $state = 1; my $tc = { %$c, loops => [], outloops => 0, held => 0, cond => undef, frame => undef, trapq => $st };   # (b_exit) [XCU exit]
       return x_list($tc, $t, undef, sub { return if $state == 2; $state = 2; delete $LIVE{$id}; late($c); release_all($scope); $k->($st) }) }
     $state = 2; delete $LIVE{$id}; late($c); release_all($scope); $k->($st) } }
 sub late { my $c = shift; release_ctx($c) if $c && $c->{late} }   # the release a trap postponed (the trap is gone by now)
@@ -527,7 +532,7 @@ sub redirect {
     if ($op eq '<<') {   # a here-document: Perl writes the expanded body into a pipe the command reads [XCU 2.7.4 unspec: pipe, A5]
       # X50: expanded with the redirections so far (messages, $( )); an expansion error (set -u, ${x:?}, arithmetic) ends
       # the shell, status 2, as anywhere else (D7; dash and bash fail the redirection alone and go on) [XCU 2.8.1; 2.6.2]
-      my $hc = { %$c, map => \%m, held => 0, loops => [],
+      my $hc = { %$c, map => \%m, held => 0, loops => [], outloops => around($c),
         shell => { %{$c->{shell}}, exit => sub { release($_) for @opened; leave($c, @_) } } };
       return expand_str($hc, $w, sub { my $body = shift;
         my ($r, $wr) = new_pipe() or return $fail->("pipe: $!");
@@ -1079,9 +1084,12 @@ sub loop {   # runs $iter->(CONTEXT, NEXT, END) per iteration, with break and co
   my $rec = { scope => [] };
   my $lc = { %$c, loops => [@{$c->{loops}}, $rec] };
   my $end = sub { release_all($rec->{scope}); delete @$rec{qw(brk cont)}; $c->{sh}{eign} = $ign unless @_; $k->(@_ ? shift : $st) };
-  $rec->{brk} = sub { $end->(0) };
+  my $intext = $c->{sh}{intext};   # (a break or continue from the text of eval, of '.' or of a trap's action that is run
+                                   # inside the loop: no longer in that text)
+  $rec->{brk} = sub { $c->{sh}{intext} = $intext; $end->(0) };
   sub { my $next = __SUB__; release_all($rec->{scope}); $rec->{scope} = [];
-        $rec->{cont} = sub { $st = 0; $next->() }; $iter->($lc, sub { ($st, $ign) = (shift, $c->{sh}{eign}); defer($next) }, $end) }->() }
+        $rec->{cont} = sub { $c->{sh}{intext} = $intext; $st = 0; $next->() };
+        $iter->($lc, sub { ($st, $ign) = (shift, $c->{sh}{eign}); defer($next) }, $end) }->() }
 
 sub x_while {   # [XCU 2.9.4.5, 2.9.4.6]
   my ($c, $x, $k) = @_; my $until = exists $x->{until};
@@ -1298,8 +1306,12 @@ sub b_break {   # break and continue
   return sfail($c, 2, "$n: Illegal number: $j") unless ok_num($j, 1);   # NV1: 0, -1, x1 (bash goes on after 0: dash's way); through
     # command: the shell goes on (sfail; D7) [XCU 2.8.1, note 1; A5]
   $j += 0;
-  return leave($c, 0) unless @$l;   # the loop is outside this subshell: it ends the subshell, as dash (rule E, post-0.04) [XCU break unspec: rule E]
+  # No loop here.  The loop is around this subshell: it ends the subshell, as dash (rule E, post-0.04).  No loop around
+  # it at all, or only around the call of the function it is in: nothing happens, status 0, as both shells (X150: it
+  # ended the shell) [XCU break: no enclosing loop: unspec: as both; in a subshell: rule E]
+  return $c->{outloops} ? leave($c, 0) : $k->(0) unless @$l;
   $j = @$l if $j > @$l;   # more than the loops: the outermost (D7; before: it ended the shell, X99) [XCU break, continue]
+  $c->{tabandon}->($l->[-$j]) if $c->{tabandon};   # from a trap's action to a loop that the action interrupted (run_trap)
   drop_loops(@$l[$#$l - $j + 2 .. $#$l]); release_all($l->[-$j]{scope});   # (the loops inside the one it ends or goes on with: X102)
   defer($l->[-$j]{$n eq 'break' ? 'brk' : 'cont'}) }
 sub b_read { my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; read_line($c, $c->{map}, $env, \@a, $k) }
@@ -1427,7 +1439,7 @@ sub run {
   my $cwd = start_pwd();
   # dash sets OPTIND and IFS when it starts (L3) [XCU 2.5.3 IFS; getopts]
   my %env = env_vars();
-  my $sh = { vars => { %env, PWD => $cwd, OPTIND => 1, IFS => " \t\n",
+  my $sh = { vars => { PS4 => '+ ', %env, PWD => $cwd, OPTIND => 1, IFS => " \t\n",   # (PS4: as both shells set it)
                        PPID => $Proc::Spawner::WIN ? Proc::Spawner::__win_ppid() : getppid() },   # [XCU 2.5.3 PPID]
              exp => { map +($_ => 1), keys %env, 'PWD' }, cwd => $cwd, q => 0,   # [XCU 2.5.3; 2.5.2 ?]
              parse => $parse, args => [@{$o{args} // []}], arg0 => $o{arg0}, pid => $$, opt => {%{$o{opt} // {}}},
