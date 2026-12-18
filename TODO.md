@@ -559,11 +559,88 @@ and how to go on: doc/large-subset/large-subset-review.md.
         never sets it, so in a running text it is an ordinary variable
         in both shells: no reason in the shells.  Refused because the
         parser takes every name BASH_... for one that bash sets.
-    (j) POSIXLY_CORRECT: a real difference (an assignment switches
-        bash to set -o posix, and does nothing of the kind in dash):
-        no proposal; the edit stays.
+    (j) POSIXLY_CORRECT.  What differs (bash --posix, the shell of
+        the comparison): a read gives "y" there and nothing in dash
+        (bash sets the variable while its POSIX mode is on); unset
+        POSIXLY_CORRECT switches that mode off, and bash then runs
+        the rest of the text otherwise (measured: Changes; an alias
+        is no longer expanded, x=1 : no longer keeps x).  An
+        assignment alone changes nothing there, the mode being on.
+        No proposal; the edit stays.
     (g) to (i) would change what the parser takes without the option
     too, so the parse results.
+```
+
+<a id="my-a33"></a>
+
+```text
+33. Refusals of the large parser for which the two shells of the
+    comparison, dash 0.5.12 and bash --posix 5.2.21, did the same with
+    every text tried (2026-12-18), and for which the parser's code
+    names no difference between the shells. How they were found: the
+    204 hand-written test texts that the parser refuses were run by
+    both shells, each in an empty directory (99 differ in status or
+    output, 55 only in the wording of a message, 45 in nothing); then,
+    for each kind of refusal that no text had shown a difference for,
+    texts made to show one. Status and standard output were the same
+    in both shells for:
+    (a) break or continue where no loop is around it: break; echo
+        "after $?" prints "after 0" with no message; likewise
+        continue, (continue), a break in a function that a loop calls
+        (the loop goes on), and echo x | break inside a loop.
+    (b) exec with nothing after it: exec; echo "after $?" prints
+        "after 0".
+    (c) an alias whose value starts with a keyword: alias x=if, and on
+        the next line x true; then echo yes; fi, prints yes.
+    (d) '{', '}' or ',' in a bracket expression: with the files a, {
+        and , the command echo [{a] [a,] [,a] prints "a { , a , a". (A
+        '^' there is a real difference: [^a]* is "not a" in bash, "^
+        or a" in dash.)
+    (e) a carriage return in the text: echo a<CR>b writes the bytes a,
+        CR, b, newline.
+    (f) a here-document delimiter with a '$' in it: after cat <<$x the
+        body ends at a line that holds the two characters $x.
+    (g) a here-document inside backquotes.
+    (h) ulimit that sets a limit: ulimit -n 100; ulimit -n prints 100.
+        (Inside Perl it would limit the Perl process: no comment says
+        so.)
+    (i) exit 07: the status is 7.
+    (j) ~"root" (printed as ~root) and ~nosuchuser (printed
+        unchanged). (~+ is a real difference: bash puts the
+        directory.)
+    (k) a '{' with '..' that makes no sequence: echo {1..a} {a..1}
+        {1..} {..} prints the four words unchanged.
+    (l) ${x:-1}, ${x%5}, ${x+2} inside $(( )): echo $(( ${x:-1} + 1 ))
+        prints 2.
+    (m) an assignment to CDPATH: mkdir -p d/e; CDPATH=d; cd e prints
+        the directory and goes there. (ShellSpawn's cd has no search
+        through CDPATH; the code says only "CDPATH set: parser
+        refuses".)
+    (n) command -p cd /; command export a=1; command export a=$b.
+    (o) a function named alias: alias() { echo F; }; alias x=y prints
+        F.
+    (p) hash -- -r (status 1, "-r: not found").
+    (q) export $v=$y and export $v=~/q, the name from an expansion:
+        the value is split, and its ~ stays.
+    (r) >&$n when $n holds a number: n=2; echo x >&$n writes to the
+        standard error. (With a word that is no number bash writes a
+        file and dash says "Bad fd number": a difference that shows
+        only at run time, like that of $@ in A32 (f).)
+    (s) a read of $PS4 ("+ " in both); assignments to HOSTTYPE,
+        MACHTYPE, OSTYPE, OPTERR, SHLVL, as that to PS1 (a read before
+        the assignment differs: bash sets them, dash does not); every
+        use of READLINE_LINE; and the three of A32 (g), (h), (i):
+        PS2=, BASH_ENV, a '{' with ${NAME} after it.
+    For some of these the reason may be ShellSpawn's and not the
+    shells' (h, m: what a builtin inside Perl cannot do or does not
+    do); the code then ought to say so. set -x and trap without
+    operands do differ, in how a word with a blank or a quote is
+    printed. Not looked at: the refusals that the hand-written tests
+    have no text for. The scripts and their outputs are not in the
+    distribution. Act: say which of (a) to (s) the parser is to take;
+    each one taken changes the parse results. Found the other way
+    round, a text taken though the shells differ: known issue X147
+    (OPTIND).
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)

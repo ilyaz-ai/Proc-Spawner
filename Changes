@@ -1094,6 +1094,29 @@ post-0.16
         POSIX leaves open, and what to do with the 5 (TODO.md, part
         B); the possible bug is not reported; nothing run under Wine
         (no code of the modules changed).
+      - The large parser's refusals against the two shells (no code
+        changed).  The 204 hand-written test texts that the parser
+        refuses were run by dash 0.5.12 and bash --posix 5.2.21, each in
+        an empty directory: 99 differ in status or output, 55 only in
+        the wording of a message, 45 in nothing.  For each kind of
+        refusal that no text showed a difference for, texts made to show
+        one were run: for 19 kinds the two shells did the same with
+        every text tried, and the code names no difference (TODO.md,
+        A33, for a decision on each; A32 (g) to (j) reworded with what
+        the shells do).  The names that the parsers refuse as set by the
+        shell, each read, assigned and unset in both shells: a read
+        differs for most; BASH_ENV and READLINE_LINE are the same in all
+        three uses; found the other way round, unset OPTIND and
+        OPTIND=v, taken though the shells differ (known issue X147,
+        open).  What switching bash's POSIX mode off changes inside the
+        subset (unset POSIXLY_CORRECT before the text): of 507 texts
+        that the parser takes (the battery of POSIX texts and the tests'
+        accepted texts), dash and bash --posix agree on 396, and 12 of
+        those come out differently then (aliases no longer expanded, an
+        assignment before a special builtin no longer kept, a
+        redirection's target split, ~ expanded after = in a word).  Not
+        run: the tests (nothing that they read is changed but TODO.md
+        and the known issues; t/records.t and make docs-check pass).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
