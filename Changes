@@ -1108,7 +1108,10 @@ post-0.16
         differs for most; BASH_ENV and READLINE_LINE are the same in all
         three uses; found the other way round, unset OPTIND and
         OPTIND=v, taken though the shells differ (known issue X147,
-        open).  What switching bash's POSIX mode off changes inside the
+        open).  The refusal of a '{' with a ${NAME} after it, or with
+        a '..' that makes no sequence, is now a known issue too (X148,
+        open): the documents say since 0.03 that such a '{' is taken.
+        What switching bash's POSIX mode off changes inside the
         subset (unset POSIXLY_CORRECT before the text): of 507 texts
         that the parser takes (the battery of POSIX texts and the tests'
         accepted texts), dash and bash --posix agree on 396, and 12 of
