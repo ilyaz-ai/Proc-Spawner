@@ -76,7 +76,10 @@ in a copy-on-write root; affects-shell also `samearg0,pidns`); never `-env clock
 the name `x1` or the run's own, the file of that name made (`large-subset-setups.pl` `-step3`; 18 from variables the text
 sets left out).  The runner waits up to 5 s for a run's background jobs (`-after`, A18); `make corpus-races`
 runs the races 20 times (`large-subset-repeat.pl`; where ShellSpawn varies: each shell repeats + one repeats, both vary = not comparable).  ShellSpawn at exit (K5, post-0.12): `PROC_SHELLSPAWN_END` (`shell` default, `all`, `none`, `:SECONDS`); the runner's `-end MODE`; `make corpus-endmodes` (the 44 samples with a background job the runner takes, each mode 5 times).  `make corpus-match` counts every snippet over all its environments: the
-base run, step 2's setups, step 3's (labels `control/s3`, `affects-shell/base`; `-setups FAMILY=FILE`); `corpus-all` runs
+base run, step 2's setups, step 3's (labels `control/s3`, `affects-shell/base`; `-setups FAMILY=FILE`); the last column of its record,
+`large-subset-match.tsv`, has what POSIX.1-2024 says of each rule found (`-posix`, since post-0.16), from the list
+`large-subset-match-posix.tsv`, kept by hand: a new rule, or a new kind beside A5, needs its line there with the
+standard's sentence, read in the standard, else the column says "not read"; `corpus-all` runs
 it all (about 4½ hours from nothing, 2026-11-13; in parts on 8 cloud sessions 25 minutes, 2026-12-07:
 `doc/large-subset/tools/parts/`, repository only, `dispatch.sh`'s header says how; [`doc/test-pools.md`](doc/test-pools.md) section 0).  The per-sample run records (`corpus-work/`, lost with a container)
 are kept in repository `ilyaz-ai/Proc-Spawner-results` (the user, 2026-11-19: "for such huge collections"):
