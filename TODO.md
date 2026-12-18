@@ -537,15 +537,25 @@ and how to go on: doc/large-subset/large-subset-review.md.
         that this replaces; none tests the new Part), the POD, the
         spec, Changes, the comparisons with the parsers before.  Wanted:
         finish it and merge; not wanted: the branch is to be deleted.
-    (g) PS2=: the parser lets a text set PS1 and PS4, not PS2.
+    (g) PS2=: dash and bash do the same with an assignment to PS2, so
+        the refusal has no reason in the shells.  The names that a
+        shell sets and a text may assign all the same (PS1, PS4,
+        HOSTNAME, PIPESTATUS, BASH; since 0.03) were those that corpus
+        samples assigned; PS2 was left out, not ruled out.
     (h) '{' before ${NAME} where no ',' and no '..' stands up to its
-        '}', as in eval x_${v}=\${${v}+set}: bash expands no brace
-        there; the parser refuses, since its check of a '{' looks
-        through no ${ (known issue X123).
-    (i) ${BASH_ENV+y}: a name that bash reads when it starts and never
-        sets; the parser refuses every name BASH_...
-    (j) POSIXLY_CORRECT, which bash ties to set -o posix: no proposal;
-        the edit stays.
+        '}', as in eval x_${v}=\${${v}+set}: bash expands a brace only
+        with a ',' or a '..' between the braces in the text, looked
+        for before any variable is expanded, so both shells leave the
+        word alone: no reason in the shells.  Refused because the
+        parser's check of a '{' looks through no ${ (the check: known
+        issue X123).
+    (i) ${BASH_ENV+y}: bash reads the name once, when it starts, and
+        never sets it, so in a running text it is an ordinary variable
+        in both shells: no reason in the shells.  Refused because the
+        parser takes every name BASH_... for one that bash sets.
+    (j) POSIXLY_CORRECT: a real difference (an assignment switches
+        bash to set -o posix, and does nothing of the kind in dash):
+        no proposal; the edit stays.
     (g) to (i) would change what the parser takes without the option
     too, so the parse results.
 ```
