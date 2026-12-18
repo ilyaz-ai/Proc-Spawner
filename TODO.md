@@ -718,7 +718,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (c) the reading behind "%1 as a command is not found" (11 snippets,
    D7): XCU 1.7 lets a shell have further utilities of its own, and
    bash's %1, which does fg %1, was read as no utility's name; read as
-   one, the 11 are open.
+   one, the 11 are open.  Two more verdicts rest on a reading, each
+   named in its row of "Where POSIX says what to do": 127 for command
+   with an option that it has not, and a directory as no readable
+   file for the dot command;
+   (d) $0 (41 snippets) is counted as open, though POSIX says the same
+   of all three and each does it (the values differ by the name each
+   was started under): open, or no matter of POSIX.
 ```
 
 <a id="my-b-x136-printf-inside-perl"></a>

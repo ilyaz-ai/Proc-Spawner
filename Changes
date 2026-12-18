@@ -1031,10 +1031,15 @@ post-0.16
         which corpus-match (doc/corpus.mk), large-subset-rereport.sh
         and parts/central.mk pass.  Of the 1,907 snippets, 152 have a
         matter where POSIX says what to do (16 matters), and ShellSpawn
-        does it in 147: as bash and not dash in 95, as dash and not
-        bash in 36, where neither shell does in 16 (cd "", 13: dash
-        and bash do the same as each other; . of a directory, 3: the
-        two differ).  In 5 it does not: set without arguments (3) and
+        does it in 147: as bash and not dash in 95; as dash and not
+        bash in 35; in 1 (echo "${var%%$(x)}") where bash does not and
+        dash only when the parameter is null, not when it is unset;
+        where neither shell does in 16 (cd "", 13: dash and bash do
+        the same as each other; . of a directory, 3: the two differ).
+        Three of the 16 verdicts rest on a reading, named in its row
+        (%1 as a command; a directory as no readable file; 127 for
+        command with an option that it has not).
+        In 5 it does not: set without arguments (3) and
         command with an option that it has not (1) stop the text as
         outside the subset (A4); $! is empty after a job that starts
         no process (1; X2).  1,797 snippets have a matter that POSIX
@@ -1060,8 +1065,10 @@ post-0.16
         two documents, where a Markdown renderer drops it as an unknown
         tag: written with &lt; now (section 11's table "A5 by kind";
         pspawn-known-issues.md, X139 and X145).
-        Checked: the record made by the tool as committed, as an
-        ordinary user, outputs apart, then copied and stamped: its
+        Checked: each of the 16 matters run again in dash, bash
+        --posix and ShellSpawn; the record made by the tool as
+        committed, as an ordinary user, outputs apart, then copied and
+        stamped: its
         first 11 columns are those of the record before; every rule
         has a verdict ("not read" nowhere); the same record and report
         from -save and -load.  The tool before the option, run beside
@@ -1071,7 +1078,12 @@ post-0.16
         reports of step 3 and the report with messages compared are
         the same.  Every quotation of the list and of section 11
         searched in the standard's pages (pubs.opengroup.org,
-        2026-12-18): all found.  t/reports.t: 7 new tests (the option
+        2026-12-18): all found.  The new parts of section 11 and of
+        README.md read once by a reader given the section alone, who
+        restated each passage and recomputed the sums: its summary was
+        right; of its points, those on the new text are applied (one
+        changed the record: the verdict of ${var%%$(x)}, which had
+        dash's two cases as one).  t/reports.t: 7 new tests (the option
         on a small record; the form of the list's lines); t/records.t
         and t/docs-sync.t pass.  make docs-check named seven parts for
         the changed record and tool: section 11 and the README's part
