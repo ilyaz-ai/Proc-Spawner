@@ -1550,6 +1550,15 @@ post-0.16
         jobs -p or -l 11); five texts with $! of a job that has ended
         and of one that runs (wait, kill -0, ps, kill) give the same
         in dash, bash --posix and ShellSpawn.
+      - large-subset-spec.md, "Names": of the names that bash gives
+        values of its own, the standard knows two: XBD 8.1 lists
+        RANDOM and SECONDS among the variables "frequently exported by
+        widely used command interpreters and applications" with which
+        "it is unwise to conflict", and says nothing of their values.
+        So for these two the standard leaves the value open, and
+        ShellSpawn does as dash; for the others (UID, SHLVL,
+        HOSTNAME, ...) there is only XCU 2.5.3's sentence on variables
+        from the environment.  A sentence of the document; no code.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
