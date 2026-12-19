@@ -272,8 +272,8 @@ ok  -  LS:221  x=4; echo "$(( $(echo $x) * 2 ))"
 ok  -  LS:222  echo $(( ${x:-1} ))
 rej -  LS:223  echo $(( $(echo 1)++ ))
 ok  -  LS:224  PS1='> '; PS4='+ '; HOSTNAME=h PIPESTATUS=1 BASH=x
-rej -  LS:225  export PS1
-rej -  LS:226  echo "$PS1"
+ok  -  LS:225  export PS1
+ok  -  LS:226  echo "$PS1"
 rej -  LS:227  LINENO=5
 ok  -  LS:228  v=x; export $v="$y" ${v}; export $v
 ok  -  LS:229  export $v=$y
@@ -360,12 +360,12 @@ ok  -  LS:299  cd() { command cd "$@"; }; cd /tmp; read() { :; }; read -z; jobs(
 rej -  LS:300  alias() { :; }
 ok  -  LS:301  command cd /tmp; command read x; command umask 022
 # post-0.04: rule E choices (doc/large-subset/large-subset-logical.md): break, continue in a subshell in a loop end it (as dash);
-# ${@#p} on each parameter (G4); $LINENO (G8; not in eval or trap text); UID an ordinary variable where set (G15); jobs %N
+# ${@#p} on each parameter (G4); $LINENO (G8); UID an ordinary variable where set (G15); jobs %N
 ok  -  LS:302  for v in a; do (cd "$v" || continue; echo x); x=$(break); echo a | { continue; }; done
 ok  -  LS:303  (continue)
 ok  -  LS:304  set -- ab; echo ${@#a} "${*%b}" ${*##a} "${@%%b*}"
 ok  -  LS:305  echo $LINENO@Nif true; then@N  echo ${LINENO} $((LINENO + 1))@Nfi
-rej -  LS:306  trap 'echo $LINENO' EXIT
+ok  -  LS:306  trap 'echo $LINENO' EXIT; eval 'echo $LINENO'
 ok  -  LS:307  UID=5 env; echo $UID
 rej -  LS:308  echo $UID
 ok  -  LS:309  sleep 1 & jobs %1 %% %+ %-; jobs -l %1; jobs -p %%
@@ -436,7 +436,7 @@ rej -  LS:362  echo ~+
 rej -  LS:363  echo ~root:x
 ok  -  LS:364  echo a@Rb @X01@X7f@X0c; x=@X1b[0m
 ok  -  LS:365  PS2=; HOSTTYPE=a MACHTYPE=b OSTYPE=c OPTERR=0 SHLVL=1 cmd; echo "$PS4" $BASH_ENV; READLINE_LINE=x; export PS4
-rej -  LS:366  echo $PS2
+ok  -  LS:366  echo $PS2
 rej -  LS:367  export OSTYPE
 ok  -  LS:368  echo ~0 ~1 ~+1; : ~0 and so on
 rej -  LS:414  echo ~+0

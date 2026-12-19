@@ -38,8 +38,9 @@ sub aliases { my $al = $_[0]{sh}{alias}; %$al ? (aliases => { %$al }) : () }   #
 sub run_text {   # eval, ., trap actions: parse with the large grammar and run in this shell [XCU 2.15 eval, dot; trap: as eval]
   my ($c, $text, $what, $k) = @_; my $sh = $c->{sh};
   # [XCU 2.15 eval, dot unspec: the whole text parsed, then run (A4)]
-  my $t = parse_text($c, $text, $what, aliases($c), $what =~ /^the text of '\. / ? () : (nolineno => 1))   # $LINENO in eval
-    // return;                                                                                         # or trap text: A4 (G8)
+  # The text of eval and of a trap has no lines in the script: its commands get none (nolineno), so $LINENO stays the line
+  # of the command that runs the text [XCU 2.5.3 LINENO: "the current sequential line number ... within a script"] (G8)
+  my $t = parse_text($c, $text, $what, aliases($c), $what =~ /^the text of '\. / ? () : (nolineno => 1)) // return;
   return $k->(0) unless @$t;   # [XCU 2.15 eval, dot: no command: status 0]
   $c = { %$c, held => 0 }, delete $c->{viacmd} if $c->{viacmd};   # (special builtins in the text: their errors end the shell)
   $sh->{intext}++; ProcSS::x_list($c, $t, undef, sub { $sh->{intext}--; $k->(@_) }) }   # alias in this text: B1, A4

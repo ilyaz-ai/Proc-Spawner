@@ -556,21 +556,30 @@ and how to go on: doc/large-subset/large-subset-review.md.
         changes nothing in bash --posix, the mode being on already.
         Take some of these uses (which?), or leave all refused, so
         that the 5 lines stay changed by hand?  No proposal.
-    (l) $LINENO in the text of eval, which is outside the subset when
-        the run gets to it.  An Autoconf configure writes its cache
-        variables to config.log at its end, in a subshell: a loop
-        over the names that set lists does "eval ac_val=\$$ac_var"
-        for each.  set lists LINENO (as bash does in a script file;
-        the dash of the comparison has no LINENO), the eval of it
-        stops that subshell, and the section stays empty.  What the
-        shells print for eval 'echo $LINENO' on line 3 of a script:
-        bash --posix 3, dash an empty line; for a text of two lines,
-        written on the lines 4 and 5 and with echo $LINENO on each:
-        bash 5 and 6.  Choices: leave it (config.log is for a
-        person's reading; no other file differs); or, for a text of
-        one line, give $LINENO the line of the eval command, as bash
-        does, and leave a text of several lines refused.  Proposed:
-        the second.  No change was made.
+    (l) the names that bash gives a value of its own and that POSIX
+        does not know: SHLVL, _, HOSTNAME, MACHTYPE, RANDOM, UID and
+        the like.  The parser refuses a read of them, since the two
+        shells differ: with SHLVL=5 in the environment, a script with
+        echo $SHLVL prints 5 in dash and 6 in bash --posix.  POSIX
+        (XCU 2.5.3): "Variables shall be initialized from the
+        environment ... and can be given new values with variable
+        assignment commands": by that sentence they are ordinary
+        variables, as in dash.
+        Where it shows: an Autoconf configure writes its cache
+        variables to config.log at its end, in a subshell, where a
+        loop over the names that set lists does
+        "eval ac_val=\$$ac_var" for each.  The first such name that
+        the environment has stops that subshell (SHLVL here; in a run
+        without SHLVL, _), and the section stays empty.  ($LINENO in
+        the text of eval, and PS1 and PS2, stopped that loop before
+        these; they are taken since 2026-12-19: Changes.)  And
+        Perl's Configure: its read of MACHTYPE, line 103, is one of
+        its 2 commands that are still refused.
+        Choices: leave these names refused; or take them all as
+        ordinary variables, with the value that the environment or
+        the text gave them, as POSIX's sentence has it and as dash
+        does (a text written for bash that reads $RANDOM or $UID
+        then gets nothing, as in dash).  Proposed: the second.
 ```
 
 <a id="my-a33"></a>
@@ -658,10 +667,10 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (2026-12-19).
    Refused though the two shells do the same, seen while the others
    went:
-   a read of PS1, PS2, HOSTTYPE, MACHTYPE, OSTYPE, OPTERR, SHLVL,
-   HOSTNAME or BASH after the text has set it (both shells then give
-   the text's value; every read is refused, since one before the
-   text sets it differs);
+   a read of HOSTTYPE, MACHTYPE, OSTYPE, OPTERR, SHLVL, HOSTNAME or
+   BASH after the text has set it (both shells then give the text's
+   value; every read is refused, since one before the text sets it
+   differs; A32 (l) asks about these names);
    an expansion that gives an operator inside $(( )), as in
    $(( 1 $o 2 )) with o=+ (both shells: 3; the parser checks that
    the text is an expression before anything is expanded, and takes

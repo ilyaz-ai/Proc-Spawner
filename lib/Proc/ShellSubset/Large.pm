@@ -70,7 +70,7 @@ our $NOAT;      # true where "$@" would not be split, so that dash joins it with
 our @NUL;       # the empty quoted pieces ('', "") of the word being read, by their places in @S (l_pieces)
 our $INCASE;    # true while the word of a case and its patterns are read: no fields are split there (l_compound; l_pieces)
 our $AP;        # the position of the command whose arguments %CHK is checking (l_simple)
-our $LN;        # G8: whether the text uses $LINENO (never in the text of eval or of a trap: option nolineno)
+our $LN;        # G8: whether each command gets its line: the text uses $LINENO (never with the option nolineno)
 our $SRC;       #   the caller's string, for the lines and for the rest of a text
 our $LOFF;      #   how many lines stand before it in a longer text (option lineoff; P1)
 our $NLP;       #   where its newlines are, found once (X30: a command's line is a search, not a count from the start)
@@ -117,9 +117,10 @@ my %SETO = map +($_ => 1), qw(errexit nounset noglob noclobber allexport ignoree
   # three do nothing (P6) [XCU 2.15 set -o; pipefail, monitor, vi, ...: subset: refused]
 
 # The variables.  (%SH, the small parser's: the names that the shell sets, which a text may not use.)
-my @USABLE = qw(IFS OPTIND OLDPWD PPID PS4);   # of %SH, those that a text may use here: both shells set them alike (PPID:
-                                               #   post4-0.03; PS4: '+ ' in both) [XCU 2.5.3]
-my %SETOK  = map +($_ => 1), qw(BASH HOSTNAME HOSTTYPE MACHTYPE OPTERR OSTYPE PIPESTATUS PS1 PS2 SHLVL);   # of %SH, those that a
+my @USABLE = qw(IFS OPTIND OLDPWD PPID PS1 PS2 PS4);   # of %SH, those that a text may use here: both shells set them alike
+  # (PPID: post4-0.03), or POSIX gives the value that the shell starts with: PS1, PS2, PS4 [XCU 2.5.3 PS1: "The default
+  # value shall be "$ ""; PS2: "> "; PS4: "+ "] (dash has the three; bash, not interactive, PS4 alone)
+my %SETOK  = map +($_ => 1), qw(BASH HOSTNAME HOSTTYPE MACHTYPE OPTERR OSTYPE PIPESTATUS SHLVL);   # of %SH, those that a
   # text may set, with a value, though it may not read them: before the text sets one, only one of the two shells has a
   # value for it; from then on both have the text's (P3; measured 2026-12-18) [XCU 2.5.3]
 my %PLAIN  = map +($_ => 1), qw(BASH_ENV READLINE_ARGUMENT READLINE_LINE READLINE_MARK READLINE_POINT);   # names that the small
@@ -201,7 +202,7 @@ sub large {   # the string $s parsed by the wide grammar, with the options %o: t
   local %O  = %o;
   local %BI = (%LBI, ($o{interactive} // 'nop') eq 'reject' ? (map +($_ => 1), @INTER) : ());   # the builtins refused
   local %SH = %SH; delete @SH{@USABLE};   # (for a trap's action, parsed inside a parse, %SH is that parse's)
-  $LN ? delete $SH{LINENO} : ($SH{LINENO} = 1);
+  delete $SH{LINENO};   # (read anywhere; in a text without lines, eval's or a trap's, it is the line of the command that runs it)
   delete $SH{UID} if $s =~ /(?:^|[\s;&|(){}])UID=/;   # G15 (rule E, as dash): an ordinary variable where the text sets it
                                                       #   [not POSIX: bash's UID]
   local ($FORALL, $P24) = (1, 1);   # 'for NAME' without 'in'; ';&' in case, which needs the next two [XCU 2.9.4.3; 2.10 SEMI_AND]
@@ -990,8 +991,11 @@ gives them when it parses the text of C<eval> or of C<.>.
 
 =item C<< nolineno => 1 >>
 
-Refuses C<$LINENO>.  L<Proc::ShellSpawn> sets it for the text of C<eval> and
-of a trap's action.
+No command gets its line (C<line>, below).  L<Proc::ShellSpawn> sets it for
+the text of C<eval> and of a trap's action: C<$LINENO> there is the line of
+the command of the script that runs the text, since the text has no lines in
+the script (POSIX: "the current sequential line number ... within a script or
+function").
 
 =item C<< lineoff => N >>
 

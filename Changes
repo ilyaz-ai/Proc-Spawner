@@ -1417,6 +1417,64 @@ post-0.16
         subshells, where the run goes on: set -o (line 29), as_var+=,
         which the script tries to see whether the shell has them, and
         that read of LINENO (twice).  Nothing of the modules changed.
+      - $LINENO may be read in the text of eval and of a trap's action
+        (it was outside the subset there).  Such a text has no lines
+        in the script, so its commands get none, and $LINENO is the
+        line of the script's command that runs the text: the eval
+        command, or the command at which the trap is taken (XCU 2.5.3,
+        LINENO: "the current sequential line number (numbered starting
+        with 1) within a script or function before it executes each
+        command").  A script with eval 'echo $LINENO' on its line 3
+        prints 3 (bash --posix: 3; the dash of the comparison has no
+        LINENO and prints an empty line).  Where the text has two
+        lines, written on the lines 7 and 8 of the script: 7 and 7
+        (bash: 8 and 9); in a trap's action taken at a command on line
+        5: 5 (bash: 1); in a function that such a text defines: the
+        line of the command that calls it.  The parser's option
+        nolineno, which the executor gives for these texts, no longer
+        refuses $LINENO: it only keeps the lines off the commands.  An
+        assignment to LINENO, and unset LINENO, stay refused.  Found
+        by the run of coreutils' configure (below, and the item
+        before this one).
+        Checked.  The parsers against those before (1,216 test strings
+        and 30,000 random ones): the two smaller the same on all; the
+        large one differs on the one test string changed for this
+        (LS:306).  Every sample of the corpus parses the same; the
+        parse results are the same byte for byte.  prove -b t/: 28
+        files, 1,098 tests, all pass (3 checks more in
+        t/posix-shellspawn.t).
+      - PS1 and PS2 may be read, and start with the values that POSIX
+        gives them: "$ " and "> " (XCU 2.5.3, PS1: "The default value
+        shall be "$ ""; PS2: "> "), unless the environment has them;
+        as PS4 with "+ " before.  A script with echo "<$PS1><$PS2>"
+        prints <$ ><> > in dash and <><> in bash --posix, which sets
+        the two only when it is interactive; a read of them was
+        refused for that, and a text could only set them.  set lists
+        the three now, as dash does.  Decided 2026-12-16 (D10): where
+        POSIX says what to do, that is done.
+        Checked.  The parsers against those with the change before
+        this one: the two smaller the same; the large one differs on
+        three test strings, taken now (export PS1; echo "$PS1"; echo
+        $PS2: LS:225, LS:226, LS:366), which run as in dash (the
+        first: as in both shells).  The corpus: 2 samples are taken
+        now, both with $PS1 (one of the bash Cookbook, one of
+        ShellCheck's tests); the parse results from the stored scan:
+        40,492 of 41,952 accepted, and nothing else differs in
+        samples.tsv (large-subset-state.md, section 3: two rows of
+        the table).  prove -b t/: 28 files, 1,099 tests, all pass.
+        The parse results' digest is now
+        4094e5311bd9dbc2072e1331ddce8af4d242cfcfe9f86b2e97b05cc2002f9960.
+      - The two configure scripts run again with these two changes
+        (2026-12-19).  Perl's Configure, no line changed: as before,
+        status 0 and dash's tree but for the configuration time.  The
+        configure of coreutils 9.12 with its 5 lines changed: as
+        before, status 0 and every file as /bin/sh's run makes it,
+        but config.log still lacks the 1,158 lines of its section
+        "Cache variables": the loop that reads every variable through
+        eval gets past LINENO, PS1 and PS2 now, and stops at SHLVL,
+        which the environment has; in a run without SHLVL in the
+        environment, at _.  Both are names that bash gives a value of
+        its own and that POSIX does not know: TODO.md, A32 (l).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

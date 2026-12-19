@@ -280,6 +280,11 @@ is_sh("x=a\rb\001; echo \${#x}; case \$x in a?b?) echo match;; esac; y=\177\014\
   is_sh(q{echo "[$PS4]"; unset PS4; echo "[${PS4-unset}]"; PS2=a HOSTTYPE=b; PS2=c; MACHTYPE=d OSTYPE=e OPTERR=0 SHLVL=9; BASH_ENV=f READLINE_LINE=g; echo "$BASH_ENV$READLINE_LINE"},
         "[+ ]\n[unset]\nfg\n|0", 'D12 (PS4; the names a text may set)');
   is_sh(q{echo "[$PS4]"}, "[zz]\n|0", 'D12 (PS4 from the environment)', env => { PS4 => 'zz' }) }
+# PS1 and PS2 start with the values that POSIX gives them [XCU 2.5.3: "The default value shall be "$ ""; "> "], as in dash
+# (bash, not interactive, has neither); set lists them; a text reads them through eval, as an Autoconf configure does
+{ local @ENV{qw(PS1 PS2)}; delete @ENV{qw(PS1 PS2)};
+  is_sh(q{echo "[$PS1][$PS2]"; set | grep -c '^PS[124]='; PS1=a; for v in PS1 PS2; do eval "x=\$$v"; echo "$x"; done}, '[$ ][> ]' . "\n3\na\n> \n|0",
+        'PS1 and PS2: the defaults of POSIX') }
 # XCU 2.6: where fields are split, a word with an unquoted '{', then an unquoted ',' or a '..' with a character on each
 # side, then an unquoted '}' "may be subject to an additional implementation-defined form of expansion" (bash has one,
 # dash none: refused); any other '{' is text.  No fields are split in a setting's value, in a redirection's target, in the
@@ -360,5 +365,14 @@ is_sh(q{: & a=$!; b=$!; [ "$a" = "$b" ] && echo same; jobs -p > out; read p < ou
 SKIP: { skip 'needs kill -0 and sleep', 1 if $WIN;
   is_sh(q{{ sleep 0.3 & wait; echo in; } & p=$!; kill -0 $p && echo alive; wait $p; echo "st=$?"}, "alive\nin\nst=0\n|0",
         'D14 (a job that waits for a job of its own: its ID is of a process that lives while the job runs)') }
+
+# $LINENO in a text that has no lines in the script (eval's, a trap's action): the line of the command that runs the text
+# [XCU 2.5.3 LINENO: "the current sequential line number ... within a script or function before it executes each command"].
+# bash --posix: the same for a text of one line; it counts on inside a text of several lines, and from 1 in a trap's action
+is_sh(qq{:\neval 'echo "<\$LINENO>"'\nt='echo "<\$LINENO>"'\n:\neval "\$t"\nf() { eval "\$t"; }\n:\nf}, "<2>\n<5>\n<6>\n|0", 'LINENO in the text of eval');
+is_sh(qq{:\neval 'echo "<\$LINENO>"\necho "<\$LINENO>"'\n:\neval 'g() { echo "<\$LINENO>"; }'\n:\ng}, "<2>\n<2>\n<7>\n|0",
+  'LINENO in a text of two lines, and in a function that such a text defines');
+is_sh(qq{trap 'echo "<\$LINENO>"' EXIT\n:\n(for v in LINENO HOME; do eval "x=\\\$\$v"; done; echo ok)}, "ok\n<3>\n|0",
+  'LINENO in a trap action; read through eval in a loop over names, as an Autoconf configure does');
 
 done_testing;

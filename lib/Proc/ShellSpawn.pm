@@ -1482,7 +1482,7 @@ sub run {
   my $cwd = start_pwd();
   # dash sets OPTIND and IFS when it starts (L3) [XCU 2.5.3 IFS; getopts]
   my %env = env_vars();
-  my $sh = { vars => { PS4 => '+ ', %env, PWD => $cwd, OPTIND => 1, IFS => " \t\n",   # (PS4: as both shells set it)
+  my $sh = { vars => { PS1 => '$ ', PS2 => '> ', PS4 => '+ ', %env, PWD => $cwd, OPTIND => 1, IFS => " \t\n",   # [XCU 2.5.3 PS1, PS2, PS4: defaults]
                        PPID => $Proc::Spawner::WIN ? Proc::Spawner::__win_ppid() : getppid() },   # [XCU 2.5.3 PPID]
              exp => { map +($_ => 1), keys %env, 'PWD' }, cwd => $cwd, q => 0,   # [XCU 2.5.3; 2.5.2 ?]
              parse => $parse, args => [@{$o{args} // []}], arg0 => $o{arg0}, pid => $$, opt => {%{$o{opt} // {}}},
@@ -1683,7 +1683,8 @@ dash does and as POSIX specifies.
 
 B<What the string sees.>  Its variables start as those of C<%ENV>, with
 what a shell sets when it starts: C<IFS> (blank, tab, newline), C<OPTIND>
-(1), C<PWD> and C<PPID>, C<PS4> (C<+> and a blank, unless C<%ENV> has it),
+(1), C<PWD> and C<PPID>, C<PS1>, C<PS2> and C<PS4> (POSIX's defaults: C<$>,
+C<< > >> and C<+>, each with a blank after it, unless C<%ENV> has them),
 and a default C<PATH> if C<%ENV> has none.  Its
 directory is the Perl process's, its standard input, output and error are
 the process's descriptors 0, 1 and 2, and C<$$> is the Perl process's ID.
