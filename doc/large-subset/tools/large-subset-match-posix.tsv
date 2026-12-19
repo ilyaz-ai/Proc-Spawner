@@ -5,8 +5,9 @@
 # and ShellSpawn do where the rule does not say it).  The first line that fits a snippet and a rule gives the verdict; a
 # rule that no line fits: "not read".  The verdicts: "says; WHO does it, WHO does not": POSIX says what to do; "open":
 # POSIX does not choose between what the three do, nearly always between what dash does and what bash does (unspecified,
-# implementation-defined, a form that its synopsis has not, a bound that all meet, or, for $0, a value that each has by
-# the name it was started under); "no matter of POSIX": chance, the runner, the wording of messages.
+# implementation-defined, a form that its synopsis has not, or a bound that all meet); "no matter of POSIX": the three are
+# all correct and the result varies all the same: chance (from run to run, as a time), $0 (by the name that each was
+# started under), the runner's stand-in, the wording of messages.
 NB:9614	A4: outside the subset	says; none of the three does it (dash and bash do the same)	command with an option it has not (-n, from the output of a command substitution): XCU command, EXIT STATUS: "127 An error occurred in the command utility or the utility specified by command_name could not be found."; an option that the utility does not know is such an error: XCU 1.4, OPTIONS: "when given an option unrecognized by the implementation, or when a required option-argument is not provided, standard utilities shall issue a diagnostic message to standard error and exit with an exit status that indicates an error occurred"; XCU 1.4, EXIT STATUS: "If specific numeric values are listed in this section, the system shall use those values for the errors described." (for alias, exec, eval, printf, whose error status POSIX gives as ">0" or not at all, the like case is open); dash and bash: status 2; ShellSpawn refuses the form, status 248
 text:\bread -rd\b	A4: outside the subset	open	read -d with a delimiter of more than one byte: XCU read, OPTIONS: "Otherwise, the behavior is unspecified."; ShellSpawn refuses the form
 text:\beval\b	A4: outside the subset	open	eval with a first word that starts with - (a program's answer): XCU eval: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash takes the word as the command, bash as an option, ShellSpawn refuses the text
@@ -33,7 +34,7 @@ text:\beval\b	A4: outside the subset	open	eval with a first word that starts wit
 *	Q2 	open	printf -v: XCU printf: "OPTIONS None."; XCU 1.4: "the implementation need not support any options"; dash has no -v; bash has it, and in these snippets it lacks the variable's name or the format: printf's status is 2 in both; ShellSpawn, as the program: -v is the format
 *	R2 	open	both steps are open: G16, and the status of a redirection that fails (A5)
 *	R3 	open	the rule has the sentence
-*	$0: 	open	XCU sh: "special parameter 0 shall be set to the value of the first argument passed to sh from its parent"; each of the three does so, with its own name
+*	$0: 	no matter of POSIX	XCU sh: "special parameter 0 shall be set to the value of the first argument passed to sh from its parent"; each of the three does so, correctly, and the value varies with the name that each was started under, as a time varies from run to run (decided 2026-12-19 (D14); until then counted as open)
 *	builtin-vs-coreutils	open	by the call that differs: echo with -n, -e or a backslash: XCU echo, "the results are implementation-defined"; kill with a word that is no process ID (dash 2, bash and the program 1): XCU kill, ">0 An error occurred."; test or [ with ==, -N: XCU test, "Otherwise, produce unspecified results."; printf with %q, %(...)T or another wrong conversion: XCU printf, "does not form a valid conversion specification, the behavior is unspecified"; printf -v: "OPTIONS None."; printf with \x: "The interpretation of a <backslash> followed by any other sequence of characters is unspecified."; kill -l: XCU kill, the separator "shall be either a <newline> or a <space>"
 *	chance: 	no matter of POSIX	the result changes from run to run
 *	messages	no matter of POSIX	the wording of messages
