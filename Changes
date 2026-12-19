@@ -1393,6 +1393,30 @@ post-0.16
         5.4-devel (commit 2fa8a80), each built from its source, and
         with Ubuntu's dash 0.5.12 and bash 5.2.21: 2 in every one.
         Not reported to the two projects (TODO.md, A30).
+      - Perl's Configure and the configure of coreutils 9.12 run again
+        by ShellSpawn with the option defer (2026-12-19; the tools:
+        tricks, projects/Proc-Spawner.md), each beside a run by
+        /bin/sh in a fresh tree.  Perl's Configure (blead f4c2a346,
+        -des -Dusedevel), no line changed: status 0 in 48 s (dash: 34
+        s); the two trees differ in the configuration time alone
+        (config.sh, config.h), the output is the same line for line,
+        and the run gets to no refused command.  On 2026-12-17 it
+        needed 8 lines changed.  The configure of coreutils, no line
+        changed: the run stops with the status 248 at line 24894 (a
+        read of POSIXLY_CORRECT; TODO.md, A32 (j)), after 29 s.  With
+        the 5 lines of the GNU getopt probe changed (11 lines on
+        2026-12-17): status 0 in 82 s (/bin/sh: 57 s); every file of
+        the tree is the one that the run by /bin/sh makes (but for the
+        trees' own names in six of them), except configure itself and
+        config.log, which lacks 1,160 lines: 2 by the change of line
+        25106, and the 1,158 of its section "Cache variables".  The
+        script writes that section at its end, in a subshell, where
+        it reads every variable that set lists by an eval, LINENO
+        among them; $LINENO in the text of eval is outside the subset
+        (TODO.md, A32 (l)).  Three refused commands are met in
+        subshells, where the run goes on: set -o (line 29), as_var+=,
+        which the script tries to see whether the shell has them, and
+        that read of LINENO (twice).  Nothing of the modules changed.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

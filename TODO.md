@@ -532,17 +532,19 @@ and how to go on: doc/large-subset/large-subset-review.md.
     (2026-12-17; Changes), each with some lines changed by hand so
     that the parser takes them: 8 lines of Perl's Configure, 11 of the
     configure of coreutils 9.12.  Since the refusals of A33 went
-    (2026-12-19), the two were parsed again with the option, and not
-    run.  Perl's Configure has 2 commands that the parser refuses,
-    where it had 6: a read of MACHTYPE, and CDPATH='.' in a branch
-    for bash; the runs of 2026-12-17 got to neither.  $@ where it is
-    not split, the form that all its 8 changed lines had, is not
-    refused any more: so no line of it should need a change now.  The
-    configure of coreutils has 14 such commands (18 before; 17 until
-    set without arguments was taken, decided 2026-12-19 (D14)); the runs
-    of 2026-12-17 got to 5 of them, the lines of the GNU getopt probe
-    that set and unset POSIXLY_CORRECT, which still need the change
-    by hand.
+    (2026-12-19), both were run again, the same day (Changes).
+    Perl's Configure, no line changed: status 0, and the tree that
+    the run by dash makes, but for the configuration time.  The
+    parser refuses 2 of its commands (it had 6): a read of MACHTYPE,
+    and CDPATH='.' in a branch for bash; the run gets to neither.
+    The configure of coreutils, no line changed: the run stops at its
+    line 24894, the first of the 5 lines of the GNU getopt probe that
+    read, set and unset POSIXLY_CORRECT ((j) below).  With these 5
+    lines changed by hand: status 0, and every file that the run by
+    /bin/sh makes, but for config.log, which lacks the 1,158 lines of
+    its section "Cache variables" ((l) below).  The parser refuses 14
+    of its commands (18 before; 17 until set without arguments was
+    taken, decided 2026-12-19 (D14)).
     Act: confirm or change (a) to (e).  And decide:
     (j) POSIXLY_CORRECT, which the parser refuses in every use.  What
         differs (bash --posix, the shell of the comparison): reading
@@ -554,10 +556,21 @@ and how to go on: doc/large-subset/large-subset-review.md.
         changes nothing in bash --posix, the mode being on already.
         Take some of these uses (which?), or leave all refused, so
         that the 5 lines stay changed by hand?  No proposal.
-    (k) whether the two downloaded scripts (Perl's Configure of blead
-        f4c2a346; the configure of coreutils 9.12) may be run again
-        here, to see that Perl's runs with no line changed now, and
-        coreutils' with the 5 lines of (j) alone.
+    (l) $LINENO in the text of eval, which is outside the subset when
+        the run gets to it.  An Autoconf configure writes its cache
+        variables to config.log at its end, in a subshell: a loop
+        over the names that set lists does "eval ac_val=\$$ac_var"
+        for each.  set lists LINENO (as bash does in a script file;
+        the dash of the comparison has no LINENO), the eval of it
+        stops that subshell, and the section stays empty.  What the
+        shells print for eval 'echo $LINENO' on line 3 of a script:
+        bash --posix 3, dash an empty line; for a text of two lines,
+        written on the lines 4 and 5 and with echo $LINENO on each:
+        bash 5 and 6.  Choices: leave it (config.log is for a
+        person's reading; no other file differs); or, for a text of
+        one line, give $LINENO the line of the eval command, as bash
+        does, and leave a text of several lines refused.  Proposed:
+        the second.  No change was made.
 ```
 
 <a id="my-a33"></a>
