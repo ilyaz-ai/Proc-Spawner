@@ -1046,12 +1046,14 @@ sub compound {   # the pipeline is one compound command other than a subshell [X
 sub job_pid {   # the process ID of a background job, for $!, wait and jobs: that of its first process [XCU 2.5.2 !; 2.9.3.1:
   # "The process ID associated with the asynchronous AND-OR list"; of a pipeline: its first, both shells: its last].  A job
   # that has started no process (one made of builtins, as ': &', or one that waits for a job of its own) gets a process
-  # when its ID is first asked for: a Perl that ends at once with the job's status, or, while the job has not ended, stays
-  # until the job ends (x_bg ends it) or this process is gone.  Until post-0.16 the ID of such a job was empty (X2).
+  # when its ID is first asked for: a Perl that ends at once, or, while the job has not ended, stays until the job ends
+  # (x_bg ends it) or this process is gone.  The process is there for its ID alone: a number that the system gave, so no
+  # other process's (kill $! reaches no stranger), and one that kill -0 and ps find while the job runs.  It holds nothing:
+  # the job's status is in the job's record ({st}), where wait takes it.  Until post-0.16 the ID of such a job was empty (X2).
   my ($c, $j) = @_;
   $j->{first} //= do {
     my $st = $j->{st}; my ($null, $node);
-    $node = spawn($c, { 0 => $null }, [$^X, '-e', defined $st ? "exit $st" : $WIN ? 'sleep' : '$p = getppid; sleep 1 while getppid == $p'],
+    $node = spawn($c, { 0 => $null }, [$^X, '-e', defined $st ? 'exit' : $WIN ? 'sleep' : '$p = getppid; sleep 1 while getppid == $p'],
                   {}, sub { })
       if has_dir($^X) and $null = open_end($c, '/dev/null', '<');
     release($null) if $null;

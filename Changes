@@ -1277,9 +1277,12 @@ post-0.16
         $! of a background job that has started no process (": &", a
         function of builtins, a job that waits for a job of its own)
         is a process ID: the job gets a process when its ID is first
-        asked for ($!, jobs -p, jobs -l), a Perl that ends at once with
-        the job's status or, while the job runs, lives until it ends.
-        wait with that ID gives the job's status (XCU 2.5.2, 2.9.3.1);
+        asked for ($!, jobs -p, jobs -l), a Perl that ends at once or,
+        while the job runs, lives until it ends.  The process is there
+        for its ID alone (a number that the system gave, so no other
+        process's); the job's status is in ShellSpawn's record of the
+        job, and wait with that ID gives it from there (XCU 2.5.2,
+        2.9.3.1);
         $! was empty there, and wait $! gave 0 (known issue X2, design
         question K4; TODO.md, A5).  What is left of X2: a signal sent
         to $! reaches the job's first process, and the rest of the job
@@ -1534,6 +1537,19 @@ post-0.16
         refused command.  prove -b t/: 28 files, 1,099 tests, all
         pass.  The parse results' digest is now
         da20be85ec8708cae0d6658dd7546e1ef47ed29f25127681c03f6a01581ebd74.
+      - The process made for a background job that has started none
+        (the item above on $!) ends with status 0 when the job has
+        ended already; it ended with the job's status, which nothing
+        read: wait takes the status from the job's record, and the
+        process is there for its ID alone.  The comment of job_pid
+        and known issue X2 say so now.
+        Checked: t/posix-shellspawn.t and t/posix-large.t pass; what
+        ShellSpawn does with 1,000 random strings of builtin commands
+        (jobs, wait, kill and $! among them), against the modules
+        before: none differs (they ask for a job's ID 67 times: $! 56,
+        jobs -p or -l 11); five texts with $! of a job that has ended
+        and of one that runs (wait, kill -0, ps, kill) give the same
+        in dash, bash --posix and ShellSpawn.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
