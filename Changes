@@ -1745,13 +1745,31 @@ post-0.16
         line changed, each beside its run by /bin/sh: Perl's
         Configure, status 0 in 50 s, the same output lines and the
         same tree but for the configuration time, no refusal met;
-        coreutils' configure, status 0 in 88 s, every file as
-        /bin/sh's run makes it (but for the trees' own names in six)
-        and config.log as on 2026-12-19 before (the cache variables'
-        values in quotes on 1,056 lines); the run meets one text
-        outside the subset, as_var+= in an eval inside a subshell,
-        where the script tries what the shell has (it met set -o
-        there too before: set -o lists the options now).
+        coreutils' configure, status 0 in 88 s, every file but one
+        as the reference run makes it (but for the trees' own names
+        in six).  The one is config.log: 1,056 of its 114,815 lines
+        have a value in quotes, ac_cv_c_compiler_gnu='yes' for
+        ac_cv_c_compiler_gnu=yes (46 more differ by the time and by
+        the compiler's temporary names).  The script writes them
+        with set: x=yes; set | grep '^x=' prints x='yes' in dash
+        and in ShellSpawn, x=yes in bash, and the reference run is
+        made by bash called as sh.
+        One test of the script comes out in ShellSpawn as in dash
+        and not as in bash.  Its line 388,
+          (eval "as_var=1; as_var+=2; test x\$as_var = x12")
+        gives the status 1 in dash, 248 in ShellSpawn (NAME+= is
+        outside the subset) and 0 in bash; so under dash and under
+        ShellSpawn the script defines its function as_fn_append
+        without +=.
+        The runs are made with the option defer
+        (PROC_SHELLSPAWN_DEFER=1).  The two commands of coreutils'
+        configure that the parser refuses are kept by it and never
+        run: line 26, alias -g, stands under "if test
+        ${ZSH_VERSION+y}"; line 31, set -o posix, under "case
+        `(set -o)` in *posix*)", and set -o lists no option posix
+        in dash and in ShellSpawn (it does in bash).  Without the
+        option the parser refuses that script at its line 26;
+        Perl's Configure it takes whole without it.
         The stored scan of the corpora parsed again: 40,571 of
         41,952 samples accepted, 44 more (large-subset-state.md,
         section 3, names them), none that was accepted is rejected,
