@@ -624,7 +624,49 @@ and how to go on: doc/large-subset/large-subset-review.md.
         once); or leave it for the next release.
 ```
 
+<a id="my-a34"></a>
+
+```text
+34. The large parser's rejections that POSIX.1-2024 does not permit
+    (checked 2026-12-19: doc/large-subset/large-subset-posix-refusals.md).
+    44 kinds of text whose result the standard specifies are
+    rejected, or stopped when they run (section 2 there, each with
+    its text, what dash and bash --posix print, and the standard's
+    sentence).  In 37 the two shells do the same: 23 that scripts
+    use (cd -- DIR; CDPATH= cd DIR; set -x, -v, -n, -o pipefail,
+    set -o alone; $-; export -p; export with a redirection; type
+    "$x"; hash "$x"; "${u-$@}"; a '~', a '{' or a newline in the
+    word of ${x:-word}; trap alone and trap -p; trap for CHLD, TSTP,
+    WINCH and the other signals of <signal.h>; command -V, -p -v,
+    --; ulimit -a; wait %1; a redirection alone, as </dev/null; a
+    here-document in a subshell that ends on its line, or inside
+    "`...`"; an expansion that gives an operator in $(( )); alias
+    in the text of eval; ulimit that sets a limit; a value for
+    CDPATH) and 14 that are rare.  In 7 one of the two shells does
+    otherwise than the standard says (&>, /dev/tcp, PPID=,
+    exec --, a here-document's delimiter with $(, coproc and
+    enable, a text that starts with '-').
+    To say, for each row or for all: take it and do what the
+    standard says (the goal of D12 names what POSIX settles); or
+    keep the rejection, and why.  Rows 22 (ulimit, D12) and 44 (a
+    text that starts with '-') have a decision or a purpose behind
+    them; the others have none that is written down.
+    Two wrong results found on the way are known issues, X155
+    (${1+"$@"} gives one field) and X156 (wait with a job ID from
+    an expansion): work, part B.
+```
+
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
+
+<a id="my-b-x155-x156-found-2026-12-19"></a>
+
+```text
+ - X155, X156 (pspawn-known-issues.md; found 2026-12-19, open):
+   "$@" in the word of an unquoted ${1+word} gives one field where
+   POSIX and both shells give one a parameter (the classic
+   ${1+"$@"}); wait with a job ID that an expansion gives returns
+   127.  Both are the executor's.
+```
 
 <a id="my-b-the-refusals-that-go"></a>
 

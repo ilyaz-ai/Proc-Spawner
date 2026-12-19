@@ -1559,6 +1559,22 @@ post-0.16
         ShellSpawn does as dash; for the others (UID, SHLVL,
         HOSTNAME, ...) there is only XCU 2.5.3's sentence on variables
         from the environment.  A sentence of the document; no code.
+      - A new document, doc/large-subset/large-subset-posix-refusals.md:
+        the large parser's rejections checked against POSIX.1-2024
+        (2026-12-19).  Every place where the three parsers reject and
+        where the executor stops with the status 248 was read; the
+        42,204 samples of the stored scan were parsed again (104
+        different messages); 30,000 random strings were given to
+        dash -n, bash --posix -n and the parser; 291 texts were run by
+        the two shells, 49 of them by ShellSpawn; and for each kind
+        the standard's sentence was read.  44 kinds of text that
+        POSIX specifies are rejected (37 with which the two shells do
+        the same, 7 where one of them does otherwise than the
+        standard): TODO.md, A34.  The other kinds are permitted: a
+        syntax error, or a result that the standard leaves open.  Two
+        wrong results found on the way: known issues X155 (${1+"$@"}
+        gives one field) and X156 (wait with a job ID from an
+        expansion).  No code changed; no test added.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

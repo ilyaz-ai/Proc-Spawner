@@ -20,6 +20,7 @@ doc/large-subset/large-subset-dialect-features.md
 doc/large-subset/large-subset-environment.md
 doc/large-subset/large-subset-logical.md
 doc/large-subset/large-subset-match-raw.md
+doc/large-subset/large-subset-posix-refusals.md
 doc/large-subset/large-subset-provenance.tsv
 doc/large-subset/large-subset-review.md
 doc/large-subset/large-subset-spec.md

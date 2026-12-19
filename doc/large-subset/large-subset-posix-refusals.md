@@ -1,0 +1,187 @@
+# The large parser's rejections against POSIX.1-2024
+
+*Status: checked 2026-12-19, for the parsers and the executor of that day (post-0.16).*
+
+The question: whenever `Proc::ShellSubset::Large` rejects a text, or leaves a command to be rejected when it runs
+(the option `defer`; the executor's status 248), does POSIX.1-2024 permit a shell to do so? A rejection is
+*permitted* here when the text is a syntax error by the grammar of XCU 2.10, when the standard calls the result
+unspecified, undefined or implementation-defined, when it puts a duty on the application that the text does not
+meet, or when the form is not in the standard at all. It is *not permitted* when the standard says what the text
+does.
+
+**The answer is no.** 44 kinds of text that POSIX specifies are rejected ([section 2](#my-section-2)): 37 with
+which dash 0.5.12 and `bash --posix` 5.2.21 do the same (but for two forms new in POSIX.1-2024, which this dash
+lacks, and for the way `cd` prints a directory found through `CDPATH`), and 7 with which one of the two shells
+does otherwise than the standard says. The other kinds of rejection are permitted ([section 3](#my-section-3)). Two wrong results, which are no rejections, were found on the way
+([section 4](#my-section-4)).
+
+## <a id="my-section-1"></a>1. What was done
+
+- **The code read**: every place where the three parsers reject (`E`, `R`, `U`, a `die` of the pass that takes
+  the here-documents out, the texts that an entry of `%CHK` returns, the check of the whole tree) with the
+  subs that the large parser puts in the place of the smaller parsers' subs, and every place where the
+  executor stops with the status 248.
+- **The corpus**: the 42,204 samples of the stored scan parsed again, with and without the option `defer`:
+  1,656 samples have a rejection, with 104 different messages (the message with its names replaced). Each of
+  the 104 is among the kinds read in the code.
+- **Random texts**: 30,000 strings of 2 to 13 tokens (words, expansions, reserved words, operators,
+  redirections, here-documents, builtins' names); 11,968 of them are taken by both `dash -n` and
+  `bash --posix -n`, and of these the large parser rejects a command in 4,760, with 25 kinds of message: all
+  among the kinds read in the code.
+- **Probes**: 291 texts, one or more for each kind of rejection, each parsed, and run by dash and by
+  `bash --posix` in an empty directory; 49 of them also by ShellSpawn.
+- **The standard**: for each kind the sentence was read in POSIX.1-2024 (XCU chapters 1 and 2, the pages of the
+  utilities, XBD chapters 3 and 12); the quotations below are copied from there.
+
+Not done: the two smaller parsers' own rejections (they reject much more, by design); the programs that
+ShellSpawn runs inside Perl (`test`, `printf`, `pwd`, `echo`); what the executor does with a text that is taken
+(only the two results of section 4 were seen, by chance).
+
+## <a id="my-section-2"></a>2. Rejected, though POSIX.1-2024 says what the text does
+
+"Both" stands for dash 0.5.12 and `bash --posix` 5.2.21; ⏎ for a newline in the text. The message is the
+parser's, unless the row says that the text is taken and stopped when it runs.
+
+### <a id="my-table-1"></a>2.1 Common in scripts
+
+| # | Text | Message | The two shells | POSIX.1-2024 |
+|---|---|---|---|---|
+| 1 | `cd -- /tmp; pwd`; `d=/tmp; cd -- "$d" && pwd` | unsupported cd form | both `/tmp` | cd: "shall conform to XBD 12.2"; guideline 10: "The first -- argument that is not an option-argument should be accepted as a delimiter indicating the end of options" |
+| 2 | `CDPATH= cd /tmp && pwd`; `x=1 cd /tmp; pwd` | unsupported cd form | both `/tmp` | XCU 2.9.1.2: "the variable assignments shall be exported for the execution environment of the command" |
+| 3 | `set -x; echo a`; `set -v`; `set -n`; `set -o xtrace`, `verbose`, `noexec` | unsupported 'set' option '-x'; unsupported 'set -o' form | both alike (`+ echo a`, then `a`) | XCU 2.15 set: `set [-abCefhmnuvx] [-o option] [argument...]` |
+| 4 | `set -o pipefail; false \| true; echo $?`; `set -euo pipefail` | unsupported 'set -o' form | bash `1`; dash: "Illegal option -o pipefail" (new in POSIX.1-2024) | set, the values of *option*: `pipefail` |
+| 5 | `set -o >/dev/null; echo ok`; `set +o` | unsupported 'set -o' form | both `ok` | set: "-o Write the current settings of the options to standard output" |
+| 6 | `case $- in *i*) echo i;; *) echo no;; esac`; `echo "$-"` | unsupported parameter form | both `no`; the flags: none in dash, `hBc` in bash | XCU 2.5.2: `-` "Expands to the current option flags" |
+| 7 | `export -p >/dev/null; echo ok`; `readonly -p` | unsupported 'export' argument | both `ok` | XCU 2.15 export: the second form `export -p` |
+| 8 | `export a=1 >/dev/null; echo $a`; `x=1 export y; echo "[$x]"` | settings or redirections on 'export' | both `1`; both `[1]` | XCU 2.7, 2.9.1.2: any command may have them |
+| 9 | `x=ls; type "$x" >/dev/null; echo $?`; `x=ls; hash "$x"; echo $?` | unsupported 'type' form; unsupported 'hash' form | both `0` | type: the operand *name*; hash: `hash [utility...]`: an operand is a word as any other |
+| 10 | `set a b; printf '<%s>' "${u-$@}"`; the same with `"${u-"$@"}"` | '$@' where it is not split (dash joins with IFS, bash with blanks) | both `<a><b>`, with `IFS=:` too: neither joins | XCU 2.5.2, `@` within double-quotes, where "Field splitting (…) would be performed if the expansion were not within double-quotes": "the initial fields shall be retained as separate fields" |
+| 11 | `unset x; echo ${x:-~} \| wc -c`; `echo ${x:-{}`; `x=1; echo ${x:+{a,b}}`; `echo "${x:-a⏎b}"` | unsupported character in a ${...} word | both `14` (the home directory and a newline); `{`; `{a,b}`; `a⏎b` | XCU 2.6.2: "word shall be subjected to tilde expansion, parameter expansion, command substitution, arithmetic expansion, and quote removal"; for the matching `}` only "Any '}' escaped by a <backslash> or within a quoted string, and characters in embedded (…) expansions, shall not be examined" |
+| 12 | `trap; echo ok`; `trap -p` | 'trap' without operands (it lists); unsupported 'trap' form | both `ok`; `-p`: bash lists, dash: "Illegal option -p" (new in POSIX.1-2024) | XCU 2.15 trap: "The trap command with no operands shall write to standard output a list of commands associated with each of a set of conditions" |
+| 13 | `trap 'echo c' CHLD; echo ok`; `trap '' TSTP TTIN TTOU`; `trap : WINCH`; BUS, CONT, ILL, SEGV, SYS, TRAP, URG, VTALRM, XCPU, XFSZ | unsupported signal for 'trap' | both `ok` | trap: "a signal specified using a symbolic name, without the SIG prefix, as listed in the tables of signal names in the <signal.h> header" |
+| 14 | `command -V ls >/dev/null; echo $?`; `command -p -v ls`; `command -pv ls`; `command -- echo a` | unsupported 'command' form; 'command -p -v' (the default PATH differs between dash and bash) | both `0`, `0`, `0`, `a` | command: `command [-p][-v\|-V] command_name`; "shall conform to XBD 12.2" |
+| 15 | `ulimit -a >/dev/null; echo $?` | unsupported 'ulimit' form | both `0` | ulimit: `ulimit [-H\|-S] -a` |
+| 16 | `sleep 0 & wait %1; echo $?` | unsupported 'wait' argument | both `0` | wait, the operand *pid*: "A job ID (see XBD 3.182 Job ID)", on systems with the User Portability Utilities option |
+| 17 | `</dev/null`; `<nonexistent; echo $?` | an input redirection without a command (bash: $(<file) reads the file) | both: status 0; a message, then `2` (dash) or `1` (bash) | XCU 2.9.1.3: "If a simple command has no command name (…), any redirections shall be performed in a subshell environment". Only inside `$( )` is it open (section 3) |
+| 18 | `(cat <<E)⏎x⏎E` | here-document in a '(' or '$(' that ends on its line | both `x` | XCU 2.3: the lines "following the next NEWLINE token form the body"; the result is unspecified only "For "$(" and '`'" |
+| 19 | ``x="`cat <<E⏎hi⏎E⏎`"; echo "$x"`` | here-document body not found | both `hi` | XCU 2.3, rule 5: here-documents "nested within the substitution (…) shall be parsed according to the rules of 2.7.4" |
+| 20 | `o=+; echo $(( 1 $o 2 ))`; `set 5; echo $(( $* + 1 ))` | bad arithmetic expression | both `3`; both `6` | XCU 2.6.4: "The shell shall expand all tokens in the expression for parameter expansion, command substitution, and quote removal. Next, the shell shall treat this as an arithmetic expression" |
+| 21 | `eval 'alias x=y'; echo $?` | taken; when it runs the shell stops, status 248 ("'alias' in the text of eval or '.'") | both `0` | alias, eval: nothing excepts the text of `eval` |
+| 22 | `ulimit -c 0; echo $?` | 'ulimit' that sets a limit (…: the option reflexive) | both `0` | ulimit: `[newlimit]`. By decision D12 (2026-12-18): set on the Perl process only when the caller asks for it |
+| 23 | `CDPATH=/; cd tmp && pwd` | assignment to 'CDPATH'; with `CDPATH` in the environment: cd while CDPATH has a value | dash `//tmp` twice, bash `/tmp` twice | cd, step 5: the search through `CDPATH`, which ShellSpawn's `cd` lacks |
+
+### <a id="my-table-2"></a>2.2 Rare, or only seen in tests
+
+| # | Text | Message | The two shells | POSIX.1-2024 |
+|---|---|---|---|---|
+| 24 | `{(echo a); }`; `{</dev/null cat; echo b; }` | unexpected '{' | both `a`; both `b` | XCU 2.4: `{` is reserved as "The first word of a command"; XCU 2.3: an operator's first character ends the token before it |
+| 25 | `"export" a=1; echo $a`; `e=export; $e a=1; echo "[$a]"` | 'export' without arguments, or quoted; the second is taken and stopped when it runs, status 248 | both `1`; both `[1]` | XCU 2.9.1.1: the command name is the first field of the expanded word |
+| 26 | `alias() { echo f; }; alias`; the same with `unalias` | function named 'alias' | both `f` | XCU 2.9.5: "not the name of a special built-in utility": `alias` and `unalias` are not special |
+| 27 | `alias foo='if true; then echo y; fi'⏎foo` | alias 'foo' whose value starts with a keyword | both `y` | XCU 2.3.1: the value takes the word's place before the grammar reads it |
+| 28 | `alias a,b='echo hi'; echo $?`; `alias a@='echo hi'` | unsupported 'alias' argument | both `0` | XBD 3.10: an alias name may have `!`, `%`, `,`, `-`, `@`, `_` |
+| 29 | `alias q=ls; x=q; unalias "$x"; echo $?` | unsupported 'unalias' form | both `0` | unalias: `unalias alias-name...` |
+| 30 | `x=1; unset -- x; echo "[$x]"`; `sleep 0 & wait -- $!; echo $?` | unsupported 'unset' argument; unsupported 'wait' argument | both `[]`; both `0` | XBD 12.2, guideline 10 (`--`) |
+| 31 | `cd /tmp; cd /; cd -L - >/dev/null; pwd` | unsupported cd form | both `/tmp` | cd, the operand `-`, with the option `-L` of the synopsis |
+| 32 | `for i in 1 2; do echo $i; break 2>/dev/null; done`; the same with `x=1 break` | unsupported 'break' form | both `1` | XCU 2.7, 2.9.1.2 |
+| 33 | `command exec 3>&1; echo a >&3`; `command alias x=y; echo $?` | unsupported 'command' form | both `a`; both `0` | command: any *command_name* |
+| 34 | `exec cd /`; `exec command -v ls` | unsupported 'exec' form | both: "not found", 127 | XCU 2.15 exec: "the shell shall execute a non-built-in utility" of that name |
+| 35 | `x=1 if`; `2>&1 fi -v`; `v=1 2>/dev/null }` | keyword 'if'; unexpected '}' | both: "if: not found", "fi: not found", nothing; each with the status 127 | XCU 2.10.2, rule 7b: after a setting or a redirection "the token WORD shall be returned" |
+| 36 | `x[1] arg` | 'NAME[' as a command (bash reads an array) | both: "x[1]: not found", 127 | a word with a pattern. (With a `=`, as `a[1]=x`, the rejection is permitted: section 3) |
+| 37 | `LINENO=5; echo ok` | assignment to 'LINENO' | both `ok` | XCU 2.5.3: "If the user unsets or resets LINENO, the variable may lose its special meaning": the setting is allowed; only what `$LINENO` gives after it is open |
+
+### <a id="my-table-3"></a>2.3 POSIX says what the text does, and one of the two shells does otherwise
+
+| # | Text | Message | The two shells | POSIX.1-2024 |
+|---|---|---|---|---|
+| 38 | `echo a &>f; wait; echo "f has $(wc -c <f) bytes"` | '&>' (dash: '&', then a redirection; bash: both outputs) | dash: `a`, then `f has 0 bytes`; bash: `f has 2 bytes` | `echo a &`, then the command `>f` (XCU 2.9.3.1, 2.9.1.3): as dash |
+| 39 | `echo x >/dev/tcp/localhost/1` | /dev/tcp or /dev/udp (bash opens a socket); the whole text, also with the option `defer` | dash: "cannot create /dev/tcp/localhost/1: Directory nonexistent", 2; bash: "connect: Connection refused", 1 | XCU 2.7.2: the file of that name is opened: as dash |
+| 40 | `PPID=5; echo ok` | assignment to 'PPID' | dash `ok`; bash: "PPID: readonly variable", 127 | XCU 2.5.3 has nothing against it: "Set by the shell (…) during initialization of the shell" |
+| 41 | `exec -- echo a` | unsupported 'exec' form | bash `a`; dash: "exec: --: not found", 127 | XCU 1.4: utilities without options "shall recognize "--" as a first argument to be discarded": as bash |
+| 42 | `cat <<$(a)⏎x⏎$(a)` | here-document delimiter with '$(', an open '${' or a '$' before a quote (dash and bash read it differently) | bash `x`; dash: "Syntax error: "(" unexpected" | XCU 2.7.4: "The delimiter shall be the word itself"; the word holds the whole `$(a)` (XCU 2.3, rule 5): as bash |
+| 43 | `coproc cat`; `enable -n echo; echo $?` | keyword 'coproc'; builtin 'enable' | dash: "not found", 127; bash: its own builtin | neither is a reserved word (XCU 2.4) nor in the table of names with unspecified results (XCU 2.9.1.4): a program of that name is looked for, as in dash |
+| 44 | `-foo bar` | starts with - or +: sh would read it as options; the whole text | as `sh -c '-foo bar'`: both take it for options, status 2 | by the grammar a command named `-foo`. The rejection is for the use of the module in the place of `sh -c TEXT` |
+
+(23 + 14 + 7 = 44 rows. In rows 1 to 37 the two shells give the same, except in rows 4 and 12, where dash 0.5.12
+lacks a form that is new in POSIX.1-2024, and in row 23.)
+
+## <a id="my-section-3"></a>3. Rejected, and POSIX.1-2024 permits it
+
+- **Syntax errors by the grammar (XCU 2.10)**: a missing word or command; "unexpected" with an operator, a
+  reserved word in a place where it is one (`fi`, `do`, `then`, `}`); an unterminated quote, `"`, backquote,
+  `${` or `$'`; an empty subshell, group, condition or loop body; `! !`; `echo a | ! cat`; `for` without a
+  name; a function body that is no compound command; `<(…)`; `<<<`; `x >&2>f`; `<<` without a delimiter. In
+  the corpus none of these messages is on a sample that `dash -n` takes.
+- **Reserved words that a shell may have** (XCU 2.4: `[[`, `]]`, `function`, `namespace`, `select`, `time` "may
+  be recognized as reserved words, in which case the results are unspecified"): `[[`, `function`, `select`.
+- **`((` at the start of a command**, and `$((` that is no arithmetic (XCU 2.9.4.1: "A conforming application
+  shall ensure that it separates the two leading '(' characters with white space"; XCU 2.6.3 the same for
+  `$(` and `(`). `!(`: "The behavior of the reserved word ! immediately followed by the ( operator is
+  unspecified" (XCU 2.9.2).
+- **`{NAME}>file`** (XCU 2.7: "If this format is supported its behavior is implementation-defined").
+  **`x+=1`, `a[1]=x`** (XCU 2.10.2, rule 7b: "it is implementation-defined whether the token WORD or
+  ASSIGNMENT_WORD is returned").
+- **Braces**, `{a,b}` and `{1..3}` where fields are split (XCU 2.6: "may be subject to an additional
+  implementation-defined form of expansion").
+- **`~+`, `~-`, `~root:x`** (XCU 2.6.1: "If these characters do not form a portable login name (…), the results
+  are unspecified").
+- **`$"…"`, `$[…]`** (XCU 2.6: a `$` before another character than those listed: "the result is unspecified").
+  **`${x:0:1}`, `${x/a/b}`, `${!x}`**: forms that XCU 2.6.2 does not have. **`${#@}`, `${#*}`**: "the result of
+  the expansion is unspecified". **`${1:=z}`**: "Only variables, not positional parameters or special
+  parameters, can be assigned in this way".
+- **Arithmetic**: `++` and `--` ("are not required"); `,`, `**`, `16#ff` (beyond the operators of XCU 1.1.2.1:
+  "As an extension, the shell may recognize arithmetic expressions beyond those listed"); an expression that
+  is none, as `$(( ))`, `$(( 08 ))`, `$(( "1" + 1 ))` ("If the expression is invalid (…) the expansion
+  fails").
+- **`$@` where no fields are split** (XCU 2.5.2: "In all other contexts the results of the expansion are
+  unspecified"): as the word of `case` (`set a b; IFS=:; case "$@" in a:b) echo colon;; "a b") echo blank;;
+  esac` prints `colon` in dash, `blank` in bash), in a redirection's target; in a setting's value and in a
+  here-document it is taken, and stopped when it runs only with two or more parameters and an `IFS` that
+  does not begin with a space (`set a b; IFS=:; x=$@; echo "$x"`: `a:b` in dash, `a b` in bash).
+- **`$'…'`** (XCU 2.2.4): another escape, as `\u00e9` ("is unspecified"); more than two digits after `\x`; an
+  octal value that "will not fit in a byte"; a byte of the value 0 (each "unspecified").
+- **Here-documents**: `echo $(cat <<E)` with the `)` before the newline (XCU 2.3, rule 5: "the behavior is
+  unspecified"); no line with the delimiter (XCU 2.7.4: "the shell should, but need not, treat this as a
+  redirection error"); a backquote in the body of one inside backquotes (XCU 2.6.3: "undefined results
+  occur"); `\"` in backquotes inside `"${…}"` or a here-document (``cat <<E⏎`echo \"a\"`⏎E`` prints `a` in
+  dash and `"a"` in bash; XCU 2.2.3 and 2.7.4 do not say which).
+- **`>&word`, `<&word`** with a word that is neither digits nor `-` (XCU 2.7.5: "If word evaluates to
+  something else, the behavior is unspecified"); `>&10` (XCU 2.7: "all implementations shall support at least
+  0 to 9").
+- **`$(<file)`** (XCU 2.6.3: "If the commands string consists solely of redirections, the results are
+  unspecified").
+- **Names of commands**: the builtins left to `sh` that are in the table of XCU 2.9.1.4 ("If the command name
+  matches the name of a utility listed in the following table, the results are unspecified"): `builtin`,
+  `caller`, `chdir`, `compgen`, `complete`, `declare`, `dirs`, `disown`, `let`, `local`, `mapfile`, `popd`,
+  `pushd`, `readarray`, `shopt`, `source`, `suspend`, `typeset`. A function named as a special builtin
+  (XCU 2.9.5: "the application shall ensure (…) that it is not the name of a special built-in utility"), or
+  `source`, `local`.
+- **`local`**, every rejection of it; `unset` of a name that a function makes local.
+- **Builtins, forms that the synopsis lacks or the text leaves open**: `exec -a`; `break 0`; `read` with
+  another option than `-r`, `-d`, or without a name; `read -d ab` ("Otherwise, the behavior is
+  unspecified"); `export` and `readonly` without arguments ("When no arguments are given, the results are
+  unspecified"), with a word that is no name, with another option; `.` with two operands; `exit` and `return`
+  with what is no unsigned decimal number, or above 255 ("the behavior is unspecified"); `getopts` with what
+  is no name; `hash -d`; `jobs -r`; `kill -s SIGTERM` (kill: the names "without the SIG prefix"; both shells
+  refuse it too); `pwd -x`; `set -` ("If the first argument is '-', the results are unspecified"), `set -B`;
+  `shift -1`; `times x`; `trap` with `SIGINT` ("Implementations may permit names with the SIG prefix (…) as
+  an extension"), `ERR`, `DEBUG`, `-l`; `type -t`; `ulimit -u`; `umask -p`; `unalias` and `unset` without an
+  operand; `unset a[1]`; `wait -n`; `test` with `<` or `>` among more than four arguments ("the results are
+  unspecified").
+- **A NUL character** (sh, INPUT FILES: the text "shall not contain the NUL character").
+
+Not settled by the standard's words, and the two shells agree: a read of `$PATH` while the environment has
+none (rejected: "shell-set variable 'PATH'"). XCU 2.5.3 has "Variables shall be initialized from the
+environment", which leaves the variable unset; both shells give it a value of their own, here the same
+(`env -u PATH dash -c 'echo "[$PATH]"'` and the same with `bash --posix` print
+`[/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin]`).
+
+## <a id="my-section-4"></a>4. Wrong results found on the way
+
+Known issues [X155](../pspawn-known-issues.md#my-x155) and [X156](../pspawn-known-issues.md#my-x156):
+
+- `set 'a b' c; printf '<%s>' ${1+"$@"}; echo` prints `<a b c>` in ShellSpawn, and `<a b><c>` in both shells,
+  as XCU 2.5.2 has it (`"$@"` in the word of an unquoted `${parameter+word}`: "the initial fields shall be
+  retained as separate fields"). The same with `:+`, `-`, `:-`, in the words of `for`, and for a function's
+  arguments.
+- `j=%1; sleep 0 & wait $j; echo $?` prints `127` in ShellSpawn and `0` in both shells: a job ID that an
+  expansion gives is taken for an unknown process ID, where the written `wait %1` is rejected (row 16).
