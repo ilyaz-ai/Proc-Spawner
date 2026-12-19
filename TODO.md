@@ -470,8 +470,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
     development version was not looked at; and one of dash 0.5.12 and
     bash 5.2.21 alike, a possible one: command with an option that it
     has not (command -n true) ends with status 2, where POSIX.1-2024
-    has 127 (XCU command, EXIT STATUS; the sources of both development
-    versions have the same, neither was run:
+    has 127 (XCU command, EXIT STATUS; XCU 1.4, OPTIONS: an option
+    that a utility does not know is an error; the sources of both
+    development versions have the same, neither was run:
     doc/large-subset/large-subset-environment.md, section 11, "Found").
     Act: report them (to bug-coreutils, the library's Bugzilla,
     procps-ng, bug-bash, the dash list), or ask for the reports to be
@@ -855,10 +856,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (doc/large-subset/large-subset-environment.md, section 11: "A5 by
    kind", "What POSIX.1-2024 says, snippet by snippet", "Where POSIX
    says what to do").  POSIX says what to do in 152 snippets, and
-   ShellSpawn does it in 147.  To decide:
-   (a) for each kind that POSIX leaves open, whether ShellSpawn stays
-   as dash (the preference for dash is a weak one, D10); the widest: a
-   redirection that fails, status 2 in dash and 1 in bash;
+   ShellSpawn does it in 147.  Decided 2026-12-19 (D13): where POSIX
+   leaves the matter open, ShellSpawn stays as it is (A5's kinds as
+   dash).  To decide (the letters as they were, (a) being decided):
    (b) the 5 snippets where POSIX says what to do and ShellSpawn does
    not: set without arguments (3; dash and bash list the variables,
    ShellSpawn stops the text, ruling A4); command with an option that
@@ -866,12 +866,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
    same; ShellSpawn stops the text, A4); $! of a job that starts no
    process (1; X2, item A5 above);
    (c) the reading behind "%1 as a command is not found" (11 snippets,
-   D7): XCU 1.7 lets a shell have further utilities of its own, and
-   bash's %1, which does fg %1, was read as no utility's name; read as
-   one, the 11 are open.  Two more verdicts rest on a reading, each
-   named in its row of "Where POSIX says what to do": 127 for command
-   with an option that it has not, and a directory as no readable
-   file for the dot command;
+   D7): XCU 1.7 leaves it to the implementation whether a shell has
+   further utilities of its own (and says that it should have none),
+   and bash's %1, which does fg %1, was read as no utility's name
+   (bash's own command -v %1 does not find it); read as one, the 11
+   are open, and nothing else changes;
    (d) $0 (41 snippets) is counted as open, though POSIX says the same
    of all three and each does it (the values differ by the name each
    was started under): open, or no matter of POSIX.

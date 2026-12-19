@@ -1036,9 +1036,15 @@ post-0.16
         dash only when the parameter is null, not when it is unset;
         where neither shell does in 16 (cd "", 13: dash and bash do
         the same as each other; . of a directory, 3: the two differ).
-        Three of the 16 verdicts rest on a reading, named in its row
-        (%1 as a command; a directory as no readable file; 127 for
-        command with an option that it has not).
+        One of the 16 verdicts rests on a reading, named in its row:
+        %1 as a command (XCU 1.7 leaves it to the implementation
+        whether a shell has further utilities of its own).  For . of a
+        directory and for command with an option that it has not, the
+        rows have the standard's own sentences (XCU 2.8.1, note 4: a
+        read error in the dot command's file is a special built-in's
+        error; XCU 1.4, OPTIONS and EXIT STATUS: an option that a
+        utility does not know is an error, and a status that the
+        utility's page gives by number is to be used).
         In 5 it does not: set without arguments (3) and
         command with an option that it has not (1) stop the text as
         outside the subset (A4); $! is empty after a job that starts
@@ -1090,10 +1096,14 @@ post-0.16
         are brought in line; the other five show nothing of the new
         column, and what they draw on is the same (the record's first
         11 columns, the reports named above): marked in line.
-        Not done: whether ShellSpawn stays as dash in each kind that
-        POSIX leaves open, and what to do with the 5 (TODO.md, part
-        B); the possible bug is not reported; nothing run under Wine
-        (no code of the modules changed).
+        Decided 2026-12-19 (D13): where POSIX leaves the matter open,
+        ShellSpawn stays as it is (A5's kinds as dash).
+        Found on the way, a bug of ours in a message (X149, open;
+        pspawn-known-issues.md): . with a file that gives no permission
+        to read says "No such file".
+        Not done: what to do with the 5, and the reading of %1
+        (TODO.md, part B); the possible bug is not reported; nothing
+        run under Wine (no code of the modules changed).
       - The large parser's refusals against the two shells (no code
         changed).  The 204 hand-written test texts that the parser
         refuses were run by dash 0.5.12 and bash --posix 5.2.21, each in
