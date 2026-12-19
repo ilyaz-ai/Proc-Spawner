@@ -737,6 +737,19 @@ __getrlimit(res)
     if (r.rlim_cur == RLIM_INFINITY) mXPUSHs(newSVpvs("unlimited")); else mXPUSHu((UV)r.rlim_cur);
     if (r.rlim_max == RLIM_INFINITY) mXPUSHs(newSVpvs("unlimited")); else mXPUSHu((UV)r.rlim_max);
 
+void
+__setrlimit(res, soft, hard)
+    int res
+    SV *soft
+    SV *hard
+  PPCODE:
+    /* sets this process's own limit, for good (undef: as it is; 'unlimited': RLIM_INFINITY): 1, or the empty list with $! */
+    struct rlimit r;
+    if (getrlimit(res, &r) != 0) XSRETURN_EMPTY;
+    r.rlim_cur = rl_value(aTHX_ &soft, r.rlim_cur); r.rlim_max = rl_value(aTHX_ &hard, r.rlim_max);
+    if (setrlimit(res, &r) != 0) XSRETURN_EMPTY;
+    mXPUSHi(1);
+
 #endif
 
 void

@@ -332,5 +332,14 @@ is_sh(qq{set -- a 'b c'; x=\$@; y="p \$@ s"; z=\${1+"\$@"}; echo "[\$x] [\$y] [\
 is_sh(qq{set -- a b; IFS=:; echo before\nx=\$@; echo no}, "before\nProc::ShellSubset::Large: line 2: '\$\@' where it is not split, with two or more parameters and an IFS that does not begin with a space (dash joins with IFS, bash with spaces) is not supported\n|248",
       'D12 ($@ in a value, two parameters and IFS=: : the shell stops)');
 is_sh(q{set -- A B; f() { local l=$@; echo "[$l]"; }; f x y; export e=$@; readonly r="$@"; echo "[$e] [$r]"}, "[x y]\n[A B] [A B]\n|0", 'D12 ($@ in the value of local, export, readonly)');
+# ulimit that sets a limit acts on the shell itself, which is this Perl process: refused unless PROC_SHELLSPAWN_REFLEXIVE
+# is process; then the limit is the process's, and a subshell's limit is kept for the subshell alone
+SKIP: { skip 'no resource limits', 4 if $WIN;
+  is_sh(q{echo a; ulimit -c 0; echo no}, "outside the subset: 'ulimit' that sets a limit (it would limit the process that runs this: the option reflexive) at 8\n|255", 'D12 (ulimit that sets a limit: refused by default)');
+  my %p = (env => { PROC_SHELLSPAWN_REFLEXIVE => 'process' });
+  is_sh(q{ulimit -S -c 0; ulimit -c; ulimit -c 0; ulimit -H -c; sh -c 'ulimit -c'; ulimit -S -c 1 2>/dev/null; echo "st=$?"}, "0\n0\n0\nst=2\n|0", 'D12 (ulimit -c 0 with REFLEXIVE=process: set, given to the programs; a soft limit above the hard one: status 2)', %p);
+  is_sh(q{ulimit -S -f 9; (ulimit -S -f 5; ulimit -f; sh -c 'ulimit -f'); ulimit -f; x=$(ulimit -S -f 3; ulimit -f); echo "[$x]"; ulimit -f}, "5\n5\n9\n[3]\n9\n|0", "D12 (a subshell's soft limit is its own, and its programs')", %p);
+  SKIP: { skip 'root may lower a hard limit for a child', 1 unless $>;
+    is_sh(q{(ulimit -c 0; echo no); echo "st=$?"}, "Proc::ShellSubset::Large: 'ulimit' lowering a hard limit in a subshell is not supported\nst=248\n|0", 'D12 (a hard limit lowered in a subshell: that shell stops)', %p) } }
 
 done_testing;

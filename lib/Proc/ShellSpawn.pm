@@ -41,8 +41,17 @@ $PARSE{defer} = 1 if $ENV{PROC_SHELLSPAWN_DEFER};
 # Default (EXPERIMENTAL, awaiting approval):
 # the largest of Proc::ShellSubset::Large, Proc::ShellSubset, Proc::ShellSubset::Small that the
 # caller has loaded; if none is, Proc::ShellSubset is loaded.  The executor itself loads no parser otherwise.
+# Actions of a text on the shell itself (so far: ulimit that sets a limit), which here is the Perl process that called
+# run.  PROC_SHELLSPAWN_REFLEXIVE, or $REFLEXIVE at run time: refuse (the default: the parser refuses such a text, and
+# where only the run shows the action the shell stops, A4) or process (the limit of the string's own shell is set on
+# this process, as a shell sets it on itself, and outlasts run; a subshell is this process too, so its limit is only
+# kept, in sh's rlimit, and given to each program that the subshell starts: b_ulimit, spawn).  Decided 2026-12-18 (D12):
+# a variable says whether such actions are done; its name, its values and the default are a session's choice.
+our $REFLEXIVE = $ENV{PROC_SHELLSPAWN_REFLEXIVE} || 'refuse';
+die "PROC_SHELLSPAWN_REFLEXIVE: '$REFLEXIVE' is neither refuse nor process\n" unless $REFLEXIVE =~ /\A(?:refuse|process)\z/;
 sub default_parser {
-  defined &Proc::ShellSubset::Large::parse ? sub { Proc::ShellSubset::Large::parse($_[0], %PARSE, @_[1 .. $#_]) }
+  defined &Proc::ShellSubset::Large::parse
+    ? sub { Proc::ShellSubset::Large::parse($_[0], %PARSE, reflexive => ($REFLEXIVE // '') eq 'process', @_[1 .. $#_]) }
   : defined &Proc::ShellSubset::parse ? sub { Proc::ShellSubset::parse($_[0], %PARSE) }
   : defined &Proc::ShellSubset::Small::parse ? \&Proc::ShellSubset::Small::parse
   : do { require Proc::ShellSubset; sub { Proc::ShellSubset::parse($_[0], %PARSE) } } }
@@ -178,6 +187,7 @@ sub derive {    # a context with its own map, which it holds
     my $sh = $c->{sh};        # leaving it releases every context made in it [XCU 2.13]
     $d->{sh} = { %$sh, main => $sh->{main} // $sh, vars => { %{$sh->{vars}} }, exp => { %{$sh->{exp}} }, args => [@{$sh->{args}}],
                  opt => { %{$sh->{opt}} }, cmd => { %{$sh->{cmd}} }, ro => { %{$sh->{ro}} }, jobl => [], hash => undef,
+                 rlimit => { %{$sh->{rlimit} // {}} },   # (the limits that ulimit set: this shell's own from here on)
                  ljobs => $o{jobs} ? [@{$sh->{ljobs} // []}, @{$sh->{jobl}}] : [],   # jobs listed in a pipeline or $( ) (rule E)
                  pend => [], twait => [], tbusy => 0,   # the caught signals belong to the shell whose trap caught them (X19)
                  trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} } };   # sh: only ignored traps stay [XCU 2.13; trap]
@@ -449,7 +459,8 @@ sub spawn {   # starts @$argv with $map; $k->(STATUS) when it has ended; returns
   delete @def{qw(INT QUIT)} if $c->{sh}{job};   # in the background: left ignored [XCU 2.12]
   my @o = (sigdefault => [sort keys %def],
            $WIN ? () : (umask => $c->{sh}{umask}), on_exit => ['Proc::ShellSpawn::resume', $k],   # (Windows: no umask)
-           $c->{sh}{cwd} ne Cwd::getcwd() ? (chdir => $c->{sh}{cwd}) : ());
+           $c->{sh}{cwd} ne Cwd::getcwd() ? (chdir => $c->{sh}{cwd}) : (),
+           %{$c->{sh}{rlimit} // {}} ? (rlimit => { %{$c->{sh}{rlimit}} }) : ());   # the limits that ulimit set ($REFLEXIVE)
   my $node = $G->start($path, $argv, \@envp, $map, @o);
   if (!$node && !$WIN && $! == POSIX::ENOEXEC()) {   # a script without #!: sh runs it with sh [XCU 2.9.1.6 1.a, 2.a]
     $node = $G->start('/bin/sh', ['sh', $path, @$argv[1 .. $#$argv]], \@envp, $map, @o) }
@@ -2096,6 +2107,31 @@ run that gets to no such command is the run of a string of the subset.  A
 run that stops at one departs, as a run does that stops at a text of
 C<eval> outside the subset: POSIX specifies what the command does, and the
 shell stops instead.
+
+=item C<PROC_SHELLSPAWN_REFLEXIVE> (C<$Proc::ShellSpawn::REFLEXIVE>)
+
+What to do with a command that acts on the shell itself.  The shell is the
+Perl process that called C<run>, so such a command would act on that
+process.  So far there is one: C<ulimit> with a limit to set
+(C<ulimit -n 256>).  C<refuse>, the default: a string with such a command
+is refused before it runs, as any string outside the subset; where only the
+run shows the command (C<$cmd -n 256>), that shell stops with the status
+248.  C<process>: the limit is set on the Perl process, as a shell sets it
+on itself: it holds for the process and for every program that it starts
+from then on, also after C<run> has returned, and a lowered hard limit
+cannot be raised again.  A subshell (C<( )>, C<$( )>, an element of a
+pipeline, a background job) runs inside the same process, so its limit is
+not set on the process: the subshell keeps it, C<ulimit> there reports it,
+and every program that the subshell starts gets it; what the subshell does
+inside Perl (built-in commands, C<echo>, the files of redirections) is not
+limited.  A hard limit that a subshell lowers can be given to its programs
+only where L<Proc::Spawner> starts them by fork, or with the privilege to
+raise limits; elsewhere the subshell stops at that C<ulimit>, with the
+status 248.  Needs L<Proc::ShellSubset::Large> (its option C<reflexive>).
+
+POSIX: C<process> conforms for the string's own shell (XCU ulimit), and
+departs in a subshell as said; with C<refuse> a string with C<ulimit -f>
+I<blocks> is refused, which is no departure.
 
 =item C<PROC_SHELLSPAWN_END> (C<$Proc::ShellSpawn::END_WAIT>)
 

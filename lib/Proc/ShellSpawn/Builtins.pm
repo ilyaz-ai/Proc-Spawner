@@ -168,27 +168,46 @@ sub b_type {   # type [--] NAME...: what each name is, a line each, in the opera
       defined $p ? $is->("$n is $p\n") : $nf->($n) } }
   report($c, $k, $st, @say) }
 
-# ulimit, reading only: dash's letters and units; the limits of this Perl process, from getrlimit (Proc::Spawner's
+# ulimit: dash's letters and units; a limit is set only as $Proc::ShellSpawn::REFLEXIVE allows; read: the limits of this Perl process, from getrlimit (Proc::Spawner's
 # XSUB; post-0.08: before, /proc/self/limits or a shell's ulimit).  POSIX units: blocks of 512 bytes for -f and -c,
 # KiB for -s -d -m -l -v.
 # [XCU ulimit] -f, -S by default; units; "%1d\n", "unlimited\n"; -m -l: [not POSIX: dash]; -t: XSI
 my %UL = (   # the option's letter => the resource's name, the bytes (or seconds, or files) of one unit
   c => ['CORE', 512], d => ['DATA', 1024], f => ['FSIZE', 512], l => ['MEMLOCK', 1024], m => ['RSS', 1024], n => ['NOFILE', 1],
   s => ['STACK', 1024], t => ['CPU', 1], v => ['AS', 1024]);
-sub b_ulimit {   # ulimit [-H | -S | -c | -d | -f | -l | -m | -n | -s | -t | -v]... [--]
-  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my ($hard, $r) = (0, 'f');
+sub b_ulimit {   # ulimit [-H | -S | -c | -d | -f | -l | -m | -n | -s | -t | -v]... [--] [LIMIT]
+  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my ($which, $r) = ('', 'f');
   # -H and -S both: [XCU ulimit unspec: A5] the last one counts, as dash; the resource: the last letter, as dash;
-  # -a, other letters, setting (an operand): the parser refuses them (B3), so here too
+  # -a, other letters, more than one operand: the parser refuses them (B3), so here too
   while (@a && $a[0] =~ /^-(.+)\z/s) {
     my $o = $1; shift @a; last if $o eq '-';   # [XBD 12.2 G10] "--" ends the options
     for (split //, $o) {
-      if (/^[HS]\z/) { $hard = $_ eq 'H' } elsif ($UL{$_}) { $r = $_ } else { return unsupported($c, "'ulimit -$_'") } } }
-  return unsupported($c, "'ulimit' setting a limit") if @a;
+      if (/^[HS]\z/) { $which = $_ } elsif ($UL{$_}) { $r = $_ } else { return unsupported($c, "'ulimit -$_'") } } }
   my ($name, $div) = @{$UL{$r}};
   my %res = defined &Proc::Spawner::__rlimits ? Proc::Spawner::__rlimits() : ();   # (none on Windows)
-  my @v = defined $res{$name} ? Proc::Spawner::__getrlimit($res{$name}) : ();
+  my $rl = $c->{sh}{rlimit} //= {};   # the limits that the text set, in this shell or in the one that it was made in
+  my @v = $rl->{$name} ? @{$rl->{$name}} : defined $res{$name} ? Proc::Spawner::__getrlimit($res{$name}) : ();
   return unsupported($c, "'ulimit -$r'") unless @v;
-  my $v = $v[$hard ? 1 : 0];
+  if (@a) {   # a limit to set: an action on the shell itself ($Proc::ShellSpawn::REFLEXIVE)
+    my $mode = $Proc::ShellSpawn::REFLEXIVE // '';
+    return unsupported($c, "'ulimit' setting a limit") unless $mode eq 'process';
+    return unsupported($c, "'ulimit' with the limit '$a[0]'") if @a > 1 || $a[0] !~ /\A(?:[0-9]+|unlimited)\z/;   # (as the parser)
+    my $new = $a[0] eq 'unlimited' ? $a[0] : $a[0] * $div;
+    # -S: the soft limit; -H: the hard one; neither: both, as both shells [XCU ulimit: -H, -S; neither: unspec, as both]
+    my ($soft, $hard) = ($which eq 'H' ? $v[0] : $new, $which eq 'S' ? $v[1] : $new);
+    my $n = sub { $_[0] eq 'unlimited' ? 9**9**9 : $_[0] };
+    # refused as the system refuses it: a soft limit above the hard one; a hard one raised by another than root.  Status 2,
+    # as dash (bash: 1)
+    my $err = $n->($soft) > $n->($hard) ? 'Invalid argument' : $n->($hard) > $n->($v[1]) && $> ? 'Operation not permitted' : '';
+    if (!$err && !$c->{sh}{main}) {   # the string's own shell is this process
+      Proc::Spawner::__setrlimit($res{$name}, $soft, $hard) or $err = "$!" }
+    return ProcSS::msg($c, "ulimit: error setting limit ($err)", ProcSS::done($k, 2)) if $err;
+    # A subshell is this process too: its limit is only kept, and spawn gives it to each program that the subshell
+    # starts.  A lower hard limit cannot be given so where posix_spawn starts them (no way back for this process)
+    return unsupported($c, "'ulimit' lowering a hard limit in a subshell")
+      if $c->{sh}{main} && $n->($hard) < $n->($v[1]) && $> && $Proc::Spawner::PRIMITIVE ne 'fork';
+    $rl->{$name} = [$soft, $hard]; return $k->(0) }
+  my $v = $v[$which eq 'H' ? 1 : 0];
   ProcSS::put($c, 1, ($v eq 'unlimited' ? $v : int($v / $div)) . "\n", ProcSS::done($k, 0)) }   # [XCU ulimit STDOUT]
 
 1;

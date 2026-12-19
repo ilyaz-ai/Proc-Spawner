@@ -512,12 +512,18 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
   type => sub {   # type [--] NAME... [XCU 1.4: '--']
     my @a = @_; dashdash(\@a);
     @a && !grep(ref || /^-/, @a) ? '' : "unsupported 'type' form" },
-  ulimit => sub {   # ulimit [-H | -S] [-n | -s | -c | -t | -v | -l | -m | -d | -f] [--]: reading one limit only (B3)
-    my @a = @_; pop @a if @a && !ref $a[-1] && $a[-1] eq '--'; my $limits = 0;
-    for (@a) {
-      return "unsupported 'ulimit' form (only reading a limit)" if ref || !/^-[HS]*[nsctvlmdf]?[HS]*\z/ || $_ eq '-';
-      $limits++ if /[nsctvlmdf]/ }
-    $limits > 1 ? "unsupported 'ulimit' form (only reading a limit)" : '' },
+  ulimit => sub {   # ulimit [-H | -S] [-n | -s | -c | -t | -v | -l | -m | -d | -f] [--] [LIMIT]: one limit read (B3); or set
+                    #   to LIMIT, a number or 'unlimited', with the option reflexive only: both shells do the same with it,
+                    #   but the limit is on the shell itself, which here is the process that runs the tree
+    my @a = @_; my ($limits, $set) = (0, 0);
+    while (defined(my $w = shift @a)) {
+      if (ref $w) { $set = 1 unless @a; next }   # from an expansion: an option; the last word: maybe the limit
+      if ($w =~ /^-[HS]*[nsctvlmdf]?[HS]*\z/ && $w ne '-') { $limits++ if $w =~ /[nsctvlmdf]/; next }
+      $w = shift @a // last if $w eq '--';
+      return "unsupported 'ulimit' form" if @a || !ref $w && $w !~ /^(?:[0-9]+|unlimited)\z/;
+      $set = 1 }
+    return "unsupported 'ulimit' form" if $limits > 1;
+    $set && !$O{reflexive} ? "'ulimit' that sets a limit (it would limit the process that runs this: the option reflexive)" : '' },
   umask => sub {   # umask [-S]... [--] [MASK]: MASK in octal, or chmod's symbolic mode (post4-0.03; D7: all of it, as the
                    #   executor; -S: P4) [XCU umask; chmod symbolic_mode; XBD 12.2 G10]
     my @a = @_;
@@ -984,7 +990,7 @@ refused: bash would open a network connection.
 
 The options are those of L<Proc::ShellSubset/parse>, with two differences:
 C<brace> is ignored (brace expansion is bash's alone), and C<fdmulti> is on
-unless the caller gives it as C<0>.  The parser has six more options; the
+unless the caller gives it as C<0>.  The parser has seven more options; the
 second, third and fourth are for the use of L<Proc::ShellSpawn>, and a
 program that only parses does not need them.
 
@@ -1024,6 +1030,16 @@ comparisons C<< s1 < s2 >> and C<< s1 > s2 >> (also after C<!>), which
 L<Proc::ShellSpawn> does itself.  With the option every form is taken; that
 suits an executor whose C<test> knows the two, as the one inside Perl of
 L<Proc::ShellSpawn::Programs> does.
+
+=item C<< reflexive => 1 >>
+
+Takes the commands that act on the shell itself: so far C<ulimit> with a
+limit to set (C<ulimit -n 256>).  dash and bash do the same with them; the
+parser refuses them without this option because L<Proc::ShellSpawn> runs a
+tree inside the Perl process that called it, so that such a command would
+act on that process, and for the rest of its life.  L<Proc::ShellSpawn>
+gives the option when its setting C<PROC_SHELLSPAWN_REFLEXIVE> allows such
+actions (L<Proc::ShellSpawn/ENVIRONMENT>).
 
 =item C<< defer => 1 >>
 

@@ -474,3 +474,9 @@ ok  -  LS:401  a=$@ b="p $@ s" c=${1+"$@"} cmd; readonly r="$@"@Ncat <<E@N[${1+"
 rej -  LS:402  echo >$@
 rej -  LS:403  echo "${u-$@}"
 rej -  LS:404  x=${y%$@}
+ok  reflexive  LS:405  ulimit -n 100; ulimit -S -c unlimited; ulimit 30; ulimit -n -- 40; ulimit $o 32; ulimit -Hn $n; ulimit -n
+rej -  LS:406  ulimit -n 100
+rej -  LS:407  ulimit -c $n
+rej reflexive  LS:408  ulimit -n 10 20
+rej reflexive  LS:409  ulimit -n x
+rej reflexive  LS:410  ulimit -n -s 10
