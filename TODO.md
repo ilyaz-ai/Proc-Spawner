@@ -816,6 +816,16 @@ and how to go on: doc/large-subset/large-subset-review.md.
    the three by each one's own variables), so large-subset-match-
    posix.tsv and large-subset-match-known.tsv need lines for them,
    and the tables of section 11 their counts.
+   The same runs will have the samples taken since 2026-12-19 that
+   read a name POSIX does not know (decided 2026-12-19, D16: a
+   variable as any other, as in dash).  Where bash gives such a name
+   a value of its own, the three are not alike, and each such rule
+   needs its line in large-subset-match-posix.tsv.  The sentences to
+   read for them: XCU 2.5.3, and XBD 8.1, where only the names with
+   lowercase letters are reserved for applications, and where the
+   list of names that it is "unwise to conflict with" has RANDOM and
+   SECONDS, and has not UID, SHLVL, HOSTNAME, MACHTYPE, BASH_VERSION,
+   POSIXLY_CORRECT.
 ```
 
 <a id="my-b-x136-printf-inside-perl"></a>
