@@ -166,6 +166,12 @@ my %INTRINSIC = map +($_ => 1),   # [XCU 1.7]
 my %RESERVED = map +($_ => 1), qw(! { } case do done elif else esac fi for if in then until while);   # [XCU 2.4]
 sub b_command {   # command; command -v NAME; command [-p] NAME [ARG]... [XCU command]
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
+  # an option that command has not (its options: -p, -v, -V), in any of the words before the name: its message, as dash
+  # words it, and the status 127; the shell goes on.  Until post-0.16: outside the subset (A4) [XCU 1.4 OPTIONS: "when given
+  # an option unrecognized by the implementation ... exit with an exit status that indicates an error occurred"; XCU command
+  # EXIT STATUS: "127 An error occurred in the command utility"; dash, bash: status 2]
+  for my $o (@a) { last if $o !~ /^-./ || $o eq '--';
+    return ProcSS::msg($c, "command: Illegal option -$1", ProcSS::done($k, 127)) if substr($o, 1) =~ /([^pvV])/ }
   if (($a[0] // '') eq '-v') {   # [XCU command -v]
     return unsupported($c, "'command -v' with " . (@a - 1) . " names") if @a != 2;   # X53: as the parser (one name)
     my $n = $a[1] // ''; my $sh = $c->{sh};
@@ -182,8 +188,8 @@ sub b_command {   # command; command -v NAME; command [-p] NAME [ARG]... [XCU co
     return $k->(127) unless defined $p;   # [XCU command -v: not found: no output, >0; 127: cmdv (A5)]
     return ProcSS::put($c, 1, "$p\n", ProcSS::done($k, 0)) }   # [XCU command -v: absolute pathnames]
   return $k->(0) unless @a;   # [XCU command unspec (no name): as both shells]
-  # X53: the forms the parser refuses (another option, -v with more than one name, -p with an option after it), when
-  # only expansions make them: outside the subset at run time (A4), not a program named -n [XCU command (12.2 G10) '--': A4]
+  # X53: the forms the parser refuses (-V, '--', -v with more than one name, -p with an option after it), when only
+  # expansions make them: outside the subset at run time (A4), not a program named -V [XCU command (12.2 G10) '--': A4]
   return unsupported($c, "'command " . ($a[0] eq '-p' ? "-p $a[1]" : $a[0]) . "'")
     if $a[0] =~ /^-/ && $a[0] ne '-p' || $a[0] eq '-p' && ($a[1] // '') =~ /^-/;
   # command -p NAME ... (parser item P4): a program is looked up in a default PATH, and run with the PATH it has; a
@@ -271,7 +277,13 @@ my %OPT = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', alle
   # [XCU 2.15 set: ignoreeof: interactive only; nolog [OB]: may do nothing]
 sub b_set {   # set [-abCefu | +abCefmu | -o NAME | +o NAME]... [--] [ARG]... [XCU 2.15 set]
   my ($c, $argv, $env, $k) = @_; my @a = @$argv[1 .. $#$argv]; my $o = $c->{sh}{opt}; my $ops;
-  return unsupported($c, "'set' without arguments (it lists)") unless @a;   # (expansions gave none) [XCU 2.15 set: lists: A4]
+  # set without arguments: the names and values of all the shell's variables, a line a variable, in the order of the shell's
+  # LC_COLLATE, each value quoted as dash quotes it (sq), so that the shell can read the line again.  Until post-0.16: outside
+  # the subset (A4) [XCU 2.15 set: "shall write the names and values of all shell variables in the collation sequence of
+  # the current locale"; "%s=%s\n"; "suitable for reinput to the shell"]
+  return ProcSS::put($c, 1, join('', map "$_=" . Proc::ShellSpawn::Builtins::sq($c->{sh}{vars}{$_}) . "\n",
+    ProcSS::by_collation($c, grep /^[A-Za-z_][A-Za-z_0-9]*\z/ && defined $c->{sh}{vars}{$_}, keys %{$c->{sh}{vars}})),
+    ProcSS::done($k, 0)) unless @a;
   while (@a) {
     my $x = $a[0];
     if ($x eq '--') { shift @a; $ops = 1; last }   # [XCU 2.15 set: '--']

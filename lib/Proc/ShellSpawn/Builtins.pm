@@ -121,7 +121,8 @@ sub b_jobs {   # jobs [-l | -p]... [--] [%N | %% | %+ | %-]...
   my %used = map +($_->{num} => 1), grep defined $_->{num}, @j;   # [XCU jobs] <job-number> unspec: A5 (dash's slots)
   for (grep !defined $_->{num}, @j) { my $n = 1; $n++ while $used{$n}; $used{$_->{num} = $n} = 1 }
   my $line = sub {   # the line of the job at index I
-    my $i = shift; my $j = $j[$i]; my $pid = $j->{first} // $j->{pids}[0] // 0;
+    my $i = shift; my $j = $j[$i];
+    my $pid = $f =~ /[lp]/ ? ProcSS::job_pid($c, $j) // $j->{pids}[0] // 0 : 0;   # (a job without a process gets one: job_pid)
     return "$pid\n" if $f =~ /p/;
     $gone{$j} = 1 if defined $j->{st};   # [XCU jobs] its termination status reported: the job and its process ID removed
     my $h = sprintf "[%d] %s %s", $j->{num}, $i == $#j ? '+' : $i == $#j - 1 ? '-' : ' ', $f =~ /l/ ? "$pid " : '';

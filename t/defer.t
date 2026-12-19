@@ -51,7 +51,7 @@ for (['x=$MACHTYPE; : ${BASH_VERSION+y}', [["shell-set variable 'MACHTYPE'", 1],
      ['export -p; readonly; local x=1; f() { local x; }; x=1 export y', [["unsupported 'export' argument", 1],
         ["'readonly' without arguments, or quoted", 1], ["'local' outside a function", 1], ["'local NAME' without a value", 1], ["settings or redirections on 'export'", 1]]],
      ['cd -x; x=1 cd /', [['unsupported cd form', 1], ['unsupported cd form', 1]]],
-     ['set; set -o posix; (set -x); trap; kill -SIGINT 1; alias "!x=y"; exit -1; wait %1', [["'set' without arguments (it lists)", 1], ["unsupported 'set -o' form", 1],
+     ['set -o posix; (set -x); trap; kill -SIGINT 1; alias "!x=y"; exit -1; wait %1', [["unsupported 'set -o' form", 1],
         ["unsupported 'set' option '-x'", 1], ["'trap' without operands (it lists)", 1], ["a 'SIG' signal name for 'kill' (both shells refuse it)", 1], ["unsupported 'alias' argument", 1],
         ["exit status '-1' (dash and bash differ from 2^31 on, and for a '-')", 1], ["unsupported 'wait' argument", 1]]],
      ['set() { :; }; echo ok', [["function named 'set'", 1]]]) {
@@ -104,10 +104,10 @@ is_deeply [try('echo a; echo $RANDOM; echo b')], [248, "a\n", "${M}line 1: shell
 is_deeply [try('echo a; echo $RANDOM; echo b', 'no option')], [undef, "shell-set variable 'RANDOM'", ''], '... without the option the string is refused';
 is_deeply [try("if false; then echo \$RANDOM; fi\ncase a in b) set -o posix ;; esac; false || echo ok")], [0, "ok\n", ''],
   'refused commands that are not reached: the string runs as if they were not there';
-is_deeply [try("f() { echo in; echo \$RANDOM; }\ng() { set; }\necho 1\nf x y\necho 2")], [248, "1\nin\n", "${M}line 1: shell-set variable 'RANDOM' is not supported\n"],
+is_deeply [try("f() { echo in; echo \$RANDOM; }\ng() { trap; }\necho 1\nf x y\necho 2")], [248, "1\nin\n", "${M}line 1: shell-set variable 'RANDOM' is not supported\n"],
   'in a function: reached when the function is called, not when it is defined';
-is_deeply [try('x=$(echo in; echo $RANDOM; echo more); echo "$? [$x]"; (set; echo more); echo $?; set | cat; echo $?')],
-  [0, "248 [in]\n248\n0\n", join '', map "${M}line 1: $_ is not supported\n", "shell-set variable 'RANDOM'", ("'set' without arguments (it lists)") x 2],
+is_deeply [try('x=$(echo in; echo $RANDOM; echo more); echo "$? [$x]"; (trap; echo more); echo $?; trap | cat; echo $?')],
+  [0, "248 [in]\n248\n0\n", join '', map "${M}line 1: $_ is not supported\n", "shell-set variable 'RANDOM'", ("'trap' without operands (it lists)") x 2],
   'in $( ), in ( ) and in a pipeline: that shell stops with 248, the shell around it goes on';
 is_deeply [try(q{eval 'if false; then echo $RANDOM; fi; echo ok'; eval 'echo x; echo $RANDOM; echo y'; echo z})],
   [248, "ok\nx\n", "${M}shell-set variable 'RANDOM' is not supported\n"], 'in the text of eval: the option holds there too; the message has no line';

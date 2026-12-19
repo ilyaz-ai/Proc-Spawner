@@ -106,13 +106,13 @@ ShellSpawn runs these builtins itself. The table gives the forms accepted when t
 
 | Builtin | Accepted | Rejected |
 |---|---|---|
-| `set` (F6) | `-e -u -f -C -a` and `+…`, combined (`-eu`); `-o`/`+o` `errexit nounset noglob noclobber allexport`; operands, `--`; and those that do nothing here (below, and B2's `set -o history`) | no arguments, `-x`, `-v`, `-n`, other letters, `-o` alone, `-o pipefail` |
+| `set` (F6) | `-e -u -f -C -a` and `+…`, combined (`-eu`); `-o`/`+o` `errexit nounset noglob noclobber allexport`; operands, `--`; those that do nothing here (below, and B2's `set -o history`); and, since post-0.16 (decided 2026-12-19 (D14)), no arguments: it lists the variables, a line a variable, in the locale's order, each value quoted as dash quotes it (XCU 2.15 set) | `-x`, `-v`, `-n`, other letters, `-o` alone, `-o pipefail` |
 | `.` (F7) | one argument | none or two or more |
 | `eval` (F7) | anything | |
 | `trap` (F8) | ACTION and one or more of `EXIT HUP INT QUIT ABRT FPE PIPE ALRM TERM USR1 USR2 KILL STOP` and `0`, named in any case or by number (P6); ACTION `-` or `''`; a literal ACTION must itself be accepted by the large grammar (with the caller's options) | fewer than two arguments, `-p`, a numeric first argument (a signal for sh), `ERR DEBUG RETURN`, a `SIG` prefix, other signals |
 | `wait` (F8) | no argument, process IDs | `%1` |
 | `umask` (F12) | no argument, an octal mask, `-S` (P4), a symbolic mode (`g+w,o=rx`, since 0.04) | `-S` with a mask |
-| `command` (F12) | no argument (does nothing, status 0); `command -v NAME`; `command [-p] PROGRAM ARGS` (`-p`: P4); `command BUILTIN ARGS` for the regular builtins that ShellSpawn runs (`cd`, `read`, `getopts`, `umask`, `wait`, `jobs`, `fg`, `bg`, `hash`, `type`, `ulimit`; 3A, since 0.05) | `-V`, a special builtin or one left to sh after it, a builtin after `command -p` |
+| `command` (F12) | no argument (does nothing, status 0); `command -v NAME`; `command [-p] PROGRAM ARGS` (`-p`: P4); `command BUILTIN ARGS` for the regular builtins that ShellSpawn runs (`cd`, `read`, `getopts`, `umask`, `wait`, `jobs`, `fg`, `bg`, `hash`, `type`, `ulimit`; 3A, since 0.05); and, since post-0.16 (D14), an option that `command` has not (`command -n true`): when it runs, `command`'s message and the status 127 (XCU 1.4, OPTIONS; XCU command, EXIT STATUS) | `-V`, `--`, a special builtin or one left to sh after it, a builtin after `command -p` |
 | `getopts` (F12) | `OPTSTRING NAME [ARGS]` | fewer than two arguments, a NAME that is not an identifier or is shell-set |
 | `unset` | `[-v\|-f] NAME…` | other options, non-identifiers, shell-set names (`CDPATH`, `PPID`, `LINENO`, …; `HOME` may be unset since 0.05), `NAME[…]` |
 | `shift`, `exit`, `return` | no argument or a number (`return`: 0–255; `exit`: up to 9 digits, taken modulo 256, P4; both also with zeros in front or a `+`, since post-0.16) | others: a `-`, more digits, what is no number, two operands |

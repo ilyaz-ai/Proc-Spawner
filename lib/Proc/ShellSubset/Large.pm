@@ -444,7 +444,10 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
   command => sub {   # command; command -v NAME; command [-p] [NAME ARG...], where NAME is a program, command itself, a
                      #   regular builtin that the executor runs, or a special builtin of %VIACMD (-p: P4; it changes where
                      #   a program is looked for, and nothing for a builtin)
-    my @a = @_; my $p = @a && !ref $a[0] && $a[0] eq '-p'; shift @a if $p;
+    my @a = @_;
+    # an option that command has not, before the name: taken; the run gives its message and the status 127 [XCU 1.4 OPTIONS]
+    for (@a) { last if ref || !/^-./ || $_ eq '--'; return '' if substr($_, 1) =~ /[^pvV]/ }
+    my $p = @a && !ref $a[0] && $a[0] eq '-p'; shift @a if $p;
     my $n = shift @a // return '';
     return '' if ref $n;                                              # a name from an expansion: decided when it runs
     return $CHK{command}->(@a) if $n eq 'command';
@@ -490,9 +493,9 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
       : $_[0] =~ /^[-+]?[0-9]+\z/
         ? "return status '$_[0]' (above 255 dash keeps the number, bash takes it modulo 256; a '-': they differ)"
       : "'return' with an operand that is no number" },
-  set => sub {   # set [-+eufCab]... [-o NAME | +o NAME]... [--] [ARG...]; -b, +m: they do nothing (P6) [XCU 2.15 set;
-                 #   listing: subset: refused; -h -m -n -v -x: subset: refused]
-    my @a = @_; @a or return "'set' without arguments (it lists)";
+  set => sub {   # set; set [-+eufCab]... [-o NAME | +o NAME]... [--] [ARG...]; -b, +m: they do nothing (P6) [XCU 2.15 set;
+                 #   -h -m -n -v -x: subset: refused]
+    my @a = @_; @a or return '';   # without arguments: it lists the variables
     while (defined(my $o = shift @a)) {
       return '' if ref $o || $o eq '--' || $o !~ /^[-+]/;             # operands follow
       if ($o =~ /^[-+]o\z/) {

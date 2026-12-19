@@ -70,10 +70,17 @@ SKIP: { skip 'no program kill to send a real signal', 4 unless $KILL;
   check("$w (not POSIX's: an error, XCU 2.8.1)", 'x=-q; set $x; echo no', "sh: set: Illegal option -q\n", 2);
   check("$w (supported ones still work)", 'x=-eu; set $x; echo "st=$?"; echo $u', "st=0\nsh: u: parameter not set\n", 2) }
 
-# 5. XCU 2.15 set: "If no options or arguments are specified, set shall write the names and values of all shell variables":
-#    a listing, outside the subset (A4), as the parser has 'set' alone; before: nothing
-check('item 5, XCU 2.15 set: no arguments "shall write the names and values of all shell variables"',
-      'x=; set $x; echo no', "${A4}'set' without arguments (it lists) is not supported\n", 248);
+# 5. XCU 2.15 set: "If no options or arguments are specified, set shall write the names and values of all shell variables
+#    in the collation sequence of the current locale": a line a variable, the value quoted as dash quotes it, "suitable
+#    for reinput to the shell" (decided 2026-12-19 (D14); until then outside the subset, A4; at first: nothing)
+{ my $w = 'item 5, XCU 2.15 set: no arguments "shall write the names and values of all shell variables"';
+  my $z = 'while read -r l; do case $l in z*) echo "$l";; esac; done < out';   # the lines of the names that start with z
+  check("$w, by an expansion", qq{x=; zz="a'b c"; zy=; set \$x > out; echo "st=\$?"; $z}, "st=0\nzy=''\nzz='a'\"'\"'b c'\n", 0);
+  check("$w, written", qq{zz='a  b'; set > out; $z}, "zz='a  b'\n", 0);
+  check("$w, in a function and a subshell", qq{f() { set; }; zz=0; (zz=1; f > out); $z; echo "[\$zz]"}, "zz='1'\n[0]\n", 0);
+  check("$w: \"suitable for reinput to the shell\"",
+        q{zz="a'b  c\$d"; set > out; while read -r l; do case $l in zz=*) eval "zw=${l#zz=}";; esac; done < out; echo "[$zw]"},
+        "[a'b  c\$d]\n", 0) }
 
 # 6. XCU 2.15 trap: "If the -p option is not specified and the first operand is an unsigned decimal integer, the shell shall
 #    treat all operands as conditions, and shall reset each condition to the default value"; "If an invalid signal name or

@@ -370,10 +370,14 @@ SKIP: { skip 'no * in a file name on Windows', 4 if $WIN;
     my ($s, $out) = @$_; my $f = "$dir/x52-cmd"; open my $h, '>:raw', $f or die; print $h "cd x52; $s"; close $h;
     local $ENV{TRY_FILE} = $f; is scalar(`"$^X" "$try" 2>&1`), $out, "an escaped pattern character from an expansion (X52): $s" } }
 
-# X53: a form of command the parser refuses, made only by expansions at run time: outside the subset (A4), status 248
-{ my $m = 'Proc::ShellSubset::Large: ';
-  for (['x=-n; command $x; echo no', "${m}'command -n' is not supported\n", 248], ['x="-v ls cat"; command $x', "${m}'command -v' with 2 names is not supported\n", 248],
-       ['x="-p -x"; command $x', "${m}'command -p -x' is not supported\n", 248], ['x="-p true"; command $x; echo "st=$?"', "st=0\n", 0]) {
+# X53: a form of command the parser refuses, made only by expansions at run time: outside the subset (A4), status 248.
+# An option that command has not is no such form (decided 2026-12-19 (D14)): its message, the status 127, and the shell
+# goes on, written in the text or made by an expansion [XCU 1.4 OPTIONS; XCU command EXIT STATUS: 127]
+{ my $m = 'Proc::ShellSubset::Large: '; my $i = 'sh: command: Illegal option';
+  for (['x=-n; command $x; echo "st=$?"', "$i -n\nst=127\n", 0], ['x="-v ls cat"; command $x', "${m}'command -v' with 2 names is not supported\n", 248],
+       ['x="-p -x"; command $x', "$i -x\n", 127], ['x="-p true"; command $x; echo "st=$?"', "st=0\n", 0],
+       ['command -n true; echo "st=$?"', "$i -n\nst=127\n", 0], ['command -pq true || echo or; (command --x true); echo "st=$?"', "$i -q\nor\n$i --\nst=127\n", 0],
+       ['command -v -q ls; echo "st=$?"', "$i -q\nst=127\n", 0], ['x=-V; command $x ls', "${m}'command -V' is not supported\n", 248]) {
     my ($s, $out, $st) = @$_; my $f = "$dir/x53-cmd"; open my $h, '>:raw', $f or die; print $h $s; close $h;
     local $ENV{TRY_FILE} = $f; my $got = `"$^X" "$try" 2>&1`;
     is "$got|" . ($? >> 8), "$out|$st", "command's form from expansions (X53): $s" } }

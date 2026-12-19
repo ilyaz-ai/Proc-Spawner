@@ -1246,6 +1246,65 @@ post-0.16
         inside the part for systems with resource limits); the
         messages of the refusals that were not touched (TODO.md,
         part B).
+      - The five corpus snippets where POSIX.1-2024 says what to do and
+        ShellSpawn did not: it does now, decided 2026-12-19 (D14).
+        set without arguments lists the shell's variables, a line a
+        variable, in the order of the shell's LC_COLLATE, each value
+        quoted as dash quotes it (XCU 2.15 set: "shall write the names
+        and values of all shell variables in the collation sequence of
+        the current locale"); the parser takes set alone (it was
+        refused: rule E's row of the listings, then A4).
+        command with an option that it has not (its options: -p, -v,
+        -V) gives the message "command: Illegal option -n" and the
+        status 127, and the shell goes on, written in the text or made
+        by an expansion (XCU 1.4, OPTIONS; XCU command, EXIT STATUS;
+        dash and bash: status 2); it was outside the subset (248).
+        command -V, --, -v with more than one name and -p -v stay
+        outside it.
+        $! of a background job that has started no process (": &", a
+        function of builtins, a job that waits for a job of its own)
+        is a process ID: the job gets a process when its ID is first
+        asked for ($!, jobs -p, jobs -l), a Perl that ends at once with
+        the job's status or, while the job runs, lives until it ends.
+        wait with that ID gives the job's status (XCU 2.5.2, 2.9.3.1);
+        $! was empty there, and wait $! gave 0 (known issue X2, design
+        question K4; TODO.md, A5).  What is left of X2: a signal sent
+        to $! reaches the job's first process, and the rest of the job
+        goes on ("{ sleep 5; echo rest; } & kill $!" prints rest; dash
+        and bash: nothing).
+        README.md, "POSIX conformance": the row of $! left the table
+        of the departures; the POD's list of them too.
+        The parse results (the scan stored on 2026-12-06 parsed again;
+        large-subset-state.md, section 3, and its .html): 40,494 of
+        41,952 samples accepted, 20 more, all with set alone (1 of
+        tldr, 18 of NL2Bash, 1 of ShellCheck's tests); nothing else
+        differs in samples.tsv.  The new digest is
+        70e237d70dc43ad9a521a9a16d767081bfb2990307138bfb38dfa107df377b08.
+        Checked: make test, 28 files, 1,092 tests, all pass (new: 5 of
+        $! in t/posix-shellspawn.t, 4 of the listing in
+        t/posix-large.t, 8 of command's forms in t/programs.t, 3
+        strings of the parser; t/defer.t's three tests that used set
+        alone as a refused command use trap alone).  Against the
+        modules of the day before (the tools: tricks,
+        projects/Proc-Spawner.md): the two smaller parsers the same on
+        every string; the large one differs on 52 of 34,844 test and
+        random strings and on 438 of 100,000 random builtin commands,
+        every one a string with set alone or with command and such an
+        option (taken now, or refused for a later reason); the corpus:
+        22 of its 45,501 samples taken now, none refused, no tree
+        changed; what ShellSpawn does with 3,000 random strings of
+        builtin commands: 12 differ, each with $!, jobs -p or set
+        alone.  The strings taken now, by dash, bash --posix and
+        ShellSpawn: the listings differ in all three by each one's own
+        variables (dash has PS1 and PS2 more than ShellSpawn; the lines
+        that both have are the same), command's option as said.
+        Not done: the corpus runs (TODO.md, A33 (f)): the documents'
+        run results, and the record of the snippets against POSIX, are
+        of the runs of 2026-12-07, which have the five as they were;
+        the two configure scripts not parsed again (no refusal was
+        added); nothing built or run for Windows (the process made for
+        a job is started as any program is; its text has no getppid
+        there).
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
         X89 cases run in the C locale, as their expected texts are

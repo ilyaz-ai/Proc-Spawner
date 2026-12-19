@@ -115,7 +115,13 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-a5"></a>
 
 ```text
- 5. X2: $! of a background job that starts no process (design question K4).
+ 5. X2: $! of a background job that starts no process (design question K4):
+    decided 2026-12-19 (D14), and done: $! is a process ID then too
+    (doc/pspawn-known-issues.md, X2; Changes, post-0.16).  The item
+    stays until the corpus runs are made again (A33 (f)): the records
+    of 2026-12-07 name it for the one snippet that it left open.  What
+    is left of X2, to say if it matters: a signal sent to $! reaches
+    the job's first process, and the rest of the job goes on.
 ```
 
 <a id="my-a6"></a>
@@ -616,7 +622,10 @@ and how to go on: doc/large-subset/large-subset-review.md.
         documents measure, the large parser takes 9 more
         (large-subset-state.md, section 3, names them) and parses 2
         into another tree (export $foo); and the executor changed
-        (break, command, export, redirections).  The run results in
+        (break, command, export, redirections).  Since the same day
+        (D14) it takes 20 more, those with set alone, and the executor
+        changed again (set without arguments, command with an option
+        that it has not, $!).  The run results in
         the documents are those of 2026-12-07; make docs-check names
         9 parts of the documents whose numbers come from them.  To
         say: run make corpus-all again now (on 2026-12-07 it took 25
@@ -801,35 +810,22 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-the-snippets-with-a5-alone"></a>
 
 ```text
- - The corpus snippets where the three are not alike, against POSIX
-   (decided 2026-12-16, D11: A5 is a historical placeholder; each case
-   first on its own details).  Done, 2026-12-17 and 2026-12-18, for
-   every one of the 1,907 snippets where ShellSpawn is not as both
-   shells: the record (large-subset-match.tsv) names, beside A5, the
-   kind of the difference between dash and bash, and its last column
-   has what POSIX.1-2024 says of each ruling's matter: says, and which
-   of ShellSpawn, dash and bash do it; open; no matter of POSIX
-   (doc/large-subset/large-subset-environment.md, section 11: "A5 by
-   kind", "What POSIX.1-2024 says, snippet by snippet", "Where POSIX
-   says what to do").  POSIX says what to do in 152 snippets, and
-   ShellSpawn does it in 147.  Decided 2026-12-19 (D13): where POSIX
-   leaves the matter open, ShellSpawn stays as it is (A5's kinds as
-   dash).  To decide (the letters as they were, (a) being decided):
-   (b) the 5 snippets where POSIX says what to do and ShellSpawn does
-   not: set without arguments (3; dash and bash list the variables,
-   ShellSpawn stops the text, ruling A4); command with an option that
-   it has not (1; POSIX: status 127; dash and bash: 2, the two do the
-   same; ShellSpawn stops the text, A4); $! of a job that starts no
-   process (1; X2, item A5 above);
-   (c) the reading behind "%1 as a command is not found" (11 snippets,
-   D7): XCU 1.7 leaves it to the implementation whether a shell has
-   further utilities of its own (and says that it should have none),
-   and bash's %1, which does fg %1, was read as no utility's name
-   (bash's own command -v %1 does not find it); read as one, the 11
-   are open, and nothing else changes;
-   (d) $0 (41 snippets) is counted as open, though POSIX says the same
-   of all three and each does it (the values differ by the name each
-   was started under): open, or no matter of POSIX.
+ - The corpus snippets where the three are not alike, against POSIX:
+   every one is marked in the record (large-subset-match.tsv, its last
+   column; doc/large-subset/large-subset-environment.md, section 11),
+   and what was to decide is decided: where POSIX leaves the matter
+   open ShellSpawn stays as it is (2026-12-19, D13); in the 5 snippets
+   where POSIX says what to do and ShellSpawn did not, it does now
+   (D14: set without arguments, command with an option that it has
+   not, $! of a job that starts no process); %1 as a command stays
+   "POSIX says: not found, 127" (D14); $0 is counted with chance (D14).
+   Left, with the next corpus runs (A33 (f)): the record and section
+   11 show the 5 as the runs of 2026-12-07 had them (refused, or $!
+   empty).  After new runs the rules of these snippets change (no
+   ruling A4 for set and command; the listing of set differs between
+   the three by each one's own variables), so large-subset-match-
+   posix.tsv and large-subset-match-known.tsv need lines for them,
+   and the tables of section 11 their counts.
 ```
 
 <a id="my-b-x136-printf-inside-perl"></a>

@@ -145,7 +145,7 @@ ok  -  LS:84  unset x; unset -f f; unset -v y; unset IFS
 rej -  LS:85  unset PPID
 rej -  LS:86  unset -x y
 ok  -  LS:87  set -eu; set +e; set -o errexit; set -o nounset +o noglob; set -C -a -f
-rej -  LS:88  set
+ok  -  LS:88  set
 rej -  LS:89  set -x
 rej -  LS:90  set -o pipefail
 rej -  LS:91  set -o
@@ -484,3 +484,7 @@ rej reflexive  LS:410  ulimit -n -s 10
 rej -  LS:411  export foo[$bar]=3
 rej -  LS:412  cat <<< "$(printf x)"
 rej -  LS:413  exit N
+# an option that command has not: taken, the run gives the message and the status 127 (decided 2026-12-19 (D14))
+ok  -  LS:415  command -n true; command -pq ls; command --x y; command -v -q ls
+rej -  LS:416  command -pV ls
+rej -  LS:417  command -- ls

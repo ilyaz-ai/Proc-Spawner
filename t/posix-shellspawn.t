@@ -342,4 +342,18 @@ SKIP: { skip 'no resource limits', 4 if $WIN;
   SKIP: { skip 'root may lower a hard limit for a child', 1 unless $>;
     is_sh(q{(ulimit -c 0; echo no); echo "st=$?"}, "Proc::ShellSubset::Large: 'ulimit' lowering a hard limit in a subshell is not supported\nst=248\n|0", 'D12 (a hard limit lowered in a subshell: that shell stops)', %p) } }
 
+# D14 (decided 2026-12-19): $! of a background job that has started no process is a process ID all the same, a process
+# made for the job, and wait with it gives the job's status (known issue X2: until then $! was empty, and wait gave 0)
+# [XCU 2.5.2 !: "the decimal process ID associated with the most recent asynchronous AND-OR list"; 2.9.3.1; wait]
+is_sh(q{: & case $! in *[!0-9]*|'') echo "no ID: [$!]";; *) echo ID;; esac}, "ID\n|0", 'D14 ($! of a job of builtins: a process ID)');
+is_sh(q{(exit 7) & wait $!; echo "st=$?"; false & wait $!; echo "st=$?"; f() { return 5; }; f & wait $!; echo "st=$?"}, "st=7\nst=1\nst=5\n|0",
+      "D14 (wait \$! of a job of builtins: the job's status)");
+is_sh(q{(exit 3) & a=$!; (exit 4) & b=$!; [ "$a" != "$b" ] && echo two; wait $b; echo "b=$?"; wait $a; echo "a=$?"}, "two\nb=4\na=3\n|0",
+      'D14 (two such jobs: two IDs, each its own status)');
+is_sh(q{: & a=$!; b=$!; [ "$a" = "$b" ] && echo same; jobs -p > out; read p < out; [ "$a" = "$p" ] && echo "jobs -p too"}, "same\njobs -p too\n|0",
+      'D14 ($! read twice, and jobs -p: the same ID)');
+SKIP: { skip 'needs kill -0 and sleep', 1 if $WIN;
+  is_sh(q{{ sleep 0.3 & wait; echo in; } & p=$!; kill -0 $p && echo alive; wait $p; echo "st=$?"}, "alive\nin\nst=0\n|0",
+        'D14 (a job that waits for a job of its own: its ID is of a process that lives while the job runs)') }
+
 done_testing;

@@ -618,7 +618,7 @@ sub with_redirs {
 sub var {   # also $0-$9 ${10}..., $#, $$, $@ and $* (joined by the first character of IFS) [XCU 2.5.2]
   my ($c, $n) = @_; my $sh = $c->{sh};
   return $n ? $sh->{args}[$n - 1] // '' : $sh->{arg0} // 'sh' if $n =~ /^[0-9]+\z/;
-  $n eq '?' ? $sh->{q} : $n eq '!' ? ($sh->{bang} // {})->{first} // '' : $n eq '#' ? scalar @{$sh->{args}}   # [≠POSIX XCU 2.5.2 !: empty if no process]
+  $n eq '?' ? $sh->{q} : $n eq '!' ? ($sh->{bang} && job_pid($c, $sh->{bang})) // '' : $n eq '#' ? scalar @{$sh->{args}}   # [XCU 2.5.2 !: job_pid]
     : $n eq '$' ? $sh->{pid} : $n eq '@' || $n eq '*' ? join(ifs1($c), @{$sh->{args}}) : $sh->{vars}{$n} // '' }
 # (a UTF-8 sequence of more than one byte: see "Characters" below)
 my $U8MB = qr/[\xc2-\xdf][\x80-\xbf]|\xe0[\xa0-\xbf][\x80-\xbf]|[\xe1-\xec\xee\xef][\x80-\xbf]{2}|\xed[\x80-\x9f][\x80-\xbf]|\xf0[\x90-\xbf][\x80-\xbf]{2}|[\xf1-\xf3][\x80-\xbf]{3}|\xf4[\x80-\x8f][\x80-\xbf]{2}/;
@@ -1043,6 +1043,20 @@ sub cond { +{ %{$_[0]}, cond => 1, held => 0 } }   # a context whose commands do
 sub compound {   # the pipeline is one compound command other than a subshell [XCU set -e; 2.9.4]
   my $p = shift; @$p == 1 && ref $p->[0] && !$p->[0]{argv} && grep exists $p->[0]{$_}, qw(group if while until for case) }
 
+sub job_pid {   # the process ID of a background job, for $!, wait and jobs: that of its first process [XCU 2.5.2 !; 2.9.3.1:
+  # "The process ID associated with the asynchronous AND-OR list"; of a pipeline: its first, both shells: its last].  A job
+  # that has started no process (one made of builtins, as ': &', or one that waits for a job of its own) gets a process
+  # when its ID is first asked for: a Perl that ends at once with the job's status, or, while the job has not ended, stays
+  # until the job ends (x_bg ends it) or this process is gone.  Until post-0.16 the ID of such a job was empty (X2).
+  my ($c, $j) = @_;
+  $j->{first} //= do {
+    my $st = $j->{st}; my ($null, $node);
+    $node = spawn($c, { 0 => $null }, [$^X, '-e', defined $st ? "exit $st" : $WIN ? 'sleep' : '$p = getppid; sleep 1 while getppid == $p'],
+                  {}, sub { })
+      if has_dir($^X) and $null = open_end($c, '/dev/null', '<');
+    release($null) if $null;
+    $j->{standin} = $node->{pid} if $node && !defined $st;
+    $node ? $node->{pid} : undef } }
 sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null [XCU 2.9.3.1]
   my ($c, $ao, $k) = @_;
   my $null = open_end($c, '/dev/null', '<') or return msg($c, "/dev/null: $!", done($k, 2));
@@ -1051,9 +1065,10 @@ sub x_bg {   # chain & : its own shell and job, fd 0 from /dev/null [XCU 2.9.3.1
   my $d = derive($c, { %{$c->{map}}, 0 => $null }, shell => sub {
     tr_("background job $job->{id}: done, status $_[0]"); delete $JOBS{$job};
     $job->{sig} = $SIGDEATH if $SIGDEATH && $_[0] == 128 + $SIGDEATH;   # its last command's process was ended by a signal
-    $job->{st} = shift; $_->() for splice @{$job->{waiters} // []} });   # for the wait builtin
+    $job->{st} = shift; kill 'KILL', delete $job->{standin} if $job->{standin};   # (job_pid's process for a job without one)
+    $_->() for splice @{$job->{waiters} // []} });   # for the wait builtin
   release($null);
-  $d->{sh}{job} = $job;         # shared by the job's shells: its first process becomes $!
+  $d->{sh}{job} = $job;         # shared by the job's shells: its first process becomes $! (job_pid)
   x_andor($d, $ao, [$d], $d->{shell}{exit});
   $c->{sh}{bang} = $job;   # [XCU 2.5.2 !: pipeline's first; both: last]
   $c->{sh}{q} = 0; $k->(0) }   # [XCU 2.9.3.1]
@@ -2298,11 +2313,6 @@ Perl whatever C<PATH> holds (C<PROC_SHELLSPAWN_INPROC>, above);
 
 at exit the program waits until the last command of each background job has
 started (C<PROC_SHELLSPAWN_END>, above);
-
-=item *
-
-the shell's C<$!> (the process ID of the last background job) is empty
-after a job that has started no process by then (C<: & echo $!>);
 
 =item *
 
