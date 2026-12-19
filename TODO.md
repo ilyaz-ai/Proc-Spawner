@@ -479,7 +479,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
     has 127 (XCU command, EXIT STATUS; XCU 1.4, OPTIONS: an option
     that a utility does not know is an error; the sources of both
     development versions have the same, neither was run:
-    doc/large-subset/large-subset-environment.md, section 11, "Found").
+    doc/large-subset/large-subset-environment.md, section 11, "Found";
+    written into both reports of Proc-Spawner-results on 2026-12-19, in
+    a section "Found, not yet run with ..." at the end of each: to be
+    run with dash 0.5.13.6, bash 5.3.20 and bash's branch devel, built
+    from their sources, and then made a numbered case there).
     Act: report them (to bug-coreutils, the library's Bugzilla,
     procps-ng, bug-bash, the dash list), or ask for the reports to be
     written.
