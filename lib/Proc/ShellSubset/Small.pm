@@ -46,6 +46,7 @@ our $END = qr/(?=[ \t\n;&|()<>]|\z)/;   # what ends a word: a blank, an operator
 our $B   = qr/(?:[ \t]|\\\n|#.*)*+/;           # blanks, line continuations, a comment [XCU 2.3 r7, r9; 2.2.1; <blank>: the POSIX locale's]
 our $BN  = qr/(?:[ \t\n]|\\\n|#.*)*+/;        # the same, and newlines (linebreak) [XCU 2.10.2 linebreak]
 our $SEP = qr/;(?!;)|\n/;                      # what ends a chain, besides '&' [XCU 2.9.3.2; 2.10 separator, DSEMI]
+our $GRP = qr/\{(?=[ \t\n])/;                  # the '{' that starts a group: a word of its own [XCU 2.4]
 our %UPTO = (')' => qr/\G(?=\))/, '}' => qr/\G(?=\}$END)/, '' => qr/\G\z/);   # where a list ends: subshell or $(), group, the string
 our $PIECE = qr/\G(?: '(?<sq>[^']*)' | (?<dq>") | \\(?<bs>.) | (?<ex>[\$`]) | (?<gl>[*?]) | (?<br>\[)
   | (?<ti>~) | (?<lit>(?:\{\}|[^ \t\n;&|()<>'"\\\$`*?\[{}~\x00-\x1f\x7f])+) | (?<bad>.) )/sx;   # {} is literal (C2)
@@ -104,7 +105,7 @@ sub command {   # pushes the command onto the pipeline @{$_[0]}
   if (/\G\(/gc) {
     push @$pl, $c = { sub => my $l = [] };
     shell(')', $l); /\G\)/gc; @$l or E('empty subshell', $p) }   # [XCU 2.9.4.1]
-  elsif (/\G\{(?=[ \t\n])/gc) {   # [XCU 2.9.4.1; 2.4: '{' a word of its own]
+  elsif (/\G$GRP/gc) {   # [XCU 2.9.4.1; 2.4: '{' a word of its own]
     push @$pl, $c = { group => my $l = [] };
     list('}', $l); /\G\}/gc; @$l or E('empty group', $p) }   # xc: by the parent
   else { $c = $ALSO{command} && $ALSO{command}->($pl, $p) or return simple($pl) }

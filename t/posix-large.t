@@ -62,11 +62,18 @@ SKIP: { skip 'no program kill to send a real signal', 4 unless $KILL;
 # 4. XCU 2.15 set: the options of POSIX the subset does not have (-h -m -n -v -x; -o monitor, noexec, pipefail, verbose,
 #    xtrace), from expansions: outside the subset (A4), as the parser has them in the text; before: "Illegal option", 2
 { my $w = 'item 4, XCU 2.15 set "Implementations shall support the options in the following list"';
-  check($w, 'x=-x; set $x; echo no', "${A4}'set -x' is not supported\n", 248);
-  check($w, 'x=+v; set $x; echo no', "${A4}'set +v' is not supported\n", 248);
-  check($w, 'x="-o pipefail"; set $x; echo no', "${A4}'set -o pipefail' is not supported\n", 248);
-  check($w, 'x="+o xtrace"; set $x; echo no', "${A4}'set +o xtrace' is not supported\n", 248);
-  check($w, 'x=-ex; set $x; echo no', "${A4}'set -x' is not supported\n", 248);
+  # -x, -v, -n, -o pipefail: done since D17 (decided 2026-12-19); -m, job control, is what is left outside the subset
+  check($w, 'x=-x; set $x; echo a b; y=1; set +x; echo c', "+ echo a b\na b\n+ y=1\n+ set +x\nc\n", 0);
+  check($w, 'x=+v; set $x; echo yes', "yes\n", 0);
+  check($w, 'x="-o pipefail"; set $x; false | true; echo $?; exit 3 | exit 2 | true; echo $?; set +o pipefail; false | true; echo $?', "1\n2\n0\n", 0);
+  check($w, 'x="+o xtrace"; set $x; echo yes', "yes\n", 0);
+  check($w, 'x=-ex; set $x; echo "$-"; false; echo no', "+ echo xe\nxe\n+ false\n", 1);
+  check($w, 'echo a; set -n; echo no; (echo no)', "a\n", 0);
+  check($w, 'printf "echo in\n" > f; set -v; . ./f; eval "echo ev"', "echo in\nin\nev\n", 0);
+  check($w, 'PS4=\'${x}> \'; x=X; set -x; echo a', "X> echo a\na\n", 0);
+  check($w, 'set -eu; set -o | grep -c "on\$"; set +o | grep "^set -o"; x=$(set +o); set +eu; eval "$x"; echo "$-"', "2\nset -o errexit\nset -o nounset\nue\n", 0);
+  check($w, 'x=-m; set $x; echo no', "${A4}'set -m' is not supported\n", 248);
+  check($w, 'x="-o monitor"; set $x; echo no', "${A4}'set -o monitor' is not supported\n", 248);
   check("$w (not POSIX's: an error, XCU 2.8.1)", 'x=-q; set $x; echo no', "sh: set: Illegal option -q\n", 2);
   check("$w (supported ones still work)", 'x=-eu; set $x; echo "st=$?"; echo $u', "st=0\nsh: u: parameter not set\n", 2) }
 
@@ -96,8 +103,12 @@ SKIP: { skip 'no program kill to send a real signal', 4 unless $KILL;
         "sh: trap: BOGUS: bad trap\nst=1\nt\nafter\n", 0);
   check("$w: an invalid number: a warning, non-zero status", 'x=999; trap "echo t" $x; echo st=$?', "sh: trap: 999: bad trap\nst=1\n", 0);
   check("$w: an invalid name (SIG prefix: as dash)", 'x=SIGUSR1; trap "echo t" $x; echo st=$?', "sh: trap: SIGUSR1: bad trap\nst=1\n", 0);
-  check("$w: no operands: the list (A4)", 'x=; trap $x $x; echo no', "${A4}'trap' without operands (it lists) is not supported\n", 248);
-  check("$w: -p (A4)", 'x=-p; trap $x $y; echo no', "${A4}'trap -p' is not supported\n", 248);
+  # the list (D17, decided 2026-12-19): "trap -- %s %s ...\n", <action>, <condition>
+  check("$w: no operands: the list", q{x=; trap 'echo "a b"' USR1 EXIT; trap '' HUP; trap $x $x; trap - EXIT}, qq{trap -- 'echo "a b"' EXIT\ntrap -- '' HUP\ntrap -- 'echo "a b"' USR1\n}, 0);
+  check("$w: no operands, nothing set: nothing", 'trap; echo "st=$?"', "st=0\n", 0);
+  check("$w: -p with conditions: these, a default one with '-'", q{x=-p; trap 'echo i' INT; trap $x INT TERM 0}, "trap -- 'echo i' INT\ntrap -- - TERM\ntrap -- - EXIT\n", 0);
+  check("$w: -p alone: every condition", 'trap : INT; [ $(trap -p | grep -c "^trap -- ") -gt 10 ] && echo many; trap -p | grep -c -e KILL -e STOP; trap -p | grep -e " INT" -e EXIT', "many\n0\ntrap -- - EXIT\ntrap -- ':' INT\n", 0);
+  check("$w: in a subshell: the traps as they were before it, until one is set there", q{trap 'echo x' INT; y=$(trap); echo "$y"; (trap : HUP; trap) | cat}, "trap -- 'echo x' INT\ntrap -- ':' HUP\n", 0);
   check("$w: another option: an error (XCU 2.8.1)", 'x=-x; y=echo; trap $x $y INT; echo no', "sh: trap: Illegal option -x\n", 2) }
 
 # 7. XCU wait: "If one or more pid operands are specified that represent known process IDs, the wait utility shall wait until

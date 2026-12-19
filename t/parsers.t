@@ -32,10 +32,13 @@ SKIP: { skip 'the large grammar against the shells: needs dash and bash in PATH'
   my @o = map +($_ => 1), qw(if while for case read assign param_ops);
   my %p = (base => sub { Proc::ShellSubset::parse($_[0], @o) }, Small => \&Proc::ShellSubset::Small::parse, Large => \&Proc::ShellSubset::Large::parse);
   for my $g (sort keys %p) {
-    my @bad = grep { my $r = $p{$g}->($_); !(ref $r eq 'HASH' && $r->{error} eq "unsupported 'exec' form") }
+    # (the large parser takes such a name since D17, decided 2026-12-19: the program of that name is looked for, and an
+    # option of exec stays refused)
+    my @bad = grep { my $r = $p{$g}->($_); $g eq 'Large' ? ref $r ne 'ARRAY' : !(ref $r eq 'HASH' && $r->{error} eq "unsupported 'exec' form") }
       'exec umask', 'exec command -v ls', 'exec type ls', 'exec read x', 'exec set -e', 'exec exec ls', 'exec wait';
     push @bad, grep ref $p{$g}->($_) ne 'ARRAY', 'exec ls -l', 'exec echo hi', 'exec test -d /';
-    ok !@bad, "$g: exec with a builtin's name refused, with a program's accepted (X56)" or diag join "\n", @bad } }
+    push @bad, grep { my $r = $p{$g}->($_); !(ref $r eq 'HASH' && $r->{error} eq "unsupported 'exec' form") } 'exec -a x ls';
+    ok !@bad, "$g: exec with a builtin's name refused (the large parser: taken), with a program's accepted (X56)" or diag join "\n", @bad } }
 { # X119: which of two reasons to refuse a string is reported does not depend on Perl's order of a hash
   for my $s ('while [ a \< b -a c ]; do kill -SIGINT 1; done', 'f() { local a=1 b=2; }; unset b a') {
     my %got;

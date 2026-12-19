@@ -74,6 +74,7 @@ our %CMD = (':' => ['Proc::ShellSpawn::b_colon'], exit => ['Proc::ShellSpawn::b_
             (map +($_ => ['Proc::ShellSpawn::b_break']), qw(break continue)),   # (JU2, post-0.12: a function each)
             (map +($_ => ["Proc::ShellSpawn::Large::b_$_"]),
               qw(return shift set eval trap wait umask command getopts unset kill pwd)),
+            (map +($_ => ['Proc::ShellSpawn::Large::b_declare_run']), qw(export readonly)),   # (named by an expansion)
             '.' => ['Proc::ShellSpawn::Large::b_dot'], (map +($_ => ['Proc::ShellSpawn::Large::b_test']), '[', 'test'));   # [≠POSIX XCU 2.9.1.4 1.e: pwd, test, [ with IP1, test's < > always: no PATH search; A28]
 our $ONBUILTIN;   # undef, or a code ref called (HANDLER, [ARGV], {SETTINGS}) for each command where no program runs: before a
                  # builtin or function runs (cd: x_cd; export, readonly, local: x_NAME, after), a command not found ('not found',
@@ -190,7 +191,8 @@ sub derive {    # a context with its own map, which it holds
                  rlimit => { %{$sh->{rlimit} // {}} },   # (the limits that ulimit set: this shell's own from here on)
                  ljobs => $o{jobs} ? [@{$sh->{ljobs} // []}, @{$sh->{jobl}}] : [],   # jobs listed in a pipeline or $( ) (rule E)
                  pend => [], twait => [], tbusy => 0,   # the caught signals belong to the shell whose trap caught them (X19)
-                 trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} } };   # sh: only ignored traps stay [XCU 2.13; trap]
+                 trap => { map +($_ => ''), grep $sh->{trap}{$_} eq '', keys %{$sh->{trap}} },   # sh: only ignored traps stay [XCU 2.13; trap]
+                 trapsaved => { %{$sh->{trapsaved} // $sh->{trap}} } };   # what 'trap' lists there until a trap is set (b_trap)
     $d->{sh}{hash} = path_hash($d->{sh}, $sh->{hash});   # its own remembered paths, as they are now (H)
     my $scope = [];
     # cond stays (X143): where set -e is ignored, it is ignored in the subshell, the pipeline's element or the command
@@ -358,13 +360,15 @@ sub import {   # use Proc::ShellSpawn 'sh': run as sh with @ARGV, then exit (SH1
   die "Proc::ShellSpawn: only 'sh' can be imported\n" unless @w == 1 && $w[0] eq 'sh';
   exit sh_main(@ARGV) }
 my %SH_O = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a', notify => 'b',   # sh -o NAME:
-  ignoreeof => 'ignoreeof', nolog => 'nolog', vi => '', emacs => '', history => '');   # the names set -o takes (Large's b_set)
+  xtrace => 'x', noexec => 'n', pipefail => 'pipefail',                                # the names set -o takes (Large's b_set)
+  ignoreeof => 'ignoreeof', nolog => 'nolog', vi => '', emacs => '', history => '');
 sub sh_main {   # sh -c TEXT [NAME [ARGS]], sh FILE [ARGS], sh [-s] [ARGS] (the text from stdin): the exit status
   my @a = @_; my ($opt_c, $opt_s, $text, $name, %opt);
   my $bad = sub { print STDERR "sh: $_[0]\n"; 2 };
   my $a4 = sub { print STDERR "Proc::ShellSubset::Large: '$_[0]' is not supported\n"; 248 };   # A4, as unsupported() [not POSIX: A4]
-  # -c, -s; the letters and -o NAME that set takes, and with + (D7): set's options this shell lacks (-h -m -n -v -x, -o
-  # monitor, ...), -i, -o without a name: A4; any other: an error, status 2, as dash [XCU sh OPTIONS; 2.15 set]
+  # -c, -s; the letters and -o NAME that set takes, and with + (D7; -x, -n, -h, -o xtrace, noexec, pipefail: D17).  What
+  # this shell lacks (-m, -o monitor: job control; -i; -v, -o verbose: the text is not written as it is read; -o without
+  # a name): A4; any other: an error, status 2, as dash [XCU sh OPTIONS; 2.15 set]
   while (@a && $a[0] =~ /\A([-+])(.+)\z/s) {
     my ($sg, $f) = ($1, $2); shift @a; last if "$sg$f" eq '--';
     my $on = $sg eq '-';
@@ -372,10 +376,10 @@ sub sh_main {   # sh -c TEXT [NAME [ARGS]], sh FILE [ARGS], sh [-s] [ARGS] (the 
       if ($l eq 'c' || $l eq 's') { $on or return $bad->("+$l: option not supported here (SH1)"); $l eq 'c' ? ($opt_c = 1) : ($opt_s = 1) }
       elsif ($l eq 'o') {
         @a or return $a4->("sh ${sg}o"); my $n = shift @a;
-        exists $SH_O{$n} or return $n =~ /\A(?:monitor|noexec|pipefail|verbose|xtrace)\z/ ? $a4->("sh ${sg}o $n") : $bad->("Illegal option ${sg}o $n");
+        exists $SH_O{$n} or return $n =~ /\A(?:monitor|verbose)\z/ ? $a4->("sh ${sg}o $n") : $bad->("Illegal option ${sg}o $n");
         length $SH_O{$n} and $on ? ($opt{$SH_O{$n}} = 1) : delete $opt{$SH_O{$n}} }
-      elsif ($l =~ /\A[eufCab]\z/ || $l eq 'm' && !$on) { $on ? ($opt{$l} = 1) : delete $opt{$l} }
-      elsif ($l =~ /\A[hmnvxi]\z/) { return $a4->("sh $sg$l") }
+      elsif ($l =~ /\A[eufCabxnh]\z/ || $l eq 'm' && !$on) { $on ? ($opt{$l} = 1) : delete $opt{$l} }
+      elsif ($l =~ /\A[mvi]\z/) { return $a4->("sh $sg$l") }
       else { return $bad->("$sg$l: option not supported here (SH1)") } } }
   if ($opt_c) { @a or return $bad->('-c requires an argument'); $text = shift @a; $name = shift @a }
   elsif (!$opt_s && @a) {   # a file not found: 127, as bash (D7; dash: 2); another error: 2, as dash [XCU sh EXIT STATUS 127; 1-125: A5]
@@ -619,14 +623,16 @@ sub var {   # also $0-$9 ${10}..., $#, $$, $@ and $* (joined by the first charac
   my ($c, $n) = @_; my $sh = $c->{sh};
   return $n ? $sh->{args}[$n - 1] // '' : $sh->{arg0} // 'sh' if $n =~ /^[0-9]+\z/;
   $n eq '?' ? $sh->{q} : $n eq '!' ? ($sh->{bang} && job_pid($c, $sh->{bang})) // '' : $n eq '#' ? scalar @{$sh->{args}}   # [XCU 2.5.2 !: job_pid]
-    : $n eq '$' ? $sh->{pid} : $n eq '@' || $n eq '*' ? join(ifs1($c), @{$sh->{args}}) : $sh->{vars}{$n} // '' }
+    : $n eq '$' ? $sh->{pid} : $n eq '@' || $n eq '*' ? join(ifs1($c), @{$sh->{args}})
+    : $n eq '-' ? join('', grep $sh->{opt}{$_}, split //, 'ubaCvxnfe')   # the options that are on, in dash's order (D17) [XCU 2.5.2 -]
+    : $sh->{vars}{$n} // '' }
 # (a UTF-8 sequence of more than one byte: see "Characters" below)
 my $U8MB = qr/[\xc2-\xdf][\x80-\xbf]|\xe0[\xa0-\xbf][\x80-\xbf]|[\xe1-\xec\xee\xef][\x80-\xbf]{2}|\xed[\x80-\x9f][\x80-\xbf]|\xf0[\x90-\xbf][\x80-\xbf]{2}|[\xf1-\xf3][\x80-\xbf]{3}|\xf4[\x80-\x8f][\x80-\xbf]{2}/;
 sub ifs1 { my $i = $_[0]{sh}{vars}{IFS}; !defined $i ? ' ' : u8ctype($_[0]) && $i =~ /\A($U8MB)/ ? $1 : substr($i, 0, 1) }   # [XCU 2.5.2 *: "the first character of the IFS"]
 sub isset {
   my ($c, $n) = @_; my $sh = $c->{sh};
   $n =~ /^[1-9][0-9]*\z/ ? $n <= @{$sh->{args}} : $n =~ /^[@*]\z/ ? !!@{$sh->{args}}
-    : $n eq '!' ? defined $sh->{bang} : $n =~ /^[?#\$0]\z/ || defined $sh->{vars}{$n} }
+    : $n eq '!' ? defined $sh->{bang} : $n =~ /^[?#\$0-]\z/ || defined $sh->{vars}{$n} }
 sub getvar {   # a value for $NAME, or undef after ending the shell (set -u)
   my ($c, $n) = @_;
   return fail($c, 2, "$n: parameter not set") if $c->{sh}{opt}{u} && $n !~ /^[@*]\z/ && !isset($c, $n);   # $! too (D7; dash) [XCU set -u]
@@ -868,17 +874,24 @@ sub expand {
           $next->() }) }
       my $word = $op =~ /[-=?]/ ? !$set : $set;
       unless ($word) { $add->($op =~ /[-=?]/ ? $v : '', 0, $split); return $next->() }
+      # "$@" in the word of a quoted "${...}" among a command's words (D17): one field a parameter there too, the rest of
+      # the word quoted text; with no parameters the quotes leave one empty field, as both shells [XCU 2.5.2 @: "would be
+      # performed if the expansion were not within double-quotes"]
+      my $at = !$split && $how eq 'argv' && $op !~ /[=?]/ && ref $w && grep ref && $_->[0] eq '"$' && $_->[1] eq '@', @$w;
       return expand($c, $w, 'str', sub { my $t = $_[0][0];
         return fail($c, 2, "$n: " . ($t ne '' ? $t : $op =~ /:/ ? 'parameter not set or null' : 'parameter not set'))
           if $op =~ /\?/;   # [XCU 2.6.2 ?: the shell exits]
         if ($op =~ /=/) { setvar($c, $n, $t) or return }
-        $add->($t, 0, $split); $next->() }) if !$split || $op =~ /[=?]/;
+        $add->($t, 0, $split); $next->() }) if !$split && !$at || $op =~ /[=?]/;
+      $add->('', 0) if $at;   # (quoted: the field stays)
       return each_async(ref $w ? $w : [$w], sub { my ($p, $more) = @_;   # unquoted: strings are split, ["'", text] is not
-        return $add->($p, 0, 1), $more->() unless ref $p;
+        return $add->($p, 0, $split), $more->() unless ref $p;
         return $add->($p->[1], 0), $more->() if $p->[0] eq "'";
-        return $params->(@{$c->{sh}{args}}), $more->()   # X155: "$@" in the word, as ${1+"$@"}: one field per parameter
-          if $how eq 'argv' && $p->[0] eq '"$' && $p->[1] eq '@';   # [XCU 2.5.2 @: the double-quotes within the word of ${parameter:-word}]
-        expand($c, [$p], 'str', sub { $add->($_[0][0], 0, $p->[0] !~ /^"/); $more->() }) }, $next) }
+        if ($how eq 'argv' && $p->[0] eq '"$' && $p->[1] eq '@') {   # X155: "$@" in the word, as ${1+"$@"}: one field per
+          $params->(@{$c->{sh}{args}}) if !$at || @{$c->{sh}{args}};   # parameter [XCU 2.5.2 @: the double-quotes within the
+          return $more->() }                                           # word of ${parameter:-word}]
+        # (a tilde-prefix's directory is not split [XCU 2.6.1: "as if quoted"])
+        expand($c, [$p], 'str', sub { $add->($_[0][0], 0, $split && $p->[0] !~ /^"|^~/); $more->() }) }, $next) }
     elsif ($kind eq "'")   { $add->($a[0], 0) }
     elsif ($kind eq 'ext') { return handler($a[0])->($c, $x, sub { $add->(shift, 0, $split); $next->() }) }
     elsif ($kind eq '$@')  { return handler('Proc::ShellSpawn::Large::p_at')->($c, $x, sub { $add->(shift, 0); $next->() }) }
@@ -1014,6 +1027,12 @@ sub x_list {   # ($i, $st: where to go on, and the status so far: for the shortc
     return Proc::ShellSpawn::Large::run_pending($c, sub { @{$c->{sh}}{qw(q eign)} = ($st, $ign); $next->() })
       if !$c->{intrap} && ($p && @$p || $c->{sh}{tbusy});   # X19 [XCU 2.12; trap: $? kept]
     return $k->($st) if $i > $#$l;
+    # An alias changed in the text of eval, of '.' or of a trap's action since this list was read (D17): its commands
+    # from this one on, if it starts a line, are read again, with the aliases as they are now [XCU 2.3.1: an alias holds
+    # for the commands that are read after its definition]
+    my $m = $c->{srclist};
+    return Proc::ShellSpawn::Large::reread($c, $m, $i, $tail, $k, $st)
+      if $m && $m->{list} == $l && $m->{gen} != ($c->{sh}{agen} // 0) && defined $m->{tops}[$i];
     x_andor($c, $l->[$i++], $i > $#$l ? $tail : undef, sub { $st = shift; $next->() }) }) }
 
 sub x_andor {
@@ -1083,11 +1102,13 @@ sub x_pipeline {
   my $kk = sub { my $st = $neg ? ($_[0] ? 0 : 1) : $_[0]; $c->{sh}{q} = $st; $k->($st) };   # [XCU 2.9.2 (pipefail: parser refuses)]
   return x_cmd($c, $cmd[0], $tail, $kk) if @cmd == 1;
   my (@ends, @d, @st); my $left = @cmd;
+  my $pf = $c->{sh}{opt}{pipefail};   # set -o pipefail (D17), as it is when the pipeline starts [XCU 2.15 set -o pipefail:
+  # "the exit status of the last (rightmost) pipeline command that returned a non-zero exit status, or zero if all ..."]
   for (1 .. $#cmd) { push @ends, [new_pipe()]; @{$ends[-1]} or return msg($c, "pipe: $!", sub { $kk->(2) }) }
   for my $j (0 .. $#cmd) {   # each element: a shell of its own, fds 0 and 1 on the pipes [XCU 2.13; 2.9.2]
     my %m = %{$c->{map}};
     $m{0} = $ends[$j - 1][0] if $j; $m{1} = $ends[$j][1] if $j < $#cmd;
-    my $done = sub { $st[$j] = shift; defer($kk, $st[-1]) unless --$left };   # [XCU 2.9.2: may wait for all]
+    my $done = sub { $st[$j] = shift; defer($kk, $pf ? (grep($_, reverse @st), 0)[0] : $st[-1]) unless --$left };   # [XCU 2.9.2: may wait for all]
     $d[$j] = derive($c, \%m, jobs => 1, shell => $done) }
   release($_) for map @$_, @ends;           # the creator's holds: only the elements' remain
   x_cmd($d[$_], $cmd[$_], [$d[$_]], $d[$_]{shell}{exit}) for 0 .. $#cmd;
@@ -1096,10 +1117,14 @@ sub x_pipeline {
 sub x_cmd {
   my ($c, $x, $tail, $k) = @_;
   $SIGDEATH = 0;   # (a status from here on is this command's, not that of the child a signal ended)
+  return $k->($c->{sh}{q} // 0) if $c->{sh}{opt}{n};   # set -n (D17): nothing more is run [XCU 2.15 set -n: "shall read commands
+                                                       #   but does not execute them"]
   $c->{sh}{vars}{LINENO} = $x->{line} if $x->{line};   # G8 (rule E, as bash): the line where the command starts [XCU 2.5.3 LINENO unspec: G8]
   return x_simple($c, $x, $tail, $k) if $x->{argv};
+  return x_cd_env($c, $x, $k) if exists $x->{cd} && $x->{env};   # cd after settings (D17)
   return with_redirs($c, $x->{redir}, undef, $k, sub { x_cd($_[0], $x, $_[2]) }) if exists $x->{cd};   # cd with redirections
     # (post4-0.03)
+  return x_declare_pre($c, $x, $tail, $k) if ($x->{env} || $x->{redir}) && (exists $x->{export} || exists $x->{readonly});
   return $x->{redir} ? with_redirs($c, $x->{redir}, undef, $k, sub { x_set($_[0], $x, $_[2]) }) : x_set($c, $x, $k) if $x->{set};   # (D2: as dash, redirect
     # first; failed: no setting, status 2; the values are expanded with the redirections in force; JH2, post-0.12) [XCU 2.9.1.1: may swap 3, 4]
   return handler('Proc::ShellSpawn::Large::x_rest')->($c, $x, $tail, $k) if exists $x->{rest};   # P1
@@ -1206,15 +1231,18 @@ sub setvar {   # 1, or 0 after ending the shell (a readonly variable, as dash) [
 sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in x_cmd; rule E: category effect) [XCU 2.9.1.2]
   my ($c, $x, $k) = @_; my @s = @{$x->{set}};
   delete $c->{sh}{qsub}; my %log;   # the settings as made, for $ONBUILTIN (measurement)
+  my @tr;                           # and in their order, for set -x
   my $now = sub {   # X89: the values expand_now takes, at once; true when all are set
     while (@s) { my $f = ref $s[1] ? expand_now($c, $s[1], 'str') : [$s[1]]; defined $f or return 0; $f or return;
-                 my $n = shift @s; shift @s; setvar($c, $n, $log{$n} = $f->[0]) or return }
+                 my $n = shift @s; shift @s; push @tr, "$n=$f->[0]"; setvar($c, $n, $log{$n} = $f->[0]) or return }
     $ONBUILTIN->('x_set', [], {%log}) if $ONBUILTIN; 1 };
-  my $all = $now->() // return; return $k->($c->{sh}{qsub} // 0) if $all;   # [XCU 2.9.1.3]
+  my $fin = sub { my $st = $c->{sh}{qsub} // 0;   # [XCU 2.9.1.3]; set -x (D17): the settings, as dash writes them
+                  $c->{sh}{opt}{x} && @tr ? xtrace($c, "@tr", done($k, $st)) : $k->($st) };
+  my $all = $now->() // return; return $fin->() if $all;
   loop_async(sub { my $next = shift;
-        my $all = $now->() // return; return $k->($c->{sh}{qsub} // 0) if $all;
+        my $all = $now->() // return; return $fin->() if $all;
         my ($n, $w) = splice @s, 0, 2;
-        expand_str($c, $w, sub { $log{$n} = $_[0]; setvar($c, $n, shift) or return; $next->() }) }) }
+        expand_str($c, $w, sub { $log{$n} = $_[0]; push @tr, "$n=$_[0]"; setvar($c, $n, shift) or return; $next->() }) }) }
 
 # cd with more than one operand (R3, 2026-12-03; rule E's row cdargs): POSIX leaves it to the application (XBD 12.1: cd's
 # synopsis allows one operand).  PROC_SHELLSPAWN_CD_EXTRA_OPERANDS, or $CD_EXTRA_OPERANDS at run time: error (the default:
@@ -1226,7 +1254,30 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
 our $CD_EXTRA_OPERANDS = $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} || 'error';
 die "PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: '$CD_EXTRA_OPERANDS' is neither error nor ignore\n"
   unless $CD_EXTRA_OPERANDS =~ /\A(?:error|ignore)\z/;
-sub x_cd {   # [XCU cd; CDPATH with a value: the parser refuses, so there is none to search]
+sub x_cd_env {   # cd after settings (HOME=/tmp cd; CDPATH= cd DIR): each holds while cd runs, and is put back after it,
+  # but PWD and OLDPWD, which cd itself sets [XCU 2.9.1.2: "for the execution environment of the command"]
+  my ($c, $x, $k) = @_; my @env = @{$x->{env}}; my $sh = $c->{sh}; my (%old, @names);
+  my $back = sub { my $st = shift;
+    for my $n (grep !/^(?:PWD|OLDPWD)\z/, @names) { $old{$n}[0] ? ($sh->{vars}{$n} = $old{$n}[1]) : delete $sh->{vars}{$n} }
+    $k->($st) };
+  loop_async(sub { my $again = shift;
+    return with_redirs($c, $x->{redir}, undef, $back, sub { x_cd($_[0], $x, $_[2]) }) unless @env;
+    my ($n, $w) = splice @env, 0, 2;
+    expand_str($c, $w, sub {
+      return fail($c, 2, "$n: is read only") if $sh->{ro}{$n};   # as before any command (simple_run) [XCU 2.9.1.2; 2.8.1]
+      $old{$n} //= [exists $sh->{vars}{$n}, $sh->{vars}{$n}]; push @names, $n; $sh->{vars}{$n} = shift; $again->() }) }) }
+sub x_declare_pre {   # export or readonly with settings or redirections (D17).  The settings stay, as before any special
+  # builtin [XCU 2.9.1.2]; a redirection that fails ends the shell, unless 'command' stands before [XCU 2.8.1]
+  my ($c, $x, $tail, $k) = @_; my @env = @{$x->{env} // []};
+  my ($h) = map $KIND{$_}, grep exists $x->{$_}, qw(export readonly);
+  loop_async(sub { my $again = shift;
+    if (@env) { my ($n, $w) = splice @env, 0, 2; return expand_str($c, $w, sub { setvar($c, $n, shift) and $again->() }) }
+    return handler($h)->($c, $x, $tail, $k) unless $x->{redir};
+    redirect($c, $x->{redir}, sub {
+      my ($m, $opened) = @_ or return $x->{viacmd} ? $k->(2) : leave($c, 2);
+      my $d = derive($c, $m); release($_) for @$opened;
+      handler($h)->($d, $x, [$d, @{$tail // []}], sub { release_ctx($d); $k->(@_) }) }) }) }
+sub x_cd {   # [XCU cd]
   my ($c, $x, $k) = @_;
   my $go = sub {
     my @f = @_; $ONBUILTIN->('x_cd', ['cd', ($x->{cd_p} ? '-P' : ()), @f], {}) if $ONBUILTIN;   # (measurement)
@@ -1249,6 +1300,16 @@ sub x_cd {   # [XCU cd; CDPATH with a value: the parser refuses, so there is non
       # X74); status 1, as the other errors of cd's operands here [XCU cd OPERANDS: '']
     return msg($c, "cd: HOME not set", done($k, 1)) if !@f && !isset($c, 'HOME');   # as bash (rule E; N4) [XCU cd 1 impl-def: rule E]
     $d = '.' if !@f && $d eq '';   # HOME empty: stays, as both shells (X45), and OLDPWD becomes this directory (X74) [XCU cd 1 impl-def: as both]
+    # An operand that begins with no slash, dot or dot-dot: through the directories of CDPATH, in their order; an empty
+    # one is this directory (D17).  Found through one that is not empty: the new directory is written, as for cd -
+    # [XCU cd 5: "a <slash> character if that pathname did not end with a <slash> character" (dash puts one always:
+    # //tmp for CDPATH=/); STDOUT: "If a non-empty directory name from CDPATH is used"]
+    my $viacd;
+    if (@f && !$dash && $d !~ m{^(?:/|\.\.?(?:/|\z))} && length(my $cp = var($c, 'CDPATH'))) {
+      for my $p (split /:/, $cp, -1) {
+        my $try = $p eq '' ? "./$d" : $p =~ m{/\z} ? "$p$d" : "$p/$d";
+        -d path_in($c, $try) or next;
+        ($viacd, $d) = ($p ne '', $try); last } }
     my $new = path_in($c, $d);   # (an operand starting with - is a directory's name here: after --, as both shells) [XCU cd 3, 6, 7]
     if ($phys) { $new = -d $new && Cwd::realpath($new) }   # cd -P: symbolic links resolved, '..' physical (P6) [XCU cd 10]
     else {   # (Windows: the drive or the //server/share stays in front)
@@ -1267,8 +1328,10 @@ sub x_cd {   # [XCU cd; CDPATH with a value: the parser refuses, so there is non
     setvar($c, OLDPWD => $c->{sh}{cwd}) or return; $c->{sh}{cwd} = $new;
     return msg($c, "cd: PWD: is read only", done($k, 2)) if $c->{sh}{ro}{PWD};
     setvar($c, PWD => $new) or return;   # [XCU cd 9, 11]
-    $dash ? put($c, 1, "$new\n", done($k, 0)) : $k->(0) };   # [XCU cd STDOUT]
-  defined $x->{cd} ? expand_list($c, [$x->{cd}, @{$x->{cd_more} // []}], 'argv', sub { $go->(@{$_[0]}) }) : $go->() }   # X80
+    $dash || $viacd ? put($c, 1, "$new\n", done($k, 0)) : $k->(0) };   # [XCU cd STDOUT]
+  my $tr = sub { my @f = @_;   # set -x (D17): the command as written again from its words
+    $c->{sh}{opt}{x} ? xtrace($c, join(' ', 'cd', ($x->{cd_p} ? '-P' : ()), ($x->{cd_dd} ? '--' : ()), @f), sub { $go->(@f) }) : $go->(@f) };
+  defined $x->{cd} ? expand_list($c, [$x->{cd}, @{$x->{cd_more} // []}], 'argv', sub { $tr->(@{$_[0]}) }) : $tr->() }   # X80
 
 sub x_simple {
   my ($c, $x, $tail, $k) = @_;
@@ -1297,11 +1360,28 @@ sub x_simple {
     redirect($c, $redirs, sub { my ($m, $opened) = @_;
       $m ? $settings->(sub { $run->($argv, $m, $opened) }, $m, $opened) : $run->($argv) }) }) }
 
+sub xtrace {   # set -x (D17): $text after the value of PS4, on the shell's standard error; then $k.  As dash writes it: the
+  # settings and the words as they are after the expansions, with blanks between, nothing quoted [XCU 2.15 set -x: "shall
+  # write to standard error a trace for each command after it expands the command and before it executes it"].  PS4 is
+  # expanded as the text of a "...", when it has a '$' [XCU 2.5.3 PS4: "subjected to parameter expansion"]; while that
+  # is done nothing is traced
+  my ($c, $text, $k) = @_; my $sh = $c->{sh}; my $v = $sh->{vars}{PS4} // '';
+  my $out = sub { put($c, 2, "$_[0]$text\n", $k) };
+  return $out->($v) unless $v =~ /\$/ && $sh->{parse};
+  my $w = $sh->{ps4w}{$v} //= do { my $t = $sh->{parse}->(': "' . $v =~ s/([\\"`])/\\$1/gr . '"', nolineno => 1);
+                                   ref $t eq 'ARRAY' ? [$t->[0][0][0]{argv}[1]] : [] };
+  return $out->($v) unless @$w;
+  my $x = delete $sh->{opt}{x};
+  expand_str($c, $w->[0], sub { $sh->{opt}{x} = $x; $out->(shift) }) }
 our %SAMECTX = map +($_ => 1),   # X89: builtins that neither change nor release their context, nor keep it (simple_run)
   qw(Proc::ShellSpawn::b_colon Proc::ShellSpawn::b_break Proc::ShellSpawn::b_read Proc::ShellSpawn::Large::b_test);
 sub simple_run {   # the command, once its words, redirections and settings are expanded (x_simple)
-  my ($c, $x, $tail, $k, $k0, $env, $names, $argv, $m, $opened) = @_; my @argv = @$argv; my %env = %$env; my @names = @$names;
-  if (!$m) { return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : $k->(2) }   # [XCU 2.8.1]
+  my ($c, $x, $tail, $k, $k0, $env, $names, $argv, $m, $opened, $traced) = @_; my @argv = @$argv; my %env = %$env; my @names = @$names;
+  if ($c->{sh}{opt}{x} && !$traced && $m && (@argv || @names)) {   # set -x (D17): the command first, as dash writes it
+    my @all = @_[0 .. 9];
+    return xtrace($c, join(' ', (map "$_=$env{$_}", @names), @argv), sub { simple_run(@all, 1) }) }
+  if (!$m) { return $k0->(2) if $x->{exec} && $x->{viacmd};   # command exec: the shell goes on [XCU 2.8.1 note 1]
+             return @argv && $SPECIAL{$argv[0]} ? leave($c, 2) : $k->(2) }   # [XCU 2.8.1]
   if (my ($n) = grep $c->{sh}{ro}{$_}, @names) {   # a setting of a readonly variable, for any command: the shell ends, as dash
     # (bash --posix: status 1); the message through the command's redirections, as dash [XCU 2.9.1.2; 2.8.1: variable assignment error]
     return msg({ %$c, map => $m }, "$n: is read only", sub { release($_) for @$opened; leave($c, 2) }) }
@@ -1481,7 +1561,7 @@ our $PATH0 = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';   #
 sub run {
   my ($s, %o) = @_; my $parse = $o{parser} // default_parser(); a4();
   $SIGNALLED = undef;   # (X115: also when the string is refused; it kept an earlier run's signal then)
-  my $tree = ref $s ? $s : $parse->($s);
+  my @tops; my $tree = ref $s ? $s : $parse->($s, tops => \@tops);
   return wantarray ? (undef, $tree) : undef if ref $tree eq 'HASH';   # (X112: in scalar context undef, not the hash)
   my $cwd = start_pwd();
   # dash sets OPTIND and IFS when it starts (L3) [XCU 2.5.3 IFS; getopts]
@@ -1497,6 +1577,9 @@ sub run {
   $sh->{hash} = path_hash($sh);   # [XCU hash]
   my $c = { sh => $sh, loops => [], map => { map +($_ => is_open($_) ? own_fd($_) : undef), 0 .. 2 } };
   weaken($c->{owner} = $c);
+  # the text of the list that is run, and where its top-level commands start (the large parser's option tops): x_list
+  # reads the rest again after an alias changed in the text of eval or '.'
+  $c->{srclist} = { list => $tree, src => $s, tops => \@tops, gen => 0, lineoff => 0, opt => [] } if !ref $s && @tops == @$tree;
   my $scope = []; $c->{shell} = { scope => $scope, exit => shell_exit($c, $scope, sub { $st //= shift }) };
   $sh->{die} = sub { $st //= shift };   # kill ... $$ (Proc::ShellSpawn::Large::b_kill): the whole string ends
   local %TRAPSAVE = (); $SIGNALLED = undef;   # signals the trap builtin changed: put back afterwards
@@ -1651,16 +1734,23 @@ Shell options that are on at the start, by the letters of C<set>, with the
 meaning they have in sh: C<e> (stop when a command fails, with sh's
 exceptions), C<u> (an unset variable is an error), C<f> (no file name
 patterns), C<C> (C<< > >> does not overwrite a file), C<a> (every variable is
-exported).  So C<< opt => { e => 1 } >> is C<sh -e -c STRING>.  Other letters
-are not checked, and do nothing.
+exported).  Since a decision of 2026-12-19 also C<x> (each simple command is
+written to the standard error before it runs), C<v> (the text of a dot
+script is written to the standard error when it is read), C<n> (no command
+is run) and the key C<pipefail> (the status of a pipeline is that of its
+last command that failed).  So C<< opt => { e => 1 } >> is
+C<sh -e -c STRING>.  Other letters are not checked, and do nothing.
 
 =item C<< parser => CODE >>
 
 The parser to use: C<< CODE->($text) >> returns a parse tree, or an error hash
 for a string outside its subset.  It is also called for the text of C<eval>,
 of C<.> and of a trap's action, and for text that was left unparsed after an
-alias.  Then options may follow the text, as L<Proc::ShellSubset::Large/parse>
-takes them: C<< aliases => { NAME => VALUE, ... } >> (the aliases defined so
+alias.  Options may follow the text, as L<Proc::ShellSubset::Large/parse>
+takes them: in every call C<< tops => [] >> (an array for the places where
+the commands of the text start; if the parser leaves it empty, the text is
+never read again after an alias changed), and in the calls for those texts
+also C<< aliases => { NAME => VALUE, ... } >> (the aliases defined so
 far), C<< nolineno => 1 >> and C<< lineoff => N >>.  Default: see L</The parser
 that run uses>.
 
@@ -1788,9 +1878,12 @@ A text outside the subset gives the message C<NAME: outside the subset:
 REASON at POSITION> on the standard error, and the status 255.  A file that
 does not exist gives 127, another failure to open it 2, and an unknown
 option 2.  A file from which nothing can be read (a directory) counts as an
-empty text, status 0, as in dash and bash.  An option which sh has and this
-module lacks gives 248: C<-x>, C<-v>, C<-n>, C<-h>, C<-i>, C<-m>, the same
-by their names after C<-o>, C<-o pipefail>, and C<-o> without a name.
+empty text, status 0, as in dash and bash.  An option of sh that is not
+taken among these arguments gives 248: C<-v>, C<-i>, C<-m>, C<-o verbose>,
+C<-o monitor>, and C<-o> without a name.  (C<-x>, C<-n>, C<-h>, C<-o xtrace>,
+C<-o noexec> and C<-o pipefail> are taken since a decision of 2026-12-19, as
+the command C<set> takes them.  C<-v> is not: C<sh_main> reads the whole text
+before it runs any of it, and does not write it as it is read.)
 
 A command C<sh> inside a string can be run this way instead of as a program:
 C<PROC_SHELLSPAWN_SH> under L</ENVIRONMENT>.
@@ -1900,6 +1993,15 @@ C<$'...'>, and C<;&> in C<case>;
 
 =item *
 
+the forms that POSIX.1-2024 specifies and that were refused until a decision
+of 2026-12-19: C<set -x>, C<-v>, C<-n> and C<-o pipefail>, C<$->, the
+listings of C<set -o>, C<export -p>, C<trap> and C<ulimit -a>, C<trap> for
+every signal of the header F<signal.h>, C<wait %1>, a value for C<CDPATH>,
+and more (L<Proc::ShellSubset::Large/THE SUBSET> lists them; what the
+commands do: the end of L</THE BUILT-IN COMMANDS>);
+
+=item *
+
 the other built-in commands of L</THE BUILT-IN COMMANDS>.
 
 =back
@@ -1925,11 +2027,21 @@ the built-in commands listed last in the next section;
 
 =item *
 
-C<set -x>, C<-v>, C<-n>, C<-m> and C<-o pipefail>; C<wait %1>; C<ulimit>
+C<set -m> and C<set -o monitor> (there is no job control); C<wait> with a
+job ID of the forms C<%string> and C<%?string>; C<ulimit>
 that sets a limit, unless the setting C<PROC_SHELLSPAWN_REFLEXIVE> allows it
-(L</ENVIRONMENT>); C<trap> for a signal other than EXIT, HUP, INT, QUIT,
-ABRT, FPE, PIPE, ALRM, TERM, USR1, USR2, KILL and STOP (each by its name or
-by its number);
+(L</ENVIRONMENT>); C<trap> for a condition other than EXIT and the signals
+of the header F<signal.h>, each by its name or by its number (bash's C<ERR>
+and C<DEBUG>, say);
+
+=item *
+
+four forms that POSIX.1-2024 specifies (decided 2026-12-19): C<< cmd &>file >>
+(bash sends both outputs to the file; POSIX and dash run C<cmd &> and then
+C<< >file >>), a redirection to a name under F</dev/tcp/> or F</dev/udp/>
+(bash opens a network connection), the command names C<coproc> and
+C<enable> (bash's own), and a string that starts with C<-> or C<+>
+(C<sh -c STRING> would read it as options);
 
 =item *
 
@@ -1943,10 +2055,13 @@ C<Proc::ShellSubset::Large::parse($string)> returns a tree, or the error
 hash with the reason.
 
 Whether a string is taken also depends on the environment of the Perl
-process at that moment.  C<cd> is refused while C<CDPATH> has a value (the
-search through its directories is not done; a string may empty or unset
-C<CDPATH>, and give it no other value).  C<$PATH> is refused when the
+process at that moment.  C<$PATH> is refused when the
 environment has no C<PATH>: each shell then gives it a default of its own.
+With the two smaller parsers C<cd> is refused while the environment has
+C<CDPATH>.  With L<Proc::ShellSubset::Large> it is taken, C<cd> searches
+through the directories of C<CDPATH>, and a string may give C<CDPATH> any
+value (decided 2026-12-19; until then C<cd> was refused while C<CDPATH> had
+a value, and a string could only empty or unset it).
 Every other name is a variable as any other, with the value that the
 environment or the string gave it, also the names that bash gives values of
 its own (C<RANDOM>, C<UID>, C<SHLVL>, C<HOSTNAME>, C<POSIXLY_CORRECT>, ...):
@@ -2010,7 +2125,8 @@ C<readonly>, C<return>, C<set>, C<shift>, C<times>, C<trap>, C<unset>.
 =item The other built-in commands
 
 C<alias>, C<bg>, C<cd>, C<command>, C<fg>, C<getopts>, C<hash>, C<jobs>,
-C<local>, C<read>, C<type>, C<ulimit> (it reports a limit; it sets one only
+C<local>, C<read>, C<type>, C<ulimit> (it reports a limit, or with C<-a>
+all of them; it sets one only
 with the setting C<PROC_SHELLSPAWN_REFLEXIVE>), C<umask>, C<unalias>,
 C<wait>; and C<kill>, but only where it names
 C<$$>, the shell itself.  Every other C<kill> runs the program C<kill>.  That
@@ -2037,6 +2153,65 @@ C<dirs>, C<disown>, C<enable>, C<let>, C<mapfile>, C<popd>, C<pushd>,
 C<readarray>, C<shopt>, C<source>, C<suspend>, C<typeset>.  A string that
 names one of them is refused; one that is named only when the string runs
 (C<$cmd> with the value C<let>) stops the shell with the status 248.
+
+=back
+
+What the forms do that are taken since a decision of 2026-12-19, each as
+POSIX.1-2024 specifies it:
+
+=over 4
+
+=item *
+
+C<set -x> writes each simple command to the standard error before it runs:
+its settings and its words as they are after the expansions, with blanks
+between them and nothing quoted, as dash writes them.  Before them comes the
+value of C<PS4>, which is expanded first when it has a C<$>.  C<set -v>
+writes the text of a dot script to the standard error when it is read; the
+string itself is read before its C<set -v> runs, as with C<sh -c>, and is
+not written.  After C<set -n> nothing more is run.  C<set -h> does nothing.
+With C<set -o pipefail> the status of a pipeline is that of its last command
+that failed, or 0 if none did (dash 0.5.12 does not have this option).
+
+=item *
+
+C<set -o> and C<set +o> alone list the options, in dash's format; C<set +o>
+lists them as commands.  C<$-> gives the letters of the options that are on,
+in dash's order.  C<export -p> and C<readonly -p> list the names that have
+the attribute, as commands, in the order of the collation.  C<trap> without
+operands, and C<trap -p>, list the traps, each as C<trap -- ACTION CONDITION>;
+in a subshell they list the traps of the shell around it until a trap is set
+there.  C<ulimit -a> lists the limits, a line each, in dash's words.
+
+=item *
+
+C<cd> looks for its operand through the directories of C<CDPATH>, where
+C<CDPATH> has a value: the first of them that has the operand is taken, an
+empty one being the current directory.  When the directory was found through
+one that is not empty, C<cd> writes the new directory.  Settings before
+C<cd> hold while it runs (C<HOME=/tmp cd>).  A setting or a redirection on
+C<export> or C<readonly> is done, and the setting stays.
+
+=item *
+
+C<command -V> says what a name is, in the words of C<type>.  C<command -p>,
+also with C<-v> or C<-V>, searches the directories of
+C<$Proc::ShellSpawn::Large::DEFPATH>.  After C<command exec> a redirection
+that fails does not end the shell.  C<exec> with the name of a built-in
+command looks for the program of that name.
+
+=item *
+
+C<wait> takes the job IDs C<%N>, C<%%>, C<%+> and C<< %- >>, the jobs as
+C<jobs> numbers them.  One that names no job gives the message
+C<wait: No such job: %5> and the status 127.
+
+=item *
+
+C<alias> and C<unalias> may stand in the text of C<eval>, of a dot script
+and of a trap's action.  The texts that are read after it have the change,
+and the rest of the text around is read again, from the next command that
+starts a line.
 
 =back
 

@@ -38,7 +38,9 @@ sub sq {   # as dash quotes values in listings: in '...', a run of quotes in "..
 # The parser expands aliases in the lines after their definition; here the table is kept for eval and '.' texts.
 sub b_alias {   # alias [--] [NAME | NAME=VALUE]...; no operand: every alias
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my $al = $c->{sh}{alias};
-  return unsupported($c, "'alias' in the text of eval or '.'") if $c->{sh}{intext};
+  # In the text of eval or '.' (D17): the texts read after it have the alias, and the lines after the command that ran
+  # the text are read again (agen: ProcSS::x_list).  Until post-0.16: outside the subset (A4)
+  $c->{sh}{agen}++ if $c->{sh}{intext} && grep /=/, @a;
   shift @a if @a && $a[0] eq '--';   # [XCU 1.4] a first "--" discarded (OPTIONS None); then nothing: the listing
   # [XCU alias STDOUT] "%s=%s\n", quoted for reinput; the order: unspec, B1 sorts (dash: hash order)
   return ProcSS::put($c, 1, join('', map "$_=" . sq($al->{$_}) . "\n", sort keys %$al), ProcSS::done($k, 0)) unless @a;
@@ -50,7 +52,7 @@ sub b_alias {   # alias [--] [NAME | NAME=VALUE]...; no operand: every alias
   ProcSS::put($c, 1, $out, sub { ProcSS::put($c, 2, $err, ProcSS::done($k, $err ne '' ? 1 : 0)) }) }
 sub b_unalias {   # unalias -a; unalias [--] NAME...
   my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my $al = $c->{sh}{alias};
-  return unsupported($c, "'unalias' in the text of eval or '.'") if $c->{sh}{intext};
+  $c->{sh}{agen}++ if $c->{sh}{intext};   # (as for alias: the lines after the command are read again)
   if (@a && $a[0] eq '-a') { %$al = (); return $k->(0) }   # [XCU unalias -a] (the operands after it: ignored, as dash)
   shift @a if @a && $a[0] eq '--';   # [XBD 12.2 G10] "--" ends the options (the parser refuses it);
                                      #   no operand left: [XCU unalias unspec: A5] status 0, as dash
@@ -177,16 +179,28 @@ my %UL = (   # the option's letter => the resource's name, the bytes (or seconds
   c => ['CORE', 512], d => ['DATA', 1024], f => ['FSIZE', 512], l => ['MEMLOCK', 1024], m => ['RSS', 1024], n => ['NOFILE', 1],
   s => ['STACK', 1024], t => ['CPU', 1], v => ['AS', 1024]);
 sub b_ulimit {   # ulimit [-H | -S | -c | -d | -f | -l | -m | -n | -s | -t | -v]... [--] [LIMIT]
-  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my ($which, $r) = ('', 'f');
+  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my ($which, $r, $all) = ('', 'f');
   # -H and -S both: [XCU ulimit unspec: A5] the last one counts, as dash; the resource: the last letter, as dash;
   # -a, other letters, more than one operand: the parser refuses them (B3), so here too
   while (@a && $a[0] =~ /^-(.+)\z/s) {
     my $o = $1; shift @a; last if $o eq '-';   # [XBD 12.2 G10] "--" ends the options
     for (split //, $o) {
-      if (/^[HS]\z/) { $which = $_ } elsif ($UL{$_}) { $r = $_ } else { return unsupported($c, "'ulimit -$_'") } } }
+      if (/^[HS]\z/) { $which = $_ } elsif ($UL{$_}) { $r = $_ } elsif ($_ eq 'a') { $all = 1 }
+      else { return unsupported($c, "'ulimit -$_'") } } }
   my ($name, $div) = @{$UL{$r}};
   my %res = defined &Proc::Spawner::__rlimits ? Proc::Spawner::__rlimits() : ();   # (none on Windows)
   my $rl = $c->{sh}{rlimit} //= {};   # the limits that the text set, in this shell or in the one that it was made in
+  if ($all) {   # -a (D17): every limit that is known here, a line each, in dash's words [XCU ulimit -a: the format of a
+    return unsupported($c, "'ulimit -a' with a limit") if @a;   # line unspecified]
+    my @lab = (t => 'time(seconds)', f => 'file(blocks)', d => 'data(kbytes)', s => 'stack(kbytes)', c => 'coredump(blocks)',
+               m => 'memory(kbytes)', l => 'locked memory(kbytes)', n => 'nofiles', v => 'vmemory(kbytes)');
+    my $say = '';
+    while (my ($o, $lab) = splice @lab, 0, 2) {
+      my ($nm, $dv) = @{$UL{$o}};
+      my @v = $rl->{$nm} ? @{$rl->{$nm}} : defined $res{$nm} ? Proc::Spawner::__getrlimit($res{$nm}) : () or next;
+      my $v = $v[$which eq 'H' ? 1 : 0];
+      $say .= sprintf "%-20s %s\n", $lab, $v eq 'unlimited' ? $v : int($v / $dv) }
+    return ProcSS::put($c, 1, $say, ProcSS::done($k, 0)) }
   my @v = $rl->{$name} ? @{$rl->{$name}} : defined $res{$name} ? Proc::Spawner::__getrlimit($res{$name}) : ();
   return unsupported($c, "'ulimit -$r'") unless @v;
   if (@a) {   # a limit to set: an action on the shell itself ($Proc::ShellSpawn::REFLEXIVE)
@@ -259,10 +273,13 @@ L<Proc::ShellSubset::Large> itself puts the alias's value in place of its
 name there.  What is left to these two commands is to keep the table of
 aliases, for the text of C<eval> and of C<.>, which is parsed later, and to
 print it.  The listing is sorted by name (dash lists in the order of its
-hash table, bash sorted).  Defining or removing an alias inside the text of
-C<eval> or of C<.> stops the shell, and C<run> returns 248, the status for
-what is outside the subset (L<Proc::ShellSpawn/THE LANGUAGE>): the lines
-after it were already parsed, without the change.
+hash table, bash sorted).  An alias may be defined or removed inside the
+text of C<eval>, of C<.> and of a trap's action too (decided 2026-12-19;
+until then that stopped the shell with the status 248).  The texts that are
+read after it have the change.  The lines after the command that ran the
+text were parsed before, without the change; so L<Proc::ShellSpawn> reads
+the rest of the text around again, from the next command that starts a line,
+with the aliases as they are then.
 
 =item C<jobs>, C<bg>, C<fg>, C<hash>, C<type>, C<times>, C<ulimit>
 
@@ -290,10 +307,16 @@ message for that case, and status 2.
 C<jobs> reports a job that has ended once, as C<Done> (it ended with status
 0) or C<Done(N)> (with status N), in a line such as C<[1] - Done(3)>; the job
 then leaves the list, and C<wait> no longer knows its process ID.  A new job
-gets the lowest number that is free.  In both it does as dash.
+gets the lowest number that is free.  In both it does as dash.  C<wait>
+(L<Proc::ShellSpawn::Large>) takes the job IDs C<%N>, C<%%>, C<%+> and
+C<< %- >> with these numbers (decided 2026-12-19); the forms C<%string> and
+C<%?string> are outside the subset.
 
-C<ulimit> only reports a limit.  A string that sets one is refused by the
-parser, since that would change the limits of the Perl process.  Of C<-H>
+C<ulimit> reports a limit, or with C<-a> every limit that is known here, a
+line each, in dash's words (C<-a>: decided 2026-12-19).  A string that sets
+a limit is refused by the parser, since that would change the limits of the
+Perl process, unless the setting C<PROC_SHELLSPAWN_REFLEXIVE> allows it
+(L<Proc::ShellSpawn/ENVIRONMENT>).  Of C<-H>
 and C<-S> the last one given counts, as in dash.
 
 =item C<history>, C<fc>, C<bind>, C<help>, C<compopt>, C<logout>

@@ -40,18 +40,32 @@ sub run_text {   # eval, ., trap actions: parse with the large grammar and run i
   # [XCU 2.15 eval, dot unspec: the whole text parsed, then run (A4)]
   # The text of eval and of a trap has no lines in the script: its commands get none (nolineno), so $LINENO stays the line
   # of the command that runs the text [XCU 2.5.3 LINENO: "the current sequential line number ... within a script"] (G8)
-  my $t = parse_text($c, $text, $what, aliases($c), $what =~ /^the text of '\. / ? () : (nolineno => 1)) // return;
+  my @opt = $what =~ /^the text of '\. / ? () : (nolineno => 1); my @tops;
+  my $t = parse_text($c, $text, $what, aliases($c), @opt, tops => \@tops) // return;
   return $k->(0) unless @$t;   # [XCU 2.15 eval, dot: no command: status 0]
-  $c = { %$c, held => 0 }, delete $c->{viacmd} if $c->{viacmd};   # (special builtins in the text: their errors end the shell)
-  $sh->{intext}++; ProcSS::x_list($c, $t, undef, sub { $sh->{intext}--; $k->(@_) }) }   # alias in this text: B1, A4
+  # (special builtins in the text: their errors end the shell; srclist: the text of this list, for x_list)
+  $c = { %$c, held => 0, srclist => srclist($sh, $t, $text, \@tops, 0, \@opt) }; delete $c->{viacmd};
+  $sh->{intext}++; ProcSS::x_list($c, $t, undef, sub { $sh->{intext}--; $k->(@_) }) }
+sub srclist {   # what x_list needs to read the rest of a text again: the list, its text, where its top-level commands start
+  my ($sh, $t, $text, $tops, $lineoff, $opt) = @_;   # (the parser's option tops), the lines before it, the parser's options
+  @$tops == @$t ? { list => $t, src => $text, tops => $tops, gen => $sh->{agen} // 0, lineoff => $lineoff, opt => $opt } : undef }
+sub reread {   # D17: the text of the list $m from its top-level command number $i on, read again with the aliases as they
+  # are now (one changed in the text of eval or '.' since the list was read), and run in the list's place; $st: the status
+  # so far.  A form outside the subset there: A4 [XCU 2.3.1]
+  my ($c, $m, $i, $tail, $k, $st) = @_; my $sh = $c->{sh}; my $off = $m->{tops}[$i]; my @tops;
+  my $src = substr $m->{src}, $off; my $lo = $m->{lineoff} + (substr($m->{src}, 0, $off) =~ tr/\n//);
+  my $t = parse_text($c, $src, "a command after an alias definition", aliases($c), @{$m->{opt}}, lineoff => $lo, tops => \@tops) // return;
+  return $k->($st) unless @$t;
+  ProcSS::x_list({ %$c, held => 0, srclist => srclist($sh, $t, $src, \@tops, $lo, $m->{opt}) }, $t, $tail, $k) }
 sub b_unsupported { my ($c, $argv) = @_; unsupported($c, "'$argv->[0]'") }   # a builtin left to sh, named at run time
 sub x_rest {   # P1 (post2-0.04): the rest of the text after a line with an alias definition known only when it ran: parsed now,
   # with the aliases defined by now, as both shells read a text one complete command at a time; a form outside the subset: A4
   # [XCU 2.3.1: an alias change takes effect by the next complete_command]
   my ($c, $x, $tail, $k) = @_; my $sh = $c->{sh};
-  my $t = parse_text($c, $x->{rest}, "a command after an alias definition", aliases($c), lineoff => $x->{lineoff}) // return;
+  my @tops;
+  my $t = parse_text($c, $x->{rest}, "a command after an alias definition", aliases($c), lineoff => $x->{lineoff}, tops => \@tops) // return;
   return $k->($sh->{q}) unless @$t;
-  ProcSS::x_list($c, $t, $tail, $k) }
+  ProcSS::x_list({ %$c, held => 0, srclist => srclist($sh, $t, $x->{rest}, \@tops, $x->{lineoff}, []) }, $t, $tail, $k) }
 sub x_refused {   # the parser's option defer: a command outside the subset that the parser read past is reached: A4, with
   # the reason and, where the parser counted lines, the line of the refusal [not POSIX: A4]
   my ($c, $x) = @_; unsupported($c, (defined $x->{lineno} ? "line $x->{lineno}: " : '') . $x->{refused}) }
@@ -117,6 +131,7 @@ sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(N
   # Word: an argument written with no NAME in front (export $v=value; parser item P4), expanded as any word; each field
   # it gives is NAME or NAME=VALUE (both shells split it, and expand no ~ in it)
   my ($c, $list, $k, $each, $what) = @_; my @l = @$list; my @pairs; push @pairs, [splice @l, 0, 2] while @l;
+  return declare_list($c, $what, $k) if @pairs == 1 && !ref $pairs[0][0] && $pairs[0][0] eq '-p';   # export -p (D17)
   my @log;   # NAME or NAME=VALUE as set, for $Proc::ShellSpawn::ONBUILTIN (measurement)
   my $n = 0;   # how many names there were
   my $set = sub { my ($m, $v) = @_; $n++;   # the value, if there is one, then $each: 1, or 0 after the shell has ended
@@ -125,6 +140,7 @@ sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(N
     $each->($m); 1 };
   ProcSS::each_async(\@pairs, sub { my ($p, $next) = @_; my ($m, $w) = @$p;
     return ProcSS::expand_list($c, [$m], 'argv', sub {
+      return declare_list($c, $what, $k) if @pairs == 1 && @{$_[0]} == 1 && $_[0][0] eq '-p';   # (-p from an expansion)
       for my $f (@{$_[0]}) { my ($name, $v) = split /=/, $f, 2;
         # post-0.04: the old test let every name pass.  What is no name that a text may set, an option ('-p', '--'):
         # outside the subset [XCU 2.15 export, readonly (12.2 G10): '--' known only now: A4]
@@ -134,13 +150,25 @@ sub declare {   # export, readonly, local: [NAME, Word or undef, ...]; $each->(N
     return $set->($m) && $next->() unless defined $w;
     ProcSS::expand_str($c, $w, sub { $set->($m, shift) and $next->() }) },
     sub { return unsupported($c, "'$what' without arguments (it lists)") unless $n;   # every word gave nothing
-          $Proc::ShellSpawn::ONBUILTIN->("x_$what", [$what, @log], {}) if $what && $Proc::ShellSpawn::ONBUILTIN; $k->(0) }) }
+          $Proc::ShellSpawn::ONBUILTIN->("x_$what", [$what, @log], {}) if $what && $Proc::ShellSpawn::ONBUILTIN;
+          $c->{sh}{opt}{x} ? ProcSS::xtrace($c, join(' ', $what, @log), ProcSS::done($k, 0)) : $k->(0) }) }
+sub declare_list {   # export -p, readonly -p (D17): the names that have the attribute, a line each, in the order of the
+  # collation, as commands that the shell can read again [XCU 2.15 export: "export %s=%s\n", <name>, <value>, and
+  # "export %s\n" for a name that is not set]
+  my ($c, $what, $k) = @_; my $sh = $c->{sh}; my $h = $what eq 'export' ? $sh->{exp} : $sh->{ro};
+  ProcSS::put($c, 1, join('', map "$what $_" . (defined $sh->{vars}{$_} ? '=' . Proc::ShellSpawn::Builtins::sq($sh->{vars}{$_}) : '') . "\n",
+    ProcSS::by_collation($c, grep /^[A-Za-z_][A-Za-z_0-9]*\z/ && $h->{$_}, keys %$h)), ProcSS::done($k, 0)) }
 sub declare_ctx {   # the context of a declaration: after 'command' (the node's viacmd) the error of a readonly name does not
   my ($c, $x, $k) = @_; $x->{viacmd} ? { %$c, held => 0, viacmd => $k } : $c }   # end the shell [XCU 2.8.1 note 1]
 # [XCU 2.15 export: the export attribute; =word sets the value]
 sub x_export   { my ($c, $x, $tail, $k) = @_; declare(declare_ctx($c, $x, $k), $x->{export}, $k, sub { $c->{sh}{exp}{$_[0]} = 1 }, 'export') }
 # [XCU 2.15 readonly: the readonly attribute; =word sets the value]
 sub x_readonly { my ($c, $x, $tail, $k) = @_; declare(declare_ctx($c, $x, $k), $x->{readonly}, $k, sub { $c->{sh}{ro}{$_[0]} = 1 }, 'readonly') }
+sub b_declare_run {   # export or readonly named by an expansion ($e a=1; D17): the builtin, its arguments expanded as any
+  # words already; each is NAME or NAME=VALUE [XCU 2.9.1.1: "It is unspecified whether assignment context will be used if
+  # the command name would only become recognized as a declaration utility after word expansions"]
+  my ($c, $argv, $env, $k) = @_; my ($n, @a) = @$argv;
+  ($n eq 'export' ? \&x_export : \&x_readonly)->($c, { $n => [map +([["'", $_]], undef), @a] }, undef, $k) }
 sub x_local {   # [XCU 2.9.1.4 b unspec (local): A5]
   my ($c, $x, $tail, $k) = @_; my $saved = $c->{frame} && $c->{frame}{saved};   # (a dot script's: its function's, if any)
   return ProcSS::fail($c, 2, "local: not in a function") unless $saved;   # A5 (reached only dynamically) [not POSIX: dash]
@@ -152,12 +180,14 @@ sub x_local {   # [XCU 2.9.1.4 b unspec (local): A5]
 sub x_exec {   # [XCU 2.15 exec: no operand: redirections in this shell]
   my ($c, $x, $tail, $k) = @_;
   ProcSS::redirect($c, $x->{redir} // [], sub {
-    my ($m, $opened) = @_ or return ProcSS::leave($c, 2);   # a special builtin: a failed redirection ends the shell
+    my ($m, $opened) = @_ or return $x->{viacmd} ? $k->(2) : ProcSS::leave($c, 2);   # a special builtin: a failed redirection
+    # ends the shell; after 'command' the shell goes on, with the status 2 (D17) [XCU 2.8.1 note 1]
     # [XCU 2.8.1; XCU 2.15 exec EXIT STATUS: 1-125]
     ProcSS::keep_map($c, $m, $opened); $k->(0) }) }   # [XCU 2.15 exec: status 0]
 
 # ------------------------------------------------------------------ builtins, by name
-our $DEFPATH = '/usr/bin:/bin';   # command -p: bash's (glibc confstr _CS_PATH, in its order); dash adds /usr/sbin:/sbin
+our $DEFPATH = '/bin:/usr/bin';   # command -p: the system's (glibc's confstr _CS_PATH: what "getconf PATH" prints), as bash
+                                  #   has it; dash has /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # [XCU command -p impl-def: glibc's _CS_PATH, as bash]
 my %ASPROG = map +($_ => 1), qw(echo printf test [ true false pwd);   # run here also without PATH (IP1, P5): command -v
 # writes the path that PATH gives, else the name (as for a builtin found without PATH) [XCU command -v]
@@ -166,37 +196,38 @@ my %INTRINSIC = map +($_ => 1),   # [XCU 1.7]
   qw(alias bg cd command fc fg getopts hash jobs kill read type ulimit umask unalias wait);
 my %RESERVED = map +($_ => 1), qw(! { } case do done elif else esac fi for if in then until while);   # [XCU 2.4]
 sub b_command {   # command; command -v NAME; command [-p] NAME [ARG]... [XCU command]
-  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv;
-  # an option that command has not (its options: -p, -v, -V), in any of the words before the name: its message, as dash
-  # words it, and the status 127; the shell goes on.  Until post-0.16: outside the subset (A4) [XCU 1.4 OPTIONS: "when given
-  # an option unrecognized by the implementation ... exit with an exit status that indicates an error occurred"; XCU command
-  # EXIT STATUS: "127 An error occurred in the command utility"; dash, bash: status 2]
-  for my $o (@a) { last if $o !~ /^-./ || $o eq '--';
-    return ProcSS::msg($c, "command: Illegal option -$1", ProcSS::done($k, 127)) if substr($o, 1) =~ /([^pvV])/ }
-  if (($a[0] // '') eq '-v') {   # [XCU command -v]
-    return unsupported($c, "'command -v' with " . (@a - 1) . " names") if @a != 2;   # X53: as the parser (one name)
-    my $n = $a[1] // ''; my $sh = $c->{sh};
+  my ($c, $argv, $env, $k) = @_; my (undef, @a) = @$argv; my %o;
+  # The options: -p, -v, -V, also grouped; '--' ends them (D17) [XBD 12.2 G5, G10].  An option that command has not, in
+  # any of the words before the name: its message, as dash words it, and the status 127; the shell goes on.  Until
+  # post-0.16: outside the subset (A4) [XCU 1.4 OPTIONS: "when given an option unrecognized by the implementation ... exit
+  # with an exit status that indicates an error occurred"; XCU command EXIT STATUS: "127 An error occurred in the command
+  # utility"; dash, bash: status 2]
+  while (@a && $a[0] =~ /^-(.+)\z/s) {
+    my $l = $1; shift @a; last if $l eq '-';
+    return ProcSS::msg($c, "command: Illegal option -$1", ProcSS::done($k, 127)) if $l =~ /([^pvV])/;
+    $o{$_} = 1 for split //, $l }
+  if ($o{v} || $o{V}) {   # [XCU command -v, -V]; with -p the search goes through the default path
+    return unsupported($c, "'command -" . ($o{V} ? 'V' : 'v') . "' with " . @a . " names") if @a != 1;   # X53: as the parser
+    my $n = $a[0]; my $sh = $c->{sh}; my $path = $o{p} ? $DEFPATH : ProcSS::var($c, 'PATH');
+    # -V: what the name is, in type's words (dash's) [XCU command -V: the format unspecified]
+    return ProcSS::handler('Proc::ShellSpawn::Builtins::b_type')->(
+      $o{p} ? { %$c, sh => { %$sh, vars => { %{$sh->{vars}}, PATH => $DEFPATH } } } : $c, ['type', '--', $n], $env, $k) if $o{V};
     return ProcSS::put($c, 1, "$n\n", ProcSS::done($k, 0)) if $RESERVED{$n};   # [XCU command -v: reserved words: names]
     return ProcSS::put($c, 1, "alias $n=" . Proc::ShellSpawn::Builtins::sq($sh->{alias}{$n}) . "\n", ProcSS::done($k, 0))
       if exists $sh->{alias}{$n};   # quoted as the alias builtin lists it [XCU command -v: an alias as its definition]
     return ProcSS::put($c, 1, "$n\n", ProcSS::done($k, 0))   # [XCU command -v: functions, builtins: names]
       if $sh->{cmd}{$n} || $Proc::ShellSpawn::SPECIAL{$n} || $INTRINSIC{$n} || $Proc::ShellSubset::BI{$n}
         || !$ASPROG{$n} && (ProcSS::cmd_of($n) // ['unsupported'])->[0] !~ /unsupported/;
-    my ($p) = ProcSS::find_cmd($c, $n, ProcSS::var($c, 'PATH'));   # a name with a '/': only a file that would run
+    my ($p) = ProcSS::find_cmd($c, $n, $path);   # a name with a '/': only a file that would run
     undef $p if defined $p && ProcSS::has_dir($n) && !(-f ProcSS::path_in($c, $p) && -x _);
     if (defined $p) { $p = ProcSS::path_in($c, $p); 1 while $p =~ s{/\.(?=/|\z)}{} }   # absolute, without its '.' components
     $p //= $n if $ASPROG{$n} || $Proc::ShellSpawn::INPROC{$n};   # run inside this process, no file: its name, as a builtin
     return $k->(127) unless defined $p;   # [XCU command -v: not found: no output, >0; 127: cmdv (A5)]
     return ProcSS::put($c, 1, "$p\n", ProcSS::done($k, 0)) }   # [XCU command -v: absolute pathnames]
   return $k->(0) unless @a;   # [XCU command unspec (no name): as both shells]
-  # X53: the forms the parser refuses (-V, '--', -v with more than one name, -p with an option after it), when only
-  # expansions make them: outside the subset at run time (A4), not a program named -V [XCU command (12.2 G10) '--': A4]
-  return unsupported($c, "'command " . ($a[0] eq '-p' ? "-p $a[1]" : $a[0]) . "'")
-    if $a[0] =~ /^-/ && $a[0] ne '-p' || $a[0] eq '-p' && ($a[1] // '') =~ /^-/;
   # command -p NAME ... (parser item P4): a program is looked up in a default PATH, and run with the PATH it has; a
   # builtin is the builtin, as without -p (both shells) [XCU command -p]
-  my $path = $a[0] eq '-p' ? do { shift @a; $DEFPATH } : undef;
-  return $k->(0) unless @a;   # command -p alone: nothing, as both shells
+  my $path = $o{p} ? $DEFPATH : undef;
   # export, readonly: declarations, which the parser reads; made by an expansion: outside the subset
   return unsupported($c, "'command $a[0]'") if $a[0] =~ /^(?:export|readonly|local)\z/;
   return b_late($c, \@a, $env, $k) if $Proc::ShellSubset::REGBI{$a[0]};   # a builtin, not a function: its checks, then it (3A)
@@ -224,7 +255,10 @@ sub b_dot {   # . [--] FILE [ARG]... [XCU 2.15 dot]
   my ($sh, $fr) = ($c->{sh}, $c->{frame}); my $intext = $sh->{intext};   # its own frame: return ends the text, not the
   my $dot = { saved => $fr && $fr->{saved}, nloops => scalar @{$c->{loops}},   # shell or the function [XCU 2.15 return]
               ret => sub { $sh->{intext} = $intext; ProcSS::defer($k, shift) } };
-  run_text({ %$c, held => 0, frame => $dot }, $text, "the text of '. $f'", $k) }   # [XCU 2.15 dot: the status of the last command]
+  my $run = sub { run_text({ %$c, held => 0, frame => $dot }, $text, "the text of '. $f'", $k) };   # [XCU 2.15 dot: the status
+  # of the last command].  set -v (D17): the text that is read, written to standard error; as a whole, since it is read
+  # as a whole (dash: a line at a time, between the commands' own output) [XCU 2.15 set -v: "its input ... as it is read"]
+  $sh->{opt}{v} ? ProcSS::put($c, 2, $text, $run) : $run->() }
 
 # [XCU 2.15 eval: the arguments joined with <space>s]
 sub b_eval { my ($c, $argv, $env, $k) = @_; run_text($c, join(' ', @$argv[1 .. $#$argv]), "'eval' text", $k) }
@@ -273,9 +307,12 @@ sub b_pwd {   # X23 (the user's choice C, post2-0.03): the program, as '/bin/pwd
   while (@a && $a[0] =~ /^-/) { my $o = shift @a; last if $o eq '--'; push @o, $o }
   ProcSS::spawn($c, $c->{map}, ['pwd', '-L', @o], { %$env, PWD => $c->{sh}{cwd} }, $k) }   # [XCU pwd -L]
 
-my %OPT = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a',
-  notify => 'b', ignoreeof => 'ignoreeof', nolog => 'nolog');   # the last three, and +m, do nothing here (P6)
-  # [XCU 2.15 set: ignoreeof: interactive only; nolog [OB]: may do nothing]
+my %OPT = (errexit => 'e', nounset => 'u', noglob => 'f', noclobber => 'C', allexport => 'a', notify => 'b',
+  ignoreeof => 'ignoreeof', nolog => 'nolog', xtrace => 'x', verbose => 'v', noexec => 'n', pipefail => 'pipefail', vi => 'vi',
+  monitor => 'm');   # notify, ignoreeof, nolog, vi, and +m do nothing here (P6); monitor can only be off
+  # [XCU 2.15 set: ignoreeof: interactive only; nolog [OB]: may do nothing; -m: job control: A4]
+my @OPTLIST = qw(errexit noglob ignoreeof monitor noexec xtrace verbose vi noclobber allexport notify nounset nolog pipefail);
+  # the options as set -o lists them: dash's order, and pipefail, which dash 0.5.12 has not
 sub b_set {   # set [-abCefu | +abCefmu | -o NAME | +o NAME]... [--] [ARG]... [XCU 2.15 set]
   my ($c, $argv, $env, $k) = @_; my @a = @$argv[1 .. $#$argv]; my $o = $c->{sh}{opt}; my $ops;
   # set without arguments: the names and values of all the shell's variables, a line a variable, in the order of the shell's
@@ -295,17 +332,19 @@ sub b_set {   # set [-abCefu | +abCefmu | -o NAME | +o NAME]... [--] [ARG]... [X
     return sfail($c, 2, "set: Illegal option -o history")   # B2: as dash, when the caller asked for dash's interactive builtins
       if $f eq 'o' && ($a[0] // '') eq 'history' && $c->{sh}{interactive} eq 'dash';
       # [not POSIX: B2]
-    if ($f eq 'o') {   # NV1 (X43): a name known only at run time; none: it lists (A4, as the parser has it) [XCU 2.15 set -o]
-      return unsupported($c, "'set -o' without a name (it lists)") unless @a;   # [XCU 2.15 set -o, +o: lists: A4]
-      my $n = shift @a;   # [XCU 2.15 set -o vi (UP); emacs, history: not POSIX: bash]
-      # POSIX's options this shell does not have: A4, as the parser has them in the text [XCU 2.15 set -o: A4]
-      return unsupported($c, "'set ${sg}o $n'") if $n =~ /^(?:monitor|noexec|pipefail|verbose|xtrace)\z/;
-      exists $OPT{$n} || $n =~ /^(?:vi|emacs|history)\z/ or return sfail($c, 2, "set: Illegal option -o $n");   # [XCU 2.8.1]
-      my $l = $OPT{$n} // ''; $on ? ($o->{$l} = 1) : delete $o->{$l}; next }
-    for my $l (split //, $f) {   # [XCU 2.15 set: -b, +m: no job control here]
-      if ($l =~ /^[eufCab]\z/ || $l eq 'm' && !$on) { $on ? ($o->{$l} = 1) : delete $o->{$l}; next }
-      # POSIX's options this shell does not have, and -o in a group: A4, as the parser has them [XCU 2.15 set: A4]
-      return unsupported($c, "'set " . ($l eq 'o' ? $sg . $f : $sg . $l) . "'") if $l =~ /^[hmnvxo]\z/;
+    for my $l (split //, $f) {   # the letters, also grouped (-eu); an 'o' among them takes the next word as its name
+      if ($l eq 'o') {   # NV1 (X43): a name known only at run time [XCU 2.15 set -o]
+        unless (@a) {   # no name: the options listed (D17), in dash's format [XCU 2.15 set: -o "in an unspecified format";
+          # +o "in a format that is suitable for reinput to the shell"]
+          return ProcSS::put($c, 1, $on ? join('', "Current option settings\n", map sprintf("%-16s%s\n", $_, $o->{$OPT{$_}} ? 'on' : 'off'), @OPTLIST)
+            : join('', map "set " . ($o->{$OPT{$_}} ? '-' : '+') . "o $_\n", @OPTLIST), ProcSS::done($k, 0)) }
+        my $n = shift @a;   # [XCU 2.15 set -o vi (UP); emacs, history: not POSIX: bash]
+        return unsupported($c, "'set -o monitor'") if $n eq 'monitor' && $on;   # job control: A4, as the parser has it
+        exists $OPT{$n} || $n =~ /^(?:emacs|history)\z/ or return sfail($c, 2, "set: Illegal option -o $n");   # [XCU 2.8.1]
+        my $l = $OPT{$n} // ''; $on ? ($o->{$l} = 1) : delete $o->{$l}; next }
+      # -x, -v, -n (D17: ProcSS::xtrace, b_dot, x_cmd); -h: nothing to do; -b, +m: no job control here [XCU 2.15 set]
+      if ($l =~ /^[eufCabxvnh]\z/ || $l eq 'm' && !$on) { $on ? ($o->{$l} = 1) : delete $o->{$l}; next }
+      return unsupported($c, "'set -m'") if $l eq 'm';   # job control: A4, as the parser has it [XCU 2.15 set -m: A4]
       return sfail($c, 2, "set: Illegal option $sg$l") } }   # [XCU 2.8.1]
   $c->{sh}{args} = [@a] if $ops || @a;   # [XCU 2.15 set: operands replace all of $1...]
   $k->(0) }
@@ -434,10 +473,25 @@ sub b_trap {   # trap [--] [ACTION] CONDITION...: names in any case, or numbers 
   # to do, status 0, as both shells
   # [XCU 2.15 trap: KILL, STOP: undefined: as both shells]
   my ($c, $argv, $env, $k) = @_; my (undef, @sigs) = @$argv; my $sh = $c->{sh};
-  if (@sigs && $sigs[0] =~ /^-./) {   # options, only from expansions (the parser refuses them): '--' ends them; -p: A4
-    my $o = shift @sigs;   # [XCU 2.15 trap (12.2 G10): '--'; -p: A4]
-    return $o =~ /^-p*([^p])/ ? sfail($c, 2, "trap: Illegal option -$1") : unsupported($c, "'trap $o'") if $o ne '--' }
-  return unsupported($c, "'trap' without operands (it lists)") unless @sigs;   # [XCU 2.15 trap: no operands: lists: A4]
+  my $p;
+  if (@sigs && $sigs[0] =~ /^-./) {   # options: -p; '--' ends them; another: an error [XCU 2.15 trap (12.2 G10)]
+    my $o = shift @sigs;
+    if ($o eq '-p') { $p = 1; shift @sigs if @sigs && $sigs[0] eq '--' }
+    elsif ($o ne '--') { return sfail($c, 2, "trap: Illegal option " . substr $o, 0, 2) } }
+  if ($p || !@sigs) {   # the list (D17): the conditions that are not in their default state, by their numbers; with -p the
+    # conditions named, or all of them, one in its default state with the action '-' [XCU 2.15 trap: "trap -- %s %s ...\n",
+    # <action>, <condition>; KILL, STOP with -p: unspecified, left out]
+    my @all = ('EXIT', sort { $SIGNUM{$a} <=> $SIGNUM{$b} } grep !/^(?:KILL|STOP)\z/ && exists $SIGNUM{$_}, keys %STDSIG);
+    my @want = @sigs ? map +(/^[0-9]+\z/ ? $SIGNAME{$_ + 0} // $_ : uc), @sigs : @all;
+    if (my ($bad) = grep $_ ne 'EXIT' && !$STDSIG{$_}, @want) { return ProcSS::msg($c, "trap: $bad: bad trap", ProcSS::done($k, 1)) }
+    # In a subshell, until a trap command with operands has run there: the traps as they were when the subshell was
+    # entered (x=$(trap), trap | cat) [XCU 2.15 trap: "the commands that were associated with each condition immediately
+    # before the subshell environment was entered"; dash 0.5.12 lists none there]
+    my $tr = $sh->{trapsaved} // $sh->{trap};
+    return ProcSS::put($c, 1, join('', map {
+      my $a = exists $tr->{$_} ? $tr->{$_} : $Proc::ShellSpawn::IGN0{$_} ? '' : undef;
+      defined $a ? "trap -- " . Proc::ShellSpawn::Builtins::sq($a) . " $_\n" : $p ? "trap -- - $_\n" : () } @want), ProcSS::done($k, 0)) }
+  delete $sh->{trapsaved};   # (the list is this shell's own from here on)
   my $act = $sigs[0] =~ /^[0-9]+\z/ ? '-' : shift @sigs;   # a number first: every operand a condition, reset
   # [XCU 2.15 trap: an unsigned decimal integer first: all operands are conditions, reset]
   for my $o (@sigs) {
@@ -487,18 +541,34 @@ sub run_trap {   # a trap's action; $? is kept [XCU 2.15 trap: $? kept; as eval]
 
 sub b_wait {   # wait [PID]... [XCU wait]
   my ($c, $argv, $env, $k) = @_; my (undef, @pid) = @$argv; my $sh = $c->{sh}; my $jl = $sh->{jobl};
+  shift @pid if @pid && $pid[0] eq '--';   # [XCU 1.4: a first "--" discarded]
+  # A job ID is the job (D17, X156): %N, %%, %+, %-, as jobs has them, with its numbers [XCU wait OPERANDS; XBD 3.182].
+  # Another form of one (%string), known only now: outside the subset, as in the text (A4)
+  if (my ($bad) = grep /^%/ && !/^%(?:[1-9][0-9]*|[%+-])\z/, @pid) { return unsupported($c, "'wait $bad'") }
+  my @all = (@{$sh->{ljobs} // []}, @$jl); my %mine = map +($_ => 1), @$jl;
+  if (grep /^%/, @pid) {   # the numbers, given as jobs gives them: the lowest one free
+    my %used = map +($_->{num} => 1), grep defined $_->{num}, @all;
+    for (grep !defined $_->{num}, @all) { my $n = 1; $n++ while $used{$n}; $used{$_->{num} = $n} = 1 } }
+  my $job = sub { my $p = shift;
+    return (grep +($_->{first} // '') eq $p, @$jl)[0] unless $p =~ /^%(.*)/;
+    my ($j) = $1 eq '-' ? (@all > 1 ? $all[-2] : ()) : $1 =~ /^[%+]\z/ ? ($all[-1] // ()) : grep $_->{num} == $1, @all;
+    $j && $mine{$j} ? $j : undef };
   # the jobs of the operands, all of them (undef: not known, as if it ended with 127); none: every known job [XCU wait]
-  my @j = @pid ? map { my $p = $_; (grep +($_->{first} // '') eq $p, @$jl)[0] } @pid : @$jl;
-  my $over = 0;
-  my $end = sub {   # all have ended: no longer known (nor listed by jobs); the status of the last operand's [XCU wait]
-    $over = 1; delete $sh->{intr}; my %w = map +($_ => 1), grep defined, @j; @$jl = grep !$w{$_}, @$jl;
-    ProcSS::defer($k, !@pid ? 0 : $j[-1] ? $j[-1]{st} : 127) };   # [XCU wait EXIT STATUS: unknown: 127]
-  my @left = grep defined && !defined $_->{st}, @j; my $n = @left;
-  return $end->() unless $n;
-  $sh->{intr} = sub {   # a signal with a trap (b_trap's handler): wait returns at once, status 128 + its number; then
-    return if $over; $over = 1; delete $sh->{intr};   # its action runs (x_list, before the next command); the jobs stay
-    ProcSS::defer($k, 128 + ($SIGNUM{$_[0]} // 15)) } unless $sh->{main};   # known [XCU 2.12]
-  push @{$_->{waiters}}, sub { $end->() unless $over || --$n } for @left }
+  my @j = @pid ? map $job->($_), @pid : @$jl;
+  # a job ID that names no job: a message, as dash words it; then as an unknown process: 127 [XCU wait EXIT STATUS]
+  my ($nf) = grep $pid[$_] =~ /^%/ && !$j[$_], 0 .. $#pid;
+  my $go = sub {
+    my $over = 0;
+    my $end = sub {   # all have ended: no longer known (nor listed by jobs); the status of the last operand's [XCU wait]
+      $over = 1; delete $sh->{intr}; my %w = map +($_ => 1), grep defined, @j; @$jl = grep !$w{$_}, @$jl;
+      ProcSS::defer($k, !@pid ? 0 : $j[-1] ? $j[-1]{st} : 127) };   # [XCU wait EXIT STATUS: unknown: 127]
+    my @left = grep defined && !defined $_->{st}, @j; my $n = @left;
+    return $end->() unless $n;
+    $sh->{intr} = sub {   # a signal with a trap (b_trap's handler): wait returns at once, status 128 + its number; then
+      return if $over; $over = 1; delete $sh->{intr};   # its action runs (x_list, before the next command); the jobs stay
+      ProcSS::defer($k, 128 + ($SIGNUM{$_[0]} // 15)) } unless $sh->{main};   # known [XCU 2.12]
+    push @{$_->{waiters}}, sub { $end->() unless $over || --$n } for @left };
+  defined $nf ? ProcSS::msg($c, "wait: No such job: $pid[$nf]", $go) : $go->() }
 
 1;
 
@@ -533,7 +603,8 @@ function definitions and calls;
 
 =item *
 
-C<export>, C<readonly> and C<local>;
+C<export>, C<readonly> and C<local>, with the lists of C<export -p> and
+C<readonly -p>;
 
 =item *
 
@@ -544,6 +615,13 @@ then hold for the rest of the string;
 
 the built-in commands C<.>, C<command>, C<eval>, C<getopts>, C<return>,
 C<set>, C<shift>, C<trap>, C<umask>, C<unset> and C<wait>;
+
+=item *
+
+the rest of a text read again, with the aliases as they are then, after an
+alias was defined or removed in the text of C<eval>, of a dot script or of a
+trap's action (decided 2026-12-19; until then such an C<alias> stopped the
+shell);
 
 =item *
 
@@ -578,8 +656,10 @@ commands rarely use.)  A program may change the variable.
 
 =item C<$Proc::ShellSpawn::Large::DEFPATH>
 
-F</usr/bin:/bin>: the directories that C<command -p> searches; it has no
-other use.  A program may change it.
+C</bin:/usr/bin>: the directories that C<command -p> searches, also with
+C<-v> and C<-V>; it has no other use.  It is the value that C<getconf PATH>
+prints with glibc (decided 2026-12-19; until then it was C</usr/bin:/bin>).
+A program may change it.
 
 =back
 

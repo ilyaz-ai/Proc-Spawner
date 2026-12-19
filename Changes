@@ -1570,7 +1570,9 @@ post-0.16
         the standard's sentence was read.  44 kinds of text that
         POSIX specifies are rejected (37 that the two shells run
         alike, 6 where one of them does otherwise than the standard,
-        1 for the modules' own purpose): TODO.md, A34.  The other kinds are permitted: a
+        1 for the modules' own purpose); they were item A34 of TODO.md
+        until the decision of the same day (D17: the item after the
+        next).  The other kinds are permitted: a
         syntax error, or a result that the standard leaves open.  Two
         wrong results found on the way: known issues X155 (${1+"$@"}
         gives one field) and X156 (wait with a job ID from an
@@ -1591,6 +1593,164 @@ post-0.16
         the same as with the modules before (shcmp.pl, seed 7).  The
         parsers' files are unchanged, and so is the parse results'
         digest.
+      - The rejections of what POSIX.1-2024 specifies go (decided
+        2026-12-19 (D17); doc/large-subset/large-subset-posix-refusals.md
+        has each form with its text, what dash and bash --posix print,
+        and the standard's sentence).  The large parser takes, and
+        Proc::ShellSpawn does as the standard says:
+        cd: '--' before the operand (cd -- "$dir"); settings before
+        cd, which hold while it runs (CDPATH= cd dir; HOME=/tmp cd);
+        cd -L -; and the search through CDPATH (XCU cd, step 5): the
+        first of its directories that has the operand, an empty one
+        being the current directory; found through one that is not
+        empty, the new directory is written.  CDPATH may be set.
+        set: -x (each simple command after its expansions, the
+        settings and words with blanks between, after the value of
+        PS4, which is expanded when it has a '$'; as dash writes it),
+        -v (a dot script's text as it is read; the text itself is read
+        before set -v runs, as with sh -c), -n (nothing more is run),
+        -h (nothing to do), -o pipefail (new in POSIX.1-2024; dash
+        0.5.12 lacks it), -o xtrace, verbose, noexec; the letters in a
+        group may hold an 'o', which takes the next word as its name
+        (set -euo pipefail); set -o and set +o alone list the options
+        (dash's format; +o as commands).  $- gives the letters of the
+        options that are on, in dash's order.
+        export and readonly: -p (the names with the attribute, as
+        commands, in the collation's order); a redirection or a
+        setting on them (the setting stays); the name written in
+        quotes ("export" a=1, \export PATH) or given by an expansion
+        ($e a=1: the arguments then are ordinary words, which XCU
+        2.9.1.1 leaves open).  break and continue with a redirection
+        or a setting.
+        trap: with no operands and with -p it lists the traps ("trap
+        -- %s %s"; in a subshell those of the shell around it until a
+        trap is set there, as XCU 2.15 has it and dash 0.5.12 has
+        not); every signal of <signal.h> (CHLD, TSTP, TTIN, TTOU,
+        WINCH, BUS, CONT, ILL, SEGV, SYS, TRAP, URG, VTALRM, XCPU,
+        XFSZ).
+        command: -V (type's words), -p with -v, grouped options
+        (-pv), '--'; command exec (a redirection that fails does not
+        end the shell), command alias and unalias.  The default path
+        of command -p is /bin:/usr/bin, what getconf PATH prints (it
+        was /usr/bin:/bin).
+        ulimit -a (a line a limit, dash's words).  wait with a job ID
+        (%N, %%, %+, %-: X156 fixed; an unknown one: a message and
+        127) and with '--'; unset with '--'.  type and hash with a
+        name from an expansion.
+        A command that is only an input redirection (</dev/null);
+        inside $( ) it stays refused (XCU 2.6.3: unspecified).  A
+        here-document in a ( ) that closes on the line of its <<; one
+        inside backquotes that stand in double quotes (if that text
+        has a double quote, as before: not read); a delimiter with a
+        $( ) in it (cat <<$(a)), which dash 0.5.12 does not read.
+        In $(( )): an expansion that gives an operator ($(( 1 $o 2
+        ))), and $*; then the expression is checked when it runs, and
+        one that is none ends the shell with a message.
+        In the word of ${x:-word}: a '~' at its start (the home
+        directory, where the ${ } is not in double quotes), a '{' and
+        a newline.  "$@" in the word of a quoted "${x-word}",
+        "${x+word}" among a command's words: one field a parameter,
+        as both shells (the message said that they join; they do
+        not); with no parameters one empty field.
+        '{' right before '(' or a redirection starts a group.  A
+        reserved word after a setting or a redirection is a word (x=1
+        if: "if: not found").  NAME[...] without '=' as a command
+        name, if its ']' is in the word.  exec with a builtin's name
+        looks for the program; exec --.  PPID and LINENO may be set
+        (LINENO keeps giving the line, as in bash).
+        Aliases: a function may be named alias or unalias; a value
+        may start with a reserved word or a function definition, and
+        an alias in a value is expanded in turn; '!', '%', ',', '@'
+        in a name; unalias with a name from an expansion; alias and
+        unalias in the text of eval, of a dot script and of a trap's
+        action: the texts read after it have the alias, and
+        Proc::ShellSpawn reads the rest of the text around again from
+        the next command that starts a line (the parser's new option
+        tops gives the places).
+        Still refused though POSIX specifies them, by the same
+        decision: cmd &>file, a redirection to /dev/tcp or /dev/udp,
+        the command names coproc and enable (each a text written for
+        bash), and a text that starts with '-' or '+' (sh -c would
+        read it as options).  And what Proc::ShellSpawn lacks: set -m
+        (job control), the job IDs %string and %?string.
+        Also: command with a name that starts with '-' after its
+        options (command -; command -- -x: "not found", 127, in both
+        shells); and sh_main takes -x, -n, -h, -o xtrace, -o noexec
+        and -o pipefail among its arguments, as set takes them (-v,
+        -m, -i and their names give 248 as before).
+        In $(( )), a text with a character that no expression has
+        (bash's 10#$x) stays refused, with an expansion or without.
+        command before export, readonly, exec, alias or unalias in a
+        text that has "command()" somewhere (it may define a function
+        of that name) is decided when it runs: the function if there
+        is one; else the status 248.  (Before, command was dropped
+        there before export and readonly, also where the function
+        existed.)
+        Found on the way and fixed, ours: with an alias given
+        beforehand (alias cd='cd -P'), the line "cd() { :; }" was
+        read as the definition of a function cd; dash and bash put
+        the alias in first and report a syntax error, and so does the
+        parser now ("unexpected '('"); after alias e=echo, the line
+        "e() { ...; }" defines echo, as in both shells.
+        Found on the way, not changed: a word with braces after a
+        redirection operator (: >{a,b}) is taken, though the same
+        word as an argument is refused (bash: "ambiguous redirect";
+        dash and ShellSpawn make the file {a,b}): known issue X157.
+        And 'set -' stays outside the subset (known issue X132), so
+        opts=$-; ...; set -"$opts" runs only while an option is on:
+        TODO.md, part A.
+        Checks.  The texts of each form by dash, bash --posix and
+        ShellSpawn: 205 texts in six files.  152 come out the same
+        in the three; 19 as in dash and not as in bash, 25 as in bash
+        and not as in dash.  Of the other 9, 6 are refused or stop
+        with the status 248 (cd -x; $(</dev/null); t=-a; ulimit $t;
+        $(( 10#$x )); set -"$opts" with $opts empty; command export
+        in a text that has "command()" and defines no such function),
+        1 is the function named like an alias (a syntax error in both
+        shells, refused by the parser), and 2 differ in all three by
+        nature (the shell's name in a message on standard output; $-
+        after set -o pipefail, which dash lacks).
+        The parsers before and after (1,272 test strings, 30,000
+        random strings, seed 2): the two smaller ones answer the same
+        on all 31,272 and 35,088 comparisons; the large one differs
+        on 1,813: 637 taken now, 1,172 refused for another reason or
+        at another place, 4 with another tree (the function named
+        like an alias, above), none that was taken refused.  The
+        corpus, 45,501 samples: the two smaller parsers the same on
+        all; the large one takes 67 more, refuses 17 for another
+        reason, none newly.  The 360 strings that are taken now,
+        each by dash, bash --posix and ShellSpawn: 228 the same; 100
+        as dash and not as bash (84 of them only by the status, 2
+        for bash's 1 or 127); 12 as bash and not as dash (pipefail,
+        wait %1, exec --, <<$(x), the path of command -p, $LINENO,
+        $'...'); 9 where the three print different lists or messages
+        (set -o, trap -p, export -p, "not found"); 11 where the
+        shells differ and ShellSpawn stops; none as neither shell.
+        The builtins' checks on 100,000 random commands (seed 1):
+        12,067 differ, 8,473 taken now; 4 that were taken are
+        refused, all a function named like an alias given
+        beforehand, which both shells refuse too; 105 are taken by
+        both with another tree (104: a call of alias or unalias in a
+        text that has "alias()", decided when it runs; 1: command
+        export in a text that has "command()").  2,000 random
+        strings of builtin commands run by the modules before and
+        after (seed 3): 1,723 the same; 277 differ, 217 because the
+        modules before refused the string, 60 because they stopped
+        in the run at a form that they did not support.  The two
+        configure scripts parsed: Perl's Configure is taken whole
+        without the option defer (it was refused for CDPATH=...);
+        coreutils' configure has 2 nodes left with the option (it
+        had 5): alias -g (zsh's) and set -o posix (bash's), each in
+        a branch for that shell.  Neither script was run again.
+        The stored scan of the corpora parsed again: 40,571 of
+        41,952 samples accepted, 44 more (large-subset-state.md,
+        section 3, names them), none that was accepted is rejected,
+        14 are rejected for another reason.  The parse results'
+        digest is
+        2dd4fd6ce9683431886eded6df878d463c2719e500f36fe0dc1bfa4a25f9c5a5
+        (the parsers' code and reference text, and one stored
+        verdict's wording: $-).  The suite: 28 files, 1,110 tests.
+        Not run again: the corpus runs (TODO.md, A33 (f)).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

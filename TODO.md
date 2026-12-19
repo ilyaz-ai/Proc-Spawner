@@ -624,92 +624,79 @@ and how to go on: doc/large-subset/large-subset-review.md.
         once); or leave it for the next release.
 ```
 
-<a id="my-a34"></a>
+<a id="my-a35"></a>
 
 ```text
-34. The large parser's rejections that POSIX.1-2024 does not permit
-    (checked 2026-12-19: doc/large-subset/large-subset-posix-refusals.md).
-    44 kinds of text whose result the standard specifies are
-    rejected, or stopped when they run (section 2 there, each with
-    its text, what dash and bash --posix print, and the standard's
-    sentence).  In 37 the two shells do the same: 23 that scripts
-    use (cd -- DIR; CDPATH= cd DIR; set -x, -v, -n, -o pipefail,
-    set -o alone; $-; export -p; export with a redirection; type
-    "$x"; hash "$x"; "${u-$@}"; a '~', a '{' or a newline in the
-    word of ${x:-word}; trap alone and trap -p; trap for CHLD, TSTP,
-    WINCH and the other signals of <signal.h>; command -V, -p -v,
-    --; ulimit -a; wait %1; a redirection alone, as </dev/null; a
-    here-document in a subshell that ends on its line, or inside
-    "`...`"; an expansion that gives an operator in $(( )); alias
-    in the text of eval; ulimit that sets a limit; a value for
-    CDPATH) and 14 that are rare.  In 6 one of the two shells does
-    otherwise than the standard says (&>, /dev/tcp, PPID=,
-    exec --, a here-document's delimiter with $(, coproc and
-    enable).  1, a text that starts with '-', is rejected for the
-    modules' own purpose (sh -c TEXT would read it as options).
-    To say, for each row or for all: take it and do what the
-    standard says (the goal of D12 names what POSIX settles); or
-    keep the rejection, and why.  Rows 22 (ulimit, D12) and 44 (a
-    text that starts with '-') have a decision or a purpose behind
-    them; the others have none that is written down.
-    Two wrong results found on the way are known issues: X155
-    (${1+"$@"} gave one field; fixed the same day) and X156 (wait
-    with a job ID from an expansion; work, part B).
+35. Two forms met on 2026-12-19, while the rejections of what
+    POSIX.1-2024 specifies were removed (D17).  POSIX leaves both
+    open, so neither was changed.
+    (a) A word with braces after a redirection operator, as in
+        : >{a,b} or cat <{1..3} (known issue X157).  The parser takes
+        it, though it refuses the same word as an argument
+        (echo {a,b}).  Run: dash and ShellSpawn make, or read, the
+        file named {a,b}; bash --posix says "ambiguous redirect".
+        To say: refuse it as the argument is refused; or keep it, as
+        POSIX and dash have it.
+    (b) set - alone.  Outside the subset (known issue X132; POSIX
+        leaves a first argument '-' unspecified).  Both shells take
+        it: it turns -x and -v off, and changes nothing else.  Now
+        that $- is taken, the usual way to save the options and to
+        set them again, opts=$-; ...; set -"$opts", stops with the
+        status 248 when no option is on (the word is then '-').
+        To say: take set - alone, as both shells do; or leave it.
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
-
-<a id="my-b-x156-found-2026-12-19"></a>
-
-```text
- - X156 (pspawn-known-issues.md; found 2026-12-19, open): wait with
-   a job ID that an expansion gives returns 127, where both shells
-   wait for the job.  The executor's.  (X155, found with it, "$@" in
-   the word of an unquoted ${1+word}, is fixed.)
-```
 
 <a id="my-b-the-refusals-that-go"></a>
 
 ```text
  - What is left of the large parser's refusals looked at for A33
-   (2026-12-19).
+   (2026-12-19), and of those that POSIX.1-2024 does not permit
+   (decided 2026-12-19 (D17): what the standard specifies is taken;
+   done the same day: Changes, post-0.16; large-subset-spec.md,
+   section 3, "Forms that POSIX.1-2024 specifies, taken";
+   large-subset-posix-refusals.md, section 5).
    Refused though the two shells do the same, seen while the others
    went:
-   an expansion that gives an operator inside $(( )), as in
-   $(( 1 $o 2 )) with o=+ (both shells: 3; the parser checks that
-   the text is an expression before anything is expanded, and takes
-   each expansion for a number);
-   a here-document inside "`...`" (the parser's first pass, which
+   a here-document inside "`...`" when the text between the
+   backquotes has a double quote (the parser's first pass, which
    takes the bodies of here-documents out of the text, does not read
-   the code inside double quotes);
+   such a text);
    exit -0 (status 0 in both; refused as every '-' is);
    an argument with '{', a '..' and '}' that is no sequence for bash,
    as {1..a} or {1..$n}: both shells leave it as written; refused,
    since XCU 2.6 leaves every such word to the implementation;
-   settings or redirections on export, readonly, local
-   (export a=1 >f).
+   settings or redirections on local (those on export and readonly
+   are taken).
+   Refused though POSIX.1-2024 says what the text does; D17 keeps
+   them, each a text written for bash or read otherwise by sh -c:
+   cmd &>file (bash sends both outputs to the file; POSIX and dash
+   run cmd & and then >file);
+   a redirection to /dev/tcp/... or /dev/udp/... (bash opens a
+   network connection);
+   the command names coproc and enable (bash's own);
+   a text that starts with '-' or '+' (the modules stand in the
+   place of sh -c TEXT, which would read it as options).
    Refused because ShellSpawn lacks something:
-   a value for CDPATH (its cd does not search the directories of
-   CDPATH: XCU cd, step 5; where none of them has the operand, the
-   operand itself is taken, in dash and by POSIX);
+   set -m, and set -o monitor (job control: ShellSpawn has none);
+   the job IDs %string and %?string (wait takes %N, %%, %+ and %-,
+   the jobs as the command jobs numbers them; ShellSpawn does not
+   look a job up by its command's text);
    with PROC_SHELLSPAWN_REFLEXIVE=process, ulimit that lowers a hard
    limit in a subshell ends the subshell (A33 (a)): its programs
    would need the limit without this process taking it, which needs
-   fork, and Proc::Spawner forks only where posix_spawn is missing;
-   a function named alias or unalias (aliases are done when the text
-   is parsed, so a call must be known to be the builtin);
-   an alias whose value starts with a keyword (no code for it; rare).
+   fork, and Proc::Spawner forks only where posix_spawn is missing.
    Nothing to gain: hash -- -r (both shells fail alike: "-r: not
    found", status 1).
    The messages and comments: the refusals that were touched say what
    supports them now ('~+', '~NAME:', '>&', the braces, exit, return,
-   the here-document's delimiter, ulimit, CDPATH, command -p -v); the
+   the here-document's delimiter, ulimit); the
    others do not yet (of the 38 messages "unsupported ...", the 23
    comments "subset: refused" and the 17 "unspec: refused" counted on
    2026-12-18: Changes).
    Not looked at: the refusals that the hand-written tests have no
-   text for; trap with a signal's name that ShellSpawn does not know
-   (trap f chld).
+   text for.
    A command named %x: dash and ShellSpawn look for a program (status
    127), bash --posix takes it for a job (fg: status 1).  Seen
    2026-12-19 on random strings; it is the %1 of the item "The

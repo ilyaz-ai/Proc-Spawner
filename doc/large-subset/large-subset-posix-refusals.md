@@ -1,6 +1,6 @@
 # The large parser's rejections against POSIX.1-2024
 
-*Status: checked 2026-12-19, for the code of that day (after release 0.16 of Proc-Spawner).*
+*Status: checked 2026-12-19. The table of [section 2](#my-section-2) is of the code of 2026-12-19 before decision D17 of that day (after release 0.16 of Proc-Spawner). By that decision most of its rows are taken since post-0.16: [section 5](#my-section-5) says what became of each row.*
 
 The names used here. *The large parser* is `Proc::ShellSubset::Large`; it is built on the two smaller parsers of the
 distribution, `Proc::ShellSubset::Small` and `Proc::ShellSubset`. *ShellSpawn*, or *the executor*, is
@@ -196,11 +196,38 @@ that they share: the value of `$-` in row 6, the status after the redirection th
 
 ## <a id="my-section-4"></a>4. Wrong results found on the way
 
-Known issues [X155](../pspawn-known-issues.md#my-x155) and [X156](../pspawn-known-issues.md#my-x156):
+Known issues [X155](../pspawn-known-issues.md#my-x155) and [X156](../pspawn-known-issues.md#my-x156). Both are fixed: X155 on the day it was found, X156 with the change of [section 5](#my-section-5).
 
 - (Fixed the same day.) `set 'a b' c; printf '<%s>' ${1+"$@"}; echo` printed `<a b c>` in ShellSpawn, and `<a b><c>` in both shells,
   as XCU 2.5.2 has it (`"$@"` in the word of an unquoted `${parameter+word}`: "the initial fields shall be
   retained as separate fields"). The same with `${1:+"$@"}`, with `${u-"$@"}` and `${u:-"$@"}` for an unset `u`,
   in the words of `for`, and for a function's arguments.
-- `j=%1; sleep 0 & wait $j; echo $?` prints `127` in ShellSpawn and `0` in both shells: a job ID that an
-  expansion gives is taken for an unknown process ID, where the written `wait %1` is rejected (row 16).
+- (Fixed post-0.16, 2026-12-19: `wait` takes the job IDs `%N`, `%%`, `%+`, `%-`, written or from an expansion.)
+  `j=%1; sleep 0 & wait $j; echo $?` printed `127` in ShellSpawn, and `0` in both shells: a job ID that an
+  expansion gives was taken for an unknown process ID, where the written `wait %1` was rejected (row 16).
+
+## <a id="my-section-5"></a>5. What became of each row (decided 2026-12-19 (D17))
+
+The decision: a text whose result POSIX.1-2024 specifies is taken, and ShellSpawn does with it what the standard
+says. The change is in the code since post-0.16 ([`Changes`](../../Changes), under post-0.16; the forms by kind:
+[`large-subset-spec.md`](large-subset-spec.md#my-d17)).
+
+- **Taken**: rows 1 to 21, 23 to 37 and 40 to 42. Their texts were run again by dash, `bash --posix` and ShellSpawn
+  (184 texts): ShellSpawn gives what both shells give, or what one of them gives where the two differ. Where the
+  result of a row differs between them: as bash in rows 4 and 12 (forms that dash 0.5.12 lacks), 14 (the path of
+  `command -p`), 23, 41 and 42; as dash in row 40. The listings of `set -o` and `ulimit -a` and the trace of
+  `set -x` are written as dash writes them.
+- **Of row 3**, `set -m` stays rejected: it asks for job control, which ShellSpawn lacks. (`set +m` is taken, and
+  does nothing.)
+- **Of row 16**, the job IDs `%string` and `%?string` stay rejected: ShellSpawn lacks them. `%N`, `%%`, `%+` and
+  `%-` are taken.
+- **Row 22** (`ulimit` that sets a limit) is as before: rejected unless the caller gives the parser's option
+  `reflexive` (decided 2026-12-18 (D12)).
+- **Still rejected**: rows 38, 39, 43 and 44.
+  - Row 38, `cmd &>file`: a text written for bash, which sends both outputs to the file; POSIX and dash run `cmd &`
+    and then `>file`.
+  - Row 39, a redirection to `/dev/tcp/...` or `/dev/udp/...`: a text written for bash, which opens a network
+    connection.
+  - Row 43, the command names `coproc` and `enable`: bash's own.
+  - Row 44, a text that starts with `-` or `+`: the modules stand in the place of `sh -c TEXT`, which would read
+    it as options.

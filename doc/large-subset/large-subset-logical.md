@@ -59,10 +59,10 @@ The columns of the table:
 | DC G6, CG Q3 A2 | returnout | `return` outside a function: ends quietly, status 0 / prints an error, status 2 | error | bash | done |
 | CG Q3 A1 | scope | `local` outside a function: both print an error | (R-refuse: both fail) | — | rejected |
 | DC G7 | — | `unset` of a variable a calling function made `local`: unset / the outer value shows again | none | — | rejected |
-| DC G8, CG Q3 B | dashflags | `echo "[$-]"`: `[]` / `[hBc]` | none (each lists its options as it sees them; dash shows none for `-c`) | — | rejected |
+| DC G8, CG Q3 B | dashflags | `echo "[$-]"`: `[]` / `[hBc]` | none (each lists its options as it sees them; dash shows none for `-c`) | — | rejected until post-0.16; since (decided 2026-12-19 (D17)) `$-` gives the letters of the options that are on, in dash's order, as POSIX specifies the parameter (XCU 2.5.2) |
 | DC G8, CG Q3 C | lineno | `$LINENO` in `sh -c`: empty / the line number | info | bash | done in 0.05: the line where the command starts, also in function bodies and `.` files; in `eval` text and trap actions it stays rejected (bash numbers those lines from the line of the `eval`, which is not plainly logical) |
-| DC G9 | trace | `set -x`: `+ echo a b` / `+ echo 'a b'` | none (trace output is read by people) | — | rejected |
-| DC G10 | listing | listings of `set`, `export -p`, `trap`: formats differ | none | — | rejected; item B3 of "Shell Corpus Gaps" lists jobs and aliases in dash's format |
+| DC G9 | trace | `set -x`: `+ echo a b` / `+ echo 'a b'` | none (trace output is read by people) | — | rejected until post-0.16; since (D17) the trace is written, as dash writes it (`+ echo a b`) |
+| DC G10 | listing | listings of `set`, `export -p`, `trap`: formats differ | none | — | rejected until post-0.16; since then they are written: `set` alone (D14); `export -p`, `trap` and `set -o` (D17), the first two as commands that a shell can read again, the third in dash's format; item B3 of "Shell Corpus Gaps" lists jobs and aliases in dash's format |
 | DC G11 | — | `type f` for a function: `f is a shell function` / `f is a function`, then its body | none | dash (item B3 of "Shell Corpus Gaps") | done in 0.03 |
 | DC G12 | fdmulti, SC3023 | `echo hi 10>/dev/null`: `10` is an argument of `echo` / descriptor 10 is redirected | posix (XCU 2.10.1: an all-digit word right before `<` or `>` is a descriptor number) | bash | done: the option `fdmulti`, off by default before 0.04, is now on by default (`fdmulti => 0` rejects again) |
 | DC G13 | — | `x >&2>f` and `echo hi >&f`: a syntax error / works | (dash refuses to parse it) | — | rejected |

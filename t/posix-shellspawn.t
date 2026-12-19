@@ -131,9 +131,11 @@ is_sh(q{f() { false; exit; }; trap f EXIT; (exit 4)}, "|4", 'item 14 (XCU exit: 
         "hi 2\nst=1\nyes\n|0", 'item 18 (XCU sh OPTIONS; set)', %e);
   is_sh(q{sh -o nounset -c 'echo $u'; echo "st=$?"; sh -C +C -c 'echo a > f; echo b > f; read v < f; echo "$v"'}, "sh: u: parameter not set\nst=2\nb\n|0",
         'item 18 (XCU sh OPTIONS; set -u, -C)', %e);
-  is_sh(q{sh -x -c 'echo hi'; echo "st=$?"; sh +o xtrace -c 'echo hi'; echo "st=$?"},
-        "Proc::ShellSubset::Large: 'sh -x' is not supported\nst=248\nProc::ShellSubset::Large: 'sh +o xtrace' is not supported\nst=248\n|0",
+  is_sh(q{sh -v -c 'echo hi'; echo "st=$?"; sh +o monitor -c 'echo hi'; echo "st=$?"},
+        "Proc::ShellSubset::Large: 'sh -v' is not supported\nst=248\nProc::ShellSubset::Large: 'sh +o monitor' is not supported\nst=248\n|0",
         'item 18 (XCU sh OPTIONS: what the subset lacks: A4)', %e);
+  is_sh(q{sh -x -c 'echo hi' 2>&1; echo "st=$?"; sh -x +o xtrace -c 'echo ho'; sh -n -c 'echo no'; echo "st=$?"; sh -ho pipefail -c 'false | true; echo $?'},
+        "+ echo hi\nhi\nst=0\nho\nst=0\n1\n|0", 'item 18 (XCU sh OPTIONS: -x, -n, -h, -o pipefail, as set takes them)', %e);
   is_sh(q{sh -o bogus -c 'echo hi'; echo "st=$?"}, "sh: Illegal option -o bogus\nst=2\n|0", 'item 18 (XCU sh OPTIONS: an unknown name)', %e) }
 
 # H: the remembered paths of commands (hash) are cleared when PATH changes: assigned (even to its value), unset
@@ -324,10 +326,13 @@ is_sh(q{exec 3>f; n=3; echo to3 >&$n; exec 3>&-; cat f; echo in <f >g; n=0; cat 
       "to3\nin\nst=1\nquoted\n|0", 'D12 (>&$n, <&$n, >&"$n": a digit or - when it runs)');
 is_sh(q{n=f; echo before; echo x >&$n; echo no}, "before\nProc::ShellSubset::Large: '>&' before 'f', which is neither one digit nor '-', is not supported\n|248", 'D12 (>&$n: another word stops the shell)');
 is_sh(q{n=10; exec 3>f; echo x 3>&- >&$n; echo no}, "Proc::ShellSubset::Large: '>&' before '10', which is neither one digit nor '-', is not supported\n|248", 'D12 (>&$n: two digits stop the shell: dash takes one)');
-# CDPATH may be emptied and unset; cd is refused while the environment has a value for it (no search through it here)
+# CDPATH may be emptied and unset
 is_sh(q{mkdir -p d e; CDPATH=; cd e; echo "${PWD##*/}"; cd ..; unset CDPATH; cd d; echo "${PWD##*/}"}, "e\nd\n|0", 'D12 (CDPATH=, unset CDPATH)');
 is_sh(q{cd /; pwd}, "/\n|0", 'D12 (cd with an empty CDPATH in the environment)', env => { CDPATH => '' });
-is_sh(q{cd /; pwd}, "outside the subset: cd while CDPATH has a value (the search through its directories is not done here) at 0\n|255", 'D12 (cd with a CDPATH in the environment: refused)', env => { CDPATH => '/x' });
+# D17 (decided 2026-12-19): cd searches through CDPATH [XCU cd 5], and writes the directory that it found that way
+is_sh(q{cd /; pwd}, "/\n|0", 'D17 (cd with a CDPATH in the environment, an operand with a slash in front: no search)', env => { CDPATH => '/x' });
+is_sh(q{mkdir -p a/b c/d; t=$PWD; r() { pwd | sed "s,^$t/,,"; cd "$t"; }; CDPATH=$t/a:$t/c; cd b >out; sed "s,^$t/,," "$t/out"; r; cd d >/dev/null; r; CDPATH=:$t/c; cd a; r; CDPATH=$t/c; cd ./a; r; x=1 CDPATH=$t/a cd b >/dev/null; r; echo "[$CDPATH]" | sed "s,$t/,,"; cd nosuch; echo "st=$?"},
+      "a/b\na/b\nc/d\na\na\na/b\n[c]\nsh: cd: can't cd to nosuch\nst=2\n|0", 'D17 (cd through CDPATH: the first directory that has the operand; an empty one is this directory; ./a: no search)');
 # XCU 2.6.3: inside `...` a backslash before $, ` or \ is gone before the text is read: also from a here-document there
 is_sh(qq{x=`cat <<E\na \$HOME \\\$HOME \\\\\\\\ b\nE\n`; echo "[\$x]"; x=`cat <<'E'\nc \$HOME \\\$HOME\nE\n`; echo "[\$x]"; x=`cat <<\\E\nd \$HOME\nE\n`; echo "[\$x]"; x=`cat <<\\\\E\ne \$HOME\nE\n`; echo "[\$x]"},
       "[a /h /h \\ b]\n[c \$HOME \$HOME]\n[d \$HOME]\n[e \$HOME]\n|0", 'D12 (here-documents inside backquotes)', env => { HOME => '/h' });

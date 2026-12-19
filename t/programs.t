@@ -377,7 +377,8 @@ SKIP: { skip 'no * in a file name on Windows', 4 if $WIN;
   for (['x=-n; command $x; echo "st=$?"', "$i -n\nst=127\n", 0], ['x="-v ls cat"; command $x', "${m}'command -v' with 2 names is not supported\n", 248],
        ['x="-p -x"; command $x', "$i -x\n", 127], ['x="-p true"; command $x; echo "st=$?"', "st=0\n", 0],
        ['command -n true; echo "st=$?"', "$i -n\nst=127\n", 0], ['command -pq true || echo or; (command --x true); echo "st=$?"', "$i -q\nor\n$i --\nst=127\n", 0],
-       ['command -v -q ls; echo "st=$?"', "$i -q\nst=127\n", 0], ['x=-V; command $x ls', "${m}'command -V' is not supported\n", 248]) {
+       ['command -v -q ls; echo "st=$?"', "$i -q\nst=127\n", 0], ['x=-V; command $x cd; command $x nosuchcmd', "cd is a shell builtin\nsh: nosuchcmd: not found\n", 127],   # (-V: D17)
+       ['x="-V ls cat"; command $x', "${m}'command -V' with 2 names is not supported\n", 248]) {
     my ($s, $out, $st) = @$_; my $f = "$dir/x53-cmd"; open my $h, '>:raw', $f or die; print $h $s; close $h;
     local $ENV{TRY_FILE} = $f; my $got = `"$^X" "$try" 2>&1`;
     is "$got|" . ($? >> 8), "$out|$st", "command's form from expansions (X53): $s" } }

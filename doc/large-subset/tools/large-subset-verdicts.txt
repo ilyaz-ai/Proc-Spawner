@@ -9,7 +9,8 @@
 # or where rule E (the user, 2026-11-03) and a category of ../large-subset-logical.md settle them (basis E:CATEGORY).
 feature:dashflags	`$-`: empty in dash -c, "hBc" in bash; a test for *i* (interactive) gives the same answer in both.
 	Claude's reading: blatant for printing it, no difference for the usual test; the detector cannot tell the two.
-	Rule E: no plainly logical choice (each shell lists its own options); stays rejected.
+	Rule E: no plainly logical choice (each shell lists its own options).  Taken since 2026-12-19, as POSIX specifies it
+	(XCU 2.5.2: the current option flags): ShellSpawn gives the letters of its own options that are on.
 feature:lineno	X E:info
 test:LS:299	- P:fnkill
 sample:shellcheck:SC:Checks/Commands.hs:prop_checkUnsetGlobs5	B P:unsetbad
