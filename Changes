@@ -1385,6 +1385,14 @@ post-0.16
         digest is now
         97d1c6cb1a955d9c3147cc784d22273e3068b7aa8fe68b4b32b4f175471cf058
         (large-subset-state.md, section 3, and its .html).
+      - The possible bug of dash and bash found with the corpus (command
+        with an option that it has not: status 2, POSIX.1-2024: 127) is
+        the known issue X154, and case 26 and case 14 of the two
+        reports of possible bugs in the repository Proc-Spawner-results:
+        run on 2026-12-19 with dash 0.5.13.6, bash 5.3.20 and bash
+        5.4-devel (commit 2fa8a80), each built from its source, and
+        with Ubuntu's dash 0.5.12 and bash 5.2.21: 2 in every one.
+        Not reported to the two projects (TODO.md, A30).
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
