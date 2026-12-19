@@ -619,7 +619,7 @@ and how to go on: doc/large-subset/large-subset-review.md.
         Proc::ShellSubset::Small.  To say: take them there too; or
         leave the two small subsets as they are.
     (f) The corpus runs.  Of the 41,952 corpus samples that the
-        documents measure, the large parser takes 9 more
+        documents measure, the large parser takes 5 more
         (large-subset-state.md, section 3, names them) and parses 2
         into another tree (export $foo); and the executor changed
         (break, command, export, redirections).  Since the same day
@@ -654,6 +654,9 @@ and how to go on: doc/large-subset/large-subset-review.md.
    takes the bodies of here-documents out of the text, does not read
    the code inside double quotes);
    exit -0 (status 0 in both; refused as every '-' is);
+   an argument with '{', a '..' and '}' that is no sequence for bash,
+   as {1..a} or {1..$n}: both shells leave it as written; refused,
+   since XCU 2.6 leaves every such word to the implementation;
    settings or redirections on export, readonly, local
    (export a=1 >f).
    Refused because ShellSpawn lacks something:

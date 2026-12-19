@@ -68,9 +68,8 @@ our %FDEF;      # 3A (post-0.04): the builtins' names that the text defines as f
 our $NOAT;      # true where "$@" would not be split, so that dash joins it with IFS and bash with blanks; 'value' where
                 #   that is a setting's value or a here-document, where it is left to the run (l_dollar)
 our @NUL;       # the empty quoted pieces ('', "") of the word being read, by their places in @S (l_pieces)
-our %SUBST;     # the $( ) and $(( )) of the word being read: where each starts => where it ends (l_pieces, for the braces)
-our $WORD0;     # where the word that is read next starts, when that is before its pieces: a declaration's NAME= (declared)
-our $INCASE;    # true while the word of a case and its patterns are read: bash expands no brace there (l_compound)
+our $INCASE;    # true while the word of a case and its patterns are read: no fields are split there (l_compound; l_pieces)
+our $LOCALV;    # true while the value of a 'local' is read: the two shells differ in braces there (declared; l_pieces)
 our $AP;        # the position of the command whose arguments %CHK is checking (l_simple)
 our $LN;        # G8: whether the text uses $LINENO (never in the text of eval or of a trap: option nolineno)
 our $SRC;       #   the caller's string, for the lines and for the rest of a text
@@ -369,7 +368,7 @@ sub declared {   # one argument of export, readonly or local ($kw), which starts
                  #   written NAME: a word as any other, which gives its names, each maybe with '=' and a value, when it
                  #   runs (P4): split, no ~ after the '=', as both shells [XCU 2.9.1.1 2: declaration utilities, known
                  #   lexically; an argument that is no assignment: expanded as any word; local: not POSIX, as both]
-  my ($kw, $p) = @_; local $WORD0 = $p;
+  my ($kw, $p) = @_; local $LOCALV = $kw eq 'local';
   if (!/\G($NM)(?:(=)|$END)/gc) {
     my $array = /\G$NM\[/;   # NAME[...]=: bash's array
     my $w = do { local $O{tilde_args}; word('a') };
@@ -599,7 +598,7 @@ sub l_redir {   # a here-document (F4) [XCU 2.7.4]; any other redirection is the
 
 sub heredoc {   # the Word of a here-document's body $text ($map: its characters' places in the caller's string): as inside
                 #   "...", but " is ordinary [XCU 2.7.4]
-  local ($_, $M) = @_; local $NOAT = 'value'; local %SUBST; my @s;
+  local ($_, $M) = @_; local $NOAT = 'value'; my @s;
   until (/\G\z/gc) {
     next if /\G\\\n/gc;
     if    (/\G(?:([^\\\$`]+)|\\([\$`\\])|(\\))/gc) { push @s, $+ }
@@ -683,13 +682,21 @@ sub l_word {   # "$@" is not split in a setting's value (e), in a redirection ta
   local $NOAT = $NOAT || ($_[0] eq 'e' ? 'value' : $_[0] eq 'r'); $o_word->(@_) }
 
 sub l_pieces {   # an empty quoted piece beside "$@" stays a part of its own: a quoted null, one empty field when there are
-                 #   no parameters [XCU 2.5.2 @].  And a word in which bash would expand a brace is refused: an argument, a
-                 #   redirection's target, a declaration; bash expands none in a setting's value, nor in the word and the
-                 #   patterns of a case [XCU 2.6: no brace expansion; bash's: impl-def]
-  my $p0 = $WORD0 // pos; my $braces = $X eq 'a' ? !$INCASE : $X eq 'r' || defined $WORD0;
-  local (@NUL, %SUBST, $WORD0); my @s = $o_pieces->(@_);
-  if ($braces and (my $w = substr $_, $p0, pos() - $p0) =~ /\{/) {
-    R("unquoted '{' that bash expands (dash: text)", $p0 + $-[0]) if braced($w, $p0) }
+                 #   no parameters [XCU 2.5.2 @].  And the braces, by the standard's own rule.  XCU 2.6: where fields are
+                 #   split, "a word that contains all of the following somewhere within it, before any expansions are
+                 #   applied, in the order specified: an unquoted <left-curly-bracket> ('{') that is not immediately
+                 #   preceded by an unquoted <dollar-sign>; one or more unquoted <comma> characters or a sequence that
+                 #   consists of two adjacent <period> characters surrounded by other characters (which can also be
+                 #   <period> characters); an unquoted <right-curly-bracket> ('}'), may be subject to an additional
+                 #   implementation-defined form of expansion".  bash has one, dash none: such a word is refused.  Fields
+                 #   are split in an argument; not in a setting's value, a redirection's target, the value that export or
+                 #   readonly gives a name, the word and the patterns of case: there a '{' is text, whatever bash does.
+                 #   (local is not POSIX, and the shells differ in its value: as an argument.)  What stands inside a
+                 #   $( ) or ${ } of the word is that expansion's, not the word's
+  my $p0 = pos; my $split = $X eq 'a' ? !$INCASE : $LOCALV && $X eq 'e';
+  local (@NUL, $LOCALV); my @s = $o_pieces->(@_);
+  R("a word with '{', then ',' or '..', then '}' (XCU 2.6: an expansion of the shell's own may apply: bash has one, dash none)",
+    $p0) if $split && join('', map $$_[0] =~ /^[ug]\z/ ? $$_[1] : "\0", @s) =~ /\{(?:.*,|.+\.\..).*\}/s;
   if (grep $$_[0] eq 'x' && is_at($$_[1]) && $$_[1][0] =~ /^"/, @s) { $s[$_] = [x => ["'", '']] for @NUL }
   @s }
 
@@ -716,43 +723,9 @@ sub l_tilde {   # the small parser's tilde, with every login name that both shel
   R("'~NAME:' in an argument (bash ends the login name at the ':', dash at a '/')", $P) if $n =~ /:/;
   [x => ['~', $n]] }
 sub l_bad {   # what the small parser cannot read, and both shells read as text: '{' and '}' (l_pieces looks at the whole word
-              #   for the braces that bash expands), a backslash that ends the string, a control character (none is a blank)
+              #   for the braces), a backslash that ends the string, a control character (none is a blank)
   my $c = shift;
   $c =~ /[{}\\\x01-\x1f\x7f]/ ? push @S, [u => $c] : m_bad($c) }
-
-# Whether bash expands a brace in a word: bash 5.2's own rule (its braces.c), which reads the word's text as written.
-sub braced {   # the word $w, which starts at $p0 in the text: does bash's brace expansion change it?  (brace_expand)
-  my ($w, $p0) = @_; my $base = 0;                     # $base: where the text starts that is looked at
-  for (my $i = 0; defined(my $o = gobble($w, $i, '{', $p0, $base)); ) {   # the next '{' that may start one
-    my $c = gobble($w, $o + 1, '}', $p0, $base);
-    if (!defined $c) { $i = $o + 1; next }             # no '}' for it: text; on with what follows the '{'
-    my $in = substr $w, $o + 1, $c - $o - 1;           # between the braces:
-    return 1 if $in =~ /^(?:\\.|[^\\,])*,/s;           #   a ',' anywhere, unless after a backslash: alternatives
-    return 1 if $in =~ /^(?:[-+]?[0-9]+()|[A-Za-z])\.\.(?:[-+]?[0-9]+()|[A-Za-z])(?:\.\.[-+]?[0-9]+)?\z/   # a sequence: two
-      && defined $1 == defined $2;                     #   integers or two letters, maybe an increment (expand_seqterm)
-    $i = $base = $c + 1 }                              # neither: text; on with what follows the '}', as a text of its own
-  0 }
-sub gobble {   # from $i on in $w, the place of the next $want ('{' or '}') that counts for a brace expansion, or undef
-               #   (brace_gobbler): outside quotes and backquotes; not inside ${ } or another { }; a '}' only after a ','
-               #   or a '..' at its own level; $( ) is passed over (%SUBST has where each ends)
-  my ($w, $i, $want, $p0, $base) = @_; my ($quoted, $level, $seps) = ('', 0, $want eq '{');
-  while ($i < length $w) {
-    my ($c, $d) = (substr($w, $i, 1), substr($w, $i + 1, 1));
-    if ($c eq '\\' && $quoted ne "'") { $i += 2; next }
-    if ($c eq '$' && $d eq '{' && $quoted ne "'") { $level++ unless $quoted; $i += 2; next }
-    if ($quoted) {
-      $quoted = '' if $c eq $quoted;
-      $i = $quoted eq '"' && $c eq '$' && $d eq '(' ? ($SUBST{$p0 + $i} // $p0 + length $w) - $p0 : $i + 1; next }
-    if ($c =~ /["'`]/) { $quoted = $c; $i++; next }
-    if ($c eq '$' && $d eq '(') { $i = ($SUBST{$p0 + $i} // $p0 + length $w) - $p0; next }
-    if ($c eq $want && !$level && $seps) {
-      # not a '{' that is a word of its own, or that starts one with a '}' right after it
-      return $i unless $c eq '{' && ($i == $base || substr($w, $i - 1, 1) =~ /[ \t\n]/) && $d =~ /^[ \t\n}]?\z/ }
-    if    ($c eq '{') { $level++ }
-    elsif ($c eq '}' && $level) { $level-- }
-    elsif ($want eq '}' && !$level && ($c eq ',' || $c eq '.' && $d eq '.' && substr($w, $i + 2, 1) ne '}')) { $seps++ }
-    $i++ }
-  undef }
 
 sub bracket {   # after '[' (post4-0.04): a bracket expression with quoted members, expansions or '/', read as both shells
                 #   do: quoted characters are members, not operators; an unquoted expansion's characters are active ($xq:
@@ -764,7 +737,7 @@ sub bracket {   # after '[' (post4-0.04): a bracket expression with quoted membe
   until (/\G\]/gc) {
     my $q = pos;
     if    (/\G(\[:[a-z]+:\])/gc) { push @b, [g => $1] }
-    elsif (/\G([^\] \t\n;&|()<>'"\\\$`\[]+|\[)/gc) { push @b, [g => $1] }   # ('{', '}', ',', '^' too: l_pieces has the braces)
+    elsif (/\G([^\] \t\n;&|()<>'"\\\$`\[]+|\[)/gc) { push @b, [g => $1] }   # ('{', '}', ',', '^' too: the braces are l_pieces')
     elsif (/\G'([^']*)'/gc) { push @b, [q => $1] }
     elsif (/\G\\([^\n])/gc) { push @b, [q => $1] }
     elsif (/\G"/gc) { push @b, [q => '']; dq(\@b, $q) }
@@ -815,9 +788,7 @@ sub l_dollar {   # after '$': $1 $# $@ $* $$ and every ${...} form of POSIX (F1,
     return [$q . '${', $n, $op, pword($q, $op =~ /[%#]/)] }
   if ($SLOT && /\G(?:-|\{-\})/gc) { R('unsupported parameter form', $p); return [$q . '$', '-'] }   # the option defer: $- is
                                                                              #   read [XCU 2.5.2 -: subset: refused]
-  my $x = do { local $NOAT; dollar($q, $p) };   # inside $( ) "$@" is split again
-  $SUBST{$p} = pos if ref $x && $$x[0] =~ /\(/;  # $( ), $(( )): where it ends (gobble)
-  $x }
+  local $NOAT; dollar($q, $p) }   # inside $( ) "$@" is split again
 
 sub pword {   # the Word of ${NAME OP word}, up to its '}'; $pat: OP is % or #, and the Word is a pattern [XCU 2.6.2; 2.2.3: in
               #   "${...}" ' is ordinary, \ escapes $ ` " \ } newline; " inside: unspec, as both (quotes); the 4 pattern
@@ -1054,7 +1025,8 @@ Does not refuse a string for a command that the parser can read but does
 not take: a command whose text it reads to the end as the grammar reads
 it, and of which only the meaning is outside the subset.  Such are a
 variable that the shell sets (C<$RANDOM>), C<$@> in the target of a
-redirection, C<$->, a C<{> that bash expands, C<NAME+=>, C<$@> or C<$*>
+redirection, C<$->, a word with braces that POSIX leaves to the
+implementation (C<{a,b}>), C<NAME+=>, C<$@> or C<$*>
 inside C<$(( ))>, a built-in command that is left to sh, and a form of the
 other built-in commands that is refused.  The tree
 then has a node C<refused>, with the reason, in the place of that command
@@ -1160,10 +1132,13 @@ a backslash before a newline anywhere outside single quotes and comments;
 
 =item *
 
-C<{> and C<}> as text, wherever bash 5.2 expands no brace: the C<{> has no
-C<}> after it that follows a C<,> or a C<..>, or what stands between them
-has no C<,> and is no sequence (C<{1..3}>, C<{a..c}>); every C<{> in the
-value of a setting and in the word and the patterns of C<case>;
+C<{> and C<}> as text, except in a word that POSIX leaves to the
+implementation (XCU 2.6): an argument that has, outside quotes and in this
+order, a C<{>, then a C<,> or a C<..> with a character on each side, then a
+C<}> (C<{a,b}>, C<{1..3}>: bash expands such words, dash does not).  In the
+value of a setting, in the target of a redirection, in the value that
+C<export> or C<readonly> gives a name, and in the word and the patterns of
+C<case>, every C<{> is text;
 
 =item *
 
