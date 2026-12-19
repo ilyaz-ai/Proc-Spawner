@@ -33,8 +33,12 @@ open my $d, '<', $drops or die "$drops: $!"; while (<$d>) { my ($src, $id) = spl
 my $out; if ($O) { open $out, '>:utf8', $O or die "$O: $!"; print $out join("\t", qw(source id both verdict features large why note)), "\n" }
 sub scmsgs {   # SC3044, SC3045 are families (one code, many builtins or flags): their messages name which
   my $text = shift; my ($fh, $fn) = tempfile(); binmode $fh, ':utf8'; print $fh $text; close $fh;
-  my %m; for (`shellcheck -s dash -f gcc $fn 2>/dev/null`) { $m{$2} .= "$1 " if /: (?:warning|error|note): (.*?) \[(SC30\d\d)\]$/ }
-  unlink $fn; %m }
+  my @l = `shellcheck -s dash -f gcc $fn 2>/dev/null`; my $st = $?; unlink $fn;
+  # ShellCheck's status is 0 or 1 when it has read the file.  Any other: stop, since without its messages the samples
+  # of these two codes are counted another way, and with -c a cache of empty messages would be kept (X153)
+  die "shellcheck did not run (" . ($st == -1 ? $! : $st & 127 ? 'signal ' . ($st & 127) : 'status ' . ($st >> 8))
+    . "): install it and have it on PATH, or give its stored messages with -c\n" if $st == -1 || $st & 127 || $st >> 8 > 1;
+  my %m; for (@l) { $m{$2} .= "$1 " if /: (?:warning|error|note): (.*?) \[(SC30\d\d)\]$/ } %m }
 open my $in, '<', $scan or die "$scan: $!";
 while (<$in>) { my $r = decode_json $_; my $k = "$r->{src}\0$r->{id}"; next if $drop{$k}; my $text = $t{$k} // next;
   my %sc = map +($_ => ''), @{$r->{sc}};

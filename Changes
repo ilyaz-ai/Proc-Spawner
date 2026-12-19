@@ -1337,6 +1337,27 @@ post-0.16
         section 3 of large-subset-state.md and its .html (the parse
         results, above), and the two parts that draw on the record
         alone and show nothing of its last column.
+      - The script that counts the table of the parse results,
+        large-subset-yardsticks.pl, stops when it cannot run ShellCheck
+        and no file of its stored messages is given (-c): "shellcheck
+        did not run (status 127): ...".  It went on in silence, counted
+        as if ShellCheck had no message for its codes SC3044 and
+        SC3045, and with -c kept the empty messages in a new file; the
+        table then has other numbers in three columns (known issue
+        X153, found when a second computation of the table differed
+        from the document).  The documents' numbers were computed with
+        the stored messages and stand.  Checked on the stored scan,
+        parsed again with the present parsers: without ShellCheck and
+        without -c the script stops; with the stored messages, and with
+        ShellCheck 0.11.0 on PATH and no file, the table and
+        samples.tsv are the same byte for byte as before the change,
+        every cell as in large-subset-state.md, section 3; the file of
+        messages written anew is the stored one byte for byte (347
+        lines).  The script is one of the files of the parse results'
+        digest, which is now
+        f7b8ea884e9d1b7b7b315c720d2b6c598ec5d9c543be10953d19fc5376aaec68
+        (large-subset-state.md, section 3, and its .html).
+
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
         X89 cases run in the C locale, as their expected texts are
