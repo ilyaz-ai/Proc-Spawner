@@ -1225,13 +1225,16 @@ post-0.16
         taken now, each for one of the reasons above; 12 refused now
         (X151, command -p -v); 8 trees changed (export $v); the others
         another reason or position.  The option defer against the
-        parser without it, 149,125 strings: none breaks a rule.  549
-        of the strings taken now, run by dash, bash --posix and
-        ShellSpawn: 438 the same in the three; 72
-        where the shells differ and ShellSpawn stops; 24 where dash has
-        status 2 for bash's 1 or 127; 15 of known kinds ($'...',
-        $LINENO, a command named %x, times and process IDs in the
-        output).  1,500 random words of nested braces, each in five
+        parser without it, 149,125 strings (with bash's rule for the
+        braces, before the standard's took its place): none breaks a
+        rule.  593 of the strings taken now, run by dash, bash --posix
+        and ShellSpawn: 436 the same in the three; 78 where the shells
+        differ and ShellSpawn stops; 27 where dash has status 2 for
+        bash's 1 or 127; 41 as dash and not as bash, 29 of them a
+        redirection's target with braces (text by POSIX; bash:
+        "ambiguous redirect"); 11 of known kinds ($'...', $LINENO,
+        times and process IDs in the output, a text after an alias
+        that is parsed when it runs).  1,500 random words of nested braces, each in five
         places of a text: as an argument, in a setting's value and in
         case none is taken where the two shells differ (as an argument
         469 are refused: in 394 the shells differ, in 75 they agree);
