@@ -22,8 +22,9 @@ end), `Changes` (newest first), [`doc/large-subset/large-subset-state.md`](doc/l
   (for example in `doc/large-subset/tools/large-subset-tables-used.tsv`) are those of the repository the work was
   done in before 2026-11-28, which is not public; the SHA-256 sums of the records and of the stored runs are what
   anyone can check.
-- The branches `posix-first` (decision D7, POSIX.1-2024 first), `runner-x79-x86` (X79, X86: the corpus runner) and `corpus-parts`
-  (the corpus in parallel, in parts) are merged into `main` and not used any more.  The records of the corpus runs and the
+- The branches `posix-first` (decision D7, POSIX.1-2024 first), `runner-x79-x86` (X79, X86: the corpus runner), `corpus-parts`
+  (the corpus in parallel, in parts) and `refusals-go` (D12, 2026-12-19: the large parser's refusals that nothing supported) are
+  merged into `main` and not used any more; `defer-at-run` is not needed any more (what it had is in `main`, without the option).  The records of the corpus runs and the
   documents' counts are of the runs of 2026-12-07 (collection `2026-12-07-post-0.14-parts` of Proc-Spawner-results).
 - Tags: `vN` on the commit of release N, so that GitHub's release page, and anyone who checks the tag out, gets
   exactly the code uploaded to CPAN as N.  They are made by the workflow [`.github/workflows/release-tags.yml`](.github/workflows/release-tags.yml),
@@ -116,7 +117,10 @@ included; [`doc/test-pools.md`](doc/test-pools.md), section 0, "When to run agai
   POSIX marks of the shared code, and the header that says how to read them, are the small parser's.  After a change of
   the parsers' code: what each returns compared with the parsers before it on the test strings and on every sample of the
   corpus (`doc/large-subset/tools/parts/prep.tar.xz` holds the
-  samples and the stored scan, which `large-subset-reparse.pl` parses again), then the digest (above).
+  samples and the stored scan, which `large-subset-reparse.pl` parses again), then the digest (above).  A change that is meant to
+  move strings (a refusal removed or added): the differences sorted by kind, and each string that is taken now run by dash,
+  `bash --posix` and ShellSpawn (the tools: tricks, `projects/Proc-Spawner.md`); and the two configure scripts parsed again
+  (`deferlist.pl`): a refusal added for the shells' sake has stopped one of them (`: ~0 ...` in Perl's Configure, X152).
 - `test` and `[` inside Perl (`Proc::ShellSpawn::Programs`; written so since post-0.16): each primary is one entry of `%UNARY`,
   `%OF_FILE` (those of a file, which take a path) or `%BINARY`, the operator with its code; what a run keeps has a line a variable.  The order of the decisions (the rules by
   the number of words, then `expr`, `and_`, `term`) is that of coreutils' `test.c`: its messages and oddities are that order,
