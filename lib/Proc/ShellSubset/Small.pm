@@ -185,9 +185,8 @@ our %DO = (   # what to do with the piece that $PIECE found, by its kind there: 
 sub tilde {   # the piece for a '~' that starts an expansion; the login name after it ends where $te matches
   my $te = shift;
   /\G((?:[A-Za-z0-9._][A-Za-z0-9._-]*)?)$te/gc or E('unsupported ~ form', $P);   # [XCU 2.6.1: a portable login name; else unspec: refused]
-  my $n = $1;
-  E("'~$n' (bash: the directory it is in; dash: a login name)", $P) if $n =~ /^0+\z/;   # ~0: bash's directory stack (X149)
-  E('~ without HOME', $P) if $n eq '' && !defined $ENV{HOME};                             # [XCU 2.6.1: HOME unset: unspec: refused]
+  my $n = $1;   # (~0: a login name, as dash and POSIX; bash: a directory of its stack: X149)
+  E('~ without HOME', $P) if $n eq '' && !defined $ENV{HOME};   # [XCU 2.6.1: HOME unset: unspec: refused]
   [x => ['~', $n]] }
 
 sub word {   # $X: a(rgument), e(nv value), r(edirection target)

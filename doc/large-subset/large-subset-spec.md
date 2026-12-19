@@ -33,7 +33,7 @@ Options: those of `Proc::ShellSubset`, except `brace`, which is ignored (brace e
 These rules of the base spec do not hold in the large grammar:
 
 - V3: the command name may come from an expansion (`$cmd -l`, `"$EDITOR" f`). It is a Word in `argv->[0]`; what it names is decided at run time (F3).
-- B3, V19: `exec cmd` may stand anywhere; it runs cmd and ends the shell (or the subshell it is in) with cmd's status. `exec` with redirections only is accepted (F3). A quoted `"exec"` is `exec` too.
+- B3, V19: `exec cmd` may stand anywhere; it runs cmd and ends the shell (or the subshell it is in) with cmd's status. `exec` with redirections only is accepted (F3); since post-0.16 also `exec` alone and `exec` after settings (`x=1 exec`: the settings stay, as the redirections do). A quoted `"exec"` is `exec` too.
 - V5: settings before `:` and `exit` are accepted; they stay set afterwards, as in both shells.
 - E1's ban on `$0`–`$9`, `${10}`…, `$#`, `$@`, `$*`, `$$` (F1, F9). At the top level they are as in `sh -c` with no arguments: `$0` is `sh`, `$#` is 0.
 - The options `assign` and `param_ops` (they are always on); `IFS`, `OPTIND` and `OLDPWD` may now be read and assigned.
@@ -42,10 +42,10 @@ These rules of the base spec do not hold in the large grammar:
 
 Every other rule of the base spec holds, in particular:
 
-- V4 for literal `return` statuses (for `exit`, P4 since 2026-11-02: up to 9 digits, section 3);
+- V4 for literal `return` statuses (for `exit`, P4 since 2026-11-02: up to 9 digits, section 3); since post-0.16 zeros in front and a `+` are taken for both (`exit 07`, `return +1`: decimal in both shells);
 - V7: no `exec -x`, no `exec` of a builtin;
 - V15: the forms of `cd` (`cd -` is now allowed);
-- `CDPATH` may not be assigned (`HOME` may be set and unset since 0.05; `PPID` and `LINENO` may be read, not assigned);
+- `CDPATH` may be emptied (`CDPATH=`) and unset, and given no other value: ShellSpawn's `cd` does not search through its directories; for the same cause `cd` is rejected while the environment has a value for `CDPATH` (since post-0.16; before, every assignment was rejected, and `cd` also with an empty `CDPATH`). `HOME` may be set and unset since 0.05; `PPID` and `LINENO` may be read, not assigned;
 - every bash-only construct is rejected (A3, alternative A; since 0.04 rule E decides where dash and bash differ, section 5, and what dash lacks altogether is still rejected).
 
 ### <a id="my-new-rules"></a>New rules
@@ -87,7 +87,8 @@ These rules are also in `Proc::ShellSubset` ([section 7](#my-section-7)): they f
 - **Here-documents (F4).** `<<WORD` and `<<-WORD`, several per line, also inside `$( … )`, inside `"$( … )"` nested to any depth, and in function bodies.
   - A delimiter with any quote or backslash makes the body literal. Otherwise `$`, `` ` `` and `\` work in the body as inside double quotes, `"` is an ordinary character, and a line ending in an odd number of backslashes is joined to the next before the end line is looked for.
   - `<<-` removes leading tabs.
-  - Rejected: a delimiter with `$` or `` ` ``; a body without its end line; `<<<`; a here-document inside backquotes, or in a `( … )` or `$( … )` that closes on the `<<` line; a `<<` whose body was cut out but which the grammar read as text (`${x#<<E}`); `\"` inside backquotes in a body.
+  - A `$` in the delimiter is a character of it (XCU 2.7.4: "The delimiter shall be the word itself"; since post-0.16). Inside backquotes (since post-0.16) the backslashes that the backquotes take away, those before `$`, `` ` `` and `\`, are taken from the delimiter and the body first, as both shells do.
+  - Rejected: a delimiter with `` ` ``, with `$(`, with a `${` that has no `}` of its own, or with a `$` before a quote (dash ends the word there, or reads `$'…'` as text; bash reads on); a body without its end line; `<<<`; a here-document inside backquotes whose body has a backquote without a backslash (XCU 2.6.3: undefined), or inside `` "`…`" ``; one in a `( … )` or `$( … )` that closes on the `<<` line; a `<<` whose body was cut out but which the grammar read as text (`${x#<<E}`); `\"` inside backquotes in a body.
 - **`read` with names from expansions** (since 0.05): `read $v`, `read -r "$v" y`. The names are checked when `read` runs:
   - a word that is not a name gives dash's message `read: NAME: bad variable name` and status 2 (bash: status 1; rule A5);
   - a read-only name gives `read: NAME: is read only`, status 2 (also for a written name, as dash; before 0.05 that ended the shell);
@@ -114,14 +115,14 @@ ShellSpawn runs these builtins itself. The table gives the forms accepted when t
 | `command` (F12) | no argument (does nothing, status 0); `command -v NAME`; `command [-p] PROGRAM ARGS` (`-p`: P4); `command BUILTIN ARGS` for the regular builtins that ShellSpawn runs (`cd`, `read`, `getopts`, `umask`, `wait`, `jobs`, `fg`, `bg`, `hash`, `type`, `ulimit`; 3A, since 0.05) | `-V`, a special builtin or one left to sh after it, a builtin after `command -p` |
 | `getopts` (F12) | `OPTSTRING NAME [ARGS]` | fewer than two arguments, a NAME that is not an identifier or is shell-set |
 | `unset` | `[-v\|-f] NAME…` | other options, non-identifiers, shell-set names (`CDPATH`, `PPID`, `LINENO`, …; `HOME` may be unset since 0.05), `NAME[…]` |
-| `shift`, `exit`, `return` | no argument or a number (`return`: 0–255; `exit`: up to 9 digits, taken modulo 256, P4) | others |
+| `shift`, `exit`, `return` | no argument or a number (`return`: 0–255; `exit`: up to 9 digits, taken modulo 256, P4; both also with zeros in front or a `+`, since post-0.16) | others: a `-`, more digits, what is no number, two operands |
 | `cd` | as before, plus `cd -`, `cd -P`, `cd -L` | |
 | `alias` (B1) | `NAME=VALUE…`; queries `alias NAME`; the listing `alias`, anywhere. A definition with literal names and values, as a whole top-level command (not in a compound command, a function, an and-or list, a pipeline or the background), is expanded by the parser; since 0.05 a name or value from an expansion, or a definition in a compound command, a function, an and-or list, a pipeline or the background, is accepted too, and is known only when it runs (P1, below) | a value whose first word is a keyword |
 | `unalias` (B1) | `-a`, literal names; anywhere since 0.05, as `alias` (the row above) | others |
 | `jobs` (B3) | no arguments, `-p`, `-l`, then `%N`, `%%`, `%+`, `%-` (in pipelines and in `$( )` they list the jobs, as bash: rule E, since 0.04; the job IDs since 0.05) | other arguments |
 | `times` (B3) | no arguments | any argument |
 | `bg`, `fg`, `hash`, `type` (B3) | anything; `hash` with `-r` or names; `type` with names | `hash`, `type` with other options |
-| `ulimit` (B3) | reading one limit: `[-H\|-S][-n -s -c -t -v -l -m -d -f]` | setting a limit (it would change the Perl process), `-a`, `-u` (not in dash) |
+| `ulimit` (B3) | reading one limit: `[-H\|-S][-n -s -c -t -v -l -m -d -f]`; with the parser's option `reflexive` (since post-0.16; ShellSpawn gives it when `PROC_SHELLSPAWN_REFLEXIVE` is `process`) also setting it: a number or `unlimited` after it | without that option, setting a limit (it would change the Perl process); `-a`, `-u` (not in dash) |
 | `history`, `fc`, `bind`, `help`, `compopt`, `logout`; `set -o history` (B2) | anything, unless the caller's option `interactive` is `reject` | |
 | `set -o vi`, `set -o emacs` (B2) | always (they do nothing in both shells) | |
 | `kill` (Q1) | as a program | an argument `-SIGNAME`, `-sig…`, or `SIGNAME` after `-s` or `-l`: both shells refuse the `SIG` prefix |
@@ -181,6 +182,20 @@ Also rejected: a command word starting `NAME[` (`a[1]=x`, `x[a; b]`: bash reads 
 - **`* ? [` in the word of `${N:-w}` and the like (since 0.05)**: literal where the `${…}` is quoted (`"${1:-sure? [y/N]}"`), active where it is not (both shells).
 - **A final backslash (Y2, 2026-11-03)** at the very end of the snippet is a literal `\` (both shells: `echo a\` prints `a\`).
 - **Literal braces (P1), expansions inside `$(( ))` (P2), shell-set names both shells let a snippet set (P3), `export $v=…`, `exit N` above 255 (P4)**, 2026-11-02: see [`large-subset-state.md`](large-subset-state.md) and the tests LS:212–245.
+- <a id="my-d12"></a>**Rejections that nothing supported, removed; four narrowed** (decided 2026-12-18 (D12); since post-0.16; tests LS:352–413 and [`t/posix-shellspawn.t`](../../t/posix-shellspawn.t)). Each of these forms gave the same in dash 0.5.12 and in `bash --posix` 5.2.21 with every text tried, and nothing of ShellSpawn's own stood against it; beside each, what stays rejected, with what the two shells do there.
+  - **`break` and `continue` with no loop around them**, also in a function that a loop calls: nothing happens, status 0. In an element of a pipeline, a subshell or `$( )` inside a loop they end that shell, as before. From the text of `eval`, of a dot script and of a trap's action they act on the loop that is being run. Rejected: an operand that is no number from 1 on.
+  - **`exec` alone**, and after settings: section 2.
+  - **Control characters** outside quotes (the 30 from 1 to 31 and 127 without tab and newline) are characters of a word as any other; none is a blank.
+  - **`~`.** The login name is the unquoted text up to the `/` (in a setting's value also up to a `:`); a name that no user has leaves the word as written. Where a quote, a backslash, an expansion or a pattern character comes first (`~"root"`, `~$u`, `~*`), the `~` is text. Rejected: `~+`, `~-`, also with zeros after them (bash puts a directory, dash looks for a login name; `~0` alone is taken, as a login name: known issue [X149](../pspawn-known-issues.md#my-x149)); in an argument, a name with a `:` in it (`~root:x`: bash ends the name at the `:`, dash at the `/`).
+  - **Braces.** A `{` is text unless bash expands a brace in its word; the test is bash 5.2's own rule (its `braces.c`), applied to the whole word as written. bash expands when the `{` has a `}` after it that comes after a `,` or a `..` at its own level (not inside quotes, `${ }`, `$( )` or an inner `{ }`), and what stands between the two either has a `,` anywhere, unless after a backslash, or is a sequence: two integers or two letters with `..` between them, and maybe `..` and an integer more. So `{${v}}`, `{1..a}`, `{a..3}`, `{"a,b"}`, `{$(echo a,b)}`, `x_${v}=\${${v}+set}` are text, and `{a,b}`, `{1..3}`, `{a,${v}}`, `{a}b,c}` are rejected. bash expands no brace in the value of a setting (`x={a,b}`) and in the word and the patterns of `case`: every `{` is text there. It expands them in an argument, a redirection's target and an argument of `export`, `readonly` and `local`. (Before: a `{` was text only where its `}` followed with no `,` and no `..`, or where the word ended before a `}`, and a `${`, a `$(` or a backquote on the way made it rejected; `{a}b,c}` and `a{},b}` were taken though bash expands them, known issue [X151](../pspawn-known-issues.md#my-x151).)
+  - **Bracket expressions**: `{`, `}`, `,` and a `^` that is not the first are members as any other character (`[{a]`, `[a,]`, `[a^]`); a whole `{a,b}` inside is a brace expansion for bash and so rejected.
+  - **`$(( ))`**: every `${…}` form is expanded first, as `$( )` and `${#x}` were (`$(( ${x:-1} + 1 ))`); it must stand for an operand or a part of one. Rejected still: an expansion that stands for an operator (`$(( 1 ${o:-+} 2 ))`, `$(( 1 $o 2 ))`: both shells compute it; the parser's check of the expression cannot), `$@` and `$*`.
+  - **`command`**: `-p` before any builtin (it changes the search for a program only); `command` before `break`, `continue`, `return` and `command` itself; `command export` and `command readonly`, which stay declarations (the values not split), and whose error for a readonly name does not end the shell. Rejected: `command -p -v NAME` (the default path differs: dash puts `/usr/bin` first, bash `/bin`), `-V`, `command local`, `command exec`, `command alias`.
+  - **`export` and `readonly` with a name from an expansion** (`export $v=$y`, `export "$v"=1`, `export ${v}b=2`): the argument is a word as any other, since it does not begin with a written name: it is split, pathname expansion is done, no `~` is expanded after its `=`, and each field is a name, or a name with `=` and a value. Rejected: a written word that is no name (`export 1x=2`: dash ends, bash goes on), an option, `NAME[…]=` (bash's array), the same for `local`.
+  - **Names.** A text may set `PS2`, `HOSTTYPE`, `MACHTYPE`, `OSTYPE`, `OPTERR` and `SHLVL` (as `PS1`, `PIPESTATUS`, `BASH`, `HOSTNAME` before: a read of them stays rejected, since only one of the two shells has a value before the text sets one); `$PS4` may be read (`+` and a blank in both); `BASH_ENV`, `READLINE_LINE`, `READLINE_POINT`, `READLINE_MARK` and `READLINE_ARGUMENT` are ordinary variables.
+  - **`>&` and `<&` before a word with an expansion** (`>&$fd`, `2>&"$n"`): taken, and decided when the command runs ([section 5](#my-section-5)). Rejected: a written word that is neither one digit nor `-` (`>&f`, `>&10`: dash rejects it, bash writes a file or takes the descriptor).
+  - **`$@` in the value of a setting or in a here-document** (`x=$@`, `x="$@"`, `x=${1+"$@"}`): taken, and decided when it runs (section 5). Rejected still: `$@` in a redirection's target, in `"${u-$@}"` among a command's words, in the pattern of `${x%…}`, as the word of `case`.
+  - **`CDPATH`**, **here-documents**, **`exit` and `return`**, **`ulimit`**: where each is described above.
 
 ## <a id="my-section-4"></a>4. Tree additions (to [section 8 of the base spec](../parsers/shell-subset-spec.md#my-section-8))
 
@@ -188,16 +203,20 @@ Also rejected: a command word starting `NAME[` (`a[1]=x`, `x[a; b]`: bash reads 
 Command  = { func => NAME, body => Command }                 # body: a group, subshell or compound command
          | { export => [NAME, Word or undef, ...] } | { readonly => [...] }
          | { local => [NAME, Word, ...] }
-         | { exec => 1, redir => [Redir, ...] }               # exec with redirections only
+         | { exec => 1, redir => [Redir, ...] }               # exec without a command (redir empty: exec alone)
+         | { argv => [], exec => 1, env => [...], redir => [...] }   # the same after settings (x=1 exec)
          | { argv => [], redir => [Redir, ...] }               # redirections alone (D2)
          | { set => [...], redir => [Redir, ...] }           # settings with redirections (D2): redirect, then set
          | { argv => [Word, ...], ... }                       # argv->[0] may now be a Word with expansions
          | { case => Word, in => [...], fall => [N, ...] }    # the items (from 0) that end in ';&' (D7)
          | { refused => REASON, pos => N, lineno => N }       # the option defer: a command outside the subset (section 5)
 Redir    = [ fd, '<<', Word ]                                 # a here-document: the Word is the whole body
+         | [ fd, '>&' or '<&', Word ]                         # a word with an expansion: checked when it runs
+         # export, readonly: a NAME may be a Word (export $v=x), with undef after it; viacmd => 1 after 'command' 
 Part     = [ '$', N ], [ '"$', N ]                            # N may also be 0-9 (10... when braced), # @ * $
          | [ '${', N, OP, Word ], [ '"${', ... ]              # OP also = := ? :? % %% # ##
          | [ "'", 'text' ]                                    # quoted text in the Word of an unquoted ${N:-w}
+         | [ '$@', LINE ]                                     # $@ in a setting's value or a here-document (section 5)
          | [ "'", '' ]                                        # in a Word with "$@": an empty quoted piece (D7)
 ```
 
@@ -223,12 +242,14 @@ Part     = [ '$', N ], [ '"$', N ]                            # N may also be 0-
 
 ## <a id="my-section-5"></a>5. Rules for the executor at run time
 
-- **A4:** something outside the subset that shows up only at run time writes `Proc::ShellSubset::Large: … is not supported` to standard error and ends with status 248, like `exit 248` at that point (it ends the whole snippet, or the enclosing subshell, `$( … )`, background chain or pipeline element). Such things are, among others named where they apply (`read` into a shell-set name, a `rest` text, a function's reparse):
+- **A4:** something outside the subset that shows up only at run time writes `Proc::ShellSubset::Large: … is not supported` to standard error and ends with status 248, like `exit 248` at that point (it ends the whole snippet, or the enclosing subshell, `$( … )`, background chain or pipeline element). Such things are, among others named where they apply (`read` into a shell-set name, a `rest` text, a function's reparse; and, since post-0.16, the two below in which the shells differ for some values only):
+  - **`>&WORD` and `<&WORD` where an expansion makes the word.** One digit or `-` is as if written. For anything else dash has "Bad fd number" and ends, and bash writes a file (or takes a descriptor of several digits): A4. Every such word of a command is looked at before any of the command's redirections is made, as dash does it, so the command has opened and created nothing when the shell stops.
+  - **`$@` in the value of a setting or in a here-document.** dash joins the parameters with the first character of `IFS`, bash with a space. The two are the same with fewer than two parameters, or with an `IFS` that begins with a space or is unset: then the parameters joined with spaces are the value. Otherwise: A4. (637 cases measured by dash, `bash --posix` and ShellSpawn: the same in all 377 where the two shells agree, a stop in the 260 where they differ.)
   - `eval` or `.` text that the large grammar rejects;
   - a command name from an expansion that names a builtin left to sh (the list `X1` above), as `${x}let` becomes `let` (checked 2026-11-19; a name that becomes one of B2's, such as `fc`, runs it);
   - a trap action from an expansion.
 - <a id="my-defer"></a>**The option `defer`** (post-0.16; off unless the caller of the parser gives `defer => 1`; for the executor `PROC_SHELLSPAWN_DEFER=1`, which sets it for the snippets and for the texts parsed at run time). It widens A4 from what *cannot* be seen before the run to what the parser *can read past*. Without it, one rejected command rejects the snippet. With it:
-  - **Read past.** A command whose text the parser reads to its end as the grammar reads it, and of which only the meaning is outside the subset, becomes a `refused` node ([section 4](#my-section-4)); the commands before and after it are parsed as always. The executor runs the tree; if it gets to the node, that is A4, with the message `Proc::ShellSubset::Large: line N: REASON is not supported`; if it never gets there (a branch not taken, a function not called), the node has no effect. The rejections that are read past: a variable that the shell sets (`$RANDOM`, `$MACHTYPE`, `BASH_ENV=`), and an assignment to `CDPATH`, `PPID` or `LINENO`; `$@` where it is not split, and as the word of `case`; `$-`; an unquoted `{` that could start a brace expansion; `>&` or `<&` before a word that is neither a digit nor `-`; `NAME+=`; in `$(( ))`, `$@`, `$*`, a `${…}` form that the grammar does not take there, `++`, `--`, and an expression that is not of the grammar; `\"` inside backquotes in `"${…}"` or in a here-document; an input redirection without a command; a builtin left to sh (`let`, `shopt`, …); every rejected form of `exec`, `break`, `continue`, `read`, `export`, `readonly`, `local`, `cd` and of the builtins with a row in the table "Builtins" ([section 3](#my-section-3)); a function with a name that no function may have (`set`, `alias`, …); and what the check of the tree finds (`test`, `[`, `kill`, `pwd`).
+  - **Read past.** A command whose text the parser reads to its end as the grammar reads it, and of which only the meaning is outside the subset, becomes a `refused` node ([section 4](#my-section-4)); the commands before and after it are parsed as always. The executor runs the tree; if it gets to the node, that is A4, with the message `Proc::ShellSubset::Large: line N: REASON is not supported`; if it never gets there (a branch not taken, a function not called), the node has no effect. The rejections that are read past: a variable that the shell sets (`$RANDOM`, `$MACHTYPE`, `BASH_ENV=`), and an assignment to `CDPATH`, `PPID` or `LINENO`; `$@` in a redirection's target or in `"${u-$@}"` among a command's words, and as the word of `case`; `$-`; a `{` that bash expands; `>&` or `<&` before a written word that is neither a digit nor `-`; `NAME+=`; in `$(( ))`, `$@`, `$*`, `++`, `--`, and an expression that is not of the grammar; `\"` inside backquotes in `"${…}"` or in a here-document; an input redirection without a command; a builtin left to sh (`let`, `shopt`, …); every rejected form of `exec`, `break`, `continue`, `read`, `export`, `readonly`, `local`, `cd` and of the builtins with a row in the table "Builtins" ([section 3](#my-section-3)); a function with a name that no function may have (`set`, `alias`, …); and what the check of the tree finds (`test`, `[`, `kill`, `pwd`).
   - **What a node replaces.** The simple command in which the rejection stands. A compound command as a whole for what is its own (the word of `case` and its patterns, the words of `for`, its redirections); the commands inside it each for itself. A function definition for its name; the commands of its body each for itself, so they are met when the function is called.
   - **Where the parser cannot read on** (a syntax error; a form whose end it does not know: `[[ ]]`, `(( ))`, `<( )`, an array, a `${…}` form it does not know, …): what stands before the command at the top of the snippet in which it stopped is kept, and one `refused` node stands for that command and all after it. The shells do the like with a script: they run it command by command, and stop where they cannot read on.
   - **Rejected as a whole** with the option too, since it concerns the whole snippet: a NUL character; a first character `-` or `+`; the caller's `check`; `/dev/tcp`, `/dev/udp`; a here-document that the first pass cannot cut out (a delimiter with an expansion, no end, inside backquotes, in a `( )` that ends on its line); a here-document body that no `<<` took; `unset` of a name that a function makes `local`.
@@ -264,7 +285,7 @@ Part     = [ '$', N ], [ '"$', N ]                            # N may also be 0-
   - `$LINENO` is the line where the command starts (as bash);
   - `UID` is an ordinary variable where the snippet sets it (as dash);
   - `~` without `HOME` is the home of the password file (as bash; `HOME` may be set and unset);
-  - `break` and `continue` in a subshell inside a loop end the subshell with status 0 (as dash; also in `$( )` and in a pipeline element).
+  - `break` and `continue` in a subshell inside a loop end the subshell with status 0 (as dash; also in `$( )` and in a pipeline element). With no loop around them at all they do nothing (both shells; since post-0.16).
 
   Also since 0.05, `jobs` takes `%N`, `%%`, `%+`, `%-` (both shells do), with dash's message and status 2 for a job that does not exist.
 

@@ -1668,7 +1668,8 @@ dash does and as POSIX specifies.
 
 B<What the string sees.>  Its variables start as those of C<%ENV>, with
 what a shell sets when it starts: C<IFS> (blank, tab, newline), C<OPTIND>
-(1), C<PWD> and C<PPID>, and a default C<PATH> if C<%ENV> has none.  Its
+(1), C<PWD> and C<PPID>, C<PS4> (C<+> and a blank, unless C<%ENV> has it),
+and a default C<PATH> if C<%ENV> has none.  Its
 directory is the Perl process's, its standard input, output and error are
 the process's descriptors 0, 1 and 2, and C<$$> is the Perl process's ID.
 The programs it starts also inherit every other descriptor of the Perl
@@ -1905,7 +1906,8 @@ the built-in commands listed last in the next section;
 =item *
 
 C<set -x>, C<-v>, C<-n>, C<-m> and C<-o pipefail>; C<wait %1>; C<ulimit>
-that sets a limit; C<trap> for a signal other than EXIT, HUP, INT, QUIT,
+that sets a limit, unless the setting C<PROC_SHELLSPAWN_REFLEXIVE> allows it
+(L</ENVIRONMENT>); C<trap> for a signal other than EXIT, HUP, INT, QUIT,
 ABRT, FPE, PIPE, ALRM, TERM, USR1, USR2, KILL and STOP (each by its name or
 by its number);
 
@@ -1921,14 +1923,22 @@ C<Proc::ShellSubset::Large::parse($string)> returns a tree, or the error
 hash with the reason.
 
 Whether a string is taken also depends on the environment of the Perl
-process at that moment.  C<cd> is refused while C<CDPATH> is set.  C<$PATH>,
+process at that moment.  C<cd> is refused while C<CDPATH> has a value (the
+search through its directories is not done; a string may empty or unset
+C<CDPATH>, and give it no other value).  C<$PATH>,
 C<$SHELL>, C<$TERM> and C<$HOSTNAME> are refused when the variable is not in
 the environment: each shell then gives it a default of its own.  With the
 two smaller parsers C<~>, and C<cd> without a directory, are refused when
 C<HOME> is not set.
 
 Some things can be seen only when the string runs: the text given to
-C<eval>, or a command name made by an expansion.  If such a thing turns out
+C<eval>, or a command name made by an expansion.  With
+L<Proc::ShellSubset::Large> two more, in both of which dash and bash differ
+for some values only: the word after C<< >& >> or C<< <& >> when an expansion
+makes it (C<< >&$fd >>), which must give one digit or C<->; and C<$@> in the
+value of a setting or in a here-document (C<x=$@>), when there are two or
+more parameters and C<IFS> does not begin with a space.  If such a thing
+turns out
 to be outside the subset, the shell stops at that point with the status 248
 and the message C<Proc::ShellSubset::Large: ... is not supported> on the
 standard error.  The commands before it have run, so such a string cannot
@@ -1977,8 +1987,9 @@ C<readonly>, C<return>, C<set>, C<shift>, C<times>, C<trap>, C<unset>.
 =item The other built-in commands
 
 C<alias>, C<bg>, C<cd>, C<command>, C<fg>, C<getopts>, C<hash>, C<jobs>,
-C<local>, C<read>, C<type>, C<ulimit> (it reports a limit; it cannot set
-one), C<umask>, C<unalias>, C<wait>; and C<kill>, but only where it names
+C<local>, C<read>, C<type>, C<ulimit> (it reports a limit; it sets one only
+with the setting C<PROC_SHELLSPAWN_REFLEXIVE>), C<umask>, C<unalias>,
+C<wait>; and C<kill>, but only where it names
 C<$$>, the shell itself.  Every other C<kill> runs the program C<kill>.  That
 serves for a background job by its process ID (C<kill $!>), the job being an
 ordinary process; the program does not know job numbers (C<kill %1>).

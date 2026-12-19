@@ -437,7 +437,8 @@ ok  -  LS:364  echo a@Rb @X01@X7f@X0c; x=@X1b[0m
 ok  -  LS:365  PS2=; HOSTTYPE=a MACHTYPE=b OSTYPE=c OPTERR=0 SHLVL=1 cmd; echo "$PS4" $BASH_ENV; READLINE_LINE=x; export PS4
 rej -  LS:366  echo $PS2
 rej -  LS:367  export OSTYPE
-rej -  LS:368  echo ~0
+ok  -  LS:368  echo ~0 ~1 ~+1; : ~0 and so on
+rej -  LS:414  echo ~+0
 ok  -  LS:369  v=x; echo {${v}} a{${v}}b {1..${v}} x_${v}=\${${v}+set} {1..a} {a..1} {1..} {..} {a..3} {$(echo a,b)} {{a}} {a}} {"a,b"}
 ok  -  LS:370  x={a,b} y={1..3} cmd; case {a,b} in {a,b}) ;; {1..3}) ;; esac
 rej -  LS:371  echo {a}b,c}

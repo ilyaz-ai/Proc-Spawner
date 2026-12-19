@@ -709,7 +709,7 @@ sub l_tilde {   # the small parser's tilde, with every login name that both shel
   my $te = shift;
   /\G([^ \t\n;&|()<>'"\\\$`*?\[{}~\/]*?)$te/gc or return [u => '~'];
   my $n = $1;
-  R("'~$n' (bash: a directory that it keeps; dash: a login name)", $P) if $n =~ /^(?:[-+]|[-+]?0+)\z/;   # ~+ ~- ~0 (X149)
+  R("'~$n' (bash: a directory that it keeps; dash: a login name)", $P) if $n =~ /^[-+]0*\z/;   # ~+ ~- ~+0 ~-0 (~0: X149)
   R("'~NAME:' in an argument (bash ends the login name at the ':', dash at a '/')", $P) if $n =~ /:/;
   [x => ['~', $n]] }
 sub l_bad {   # what the small parser cannot read, and both shells read as text: '{' and '}' (l_pieces looks at the whole word
@@ -1050,10 +1050,10 @@ actions (L<Proc::ShellSpawn/ENVIRONMENT>).
 Does not refuse a string for a command that the parser can read but does
 not take: a command whose text it reads to the end as the grammar reads
 it, and of which only the meaning is outside the subset.  Such are a
-variable that the shell sets (C<$RANDOM>), C<$@> where it is not split,
-C<$->, an unquoted C<{>, C<< >&$fd >>, C<NAME+=>, an expansion inside
-C<$(( ))> that the grammar does not take, a built-in command that is left to
-sh, and a form of the other built-in commands that is refused.  The tree
+variable that the shell sets (C<$RANDOM>), C<$@> in the target of a
+redirection, C<$->, a C<{> that bash expands, C<NAME+=>, C<$@> or C<$*>
+inside C<$(( ))>, a built-in command that is left to sh, and a form of the
+other built-in commands that is refused.  The tree
 then has a node C<refused>, with the reason, in the place of that command
 (L</THE TREE>); the commands before and after it are parsed as always.
 L<Proc::ShellSpawn> runs such a tree until it gets to such a node, and stops
@@ -1076,9 +1076,9 @@ C<refused> stands for that command and for all that follows it.
 What concerns the string as a whole is refused with the option too: a NUL
 character; a first character C<-> or C<+>; the callback of C<check>; a
 redirection to a name under F</dev/tcp/> or F</dev/udp/>; a here-document
-that cannot be cut out of the text before the parse (its delimiter has an
-expansion, it has no end, it stands inside backquotes, or in a C<( )> that
-ends on its line); the body of a here-document that no C<<< << >>> took; and
+that cannot be cut out of the text before the parse (its delimiter has a
+C<$(>, it has no end, it stands inside backquotes and has a backquote in its
+body, or in a C<( )> that ends on its line); the body of a here-document that no C<<< << >>> took; and
 C<unset> of a name that a function of the string makes C<local>.  A C<trap>
 whose action, written in the string, has a refused command is taken as it
 is: the action is parsed again when the trap is set, and the refusal is met
@@ -1157,6 +1157,18 @@ a backslash before a newline anywhere outside single quotes and comments;
 
 =item *
 
+C<{> and C<}> as text, wherever bash 5.2 expands no brace: the C<{> has no
+C<}> after it that follows a C<,> or a C<..>, or what stands between them
+has no C<,> and is no sequence (C<{1..3}>, C<{a..c}>); every C<{> in the
+value of a setting and in the word and the patterns of C<case>;
+
+=item *
+
+here-documents inside backquotes; a C<$> in the delimiter of a
+here-document;
+
+=item *
+
 the built-in commands C<.>, C<alias>, C<bg>, C<command>, C<eval>,
 C<export>, C<fg>, C<getopts>, C<hash>, C<jobs>, C<kill>, C<local>,
 C<readonly>, C<return>, C<set>, C<shift>, C<times>, C<trap>, C<type>,
@@ -1175,7 +1187,11 @@ C<suspend> and C<typeset>.
 What can be known only when the string runs (the text of C<eval>, a command
 name from an expansion) cannot be refused here.  If it turns out to be
 outside the subset, L<Proc::ShellSpawn> stops that shell with the status
-248.  With the option C<defer> the same holds for a command that the parser
+248.  Two forms are left to the run because dash and bash differ in them
+for some values only: C<< >&WORD >> and C<< <&WORD >> where WORD has an
+expansion (it must give one digit or C<->), and C<$@> in the value of a
+setting or in a here-document (the shells differ with two or more
+parameters and an C<IFS> that does not begin with a space).  With the option C<defer> the same holds for a command that the parser
 could read but did not take: the string is taken, and the shell stops when
 it gets to that command.
 
@@ -1186,14 +1202,15 @@ The tree of L<Proc::ShellSubset/THE TREE>, with these additions.
   Command  = { func => NAME, body => Command }
            | { export => [NAME, Word, ...] } | { readonly => [NAME, Word, ...] } | { local => [NAME, Word, ...] }
            | { exec => 1, redir => [Redir, ...] }
+           | { argv => [], exec => 1, env => [...], redir => [Redir, ...] }
            | { argv => [], redir => [Redir, ...] }
            | { set => [...], redir => [Redir, ...] }
            | { case => Word, in => [...], fall => [N, ...] }
            | { rest => TEXT, lineoff => N }
            | { refused => REASON, pos => N, lineno => N }
-  Redir    = [ FD, '<<', Word ]
+  Redir    = [ FD, '<<', Word ] | [ FD, '>&' or '<&', Word ]
   Part     = [ '$', N ] | [ '${', N, OP, Word ]
-           | [ "'", 'text' ]
+           | [ "'", 'text' ] | [ '$@', LINE ]
 
 =over 4
 
@@ -1201,8 +1218,14 @@ The tree of L<Proc::ShellSubset/THE TREE>, with these additions.
 
 C<func> is a function definition; its C<body> is the compound command, with
 the body's redirections.  In C<export> and C<readonly> a name without a value
-has C<undef> in the place of the Word.  C<exec> with only C<redir> is C<exec>
-with redirections and no command; C<argv> empty with C<redir> is redirections
+has C<undef> in the place of the Word.  An argument of the two that does
+not begin with a written name (C<export $v=x>) stands in the place of a NAME,
+as a Word, with C<undef> after it: it is expanded as any word when it runs,
+and each field that it gives is a name, or a name, C<=> and a value.  An
+C<export> or C<readonly> written after C<command> has C<< viacmd => 1 >>.
+C<exec> with only C<redir> is C<exec> without a command (C<redir> is empty
+for C<exec> alone); after settings it has C<argv> empty and C<env>.  C<argv>
+empty with C<redir>, and no C<exec>, is redirections
 alone (C<< >file >>); C<set> with C<redir> is assignments with redirections.
 C<fall> lists the items of a C<case> (its pairs of patterns and List),
 counted from 0, that end in C<;&>.
@@ -1242,7 +1265,9 @@ those of the place where the parser stopped.
 =item Redir
 
 A here-document: the Word is its body, with the leading tabs already removed
-for C<<< <<- >>>.
+for C<<< <<- >>>.  After C<< >& >> and C<< <& >> the third element is a Word
+where the string has an expansion there (C<< >&$fd >>); a digit or C<-> as
+written is that string, as in L<Proc::ShellSubset>.
 
 =item Part
 
@@ -1254,7 +1279,9 @@ in the Word of an unquoted C<${x:-word}>, which is not split into fields.
 The same Part with empty text stands for an empty quoted piece (C<''>)
 written beside C<"$@"> in a word; the executor needs to know of it there.
 The text of C<$(( ))> may also hold assignments and C<$1>, C<${10}>, C<$#>,
-C<$$>.
+C<$$>.  C<< ['$@', LINE] >> is C<$@>, quoted or not, in the value of a setting
+or in a here-document, LINE being its line (absent with the option
+C<nolineno>): what it gives is decided when it runs.
 
 =back
 
