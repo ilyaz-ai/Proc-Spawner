@@ -1319,6 +1319,24 @@ post-0.16
         added); nothing built or run for Windows (the process made for
         a job is started as any program is; its text has no getppid
         there).
+      - $0 in the record of the corpus snippets against POSIX: counted
+        with chance, decided 2026-12-19 (D14), no longer as open.  All
+        three set $0 as POSIX says (XCU sh), and the value varies with
+        the name that each is started under, as a time varies from run
+        to run.  large-subset-match-posix.tsv: the verdict of the rule
+        $0 is "no matter of POSIX".  large-subset-match.tsv made again
+        from the stored runs of 2026-12-07 and stamped: the last column
+        of 41 rows changes, nothing else.  By verdict now: open 1,759
+        snippets (1,797 before), no matter of POSIX 91 (50: chance 49,
+        $0 41, the runner 1); the rows of "POSIX says" as they were
+        (152 snippets).  large-subset-environment.md, section 11, and
+        README.md: the counts and what the class holds.
+        make docs-check names 9 parts: those that draw on the modules,
+        which changed on this day while the corpus runs are those of
+        2026-12-07 (TODO.md, A33 (f)); they stay so.  Marked in line:
+        section 3 of large-subset-state.md and its .html (the parse
+        results, above), and the two parts that draw on the record
+        alone and show nothing of its last column.
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
         X89 cases run in the C locale, as their expected texts are
