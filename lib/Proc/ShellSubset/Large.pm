@@ -52,7 +52,7 @@ package    # hidden from the PAUSE indexer: the module Proc::ShellSubset::Small 
 use List::Util qw(pairkeys pairvalues);
 
 # The two smaller parsers' variables that are read or set here (their files say what each holds)
-our ($M, @OPEN, $LAST, @S, $X, $P, %ALSO, %KW, %BI, %SH, $NM, $END, $B, $BN, $SEP, %UPTO, $BRK, %DO, %EX);   # the small parser's
+our ($M, @OPEN, $LAST, @S, $X, $P, %ALSO, %KW, %BI, $NM, $END, $B, $BN, $SEP, %UPTO, $BRK, %DO, %EX);   # the small parser's
 our (%O, $FORALL, $P24);                                                                                    # Proc::ShellSubset's
 
 # ------------------------------------------------------------------ the state
@@ -116,15 +116,13 @@ my %SIGN = (0 => ['EXIT']);   # number => the names of that signal here (a signa
 my %SETO = map +($_ => 1), qw(errexit nounset noglob noclobber allexport ignoreeof notify nolog);   # set -o NAME; the last
   # three do nothing (P6) [XCU 2.15 set -o; pipefail, monitor, vi, ...: subset: refused]
 
-# The variables.  (%SH, the small parser's: the names that the shell sets, which a text may not use.)
-my @USABLE = qw(IFS OPTIND OLDPWD PPID PS1 PS2 PS4);   # of %SH, those that a text may use here: both shells set them alike
-  # (PPID: post4-0.03), or POSIX gives the value that the shell starts with: PS1, PS2, PS4 [XCU 2.5.3 PS1: "The default
-  # value shall be "$ ""; PS2: "> "; PS4: "+ "] (dash has the three; bash, not interactive, PS4 alone)
-my %SETOK  = map +($_ => 1), qw(BASH HOSTNAME HOSTTYPE MACHTYPE OPTERR OSTYPE PIPESTATUS SHLVL);   # of %SH, those that a
-  # text may set, with a value, though it may not read them: before the text sets one, only one of the two shells has a
-  # value for it; from then on both have the text's (P3; measured 2026-12-18) [XCU 2.5.3]
-my %PLAIN  = map +($_ => 1), qw(BASH_ENV READLINE_ARGUMENT READLINE_LINE READLINE_MARK READLINE_POINT);   # names that the small
-  # parser refuses for how they begin, and that neither shell sets while a text runs: ordinary variables
+# The variables.  Every name is a variable as any other: its value is what the environment or the text gave it [XCU 2.5.3:
+# "Variables shall be initialized from the environment ... and can be given new values with variable assignment
+# commands"].  So are the names that bash gives values of its own and POSIX does not know (RANDOM, UID, SHLVL, _,
+# HOSTNAME, BASH_VERSION, POSIXLY_CORRECT, ...), which the smaller parsers refuse (their %SH): here they are read and set
+# as in dash.  Of the names of POSIX, the shell starts with IFS, OPTIND, PPID, PWD and with PS1, PS2, PS4 [XCU 2.5.3 PS1:
+# "The default value shall be "$ ""; PS2: "> "; PS4: "+ "]; $LINENO: G8.  Refused: a read of PATH while the environment
+# has none (l_name), and the settings of $NOSET
 my $NOSET  = qr/^(?:CDPATH|PPID|LINENO)\z/;   # may not be set [XCU 2.5.3: PPID, LINENO: an assignment: unspec: refused];
   # CDPATH: the search of cd through it is not done by Proc::ShellSpawn, so a text may only empty it (CDPATH=) or
   # unset it (l_simple, %CHK's unset) [XCU cd: subset]; HOME may be set (post-0.04), unlike in Proc::ShellSubset
@@ -201,10 +199,6 @@ sub large {   # the string $s parsed by the wide grammar, with the options %o: t
   # The smaller parsers' tables and switches, as the wide grammar needs them
   local %O  = %o;
   local %BI = (%LBI, ($o{interactive} // 'nop') eq 'reject' ? (map +($_ => 1), @INTER) : ());   # the builtins refused
-  local %SH = %SH; delete @SH{@USABLE};   # (for a trap's action, parsed inside a parse, %SH is that parse's)
-  delete $SH{LINENO};   # (read anywhere; in a text without lines, eval's or a trap's, it is the line of the command that runs it)
-  delete $SH{UID} if $s =~ /(?:^|[\s;&|(){}])UID=/;   # G15 (rule E, as dash): an ordinary variable where the text sets it
-                                                      #   [not POSIX: bash's UID]
   local ($FORALL, $P24) = (1, 1);   # 'for NAME' without 'in'; ';&' in case, which needs the next two [XCU 2.9.4.3; 2.10 SEMI_AND]
   local $SEP = qr/;(?![;&])|\n/; local $UPTO{';;'} = qr/\G(?=;[;&]|esac$END)/;
 
@@ -252,10 +246,12 @@ sub R {   # ($why, $position): a refusal that the grammar can read past
   @$SLOT = ($_[0], P($_[1])) unless @$SLOT;
   () }
 sub l_E { $SOFT ? R(@_) : $o_E->(@_) }       # E for the time of a parse with the option
-sub l_name {   # name: the names of %PLAIN are ordinary; with the option defer a variable that the shell sets is read as any
-               #   other name
-  return $_[0] if $PLAIN{$_[0]};
-  local $SOFT = 1; m_name(@_) }
+sub l_name {   # a name that a text reads: any name (the comment of the variables, above).  Refused, and read past with the
+               #   option defer: PATH while the environment has none (each shell then has a value of its own), and PWD with
+               #   the option nopwd.  ($LINENO in a text without lines, eval's or a trap's: the line of the command that runs it)
+  my ($n, $p) = @_; local $SOFT = 1;
+  E("shell-set variable '$n'", $p) if $n eq 'PATH' && !defined $ENV{PATH} || $n eq 'PWD' && $O{nopwd};
+  $n }
 sub refusal {   # makes the command $c the node of the refusal $why found at $p (in the caller's string)
   my ($c, $why, $p) = @_; my @line = map +(line => $_), grep defined, $c->{line};   # (line: G8, where the command starts)
   %$c = (refused => $why, pos => $p, $O{nolineno} ? () : (lineno => lineat($p)), @line);
@@ -375,7 +371,6 @@ sub declared {   # one argument of export, readonly or local ($kw), which starts
     R("unsupported '$kw' argument", $p) if !ref $w || $kw eq 'local' || $array;   # (also a written option, or what is no
     return $w, undef }                                                           #   name: the shells differ)
   my ($n, $eq) = ($1, $2);
-  R("'$kw $n' without a value (only one of dash and bash has set it)", $p) if $SETOK{$n} && !$eq;
   (vname($n, $p), $eq ? word('e') : undef) }
 
 sub b_declare {   # export, readonly, local ($n) NAME[=value]...: the node { $n => [NAME, Word or undef, ...] }
@@ -841,13 +836,11 @@ sub l_arith {   # after '$((': the expression with assignments, up to its '))'; 
 
 # ------------------------------------------------------------------ names
 sub l_vname {   # a variable that the text sets: NAME, or dies
-  my ($n, $p) = @_; R("assignment to '$n'", $p) if $n =~ $NOSET; $SETOK{$n} || $PLAIN{$n} ? $n : name($n, $p) }
+  my ($n, $p) = @_; R("assignment to '$n'", $p) if $n =~ $NOSET; l_name($n, $p) }
 
 sub settable {   # for Proc::ShellSpawn, when it runs (post-0.04): may a text set the variable $n, whose name was not known
-                 #   before (read $v, export "$v")?  As l_vname, in a text that sets UID (G15)
-  my $n = shift; return 0 unless $n =~ /^$NM\z/;
-  local %SH = %SH; delete @SH{@USABLE, 'UID'};
-  eval { l_vname($n, 0); 1 } ? 1 : 0 }
+                 #   before (read $v, export "$v")?  As l_vname
+  my $n = shift; $n =~ /^$NM\z/ && eval { l_vname($n, 0); 1 } ? 1 : 0 }
 
 # ------------------------------------------------------------------ aliases (B1)
 sub alias_at { my ($n, $p) = @_; my $v; for (@{$ALIAS{$n} // []}) { last if $$_[0] > $p; $v = $$_[1] } $v }   # $n's value at $p
@@ -1028,7 +1021,7 @@ actions (L<Proc::ShellSpawn/ENVIRONMENT>).
 Does not refuse a string for a command that the parser can read but does
 not take: a command whose text it reads to the end as the grammar reads
 it, and of which only the meaning is outside the subset.  Such are a
-variable that the shell sets (C<$RANDOM>), C<$@> in the target of a
+read of C<$PATH> while the environment has none, C<$@> in the target of a
 redirection, C<$->, a word with braces that POSIX leaves to the
 implementation (C<{a,b}>), C<NAME+=>, C<$@> or C<$*>
 inside C<$(( ))>, a built-in command that is left to sh, and a form of the

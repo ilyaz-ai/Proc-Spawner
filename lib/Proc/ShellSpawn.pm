@@ -1941,9 +1941,12 @@ hash with the reason.
 Whether a string is taken also depends on the environment of the Perl
 process at that moment.  C<cd> is refused while C<CDPATH> has a value (the
 search through its directories is not done; a string may empty or unset
-C<CDPATH>, and give it no other value).  C<$PATH>,
-C<$SHELL>, C<$TERM> and C<$HOSTNAME> are refused when the variable is not in
-the environment: each shell then gives it a default of its own.  With the
+C<CDPATH>, and give it no other value).  C<$PATH> is refused when the
+environment has no C<PATH>: each shell then gives it a default of its own.
+Every other name is a variable as any other, with the value that the
+environment or the string gave it, also the names that bash gives values of
+its own (C<RANDOM>, C<UID>, C<SHLVL>, C<HOSTNAME>, C<POSIXLY_CORRECT>, ...):
+POSIX does not know them, and they are read and set as in dash.  With the
 two smaller parsers C<~>, and C<cd> without a directory, are refused when
 C<HOME> is not set.
 

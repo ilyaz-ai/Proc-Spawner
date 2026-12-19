@@ -528,58 +528,24 @@ and how to go on: doc/large-subset/large-subset-review.md.
     (e) a trap's action written in the text is not looked into: its
         refused commands are met when the action runs.
     What the option does not help with: a refused command that every
-    run reaches.  Both scripts were run to their end with it
-    (2026-12-17; Changes), each with some lines changed by hand so
-    that the parser takes them: 8 lines of Perl's Configure, 11 of the
-    configure of coreutils 9.12.  Since the refusals of A33 went
-    (2026-12-19), both were run again, the same day (Changes).
-    Perl's Configure, no line changed: status 0, and the tree that
-    the run by dash makes, but for the configuration time.  The
-    parser refuses 2 of its commands (it had 6): a read of MACHTYPE,
-    and CDPATH='.' in a branch for bash; the run gets to neither.
-    The configure of coreutils, no line changed: the run stops at its
-    line 24894, the first of the 5 lines of the GNU getopt probe that
-    read, set and unset POSIXLY_CORRECT ((j) below).  With these 5
-    lines changed by hand: status 0, and every file that the run by
-    /bin/sh makes, but for config.log, which lacks the 1,158 lines of
-    its section "Cache variables" ((l) below).  The parser refuses 14
-    of its commands (18 before; 17 until set without arguments was
-    taken, decided 2026-12-19 (D14)).
-    Act: confirm or change (a) to (e).  And decide:
-    (j) POSIXLY_CORRECT, which the parser refuses in every use.  What
-        differs (bash --posix, the shell of the comparison): reading
-        the variable gives "y" there and nothing in dash (bash sets
-        it while its POSIX mode is on); unset POSIXLY_CORRECT switches
-        that mode off, and bash then runs the rest of the text in
-        another way (measured: Changes; an alias is no longer
-        expanded, x=1 : no longer keeps x).  An assignment to it alone
-        changes nothing in bash --posix, the mode being on already.
-        Take some of these uses (which?), or leave all refused, so
-        that the 5 lines stay changed by hand?  No proposal.
-    (l) the names that bash gives a value of its own and that POSIX
-        does not know: SHLVL, _, HOSTNAME, MACHTYPE, RANDOM, UID and
-        the like.  The parser refuses a read of them, since the two
-        shells differ: with SHLVL=5 in the environment, a script with
-        echo $SHLVL prints 5 in dash and 6 in bash --posix.  POSIX
-        (XCU 2.5.3): "Variables shall be initialized from the
-        environment ... and can be given new values with variable
-        assignment commands": by that sentence they are ordinary
-        variables, as in dash.
-        Where it shows: an Autoconf configure writes its cache
-        variables to config.log at its end, in a subshell, where a
-        loop over the names that set lists does
-        "eval ac_val=\$$ac_var" for each.  The first such name that
-        the environment has stops that subshell (SHLVL here; in a run
-        without SHLVL, _), and the section stays empty.  ($LINENO in
-        the text of eval, and PS1 and PS2, stopped that loop before
-        these; they are taken since 2026-12-19: Changes.)  And
-        Perl's Configure: its read of MACHTYPE, line 103, is one of
-        its 2 commands that are still refused.
-        Choices: leave these names refused; or take them all as
-        ordinary variables, with the value that the environment or
-        the text gave them, as POSIX's sentence has it and as dash
-        does (a text written for bash that reads $RANDOM or $UID
-        then gets nothing, as in dash).  Proposed: the second.
+    run reaches.  Both scripts were run to their end with it on
+    2026-12-17, each with some lines changed by hand so that the
+    parser takes them: 8 lines of Perl's Configure, 11 of the
+    configure of coreutils 9.12.  Since 2026-12-19 neither needs a
+    line changed (Changes): the refusals of A33 went, and a name
+    that POSIX does not know (POSIXLY_CORRECT, SHLVL, MACHTYPE,
+    RANDOM, ...) is a variable as any other.  Run that day, each
+    beside a run by /bin/sh: Perl's Configure, status 0, the same
+    tree but for the configuration time; the configure of coreutils,
+    status 0, every file the same but config.log, where the values
+    of the cache variables stand in quotes (set lists them as dash
+    does; the run by /bin/sh is bash's work, which lists a plain
+    value bare).  The parser still refuses 1 command of Perl's
+    Configure (CDPATH='.' in a branch for bash) and 5 of coreutils'
+    (the zsh alias, set -o twice, $- twice); the runs get to set -o
+    alone, in a subshell, where the script only tries what the shell
+    has.
+    Act: confirm or change (a) to (e).
 ```
 
 <a id="my-a33"></a>
@@ -667,10 +633,6 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (2026-12-19).
    Refused though the two shells do the same, seen while the others
    went:
-   a read of HOSTTYPE, MACHTYPE, OSTYPE, OPTERR, SHLVL, HOSTNAME or
-   BASH after the text has set it (both shells then give the text's
-   value; every read is refused, since one before the text sets it
-   differs; A32 (l) asks about these names);
    an expansion that gives an operator inside $(( )), as in
    $(( 1 $o 2 )) with o=+ (both shells: 3; the parser checks that
    the text is an expression before anything is expanded, and takes

@@ -1475,6 +1475,65 @@ post-0.16
         which the environment has; in a run without SHLVL in the
         environment, at _.  Both are names that bash gives a value of
         its own and that POSIX does not know: TODO.md, A32 (l).
+      - In the large parser, and so in ShellSpawn, a name that POSIX
+        does not know is a variable as any other: its value is what
+        the environment or the text gave it (XCU 2.5.3: "Variables
+        shall be initialized from the environment ... and can be given
+        new values with variable assignment commands").  These are the
+        names that bash gives values of its own: RANDOM, SECONDS, UID,
+        EUID, SHLVL, _, HOSTNAME, HOSTTYPE, MACHTYPE, OSTYPE, OPTERR,
+        PIPESTATUS, FUNCNAME, BASH, every BASH_..., COMP_... and
+        READLINE_..., POSIXLY_CORRECT.  A read of them was outside the
+        subset, since the two shells differ, and a text could only set
+        some; now they are read, set, unset and exported as in dash.
+        With SHLVL=5 in the environment,
+        echo "[$SHLVL][$RANDOM][${UID-unset}]" prints [5][][unset] in
+        dash and in ShellSpawn, [6][16620][0] in bash --posix (a
+        random number; the user's ID).  Written on a reading of two
+        remarks of the owner, recorded as such (D16, 2026-12-19): what
+        bash does of its own is no reason to refuse what POSIX
+        settles.  Still refused: a read of PATH while the environment
+        has none; a setting of PPID or LINENO; a setting of CDPATH
+        with a value.  The two smaller parsers refuse these names as
+        before.  ShellSpawn's echo looks at POSIXLY_CORRECT as before
+        (README.md, the three echos), now also where the text has set
+        it.
+        The large parser lost its tables of such names (%SETOK,
+        %PLAIN, the list of the usable ones) and the special case of
+        UID: 618 code lines, from 626.
+        The two configure scripts, run again with the option defer,
+        each beside a run by /bin/sh: neither needs a line changed
+        now.  Perl's Configure: status 0, the same tree but for the
+        configuration time; 1 command of it is still refused by the
+        parser (CDPATH='.' in a branch for bash; the read of MACHTYPE
+        is taken), and the run does not get to it.  The configure of
+        coreutils 9.12: status 0 in 94 s (/bin/sh: 57 s), every file
+        of the tree as /bin/sh's run makes it (but for the trees' own
+        names in six), and config.log whole: its section "Cache
+        variables" is there, with the values in quotes on 1,056 lines
+        where the run by /bin/sh, which is bash's work, has them bare
+        (ac_cv_c_compiler_gnu='yes' for ac_cv_c_compiler_gnu=yes: set
+        lists the variables as dash does).  5 commands of it are still
+        refused by the parser (the zsh alias, set -o twice, $- twice);
+        the run gets to set -o and to as_var+=, each in a subshell
+        where the script tries what the shell has.  On 2026-12-17 the
+        two needed 8 and 11 lines changed.
+        Checked.  The parsers against those before (1,216 test strings
+        and 30,000 random ones): the two smaller the same on all; the
+        large one differs on 4 test strings, taken now, and on one
+        random string, refused for another reason.  The strings taken
+        now, by dash, bash --posix and ShellSpawn: as dash where the
+        shells differ.  The corpus: 42 of its 45,501 samples parse
+        another way; the parse results from the stored scan: 40,527
+        of 41,952 accepted, 35 more (32 of them outside the upper
+        yardstick, where the shells differ: 93 such now, from 61; 3
+        within the lower one: _="$fname", for _ in *, trap 'echo
+        $SECONDS' EXIT), and 7 rejected for another reason
+        (large-subset-state.md, sections 3, 4 and 6: six rows of the
+        table).  t/defer.t uses $- where it used $RANDOM as the
+        refused command.  prove -b t/: 28 files, 1,099 tests, all
+        pass.  The parse results' digest is now
+        da20be85ec8708cae0d6658dd7546e1ef47ed29f25127681c03f6a01581ebd74.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

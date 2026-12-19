@@ -375,4 +375,13 @@ is_sh(qq{:\neval 'echo "<\$LINENO>"\necho "<\$LINENO>"'\n:\neval 'g() { echo "<\
 is_sh(qq{trap 'echo "<\$LINENO>"' EXIT\n:\n(for v in LINENO HOME; do eval "x=\\\$\$v"; done; echo ok)}, "ok\n<3>\n|0",
   'LINENO in a trap action; read through eval in a loop over names, as an Autoconf configure does');
 
+# A name that POSIX does not know is a variable as any other: the value that the environment or the text gave it [XCU
+# 2.5.3: "Variables shall be initialized from the environment ... and can be given new values with variable assignment
+# commands"], as in dash; bash --posix prints [6][a random number][its user ID], and a random number for the 7
+{ local @ENV{qw(RANDOM UID POSIXLY_CORRECT)}; delete @ENV{qw(RANDOM UID POSIXLY_CORRECT)};
+  is_sh(q{echo "[$SHLVL][$RANDOM][${UID-unset}]"; RANDOM=7; echo $RANDOM; unset SHLVL; echo "[${SHLVL-unset}]"; POSIXLY_CORRECT=1; export POSIXLY_CORRECT; env | grep -c "^POSIXLY_CORRECT=1$"},
+        "[5][][unset]\n7\n[unset]\n1\n|0", 'names that bash sets: ordinary variables', env => { SHLVL => 5 });
+  is_sh(q{for v in `(set) 2>&1 | sed -n 's/^\([a-zA-Z_][a-zA-Z0-9_]*\)=.*/\1/p'`; do eval "x=\$$v" || exit 1; done; echo all}, "all\n|0",
+        'every variable that set lists can be read through eval, as an Autoconf configure does', env => { SHLVL => 5, _ => '/usr/bin/env', HOSTNAME => 'h' }) }
+
 done_testing;

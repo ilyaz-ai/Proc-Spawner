@@ -367,7 +367,7 @@ ok  -  LS:304  set -- ab; echo ${@#a} "${*%b}" ${*##a} "${@%%b*}"
 ok  -  LS:305  echo $LINENO@Nif true; then@N  echo ${LINENO} $((LINENO + 1))@Nfi
 ok  -  LS:306  trap 'echo $LINENO' EXIT; eval 'echo $LINENO'
 ok  -  LS:307  UID=5 env; echo $UID
-rej -  LS:308  echo $UID
+ok  -  LS:308  echo $UID $RANDOM $SHLVL $_ ${BASH_VERSION+y} $HOSTNAME; RANDOM=1; unset SECONDS; POSIXLY_CORRECT=1; export POSIXLY_CORRECT
 ok  -  LS:309  sleep 1 & jobs %1 %% %+ %-; jobs -l %1; jobs -p %%
 rej -  LS:310  jobs %sleep
 # post-0.04 (the user, 2026-11-03: "cannot we do it easily?"): read with names from expansions, checked at run time; lengths of special parameters
@@ -437,7 +437,7 @@ rej -  LS:363  echo ~root:x
 ok  -  LS:364  echo a@Rb @X01@X7f@X0c; x=@X1b[0m
 ok  -  LS:365  PS2=; HOSTTYPE=a MACHTYPE=b OSTYPE=c OPTERR=0 SHLVL=1 cmd; echo "$PS4" $BASH_ENV; READLINE_LINE=x; export PS4
 ok  -  LS:366  echo $PS2
-rej -  LS:367  export OSTYPE
+ok  -  LS:367  export OSTYPE
 ok  -  LS:368  echo ~0 ~1 ~+1; : ~0 and so on
 rej -  LS:414  echo ~+0
 ok  -  LS:369  v=x; echo {${v}} a{${v}}b x_${v}=\${${v}+set} {1..} {..} {.} {$(echo a,b)} {${v:-a,b}} {{a}} {a}} {"a,b"} {'a..b'} {a\,b} a,b} {a,b
