@@ -1214,9 +1214,9 @@ post-0.16
         code lines: 625, from 587.  The small parser's '~' piece is a sub of its own
         (tilde), which the large parser replaces; nothing else of the
         two smaller parsers changed, and what they take is the same.
-        Measured.  The tests: prove -b t/: 28 files, 1,080 tests pass
-        (63 new texts in t/parser/large-subset-tests.pl, LS:352 to
-        LS:414, and 15 moved from refused to taken; 40 new checks in
+        Measured.  The tests: prove -b t/: 28 files, 1,082 tests pass
+        (67 new texts in t/parser/large-subset-tests.pl, LS:352 to
+        LS:418, and 15 moved from refused to taken; 42 new checks in
         t/posix-shellspawn.t, each with the output that both shells
         gave).  The parsers against those
         before (1,212 test strings and 30,000 random strings, each
@@ -1225,8 +1225,7 @@ post-0.16
         taken now, each for one of the reasons above; 12 refused now
         (X151, command -p -v); 8 trees changed (export $v); the others
         another reason or position.  The option defer against the
-        parser without it, 149,125 strings (with bash's rule for the
-        braces, before the standard's took its place): none breaks a
+        parser without it, 149,137 strings: none breaks a
         rule.  593 of the strings taken now, run by dash, bash --posix
         and ShellSpawn: 436 the same in the three; 78 where the shells
         differ and ShellSpawn stops; 27 where dash has status 2 for
