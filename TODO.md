@@ -473,8 +473,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
     two of bash 5.2.21 in
     X139's row (a non-matching list with an equivalence class,
     [![=b=]], matches nothing; a member before [=]=] is lost), whose
-    development version was not looked at; and one of dash 0.5.12 and
-    bash 5.2.21 alike, a possible one: command with an option that it
+    development version was not looked at; and X154, one of dash 0.5.12
+    and bash 5.2.21 alike, a possible one: command with an option that it
     has not (command -n true) ends with status 2, where POSIX.1-2024
     has 127 (XCU command, EXIT STATUS; XCU 1.4, OPTIONS: an option
     that a utility does not know is an error; the sources of both
