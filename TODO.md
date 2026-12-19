@@ -520,161 +520,104 @@ and how to go on: doc/large-subset/large-subset-review.md.
         refused commands are met when the action runs.
     What the option does not help with: a refused command that every
     run reaches.  Both scripts were run to their end with it
-    (2026-12-17; Changes).  Perl's Configure then needs 8 of the 11
-    lines edited: all of them $@ where it is not split, while IFS is
-    the default.  The configure of coreutils 9.12 needs 11 lines (59
-    before): PS2=; BASH_ENV read through eval; four '{' before a
-    ${...} in a word for eval; the GNU getopt probe's POSIXLY_CORRECT
-    (5 lines).
-    Act: confirm or change (a) to (e).  And decide, one by one, what
-    such scripts still stop at:
-    (f) $@ where it is not split.  In a setting's value and in a
-        here-document dash and bash give the same unless there are two
-        or more parameters and IFS does not begin with a space
-        (measured: Changes).  A check made when the command runs, with
-        the option only, is written but not finished, on the branch
-        defer-at-run (one commit on main's 0ea7664): the parser leaves
-        the Part ['$@', LINE], and the executor stops there (A4) only
-        in the case where the shells differ.  Tried there: 637 cases
-        against dash and bash (the same wherever the two agree, a stop
-        wherever they differ), and Perl's Configure with no edit:
-        status 0, every file as by dash but the configuration time.
-        Missing there: t/defer.t (two of its tests expect the refusal
-        that this replaces; none tests the new Part), the POD, the
-        spec, Changes, the comparisons with the parsers before.  Wanted:
-        finish it and merge; not wanted: the branch is to be deleted.
-    (g) PS2=: dash and bash do the same with an assignment to PS2, so
-        the refusal has no reason in the shells.  The names that a
-        shell sets and a text may assign all the same (PS1, PS4,
-        HOSTNAME, PIPESTATUS, BASH; since 0.03) were those that corpus
-        samples assigned; PS2 was left out, not ruled out.
-    (h) '{' before ${NAME} where no ',' and no '..' stands up to its
-        '}', as in eval x_${v}=\${${v}+set}: bash expands a brace only
-        with a ',' or a '..' between the braces in the text, looked
-        for before any variable is expanded, so both shells leave the
-        word alone: no reason in the shells.  Refused because the
-        parser's check of a '{' looks through no ${ (the check: known
-        issue X123).
-    (i) ${BASH_ENV+y}: bash reads the name once, when it starts, and
-        never sets it, so in a running text it is an ordinary variable
-        in both shells: no reason in the shells.  Refused because the
-        parser takes every name BASH_... for one that bash sets.
-    (j) POSIXLY_CORRECT.  What differs (bash --posix, the shell of
-        the comparison): a read gives "y" there and nothing in dash
-        (bash sets the variable while its POSIX mode is on); unset
-        POSIXLY_CORRECT switches that mode off, and bash then runs
-        the rest of the text otherwise (measured: Changes; an alias
-        is no longer expanded, x=1 : no longer keeps x).  An
-        assignment alone changes nothing there, the mode being on.
-        No proposal; the edit stays.
-    (g) to (i) would change what the parser takes without the option
-    too, so the parse results.
+    (2026-12-17; Changes), each with some lines changed by hand so
+    that the parser takes them: 8 lines of Perl's Configure, 11 of the
+    configure of coreutils 9.12.  Since the refusals of A33 went
+    (2026-12-19), the two were parsed again with the option, and not
+    run.  Perl's Configure has 2 commands that the parser refuses,
+    where it had 6: a read of MACHTYPE, and CDPATH='.' in a branch
+    for bash; the runs of 2026-12-17 got to neither.  $@ where it is
+    not split, the form that all its 8 changed lines had, is not
+    refused any more: so no line of it should need a change now.  The
+    configure of coreutils has 17 such commands (18 before); the runs
+    of 2026-12-17 got to 5 of them, the lines of the GNU getopt probe
+    that set and unset POSIXLY_CORRECT, which still need the change
+    by hand.
+    Act: confirm or change (a) to (e).  And decide:
+    (j) POSIXLY_CORRECT, which the parser refuses in every use.  What
+        differs (bash --posix, the shell of the comparison): reading
+        the variable gives "y" there and nothing in dash (bash sets
+        it while its POSIX mode is on); unset POSIXLY_CORRECT switches
+        that mode off, and bash then runs the rest of the text in
+        another way (measured: Changes; an alias is no longer
+        expanded, x=1 : no longer keeps x).  An assignment to it alone
+        changes nothing in bash --posix, the mode being on already.
+        Take some of these uses (which?), or leave all refused, so
+        that the 5 lines stay changed by hand?  No proposal.
+    (k) whether the two downloaded scripts (Perl's Configure of blead
+        f4c2a346; the configure of coreutils 9.12) may be run again
+        here, to see that Perl's runs with no line changed now, and
+        coreutils' with the 5 lines of (j) alone.
 ```
 
 <a id="my-a33"></a>
 
 ```text
-33. Refusals of the large parser for which the two shells of the
-    comparison, dash 0.5.12 and bash --posix 5.2.21, did the same with
-    every text tried (2026-12-18), and for which the parser's code
-    names no difference between the shells. How they were found: the
-    204 hand-written test texts that the parser refuses were run by
-    both shells, each in an empty directory (99 differ in status or
-    output, 55 only in the wording of a message, 45 in nothing); then,
-    for each kind of refusal that no text had shown a difference for,
-    texts made to show one. Status and standard output were the same
-    in both shells for:
-    (a) break or continue where no loop is around it: break; echo
-        "after $?" prints "after 0" with no message; likewise
-        continue, (continue), a break in a function that a loop calls
-        (the loop goes on), and echo x | break inside a loop.
-    (b) exec with nothing after it: exec; echo "after $?" prints
-        "after 0".
-    (c) an alias whose value starts with a keyword: alias x=if, and on
-        the next line x true; then echo yes; fi, prints yes.
-    (d) '{', '}' or ',' in a bracket expression: with the files a, {
-        and , the command echo [{a] [a,] [,a] prints "a { , a , a". (A
-        '^' there is a real difference: [^a]* is "not a" in bash, "^
-        or a" in dash.)
-    (e) a carriage return in the text: echo a<CR>b writes the bytes a,
-        CR, b, newline.
-    (f) a here-document delimiter with a '$' in it: after cat <<$x the
-        body ends at a line that holds the two characters $x.
-    (g) a here-document inside backquotes.
-    (h) ulimit that sets a limit: ulimit -n 100; ulimit -n prints 100.
-        (Inside Perl it would limit the Perl process: no comment says
-        so.)
-    (i) exit 07: the status is 7.
-    (j) ~"root" (printed as ~root) and ~nosuchuser (printed
-        unchanged). (~+ is a real difference: bash puts the
-        directory.)
-    (k) a '{' with '..' that makes no sequence: echo {1..a} {a..1}
-        {1..} {..} prints the four words unchanged.
-    (l) ${x:-1}, ${x%5}, ${x+2} inside $(( )): echo $(( ${x:-1} + 1 ))
-        prints 2.
-    (m) an assignment to CDPATH: mkdir -p d/e; CDPATH=d; cd e prints
-        the directory and goes there. (ShellSpawn's cd has no search
-        through CDPATH; the code says only "CDPATH set: parser
-        refuses".)
-    (n) command -p cd /; command export a=1; command export a=$b.
-    (o) a function named alias: alias() { echo F; }; alias x=y prints
-        F.
-    (p) hash -- -r (status 1, "-r: not found").
-    (q) export $v=$y and export $v=~/q, the name from an expansion:
-        the value is split, and its ~ stays.
-    (r) >&$n when $n holds a number: n=2; echo x >&$n writes to the
-        standard error. (With a word that is no number bash writes a
-        file and dash says "Bad fd number": a difference that shows
-        only at run time, like that of $@ in A32 (f).)
-    (s) a read of $PS4 ("+ " in both); assignments to HOSTTYPE,
-        MACHTYPE, OSTYPE, OPTERR, SHLVL, as that to PS1 (a read before
-        the assignment differs: bash sets them, dash does not); every
-        use of READLINE_LINE; and the three of A32 (g), (h), (i):
-        PS2=, BASH_ENV, a '{' with ${NAME} after it.
-    Sorted, 2026-12-18, by whether anything supports the refusal:
-    - Nothing does, in the shells or in ShellSpawn: (a), (b), (e),
-      (f), (i), (j), (k), (l), (n), (q), (s). For (b), (f) and (l)
-      POSIX says what to do, and both shells do it; for (a) and (j)
-      POSIX leaves the result open (XCU break; 2.6.1: no portable
-      login name), and both shells do the same. The comment in the
-      code at (f), "expansions of the delimiter: unspec", is wrong:
-      XCU 2.7.4 says "The delimiter shall be the word itself".
-    - The refusal is wider than what supports it: (d) the shells
-      differ only where a whole {...,...} stands inside the brackets,
-      which bash expands first; (g) POSIX leaves undefined only a
-      here-document in backquotes whose body holds a backquote (XCU
-      2.6.3); (m) an empty CDPATH, and unset CDPATH, need nothing, and
-      another value needs a search that ShellSpawn's cd does not have;
-      (r) the shells differ only when the word is no number, which is
-      known when the command runs.
-    - Something of ShellSpawn's own supports it: (h) a shell's ulimit
-      limits the shell itself and so its children; inside Perl that
-      would limit the calling program for the rest of its life (for
-      the children alone, Proc::Spawner's rlimit would do it); (o)
-      alias and unalias are done when the text is parsed, as the
-      code's comment says, and a function named as a special builtin
-      is refused by both shells.
-    - Not written, and rare: (c). The same failure in both shells, so
-      nothing to gain: (p).
-    How many of the 45,501 corpus samples have one of these as their
-    first refusal (by message, so with other forms of the same
-    message): unquoted '{' 67; here-document delimiter with an
-    expansion 16; bad arithmetic expression 14; unsupported exit
-    status 9; '>&' takes one digit 6; hash 5; ulimit 4; ~ 3; outside a
-    loop 3; command 1.
-    set -x and trap without operands do differ between the shells, in
-    how a word with a blank or a quote is printed. Not looked at: the
-    refusals that the hand-written tests have no text for. The scripts
-    and their outputs are not in the distribution. Found the other way
-    round, a text taken though the shells differ: known issue X147
-    (OPTIND).
-    Decided 2026-12-18 (D12): the refusals that nothing supports go;
-    the four that are wider than what supports them are narrowed to
-    that; an action of a text on the shell itself, which inside Perl
-    would act on the calling program ((h): ulimit that sets a limit),
-    is controlled by a variable; and while this is done, it is looked
-    at whether the parsers can be made simpler. The work: part B, "The
-    refusals that go". Nothing of it is done yet.
+33. The refusals of the large parser that nothing supported: forms
+    with which dash 0.5.12 and bash --posix 5.2.21 did the same in
+    every text tried (2026-12-18), and against which nothing in
+    ShellSpawn stood.  Decided 2026-12-18 (D12): they go; four that
+    were refused as a whole though the shells differ for a part of
+    the form only are narrowed to that part; and a command that would
+    change the Perl process itself (ulimit that sets a limit) is
+    controlled by a variable.  Done 2026-12-19 (Changes, the last
+    item of post-0.16; large-subset-spec.md, section 3, "Rejections
+    that nothing supported"), with these choices, none of them the
+    user's.  For each: confirm, or say what else.
+    (a) The variable: PROC_SHELLSPAWN_REFLEXIVE
+        ($Proc::ShellSpawn::REFLEXIVE), with the values refuse and
+        process.  refuse is the default: a text with ulimit that sets
+        a limit is refused, as before.  With process the limit is set
+        on the Perl process, for good.  A subshell runs inside the
+        same process: its limit is kept for it and given to each
+        program that it starts; a hard limit lowered there ends the
+        subshell with the status 248 (ShellSpawn's status for what is
+        outside the subset), since a program started by posix_spawn
+        can get a lower hard limit only if this process takes it
+        too.  (ulimit -t 5; cmd) is such a text.  ulimit is the only
+        such command so far.  To say: another name; process as the
+        default; a third value, the limit for the started programs
+        alone (it needs fork for a hard limit).
+    (b) $@ where it is not split.  x=$@, and $@ in a here-document,
+        are taken now.  When they run, the two shells give the same,
+        the parameters joined with spaces, unless there are two or
+        more parameters and IFS does not begin with a space; in that
+        case the shell that runs the command ends with the status
+        248.  Before, such a text was refused.  The decision named
+        this way for >&$fd; for $@ it was the open question A32 (f),
+        and is not in the decision.  To say: keep; or back to the
+        refusal (one commit to take back, "$@ where it is not split
+        ... left to the run").  The branch defer-at-run, which had
+        this for the option defer only, is not needed any more.
+    (c) ~0 (known issue X149) is taken, as a login name: so dash and
+        POSIX read it.  bash puts the current directory in its place
+        (echo ~0 in /tmp prints /tmp there).  If it is refused,
+        Perl's Configure, run with the option defer, ends at its
+        command ": ~0 and then manipulating ...", in which the value
+        plays no role.  To say: keep taking it; or refuse it
+        everywhere but among the arguments of ':'.
+    (d) OPTIND (known issue X147): unset OPTIND, and OPTIND=v with a
+        value that is no number, are taken.  dash ends there
+        ("Illegal number"); bash --posix unsets it, or sets it to 0;
+        ShellSpawn does a third thing.  To say: refuse the two forms;
+        or do as dash.
+    (e) The control characters outside quotes.  The large parser
+        takes them now (each of the 30, in 8 positions of a text: in a
+        word, a value, a pattern, ...: the same in both shells).  The
+        two smaller parsers refuse them.  Taking them there too would
+        make the code that the three share simpler in two places of
+        Proc::ShellSubset::Small.  To say: take them there too; or
+        leave the two small subsets as they are.
+    (f) The corpus runs.  Of the 41,952 corpus samples that the
+        documents measure, the large parser takes 9 more
+        (large-subset-state.md, section 3, names them) and parses 2
+        into another tree (export $foo); and the executor changed
+        (break, command, export, redirections).  The run results in
+        the documents are those of 2026-12-07; make docs-check names
+        9 parts of the documents whose numbers come from them.  To
+        say: run make corpus-all again now (on 2026-12-07 it took 25
+        minutes, cut into parts that ran on 8 cloud sessions at
+        once); or leave it for the next release.
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
@@ -682,40 +625,50 @@ and how to go on: doc/large-subset/large-subset-review.md.
 <a id="my-b-the-refusals-that-go"></a>
 
 ```text
- - The refusals that go (A33, decided 2026-12-18 (D12)). In the large
-   parser and in ShellSpawn, each with its tests, its place in the POD
-   and in the specification, and the comparisons with the parsers
-   before (what differs must be these forms alone; the parse results
-   are measured again at the end):
-   remove: (a) break and continue outside a loop (nothing happens,
-   status 0); (b) exec alone; (e) a carriage return, as any other
-   character of a word; (f) '$' in a here-document's delimiter (the
-   word itself is the delimiter; the comment "unspec" there is wrong);
-   (i) exit with leading zeros (decimal); (j) ~"root"; (k) and A32
-   (h): a '{' whose '}' follows with a ${NAME} between them, or with a
-   '..' that makes no sequence (known issue X148); (l) ${NAME op word}
-   inside $(( )); (n) command -p before a builtin, command before
-   export and readonly; (q) export $v=VALUE with the value split as a
-   word; (s) and A32 (g), (i): assignments to PS2, HOSTTYPE, MACHTYPE,
-   OSTYPE, OPTERR, SHLVL, a read of $PS4, BASH_ENV and READLINE_LINE
-   as ordinary variables;
-   narrow: (d) '{', '}' and ',' in a bracket expression, refused only
-   where a whole {...,...} stands there; (g) a here-document inside
-   backquotes, refused only when its body holds a backquote; (m)
-   CDPATH: an empty value and unset taken (another value: a search in
-   cd, or the refusal as it is); (r) >&WORD with an expansion: checked
-   when the command runs (a number: the descriptor; anything else: the
-   stop), and A32 (f), $@ where it is not split, in the same way (the
-   branch defer-at-run has it for the option defer only);
-   a variable for the actions of a text on the shell itself ((h)
-   ulimit that sets a limit): its name, what it covers and what
-   happens without it are to be proposed with the change;
-   the messages and comments of the refusals that stay say what
-   supports each ((o) and the others; 38 messages "unsupported ...",
-   23 comments "subset: refused", 17 "unspec: refused": Changes,
-   post-0.16);
-   and, with each removal, whether the parsers get simpler by it (a
-   table entry, a check or a hook that is no longer needed).
+ - What is left of the large parser's refusals looked at for A33
+   (2026-12-19).
+   Refused though the two shells do the same, seen while the others
+   went:
+   a read of PS1, PS2, HOSTTYPE, MACHTYPE, OSTYPE, OPTERR, SHLVL,
+   HOSTNAME or BASH after the text has set it (both shells then give
+   the text's value; every read is refused, since one before the
+   text sets it differs);
+   an expansion that gives an operator inside $(( )), as in
+   $(( 1 $o 2 )) with o=+ (both shells: 3; the parser checks that
+   the text is an expression before anything is expanded, and takes
+   each expansion for a number);
+   a here-document inside "`...`" (the parser's first pass, which
+   takes the bodies of here-documents out of the text, does not read
+   the code inside double quotes);
+   exit -0 (status 0 in both; refused as every '-' is);
+   settings or redirections on export, readonly, local
+   (export a=1 >f).
+   Refused because ShellSpawn lacks something:
+   a value for CDPATH (its cd does not search the directories of
+   CDPATH: XCU cd, step 5; where none of them has the operand, the
+   operand itself is taken, in dash and by POSIX);
+   with PROC_SHELLSPAWN_REFLEXIVE=process, ulimit that lowers a hard
+   limit in a subshell ends the subshell (A33 (a)): its programs
+   would need the limit without this process taking it, which needs
+   fork, and Proc::Spawner forks only where posix_spawn is missing;
+   a function named alias or unalias (aliases are done when the text
+   is parsed, so a call must be known to be the builtin);
+   an alias whose value starts with a keyword (no code for it; rare).
+   Nothing to gain: hash -- -r (both shells fail alike: "-r: not
+   found", status 1).
+   The messages and comments: the refusals that were touched say what
+   supports them now ('~+', '~NAME:', '>&', the braces, exit, return,
+   the here-document's delimiter, ulimit, CDPATH, command -p -v); the
+   others do not yet (of the 38 messages "unsupported ...", the 23
+   comments "subset: refused" and the 17 "unspec: refused" counted on
+   2026-12-18: Changes).
+   Not looked at: the refusals that the hand-written tests have no
+   text for; trap with a signal's name that ShellSpawn does not know
+   (trap f chld).
+   A command named %x: dash and ShellSpawn look for a program (status
+   127), bash --posix takes it for a job (fg: status 1).  Seen
+   2026-12-19 on random strings.  ShellSpawn does what POSIX says;
+   nothing to do.
 ```
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>

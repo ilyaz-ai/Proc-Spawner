@@ -1121,8 +1121,8 @@ post-0.16
         Decided 2026-12-18 (D12): the 11 go, the 4 are narrowed, an
         action of a text on the shell itself (ulimit that sets a
         limit) is to be controlled by a variable, and with each change
-        it is looked at whether the parsers get simpler (TODO.md, part
-        B, "The refusals that go").  Not started.
+        it is looked at whether the parsers get simpler: done in the
+        next item.
         What switching bash's POSIX mode off changes inside the
         subset (unset POSIXLY_CORRECT before the text): of 507 texts
         that the parser takes (the battery of POSIX texts and the tests'
@@ -1133,6 +1133,109 @@ post-0.16
         run: the tests (nothing that they read is changed but TODO.md
         and the known issues; t/records.t and make docs-check pass).
 
+      - The large parser: the refusals that nothing supported are gone,
+        four are narrowed, and a variable says whether a text may act
+        on the shell itself (decided 2026-12-18 (D12);
+        large-subset-spec.md, section 3, "Rejections that nothing
+        supported", has every form with what stays refused beside it
+        and what dash 0.5.12 and bash --posix 5.2.21 do there).
+        Taken now, each run alike by the two shells and by ShellSpawn:
+        break and continue with no loop around them, and in an element
+        of a pipeline; exec alone, also after settings; exit and return
+        with zeros in front or a '+'; the 30 control characters outside
+        quotes; a '$' in the delimiter of a here-document; '~' before a
+        quote, an expansion, or a name that is not portable or that no
+        user has; a '{' wherever bash 5.2 expands no brace, by bash's
+        own rule (its braces.c) applied to the whole word, so also
+        with a ${...} or a $( ) after it, with a '..' that makes no
+        sequence, in a setting's value and in case; '{', '}', ',' and a
+        later '^' in a bracket expression; every ${...} form inside
+        $(( )); command -p before a builtin, command before break,
+        continue, return, command, export and readonly; an argument of
+        export or readonly whose name comes from an expansion, split as
+        any word; assignments to PS2, HOSTTYPE, MACHTYPE, OSTYPE,
+        OPTERR, SHLVL, a read of $PS4, BASH_ENV and the READLINE_ names
+        as ordinary variables.  Narrowed: '>&' and '<&' before a word
+        with an expansion, and $@ in a setting's value or a
+        here-document, are taken and decided when they run (one digit
+        or '-'; fewer than two parameters or an IFS that begins with a
+        space), where the executor stops the shell otherwise (status
+        248); CDPATH may be emptied and unset; a here-document may
+        stand inside backquotes unless its body has a backquote without
+        a backslash.  Still refused, with the cause in the message:
+        ~+, ~-, ~NAME: in an argument, a '{' that bash expands, a
+        written '>&f', exit -1, return 256, command -p -v, a delimiter
+        with '$(', a value for CDPATH.
+        The variable: PROC_SHELLSPAWN_REFLEXIVE
+        ($Proc::ShellSpawn::REFLEXIVE), refuse (the default: as before)
+        or process: then ulimit [-H | -S] [-LETTER] LIMIT sets the
+        limit on the Perl process (Proc::Spawner::__setrlimit, new); a
+        subshell's limit is kept in its state and given to the programs
+        that it starts.  The parser's option for it: reflexive.  Name,
+        values and default are not the user's (TODO.md, A33 (a)).
+        The executor: break and continue with no loop do nothing; in a
+        subshell inside a loop they end the subshell as before (a
+        context counts the loops around its shell); in a trap's action
+        they act on the loop that the action interrupted, as both
+        shells; export and readonly after command do not end the shell
+        for a readonly name; command -p runs a builtin as the builtin
+        and never a function; every '>&' word of a command is looked
+        at before any of its redirections is made, as dash does it;
+        PS4 is '+ ' at the start.
+        Bugs of ours found on the way (pspawn-known-issues.md): X150,
+        a break that an expansion made, inside a function that a loop
+        called, ended the shell (fixed); X151, {a}b,c} and a{},b} were
+        taken though bash expands them (fixed); X148 fixed; X149, ~0 is
+        taken though bash puts a directory there (open: refusing it
+        stops Perl's Configure at ": ~0 and then ...").  command -p -v
+        NAME was taken and stopped when it ran: refused now.
+        Simpler by it: the large parser lost l_shell, l_ti, the state
+        $SUBLOOP, its use of $LOOP, the regex $NOBRACE and the two
+        approximations of l_bad (bash's rule in their place: braced,
+        gobble), and the special cases of exec, break and the
+        here-document delimiter; it gained l_tilde, l_compound and the
+        table %PLAIN.  The small parser's '~' piece is a sub of its own
+        (tilde), which the large parser replaces; nothing else of the
+        two smaller parsers changed, and what they take is the same.
+        Measured.  The tests: prove -b t/: 28 files, 1,080 tests pass
+        (63 new texts in t/parser/large-subset-tests.pl, LS:352 to
+        LS:414, and 15 moved from refused to taken; 40 new checks in
+        t/posix-shellspawn.t, each with the output that both shells
+        gave).  The parsers against those
+        before (1,208 test strings and 30,000 random strings, each
+        with random sets of options): small and middle the same on
+        all; the large one differs on 5,381 of 34,832 parses: 758
+        taken now, each for one of the reasons above; 12 refused now
+        (X151, command -p -v); 8 trees changed (export $v); the others
+        another reason or position.  The option defer against the
+        parser without it, 149,125 strings: none breaks a rule.  549
+        of the strings taken now, run by dash, bash --posix and
+        ShellSpawn: 438 the same in the three; 72
+        where the shells differ and ShellSpawn stops; 24 where dash has
+        status 2 for bash's 1 or 127; 15 of known kinds ($'...',
+        $LINENO, a command named %x, times and process IDs in the
+        output).  1,500 random words of nested braces in five places of
+        a text: none taken where the two shells differ.  $@ where it is
+        not split, 637 cases: the same in all 377 where the shells
+        agree, a stop in the 260 where they differ.  The corpus: of
+        its 45,501 samples the two smaller parsers give the same for
+        all, the large one takes 13 more, refuses none more, and gives
+        another tree for 2.  The parse results (the scan stored on
+        2026-12-06 parsed again; large-subset-state.md, section 3, and
+        its .html): 40,474 of 41,952 samples accepted, 9 more; the new
+        digest is
+        8152f399411979554de58089a37c5003a8bfcd11c7387009cc08a43f76c3285f.
+        Perl's Configure (blead f4c2a346) and the configure of
+        coreutils 9.12, parsed with the option defer, not run: 2
+        refused commands left in the first (6 before), 17 in the second
+        (18 by first reason before), TODO.md A32.
+        Not done: the corpus runs (make docs-check names 9 parts of the
+        documents that draw on the runs of 2026-12-07: TODO.md, A33
+        (f)); the two configure scripts were not run again; nothing
+        built or run for Windows (Spawner.xs has one new function,
+        inside the part for systems with resource limits); the
+        messages of the refusals that were not touched (TODO.md,
+        part B).
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's
         X89 cases run in the C locale, as their expected texts are
