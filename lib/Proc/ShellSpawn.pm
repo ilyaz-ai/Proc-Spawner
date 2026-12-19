@@ -538,11 +538,18 @@ sub redirect {
         my ($r, $wr) = new_pipe() or return $fail->("pipe: $!");
         push @opened, $m{$fd} = $r; on_write($wr, $body, sub { release($wr) }); $next->() }) }
     if ($op eq '<&' or $op eq '>&') {
-      if ($w eq '-') { $m{$fd} = undef }   # [XCU 2.7.5: close]
-      elsif (exists $m{$w}) { defined $m{$w} ? ($m{$fd} = $m{$w}) : return $fail->("$w: Bad file descriptor") }
-      elsif (visible($w)) { $m{$fd} = own_fd($w) }
-      else { return $fail->("$w: Bad file descriptor") }   # [XCU 2.7.5: redirection error]
-      return $next->() }
+      my $dup = sub { my $w = shift;
+        if ($w eq '-') { $m{$fd} = undef }   # [XCU 2.7.5: close]
+        elsif (exists $m{$w}) { defined $m{$w} ? ($m{$fd} = $m{$w}) : return $fail->("$w: Bad file descriptor") }
+        elsif (visible($w)) { $m{$fd} = own_fd($w) }
+        else { return $fail->("$w: Bad file descriptor") }   # [XCU 2.7.5: redirection error]
+        $next->() };
+      return $dup->($w) unless ref $w;
+      # a word with an expansion (>&$fd): one digit or '-' is as if written; anything else is outside the subset (dash:
+      # "Bad fd number"; bash: a file, or a descriptor of several digits) [XCU 2.7.5: unspec: A4]
+      return expand_str($c, $w, sub { my $v = shift; return $dup->($v) if $v =~ /\A[0-9-]\z/;
+        release($_) for @opened;
+        handler('Proc::ShellSpawn::Large::unsupported')->($c, "'$op' before '$v', which is neither one digit nor '-',") }) }
     my $open = sub {
       my $name = shift // return $fail->('ambiguous redirect');   # (X4, below)
       my $e = $name ne '' && open_end($c, $name, $op);
@@ -1179,7 +1186,7 @@ sub x_set {   # NAME=value ... alone (with redirections: through with_redirs, in
 our $CD_EXTRA_OPERANDS = $ENV{PROC_SHELLSPAWN_CD_EXTRA_OPERANDS} || 'error';
 die "PROC_SHELLSPAWN_CD_EXTRA_OPERANDS: '$CD_EXTRA_OPERANDS' is neither error nor ignore\n"
   unless $CD_EXTRA_OPERANDS =~ /\A(?:error|ignore)\z/;
-sub x_cd {   # [XCU cd; CDPATH set: parser refuses]
+sub x_cd {   # [XCU cd; CDPATH with a value: the parser refuses, so there is none to search]
   my ($c, $x, $k) = @_;
   my $go = sub {
     my @f = @_; $ONBUILTIN->('x_cd', ['cd', ($x->{cd_p} ? '-P' : ()), @f], {}) if $ONBUILTIN;   # (measurement)

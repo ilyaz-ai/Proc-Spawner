@@ -42,6 +42,8 @@ my %tree = (   # the whole expected tree, where acceptance alone would not show 
   q~LS:383~ => q![[[{"export" => ["a",[["\$","b"]],"c",[["~",""],"/q"]],"viacmd" => 1}]],[[{"readonly" => ["r",1],"viacmd" => 1}]]]!,
   q~LS:388~ => q~[[[{"export" => [[["\$","v"],"=",["\$","y"]],undef,["",["\"\$","v"],"=1"],undef,[["\$","v"],"b=2"],undef,[["\$","v"]],undef,"a",1]}]],[[{"readonly" => [[["\$","v"],"=",["\$","y"]],undef]}]]]~,
   q~LS:230~ => q![[[{"export" => [[["\$","v"],"=~/q"],undef]}]]]!,
+  q~LS:392~ => q~[[[{"argv" => ["echo","x"],"redir" => [[1,">&",[["\$","n"]]]]}]],[[{"argv" => ["cat"],"redir" => [[0,"<&",["",["\"\$","n"]]],[2,">&",[["\$","e"]]]]}]],[[{"argv" => ["echo","y"],"redir" => [[1,">&",2],[2,">&","-"]]}]]]~,
+  q~LS:398~ => q~[[[{"set" => ["x",[["\$(",[[[{"argv" => ["cat"],"redir" => [[0,"<<","a \$b\n"]]}]]]]]]}]],[[{"set" => ["y",[["\$(",[[[{"argv" => ["cat"],"redir" => [[0,"<<",["c ",["\"\$","d"]," ",["\"\$(",[[[{"argv" => ["e"]}]]]],"\n"]]]}]],[[{"argv" => ["echo","m"]}]]]]]]}]]]~,
   q~LS:365~ => q~[[[{"set" => ["PS2",""]}]],[[{"argv" => ["cmd"],"env" => ["HOSTTYPE","a","MACHTYPE","b","OSTYPE","c","OPTERR",0,"SHLVL",1]}]],[[{"argv" => ["echo",["",["\"\$","PS4"]],[["\$","BASH_ENV"]]]}]],[[{"set" => ["READLINE_LINE","x"]}]],[[{"export" => ["PS4",undef]}]]]~,
   q~LS:60~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",[["\"\$","HOME"],"-x \"q\"\n"]]]}]],[[{"argv" => ["echo","after"]}]]]~,
   q~LS:61~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<","a \$x\n"]]}]]]~,
@@ -190,7 +192,7 @@ rej -  LS:143    +x foo | cat
 ok  -  LS:144  echo -x | cat
 # found by the cold review of 2026-11-01
 rej -  LS:150  echo ${x#<<E;}@Necho INJECTED@NE
-rej -  LS:151  x=`cat <<E@N$HOME@NE@N`
+ok  -  LS:151  x=`cat <<E@N$HOME@NE@N`
 rej -  LS:152  echo $(cat <<E)@Nbody@NE@Necho end
 ok  -  LS:153  cat <<E@Na\@NE@NE@Necho done
 rej -  LS:154  command set -x
@@ -457,3 +459,12 @@ ok  -  LS:388  export $v=$y "$v"=1 ${v}b=2 $v a=1; readonly $v=$y
 rej -  LS:389  export -p
 rej -  LS:390  export 1x=2
 rej -  LS:391  f() { local $v=1; }
+ok  -  LS:392  echo x >&$n; cat <&"$n" 2>&${e}; echo y >&"2" 2>&'-'
+rej -  LS:393  echo x >&f
+rej -  LS:394  echo x >&10
+ok  -  LS:395  CDPATH=; unset CDPATH; cd d
+rej -  LS:396  CDPATH=$x
+rej -  LS:397  export CDPATH=
+ok  -  LS:398  x=`cat <<\\E@Na \$b@NE@N`; y=`cat <<-E; echo m@N@Tc \$d \`e\`@N@TE@N`
+rej -  LS:399  x=`cat <<E@Na ` b@NE@N`
+rej -  LS:400  x="`cat <<E@Na@NE@N`"

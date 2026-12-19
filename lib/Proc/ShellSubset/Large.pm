@@ -125,8 +125,9 @@ my %SETOK  = map +($_ => 1), qw(BASH HOSTNAME HOSTTYPE MACHTYPE OPTERR OSTYPE PI
   # value for it; from then on both have the text's (P3; measured 2026-12-18) [XCU 2.5.3]
 my %PLAIN  = map +($_ => 1), qw(BASH_ENV READLINE_ARGUMENT READLINE_LINE READLINE_MARK READLINE_POINT);   # names that the small
   # parser refuses for how they begin, and that neither shell sets while a text runs: ordinary variables
-my $NOSET  = qr/^(?:CDPATH|PPID|LINENO)\z/;   # may not be set [XCU 2.5.3: PPID, LINENO: an assignment: unspec: refused;
-                                              #   CDPATH: subset: refused]; HOME may (post-0.04), unlike in Proc::ShellSubset
+my $NOSET  = qr/^(?:CDPATH|PPID|LINENO)\z/;   # may not be set [XCU 2.5.3: PPID, LINENO: an assignment: unspec: refused];
+  # CDPATH: the search of cd through it is not done by Proc::ShellSpawn, so a text may only empty it (CDPATH=) or
+  # unset it (l_simple, %CHK's unset) [XCU cd: subset]; HOME may be set (post-0.04), unlike in Proc::ShellSubset
 
 # The regexes
 my $PN = qr/$NM|[0-9]+|[?!#\$@*]/;   # what ${...} may name [XCU 2.5.1, 2.5.2; ${-}: subset: refused]
@@ -314,7 +315,8 @@ sub l_simple {   # a simple command, pushed onto the pipeline @{$_[0]}
     elsif (!@av and /\G($NM)(\+?)=/gc) { R("'$1+='", $p) if $2; push @np, ["$1", $p]; push @env, "$1", word('e') }
     elsif (@av && $kw =~ /^(?:export|readonly|local)\z/) { push @dv, declared($kw, $p) }
     else { push @av, word('a'); push @ap, $p; $kw //= substr $_, $p, pos() - $p } }
-  vname(@$_) for @np;   # settings may outlast special builtins [XCU 2.9.1.2]
+  # settings may outlast special builtins [XCU 2.9.1.2]; CDPATH= with nothing after it is taken ($NOSET)
+  $np[$_][0] eq 'CDPATH' && $env[2 * $_ + 1] eq '' or vname(@{$np[$_]}) for 0 .. $#np;
 
   if (!@av) {   # no command name: settings, redirections (D2), or both; then redirected first, as dash and POSIX (rule E)
                 #   [XCU 2.9.1.1 3, 4: may be reversed]
@@ -415,7 +417,8 @@ sub b_cd {   # cd [DIR]; cd -L | -P | -e ... [--] [DIR]: a '--' is taken only af
   while (!ref $$av[$i] && ($$av[$i] // '') =~ /^-[LPe]+\z/) { $phys = $1 eq 'P' if $$av[$i] =~ /.*([LP])/; $i++ }
   if ($i > 1 && !ref $$av[$i] && ($$av[$i] // '') eq '--') { $i++; $dd = 1 }
   my $dir = $$av[$i];
-  !@$env && !defined $ENV{CDPATH} && (ref $dir || ($dir // '') !~ /^-./ && ($i == 1 || ($dir // '') ne '-'))
+  R('cd while CDPATH has a value (the search through its directories is not done here)', $AP) if length($ENV{CDPATH} // '');
+  !@$env && (ref $dir || ($dir // '') !~ /^-./ && ($i == 1 || ($dir // '') ne '-'))
     or R('unsupported cd form', $AP);   # 'cd -' is allowed (F12), but not after options
   # X80: every operand word is kept, for the executor to expand; more than one operand is then an error, as bash (rule E, X54)
   %$c = (cd => $dir, $phys ? (cd_p => 1) : (), $dd ? (cd_dd => 1) : (),
@@ -531,7 +534,7 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
     for my $w (@a) {
       if (ref $w) { return "unsupported 'unset' argument" if brackets($w); next }
       $w =~ /^$NM\z/ or return "unsupported 'unset' argument";
-      $UNSET{vname($w, $AP)} //= $AP unless $f eq '-f' }              # (for the check at the end of large)
+      $w eq 'CDPATH' or $UNSET{vname($w, $AP)} //= $AP unless $f eq '-f' }   # (for the check at the end of large; CDPATH: $NOSET)
     '' },
   wait => sub {   # wait [PID...] [XCU wait; job IDs: subset: refused]
     (grep !ref && !/^[0-9]+\z/, @_) ? "unsupported 'wait' argument" : '' },
@@ -562,12 +565,15 @@ sub c_test {   # test, [: they are the program (coreutils), which decides every 
 sub l_redir {   # a here-document (F4) [XCU 2.7.4]; any other redirection is the small parser's
   my $p = pos;
   E('here-string (bash)', $p) if /\G[0-9]*<<</;   # [not POSIX: bash, refused]
-  # The option defer: '>&' or '<&' before a word that is neither a digit nor '-' (>&$fd), which the small parser's redir
-  # refuses where it stands, is read here, with its word [XCU 2.7.5, 2.7.6: a word that gives digits or '-': refused]
-  if ($SLOT && /\G([0-9]*)([<>]&)$B(?![0-9-]$END|[0-9]+[<>])/gc) {
-    my ($n, $op) = ($1, $2); fdmulti($n, $p);
-    R("'$op' takes one digit or '-'", pos);
-    return [length $n ? 0 + $n : $op eq '<&' ? 0 : 1, $op, word('r')] }
+  # '>&' or '<&' before a word that is neither a digit nor '-', which the small parser's redir refuses where it stands,
+  # is read here, with its word.  A word with an expansion (>&$fd) is left to the run: one digit or '-' there is as if
+  # written; for anything else dash has "Bad fd number" and bash a file, so the shell stops (A4).  A written word that is
+  # none of the two is refused [XCU 2.7.5, 2.7.6: a word that gives digits or '-'; else unspec]
+  if (/\G([0-9]*)([<>]&)$B(?![0-9-]$END|[0-9]+[<>])/gc) {
+    my ($n, $op, $q) = ($1, $2, pos); fdmulti($n, $p);
+    my $w = word('r');
+    R("'$op' takes one digit or '-' (another word: dash refuses it, bash writes a file)", $q) unless ref $w || $w =~ /^[0-9-]\z/;
+    return [length $n ? 0 + $n : $op eq '<&' ? 0 : 1, $op, $w] }
   /\G([0-9]*)<<-?$B/gc or return $o_redir->();
   my $n = $1;
   E('target followed by a redirection operator (dash: a descriptor)', pos) if /\G[0-9]+[<>]/;   # (as the small parser's redir)
@@ -598,7 +604,7 @@ sub hdcut {   # the first pass over the caller's string, before the grammar: tak
   my $at = 0;         # up to here the string is copied to $t, or left out
   my @pend;           # the '<<' of this line, whose bodies start at its end: [delimiter, '-' of '<<-', position, $depth]
   my $depth = 0;      # how many ( and $( are open
-  my $inbq;           # are we inside `...`?
+  my $inbq;           # are we inside `...`?  2: inside one that stands in "..."
   my @st;             # the open "...", each a 'q'; and for a $( opened inside one, the depth at which it closes
   my $copy = sub { my $to = shift; $t .= substr $_, $at, $to - $at; push @m, $at .. $to - 1 };
   my $skip = sub { my ($from, $to) = @_; $copy->($from); ($at, $cut) = ($to, 1) };
@@ -610,20 +616,22 @@ sub hdcut {   # the first pass over the caller's string, before the grammar: tak
     elsif (defined $+{cq}) { pop @st }
     elsif (defined $+{d}) {
       my ($d, $tab, $at) = ($+{d}, $+{t}, $-[0]);
+      # Inside `...` a backslash before $, ` or \ is gone before the text is read [XCU 2.6.3]: here from the
+      # delimiter, in hdbody from the body.  (Inside "`...`" this pass does not read the code: no body is taken out,
+      # and the grammar then finds none.)
+      $d =~ s/\\([\$`\\])/$1/g if $inbq;
       # The delimiter is the word itself, a '$' in it too [XCU 2.7.4].  But at '$(', and at a '${' that has no '}' of
       # its own, dash ends the word and bash reads on; and $'...' and $"..." are bash's
-      die [$inbq ? 'here-document inside backquotes'
-                 : "here-document delimiter with '\$(', an open '\${' or a '\$' before a quote (dash and bash read it differently)",
-           $at]
-        if $inbq || $d =~ /\$(?:[('"]|\{(?![^{}'"\\\$]*\}))/ || $d =~ /\$\z/ && /\G\(/;   # [XCU 2.6.3: in backquotes: undefined]
-      push @pend, [$d, $tab, $at, $depth] }
+      die ["here-document delimiter with '\$(', an open '\${' or a '\$' before a quote (dash and bash read it differently)", $at]
+        if $d =~ /\$(?:[('"]|\{(?![^{}'"\\\$]*\}))/ || $d =~ /\$\z/ && /\G\(/;
+      push @pend, [$d, $tab, $at, $inbq, $depth] }
     elsif (defined $+{op}) { push @st, $depth if @st && $st[-1] eq 'q'; $depth++ }
     elsif (defined $+{cl}) {
       $depth--;
       die ["here-document in a '(' or '\$(' that ends on its line", $pend[-1][2]]   # [XCU 2.3: unspec]
-        if @pend && $depth < $pend[-1][3];
+        if @pend && $depth < $pend[-1][4];
       pop @st if @st && $st[-1] ne 'q' && $st[-1] == $depth }
-    elsif (defined $+{bq}) { $inbq = !$inbq }
+    elsif (defined $+{bq}) { $inbq = $inbq ? 0 : @st && $st[-1] eq 'q' ? 2 : 1 }
     elsif (defined $+{nl} && @pend) {                                  # the end of a line with '<<': their bodies follow
       $copy->(pos);
       for my $h (splice @pend) { push @hd, [$$h[0], hdbody(@$h), $$h[2]] }
@@ -633,20 +641,27 @@ sub hdcut {   # the first pass over the caller's string, before the grammar: tak
   ($t, \@m, @hd) }
 
 sub hdbody {   # reads, at pos, the body of the here-document with the delimiter $raw as written ($tab: '<<-'), whose '<<' is
-               #   at $p: the lines up to the one that is the delimiter [XCU 2.7.4]
-  my ($raw, $tab, $p) = @_; my ($body, $cont, @bm) = ('');
+               #   at $p: the lines up to the one that is the delimiter [XCU 2.7.4].  $inbq: it stands inside `...`
+  my ($raw, $tab, $p, $inbq) = @_; my ($body, $cont, @bm) = ('');
   my $lit = $raw =~ /['"\\]/;   # a quoted delimiter: the body is literal
   (my $d = $raw) =~ s{'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)}   # the delimiter, its quotes removed
                      {$1 // (defined $2 ? $2 =~ s/\\([\$`"\\])/$1/gr : $3)}gse;
   while (1) {   # a line at a time
     # [XCU 2.7.4: should be an error: refused]
     /\G([^\n]*)(\n?)/gc && ($1 ne '' || $2 ne '') or die ['unterminated here-document', $p];
-    my ($line, $nl, $c0) = ($1, $2, $-[1]);
-    if ($tab && !$cont) { $line =~ s/^(\t*)//; $c0 += length $1 }   # <<-: the leading tabs go, but not after a continued line
-                                                                    #   [XCU 2.7.4]
+    my ($line, $nl) = ($1, $2); my @at = $-[1] .. pos() - 1;   # where each character of the line, and its newline, stands
+    if ($inbq) {   # inside `...`: a backslash before $, ` or \ is gone before the line is read; a ` without one would end
+                   #   the `...` there in one shell and not in another [XCU 2.6.3: undefined]
+      my ($u, @u) = ('');
+      while ($line =~ /\\([\$`\\])|(.)/sg) {
+        die ['here-document inside backquotes with a backquote in its body', $p] if defined $2 && $2 eq '`';
+        $u .= $+; push @u, $at[$-[$#-]] }
+      ($line, @at) = ($u, @u, $nl ? $at[-1] : ()) }
+    if ($tab && !$cont) { $line =~ s/^(\t*)//; splice @at, 0, length $1 }   # <<-: the leading tabs go, but not after a continued
+                                                                           #   line [XCU 2.7.4]
     last if !$cont && $line eq $d;   # not right after a continued line; at the string's end no newline is needed [XCU 2.7.4]
     $cont = !$lit && $nl && $line =~ /(?<!\\)(?:\\\\)*\\\z/;   # an unquoted body joins a line ending in \ to the next [XCU 2.7.4]
-    $body .= $line . $nl; push @bm, $c0 .. $c0 + length($line . $nl) - 1 }
+    $body .= $line . $nl; push @bm, @at }
   $lit ? $body : [$body, [@bm, pos]] }
 
 # ------------------------------------------------------------------ words

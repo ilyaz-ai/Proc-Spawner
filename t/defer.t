@@ -33,12 +33,12 @@ is_deeply defer('echo $RANDOM', nolineno => 1), [[[{ refused => "shell-set varia
 # 2. each refusal that is read past: [the string, the reasons and lines of its nodes]; the same string is refused without
 #    the option, for the first of these reasons
 for (['x=$MACHTYPE; : ${BASH_VERSION+y}', [["shell-set variable 'MACHTYPE'", 1], ["shell-set variable 'BASH_VERSION'", 1]]],
-     ['CDPATH=; PPID=1 cmd; for LINENO in a; do :; done; LINENO=', [["assignment to 'CDPATH'", 1], ["assignment to 'PPID'", 1], ["assignment to 'LINENO'", 1], ["assignment to 'LINENO'", 1]]],
+     ['CDPATH=x; PPID=1 cmd; for LINENO in a; do :; done; LINENO=', [["assignment to 'CDPATH'", 1], ["assignment to 'PPID'", 1], ["assignment to 'LINENO'", 1], ["assignment to 'LINENO'", 1]]],
      ["a=\$@\nb=\${1+\"\$@\"}\ncat <<E\n\$@\nE\necho >\$@",
       [map ["'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $_], 1, 2, 4, 6]],
      ['case $@ in a) ;; esac', [["'\$\@' as the word of 'case'", 1]]],
      ['echo $-; echo "${-}"', [['unsupported parameter form', 1], ['unsupported parameter form', 1]]],
-     ['echo >&$fd; echo 2>&"$fd" x; echo <&$3', [["'>&' takes one digit or '-'", 1], ["'>&' takes one digit or '-'", 1], ["'<&' takes one digit or '-'", 1]]],
+     ['echo >&f; echo 2>&10 x; echo <&a', [map ["'$_' takes one digit or '-' (another word: dash refuses it, bash writes a file)", 1], '>&', '>&', '<&']],
      ['echo {a,b}; echo x >f{1..3}; export a={b}c,d}', [map ["unquoted '{' that bash expands (dash: text)", 1], 1 .. 3]],
      ['echo $(( $* + 1 )) $(( ${x:-1} )); echo $(( x++ )) $(( 1 + ))', [['bad arithmetic expression', 1], ['bad arithmetic expression', 1]]],
      ['x=${1:=a}' . "\ncat <<E\n" . '`echo \"a\"`' . "\nE", [["assignment to '\$1'", 1], ['\\" in backquotes here (dash and bash differ)', 3]]],
@@ -62,8 +62,8 @@ for (['x=$MACHTYPE; : ${BASH_VERSION+y}', [["shell-set variable 'MACHTYPE'", 1],
                                                                 #   on is the node rest)
   ok ref $t eq 'ARRAY' && !grep(ref eq 'HASH' && exists $_->{rest}, map @$_, grep ref, map @$_, @$t) && @$t == 2,
     'an alias command left as a refusal does not end the parse at its line' }
-{ my $t = defer("cat <<E >&\$fd\nbody \$x\nE\necho after");
-  is_deeply [nodes($t), ref $t eq 'ARRAY' && $t->[-1]], [[["'>&' takes one digit or '-'", 1]], [[{ argv => ['echo', 'after'] }]]],
+{ my $t = defer("cat <<E >&f\nbody \$x\nE\necho after");
+  is_deeply [nodes($t), ref $t eq 'ARRAY' && $t->[-1]], [[["'>&' takes one digit or '-' (another word: dash refuses it, bash writes a file)", 1]], [[{ argv => ['echo', 'after'] }]]],
     'the here-document of a refused command is read with it' }
 { my $t = defer("trap 'echo \$RANDOM' EXIT");
   is ref $t, 'ARRAY', 'a trap whose action has a refused command: taken (the action is parsed again when the trap is set)' }

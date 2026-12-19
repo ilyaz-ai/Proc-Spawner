@@ -308,5 +308,21 @@ is_sh(q{v=a; y='p q'; export $v=$y; echo "[$a] [${q-unset}]"; HOME=/h; export $v
       "[p] [unset]\n[~/q]\n[u] [u]\n[1] [2] [3 4]\nst=0 [5]\n|0", 'D12 (export $v=value: the word split, its fields the names)');
 is_sh(q{v=a; touch a=x a=y; export $v=*; echo "[$a]"; y='p q'; readonly $v=$y; echo "[$a]"}, "[y]\n[p]\n|0", 'D12 (export $v=*: pathname expansion; readonly $v=value)');
 is_sh(q{v=; export $v; echo no}, "Proc::ShellSubset::Large: 'export' without arguments (it lists) is not supported\n|248", 'D12 (export of words that give nothing: it would list, outside the subset)');
+# '>&' and '<&' before a word with an expansion: one digit or '-' when it runs is as if written (XCU 2.7.5, 2.7.6); for
+# anything else dash has "Bad fd number" and bash writes a file, so the shell stops there (outside the subset)
+is_sh(q{exec 3>f; n=3; echo to3 >&$n; exec 3>&-; cat f; echo in <f >g; n=0; cat <&$n <g; m=-; echo gone >&$m 2>/dev/null; echo "st=$?"; n=1; echo quoted >&"$n" 2>&${n}},
+      "to3\nin\nst=1\nquoted\n|0", 'D12 (>&$n, <&$n, >&"$n": a digit or - when it runs)');
+is_sh(q{n=f; echo before; echo x >&$n; echo no}, "before\nProc::ShellSubset::Large: '>&' before 'f', which is neither one digit nor '-', is not supported\n|248", 'D12 (>&$n: another word stops the shell)');
+is_sh(q{n=10; exec 3>f; echo x 3>&- >&$n; echo no}, "Proc::ShellSubset::Large: '>&' before '10', which is neither one digit nor '-', is not supported\n|248", 'D12 (>&$n: two digits stop the shell: dash takes one)');
+# CDPATH may be emptied and unset; cd is refused while the environment has a value for it (no search through it here)
+is_sh(q{mkdir -p d e; CDPATH=; cd e; echo "${PWD##*/}"; cd ..; unset CDPATH; cd d; echo "${PWD##*/}"}, "e\nd\n|0", 'D12 (CDPATH=, unset CDPATH)');
+is_sh(q{cd /; pwd}, "/\n|0", 'D12 (cd with an empty CDPATH in the environment)', env => { CDPATH => '' });
+is_sh(q{cd /; pwd}, "outside the subset: cd while CDPATH has a value (the search through its directories is not done here) at 0\n|255", 'D12 (cd with a CDPATH in the environment: refused)', env => { CDPATH => '/x' });
+# XCU 2.6.3: inside `...` a backslash before $, ` or \ is gone before the text is read: also from a here-document there
+is_sh(qq{x=`cat <<E\na \$HOME \\\$HOME \\\\\\\\ b\nE\n`; echo "[\$x]"; x=`cat <<'E'\nc \$HOME \\\$HOME\nE\n`; echo "[\$x]"; x=`cat <<\\E\nd \$HOME\nE\n`; echo "[\$x]"; x=`cat <<\\\\E\ne \$HOME\nE\n`; echo "[\$x]"},
+      "[a /h /h \\ b]\n[c \$HOME \$HOME]\n[d \$HOME]\n[e \$HOME]\n|0", 'D12 (here-documents inside backquotes)', env => { HOME => '/h' });
+is_sh(qq{x=`cat <<-E; echo mid\n\tf\n\tE\necho end`; echo "[\$x]"; x=`cat <<E\ng \\`echo in\\` \$(echo par) h\\\ni\nE\n`; echo "[\$x]"; echo `cat <<E\none\nE\n` `cat <<F\ntwo\nF\n`},
+      "[f\nmid\nend]\n[g in par hi]\none two\n|0", 'D12 (here-documents inside backquotes: <<-, a command after it, an escaped backquote in the body, two of them)');
+is_sh(qq{f() { x=`cat <<E\nin f \$1\nE\n`; echo "[\$x]"; cat <<F\nsecond \$1\nF\n}; f A}, "[in f A]\nsecond A\n|0", 'D12 (a here-document inside backquotes, then one outside)');
 
 done_testing;
