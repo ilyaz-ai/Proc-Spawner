@@ -859,6 +859,7 @@ sub expand {
         expand($c, [$p], 'str', sub { $add->($_[0][0], 0, $p->[0] !~ /^"/); $more->() }) }, $next) }
     elsif ($kind eq "'")   { $add->($a[0], 0) }
     elsif ($kind eq 'ext') { return handler($a[0])->($c, $x, sub { $add->(shift, 0, $split); $next->() }) }
+    elsif ($kind eq '$@')  { return handler('Proc::ShellSpawn::Large::p_at')->($c, $x, sub { $add->(shift, 0); $next->() }) }
     elsif ($q eq '$((' && ref $a[0]) {   # with $( ), `...` or ${#NAME} inside (parser item P2): those first, then the text
       return expand_str($c, $a[0], sub { my $v = arith($c, shift); return unless defined $v; $add->($v, 0, $split); $next->() }) }
     elsif ($q eq '$((')    { my $v = arith($c, $a[0]); return unless defined $v; $add->($v, 0, $split) }

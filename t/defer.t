@@ -34,8 +34,8 @@ is_deeply defer('echo $RANDOM', nolineno => 1), [[[{ refused => "shell-set varia
 #    the option, for the first of these reasons
 for (['x=$MACHTYPE; : ${BASH_VERSION+y}', [["shell-set variable 'MACHTYPE'", 1], ["shell-set variable 'BASH_VERSION'", 1]]],
      ['CDPATH=x; PPID=1 cmd; for LINENO in a; do :; done; LINENO=', [["assignment to 'CDPATH'", 1], ["assignment to 'PPID'", 1], ["assignment to 'LINENO'", 1], ["assignment to 'LINENO'", 1]]],
-     ["a=\$@\nb=\${1+\"\$@\"}\ncat <<E\n\$@\nE\necho >\$@",
-      [map ["'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $_], 1, 2, 4, 6]],
+     ["echo >\$@\necho \"\${u-\$@}\"\nx=\${y%\$@}",
+      [map ["'\$\@' where it is not split (dash joins with IFS, bash with blanks)", $_], 1, 2, 3]],
      ['case $@ in a) ;; esac', [["'\$\@' as the word of 'case'", 1]]],
      ['echo $-; echo "${-}"', [['unsupported parameter form', 1], ['unsupported parameter form', 1]]],
      ['echo >&f; echo 2>&10 x; echo <&a', [map ["'$_' takes one digit or '-' (another word: dash refuses it, bash writes a file)", 1], '>&', '>&', '<&']],
@@ -104,7 +104,7 @@ is_deeply [try('echo a; echo $RANDOM; echo b')], [248, "a\n", "${M}line 1: shell
 is_deeply [try('echo a; echo $RANDOM; echo b', 'no option')], [undef, "shell-set variable 'RANDOM'", ''], '... without the option the string is refused';
 is_deeply [try("if false; then echo \$RANDOM; fi\ncase a in b) set -o posix ;; esac; false || echo ok")], [0, "ok\n", ''],
   'refused commands that are not reached: the string runs as if they were not there';
-is_deeply [try("f() { echo in; a=\$@; }\ng() { set; }\necho 1\nf x y\necho 2")], [248, "1\nin\n", "${M}line 1: '\$\@' where it is not split (dash joins with IFS, bash with blanks) is not supported\n"],
+is_deeply [try("f() { echo in; echo \$RANDOM; }\ng() { set; }\necho 1\nf x y\necho 2")], [248, "1\nin\n", "${M}line 1: shell-set variable 'RANDOM' is not supported\n"],
   'in a function: reached when the function is called, not when it is defined';
 is_deeply [try('x=$(echo in; echo $RANDOM; echo more); echo "$? [$x]"; (set; echo more); echo $?; set | cat; echo $?')],
   [0, "248 [in]\n248\n0\n", join '', map "${M}line 1: $_ is not supported\n", "shell-set variable 'RANDOM'", ("'set' without arguments (it lists)") x 2],

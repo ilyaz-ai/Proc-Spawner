@@ -44,6 +44,8 @@ my %tree = (   # the whole expected tree, where acceptance alone would not show 
   q~LS:230~ => q![[[{"export" => [[["\$","v"],"=~/q"],undef]}]]]!,
   q~LS:392~ => q~[[[{"argv" => ["echo","x"],"redir" => [[1,">&",[["\$","n"]]]]}]],[[{"argv" => ["cat"],"redir" => [[0,"<&",["",["\"\$","n"]]],[2,">&",[["\$","e"]]]]}]],[[{"argv" => ["echo","y"],"redir" => [[1,">&",2],[2,">&","-"]]}]]]~,
   q~LS:398~ => q~[[[{"set" => ["x",[["\$(",[[[{"argv" => ["cat"],"redir" => [[0,"<<","a \$b\n"]]}]]]]]]}]],[[{"set" => ["y",[["\$(",[[[{"argv" => ["cat"],"redir" => [[0,"<<",["c ",["\"\$","d"]," ",["\"\$(",[[[{"argv" => ["e"]}]]]],"\n"]]]}]],[[{"argv" => ["echo","m"]}]]]]]]}]]]~,
+  q~LS:162~ => q~[[[{"set" => ["x",[["\$\@",1]]]}]]]~,
+  q~LS:166~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",[["\$\@",2],"\n"]]]}]]]~,
   q~LS:365~ => q~[[[{"set" => ["PS2",""]}]],[[{"argv" => ["cmd"],"env" => ["HOSTTYPE","a","MACHTYPE","b","OSTYPE","c","OPTERR",0,"SHLVL",1]}]],[[{"argv" => ["echo",["",["\"\$","PS4"]],[["\$","BASH_ENV"]]]}]],[[{"set" => ["READLINE_LINE","x"]}]],[[{"export" => ["PS4",undef]}]]]~,
   q~LS:60~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",[["\"\$","HOME"],"-x \"q\"\n"]]]}]],[[{"argv" => ["echo","after"]}]]]~,
   q~LS:61~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<","a \$x\n"]]}]]]~,
@@ -203,11 +205,11 @@ rej -  LS:158  echo[
 ok  -  LS:159  echo ${##}
 rej -  LS:160  echo ${#-}
 ok  -  LS:161  echo "${@#?}"
-rej -  LS:162  x=$@
-rej -  LS:163  export z=$@
+ok  -  LS:162  x=$@
+ok  -  LS:163  export z=$@
 rej -  LS:164  case "$@" in a) ;; esac
 rej -  LS:165  echo ${x:=$@}
-rej -  LS:166  cat <<E@N$@@NE
+ok  -  LS:166  cat <<E@N$@@NE
 rej -  LS:167  echo "${x:-`echo \"q\"`}"
 ok  -  LS:168  echo ${x:-a\@Nb} "${x:-c\@Nd}"
 ok  -  LS:169  unset HOME
@@ -468,3 +470,7 @@ rej -  LS:397  export CDPATH=
 ok  -  LS:398  x=`cat <<\\E@Na \$b@NE@N`; y=`cat <<-E; echo m@N@Tc \$d \`e\`@N@TE@N`
 rej -  LS:399  x=`cat <<E@Na ` b@NE@N`
 rej -  LS:400  x="`cat <<E@Na@NE@N`"
+ok  -  LS:401  a=$@ b="p $@ s" c=${1+"$@"} cmd; readonly r="$@"@Ncat <<E@N[${1+"$@"}]@NE
+rej -  LS:402  echo >$@
+rej -  LS:403  echo "${u-$@}"
+rej -  LS:404  x=${y%$@}
