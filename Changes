@@ -1741,7 +1741,17 @@ post-0.16
         without the option defer (it was refused for CDPATH=...);
         coreutils' configure has 2 nodes left with the option (it
         had 5): alias -g (zsh's) and set -o posix (bash's), each in
-        a branch for that shell.  Neither script was run again.
+        a branch for that shell.  Both run again by ShellSpawn, no
+        line changed, each beside its run by /bin/sh: Perl's
+        Configure, status 0 in 50 s, the same output lines and the
+        same tree but for the configuration time, no refusal met;
+        coreutils' configure, status 0 in 88 s, every file as
+        /bin/sh's run makes it (but for the trees' own names in six)
+        and config.log as on 2026-12-19 before (the cache variables'
+        values in quotes on 1,056 lines); the run meets one text
+        outside the subset, as_var+= in an eval inside a subshell,
+        where the script tries what the shell has (it met set -o
+        there too before: set -o lists the options now).
         The stored scan of the corpora parsed again: 40,571 of
         41,952 samples accepted, 44 more (large-subset-state.md,
         section 3, names them), none that was accepted is rejected,

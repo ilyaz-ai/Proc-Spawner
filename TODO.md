@@ -540,11 +540,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
     status 0, every file the same but config.log, where the values
     of the cache variables stand in quotes (set lists them as dash
     does; the run by /bin/sh is bash's work, which lists a plain
-    value bare).  The parser still refuses 1 command of Perl's
-    Configure (CDPATH='.' in a branch for bash) and 5 of coreutils'
-    (the zsh alias, set -o twice, $- twice); the runs get to set -o
-    alone, in a subshell, where the script only tries what the shell
-    has.
+    value bare).  Since the decision D17 of the same day the parser
+    takes Perl's Configure whole, also without the option, and
+    refuses 2 commands of coreutils' (the zsh alias, alias -g; and
+    set -o posix, bash's); both were run again after it, with the
+    same results, and the runs get to neither command.
     Act: confirm or change (a) to (e).
 ```
 
