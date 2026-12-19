@@ -1568,9 +1568,9 @@ post-0.16
         dash -n, bash --posix -n and the parser; 291 texts were run by
         the two shells, 49 of them by ShellSpawn; and for each kind
         the standard's sentence was read.  44 kinds of text that
-        POSIX specifies are rejected (37 with which the two shells do
-        the same, 7 where one of them does otherwise than the
-        standard): TODO.md, A34.  The other kinds are permitted: a
+        POSIX specifies are rejected (37 that the two shells run
+        alike, 6 where one of them does otherwise than the standard,
+        1 for the modules' own purpose): TODO.md, A34.  The other kinds are permitted: a
         syntax error, or a result that the standard leaves open.  Two
         wrong results found on the way: known issues X155 (${1+"$@"}
         gives one field) and X156 (wait with a job ID from an

@@ -642,10 +642,11 @@ and how to go on: doc/large-subset/large-subset-review.md.
     here-document in a subshell that ends on its line, or inside
     "`...`"; an expansion that gives an operator in $(( )); alias
     in the text of eval; ulimit that sets a limit; a value for
-    CDPATH) and 14 that are rare.  In 7 one of the two shells does
+    CDPATH) and 14 that are rare.  In 6 one of the two shells does
     otherwise than the standard says (&>, /dev/tcp, PPID=,
     exec --, a here-document's delimiter with $(, coproc and
-    enable, a text that starts with '-').
+    enable).  1, a text that starts with '-', is rejected for the
+    modules' own purpose (sh -c TEXT would read it as options).
     To say, for each row or for all: take it and do what the
     standard says (the goal of D12 names what POSIX settles); or
     keep the rejection, and why.  Rows 22 (ulimit, D12) and 44 (a
