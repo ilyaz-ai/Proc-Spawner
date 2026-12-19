@@ -589,13 +589,16 @@ and how to go on: doc/large-subset/large-subset-review.md.
         refusal (one commit to take back, "$@ where it is not split
         ... left to the run").  The branch defer-at-run, which had
         this for the option defer only, is not needed any more.
-    (c) ~0 (known issue X149) is taken, as a login name: so dash and
+    (c) ~0 (known issue X152) is taken, as a login name: so dash and
         POSIX read it.  bash puts the current directory in its place
         (echo ~0 in /tmp prints /tmp there).  If it is refused,
         Perl's Configure, run with the option defer, ends at its
         command ": ~0 and then manipulating ...", in which the value
-        plays no role.  To say: keep taking it; or refuse it
-        everywhere but among the arguments of ':'.
+        plays no role.  POSIX leaves it open (XCU 2.6.1: a login
+        name that the system does not know: undefined), and where it
+        does, ShellSpawn stays as it is (decided 2026-12-19 (D13)).
+        To say, if that is not meant for this: refuse it everywhere
+        but among the arguments of ':'.
     (d) OPTIND (known issue X147): unset OPTIND, and OPTIND=v with a
         value that is no number, are taken.  dash ends there
         ("Illegal number"); bash --posix unsets it, or sets it to 0;
@@ -667,8 +670,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
    (trap f chld).
    A command named %x: dash and ShellSpawn look for a program (status
    127), bash --posix takes it for a job (fg: status 1).  Seen
-   2026-12-19 on random strings.  ShellSpawn does what POSIX says;
-   nothing to do.
+   2026-12-19 on random strings; it is the %1 of the item "The
+   snippets with A5 alone" below.
 ```
 
 <a id="my-b-x87-x88-x89-found-2026-12-01"></a>

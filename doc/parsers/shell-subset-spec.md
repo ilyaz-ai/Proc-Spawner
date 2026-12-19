@@ -154,7 +154,7 @@ For future reference, the forms that are rejected (the first and the fourth item
 ### <a id="my-tilde-e4"></a>Tilde (E4)
 
 - `~` and `~user` at the start of an unquoted word, and after `=` or `:` in environment settings. `~` becomes `$HOME`; `~user` becomes that user's home directory from the password file.
-- `~` is rejected when `HOME` is not in `%ENV` (dash then leaves it literal, bash uses the password file) **(V10)**. `~+` and `~-` are rejected (bash only). (`~0` is taken as a user's name, as dash and POSIX read it, though bash puts the directory it is in: known issue [X149](../pspawn-known-issues.md#my-x149).) After `~`, only a user name (letters, digits, `.`, `_`, `-`; not starting with `-`) may come before `/` or the end of the word (or `:` in settings); anything else, such as `~"root"` or `~$x`, is rejected **(V18)**.
+- `~` is rejected when `HOME` is not in `%ENV` (dash then leaves it literal, bash uses the password file) **(V10)**. `~+` and `~-` are rejected (bash only). (`~0` is taken as a user's name, as dash and POSIX read it, though bash puts the directory it is in: known issue [X152](../pspawn-known-issues.md#my-x152).) After `~`, only a user name (letters, digits, `.`, `_`, `-`; not starting with `-`) may come before `/` or the end of the word (or `:` in settings); anything else, such as `~"root"` or `~$x`, is rejected **(V18)**.
 - A caller's option also expands `~` in arguments that start with a valid `NAME=`, after the `=` and after each `:` (bash outside POSIX mode, as in `make PREFIX=~/x`). Without the option it stays literal, as in dash and in bash running as `/bin/sh`.
 
 ### <a id="my-word-splitting-and-patterns"></a>Word splitting and patterns

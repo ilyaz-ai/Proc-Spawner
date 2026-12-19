@@ -1185,7 +1185,7 @@ post-0.16
         Bugs of ours found on the way (pspawn-known-issues.md): X150,
         a break that an expansion made, inside a function that a loop
         called, ended the shell (fixed); X151, {a}b,c} and a{},b} were
-        taken though bash expands them (fixed); X148 fixed; X149, ~0 is
+        taken though bash expands them (fixed); X148 fixed; X152, ~0 is
         taken though bash puts a directory there (open: refusing it
         stops Perl's Configure at ": ~0 and then ...").  command -p -v
         NAME was taken and stopped when it ran: refused now.
@@ -1224,7 +1224,7 @@ post-0.16
         2026-12-06 parsed again; large-subset-state.md, section 3, and
         its .html): 40,474 of 41,952 samples accepted, 9 more; the new
         digest is
-        8152f399411979554de58089a37c5003a8bfcd11c7387009cc08a43f76c3285f.
+        53611d3e9fe010771a55ce6c0d8e07b70018909c7801e31a8e729358cd822a0d.
         Perl's Configure (blead f4c2a346) and the configure of
         coreutils 9.12, parsed with the option defer, not run: 2
         refused commands left in the first (6 before), 17 in the second

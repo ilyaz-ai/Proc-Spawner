@@ -709,7 +709,7 @@ sub l_tilde {   # the small parser's tilde, with every login name that both shel
   my $te = shift;
   /\G([^ \t\n;&|()<>'"\\\$`*?\[{}~\/]*?)$te/gc or return [u => '~'];
   my $n = $1;
-  R("'~$n' (bash: a directory that it keeps; dash: a login name)", $P) if $n =~ /^[-+]0*\z/;   # ~+ ~- ~+0 ~-0 (~0: X149)
+  R("'~$n' (bash: a directory that it keeps; dash: a login name)", $P) if $n =~ /^[-+]0*\z/;   # ~+ ~- ~+0 ~-0 (~0: X152)
   R("'~NAME:' in an argument (bash ends the login name at the ':', dash at a '/')", $P) if $n =~ /:/;
   [x => ['~', $n]] }
 sub l_bad {   # what the small parser cannot read, and both shells read as text: '{' and '}' (l_pieces looks at the whole word
