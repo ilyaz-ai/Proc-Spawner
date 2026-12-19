@@ -145,7 +145,7 @@ my $ARITH = qr{(?(DEFINE)                    # $((...)) with assignments (F10) a
 my $HDQ = qr/\G(?: (?<bn>\\\n) | \\. | (?<cq>") | \$\(\((?<ar>(?:[^()]++|\((?&ar)\))*)\)\) | (?<op>\$\() | (?<bq>`)
        | [^"\\\$`]+ | . )/sx;   # hdcut's steps through the text: inside "..."
 my $HCODE = qr/\G(?: \$'(?:[^'\\]|\\.)*' | '[^']*' | (?<oq>") | (?<bn>\\\n) | \\. | \$\(\((?<ar>(?:[^()]++|\((?&ar)\))*)\)\)
-       | (?<![^ \t\n;&|()<>])\#[^\n]* | <<(?!<)(?<t>-?)[ \t]*(?<d>$DELIM) | (?<nl>\n) | (?<op>\$?\() | (?<cl>\))
+       | (?<![^ \t\n;&|()<>])\#[^\n]* | (?<!<)<<(?!<)(?<t>-?)[ \t]*(?<d>$DELIM) | (?<nl>\n) | (?<op>\$?\() | (?<cl>\))
        | (?<bq>`) | [^'"\\\$#<\n()`]+ | . )/sx;   # and outside it
 
 # ------------------------------------------------------------------ parse: the check of either tree
@@ -371,9 +371,10 @@ sub declared {   # one argument of export, readonly or local ($kw), which starts
                  #   lexically; an argument that is no assignment: expanded as any word; local: not POSIX, as both]
   my ($kw, $p) = @_; local $WORD0 = $p;
   if (!/\G($NM)(?:(=)|$END)/gc) {
+    my $array = /\G$NM\[/;   # NAME[...]=: bash's array
     my $w = do { local $O{tilde_args}; word('a') };
-    R("unsupported '$kw' argument", $p) if !ref $w || $kw eq 'local';   # (a written option, or what is no name: the shells differ)
-    return $w, undef }
+    R("unsupported '$kw' argument", $p) if !ref $w || $kw eq 'local' || $array;   # (also a written option, or what is no
+    return $w, undef }                                                           #   name: the shells differ)
   my ($n, $eq) = ($1, $2);
   R("'$kw $n' without a value (only one of dash and bash has set it)", $p) if $SETOK{$n} && !$eq;
   (vname($n, $p), $eq ? word('e') : undef) }
@@ -456,8 +457,9 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
                   #   shells (P4).  More digits (dash: an error from 2^31 on), a '-': the shells differ [XCU 2.15 exit: above
                   #   255: undefined]
     @_ > 1 ? "'exit' with more than one operand"
-      : @_ && !ref $_[0] && $_[0] !~ /^\+?0*[0-9]{1,9}\z/
-        ? "exit status '$_[0]' (dash and bash differ from 2^31 on, and for a '-')" : '' },
+      : !@_ || ref $_[0] || $_[0] =~ /^\+?0*[0-9]{1,9}\z/ ? ''
+      : $_[0] =~ /^[-+]?[0-9]+\z/ ? "exit status '$_[0]' (dash and bash differ from 2^31 on, and for a '-')"
+      : "'exit' with an operand that is no number" },
   getopts => sub {   # getopts OPTSTRING NAME [ARG...] [XCU getopts]
     @_ >= 2 or return "'getopts' without a variable name";
     my $n = $_[1]; return '' if ref $n;
@@ -484,8 +486,10 @@ sub brackets { grep +(ref ? $$_[0] eq '*' && $$_[1] : $_) =~ /[\[\]]/, @{$_[0]} 
                     #   bash (rule E) [XCU 2.15 return: unspec: rule E; above 255: undefined: dash keeps the number, bash
                     #   takes it modulo 256]
     @_ > 1 ? "'return' with more than one operand"
-      : @_ && !ref $_[0] && ($_[0] !~ /^\+?0*[0-9]{1,3}\z/ || $_[0] > 255)
-        ? "return status '$_[0]' (above 255 dash keeps the number, bash takes it modulo 256; a '-': they differ)" : '' },
+      : !@_ || ref $_[0] || $_[0] =~ /^\+?0*[0-9]{1,3}\z/ && $_[0] <= 255 ? ''
+      : $_[0] =~ /^[-+]?[0-9]+\z/
+        ? "return status '$_[0]' (above 255 dash keeps the number, bash takes it modulo 256; a '-': they differ)"
+      : "'return' with an operand that is no number" },
   set => sub {   # set [-+eufCab]... [-o NAME | +o NAME]... [--] [ARG...]; -b, +m: they do nothing (P6) [XCU 2.15 set;
                  #   listing: subset: refused; -h -m -n -v -x: subset: refused]
     my @a = @_; @a or return "'set' without arguments (it lists)";

@@ -480,3 +480,6 @@ rej -  LS:407  ulimit -c $n
 rej reflexive  LS:408  ulimit -n 10 20
 rej reflexive  LS:409  ulimit -n x
 rej reflexive  LS:410  ulimit -n -s 10
+rej -  LS:411  export foo[$bar]=3
+rej -  LS:412  cat <<< "$(printf x)"
+rej -  LS:413  exit N

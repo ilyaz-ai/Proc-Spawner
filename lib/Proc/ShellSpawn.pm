@@ -534,12 +534,26 @@ sub resume { my ($g, $node, $w, $k) = @_; local $SIGDEATH = defined $w ? $w & 12
 # Applies @$redirs to a copy of $c's map: $k->(MAP, [opened ends]), or $k->() after a message.
 sub redirect {
   my ($c, $redirs, $k) = @_;
+  # '>&' and '<&' before a word with an expansion (>&$fd): one digit or '-' is as if written; anything else is outside
+  # the subset (dash: "Bad fd number"; bash: a file, or a descriptor of several digits).  These words are expanded and
+  # looked at before any redirection of the command is made, as dash does it: so nothing is opened or created by a
+  # command at which the shell then stops [XCU 2.7.5: unspec: A4]
+  my %dup;   # such a redirection => what its word gave
+  my @later = grep +($$_[1] eq '<&' || $$_[1] eq '>&') && ref $$_[2], @$redirs;
+  return each_async(\@later, sub { my ($r, $more) = @_;
+      expand_str($c, $r->[2], sub { my $v = shift; $dup{$r} = $v; return $more->() if $v =~ /\A[0-9-]\z/;
+        handler('Proc::ShellSpawn::Large::unsupported')->($c, "'$r->[1]' before '$v', which is neither one digit nor '-',") }) },
+    sub { @later = (); redirect_now($c, $redirs, $k, \%dup) }) if @later;
+  redirect_now($c, $redirs, $k, \%dup) }
+sub redirect_now {   # redirect's work, once the words of %$dup are known
+  my ($c, $redirs, $k, $dup) = @_;
   my %m = %{$c->{map}}; my @opened;
   my $fail = sub { msg({ map => \%m }, shift, sub { release($_) for @opened; $k->() }) };   # through the redirections so far [XCU 2.8.1]
   my $i = 0;
   loop_async(sub { my $next = shift;
     return $k->(\%m, \@opened) if $i > $#$redirs;
     my ($fd, $op, $w) = @{$redirs->[$i++]};   # [XCU 2.7: beginning to end]
+    $w = $dup->{$redirs->[$i - 1]} if exists $dup->{$redirs->[$i - 1]};
     if ($op eq '<<') {   # a here-document: Perl writes the expanded body into a pipe the command reads [XCU 2.7.4 unspec: pipe, A5]
       # X50: expanded with the redirections so far (messages, $( )); an expansion error (set -u, ${x:?}, arithmetic) ends
       # the shell, status 2, as anywhere else (D7; dash and bash fail the redirection alone and go on) [XCU 2.8.1; 2.6.2]
@@ -555,12 +569,7 @@ sub redirect {
         elsif (visible($w)) { $m{$fd} = own_fd($w) }
         else { return $fail->("$w: Bad file descriptor") }   # [XCU 2.7.5: redirection error]
         $next->() };
-      return $dup->($w) unless ref $w;
-      # a word with an expansion (>&$fd): one digit or '-' is as if written; anything else is outside the subset (dash:
-      # "Bad fd number"; bash: a file, or a descriptor of several digits) [XCU 2.7.5: unspec: A4]
-      return expand_str($c, $w, sub { my $v = shift; return $dup->($v) if $v =~ /\A[0-9-]\z/;
-        release($_) for @opened;
-        handler('Proc::ShellSpawn::Large::unsupported')->($c, "'$op' before '$v', which is neither one digit nor '-',") }) }
+      return $dup->($w) }
     my $open = sub {
       my $name = shift // return $fail->('ambiguous redirect');   # (X4, below)
       my $e = $name ne '' && open_end($c, $name, $op);
