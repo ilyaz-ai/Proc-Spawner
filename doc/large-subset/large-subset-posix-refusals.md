@@ -198,7 +198,7 @@ that they share: the value of `$-` in row 6, the status after the redirection th
 
 Known issues [X155](../pspawn-known-issues.md#my-x155) and [X156](../pspawn-known-issues.md#my-x156):
 
-- `set 'a b' c; printf '<%s>' ${1+"$@"}; echo` prints `<a b c>` in ShellSpawn, and `<a b><c>` in both shells,
+- (Fixed the same day.) `set 'a b' c; printf '<%s>' ${1+"$@"}; echo` printed `<a b c>` in ShellSpawn, and `<a b><c>` in both shells,
   as XCU 2.5.2 has it (`"$@"` in the word of an unquoted `${parameter+word}`: "the initial fields shall be
   retained as separate fields"). The same with `${1:+"$@"}`, with `${u-"$@"}` and `${u:-"$@"}` for an unset `u`,
   in the words of `for`, and for a function's arguments.

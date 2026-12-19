@@ -652,21 +652,20 @@ and how to go on: doc/large-subset/large-subset-review.md.
     keep the rejection, and why.  Rows 22 (ulimit, D12) and 44 (a
     text that starts with '-') have a decision or a purpose behind
     them; the others have none that is written down.
-    Two wrong results found on the way are known issues, X155
-    (${1+"$@"} gives one field) and X156 (wait with a job ID from
-    an expansion): work, part B.
+    Two wrong results found on the way are known issues: X155
+    (${1+"$@"} gave one field; fixed the same day) and X156 (wait
+    with a job ID from an expansion; work, part B).
 ```
 
 ## <a id="my-part-b"></a>B. WORK (no decision needed)
 
-<a id="my-b-x155-x156-found-2026-12-19"></a>
+<a id="my-b-x156-found-2026-12-19"></a>
 
 ```text
- - X155, X156 (pspawn-known-issues.md; found 2026-12-19, open):
-   "$@" in the word of an unquoted ${1+word} gives one field where
-   POSIX and both shells give one a parameter (the classic
-   ${1+"$@"}); wait with a job ID that an expansion gives returns
-   127.  Both are the executor's.
+ - X156 (pspawn-known-issues.md; found 2026-12-19, open): wait with
+   a job ID that an expansion gives returns 127, where both shells
+   wait for the job.  The executor's.  (X155, found with it, "$@" in
+   the word of an unquoted ${1+word}, is fixed.)
 ```
 
 <a id="my-b-the-refusals-that-go"></a>

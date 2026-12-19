@@ -1575,6 +1575,22 @@ post-0.16
         wrong results found on the way: known issues X155 (${1+"$@"}
         gives one field) and X156 (wait with a job ID from an
         expansion).  No code changed; no test added.
+      - X155 fixed (lib/Proc/ShellSpawn.pm): "$@" in the word of an
+        unquoted ${NAME+word}, ${NAME-word} (with or without the
+        colon) among a command's words or the words of for gives one
+        field a parameter, as XCU 2.5.2 has it and as both shells do:
+        set 'a b' c; printf '<%s>' ${1+"$@"} printed <a b c>, and
+        prints <a b><c>.  The parser took the text all along (its
+        test LS:182), and the executor expanded each piece of such a
+        word to one string; the build of main from before
+        2026-12-18 gives <a b c> too.  Checks: 28 texts with "$@",
+        $@ and "$*" in such a word by dash, bash --posix and
+        ShellSpawn (27 the same; ${v="$@"} rejected as before); a
+        test in t/posix-shellspawn.t; that file and t/defer.t pass
+        (246 tests); 1,000 random strings of builtin commands give
+        the same as with the modules before (shcmp.pl, seed 7).  The
+        parsers' files are unchanged, and so is the parse results'
+        digest.
 
 0.16  2026-12-07
       - Tests that failed under en_US.UTF-8 (Debian 12): t/programs.t's

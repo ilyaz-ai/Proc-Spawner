@@ -339,6 +339,9 @@ is_sh(qq{f() { x=`cat <<E\nin f \$1\nE\n`; echo "[\$x]"; cat <<F\nsecond \$1\nF\
 # a space or is unset, and then it is done; otherwise the shell stops there (outside the subset)
 is_sh(qq{set -- a 'b c'; x=\$@; y="p \$@ s"; z=\${1+"\$@"}; echo "[\$x] [\$y] [\$z]"; cat <<E\n<\$@> <\${1+"\$@"}>\nE\nIFS=:; set -- one; x=\$@; echo "[\$x]"; set --; x=\$@; echo "[\$x]"; unset IFS; set -- a b; x=\$@; echo "[\$x]"},
       "[a b c] [p a b c s] [a b c]\n<a b c> <a b c>\n[one]\n[]\n[a b]\n|0", 'D12 ($@ in a value and in a here-document, where both shells give the same)');
+# X155: "$@" in the word of an unquoted ${NAME+word} among a command's words: one field a parameter [XCU 2.5.2 @]
+is_sh(q{set -- 'a b' c; printf '<%s>' ${1+"$@"} ${u-x"$@"y} ${u:-"p $@ s"}; echo; for i in ${1:+"$@"}; do printf '[%s]' "$i"; done; echo; set --; f() { echo $#; }; f ${u-"$@"} x${u-"$@"}y},
+      "<a b><c><xa b><cy><p a b><c s>\n[a b][c]\n1\n|0", 'X155 ("$@" in the word of an unquoted ${...}: one field a parameter)');
 is_sh(qq{set -- a b; IFS=:; echo before\nx=\$@; echo no}, "before\nProc::ShellSubset::Large: line 2: '\$\@' where it is not split, with two or more parameters and an IFS that does not begin with a space (dash joins with IFS, bash with spaces) is not supported\n|248",
       'D12 ($@ in a value, two parameters and IFS=: : the shell stops)');
 is_sh(q{set -- A B; f() { local l=$@; echo "[$l]"; }; f x y; export e=$@; readonly r="$@"; echo "[$e] [$r]"}, "[x y]\n[A B] [A B]\n|0", 'D12 ($@ in the value of local, export, readonly)');

@@ -876,6 +876,8 @@ sub expand {
       return each_async(ref $w ? $w : [$w], sub { my ($p, $more) = @_;   # unquoted: strings are split, ["'", text] is not
         return $add->($p, 0, 1), $more->() unless ref $p;
         return $add->($p->[1], 0), $more->() if $p->[0] eq "'";
+        return $params->(@{$c->{sh}{args}}), $more->()   # X155: "$@" in the word, as ${1+"$@"}: one field per parameter
+          if $how eq 'argv' && $p->[0] eq '"$' && $p->[1] eq '@';   # [XCU 2.5.2 @: the double-quotes within the word of ${parameter:-word}]
         expand($c, [$p], 'str', sub { $add->($_[0][0], 0, $p->[0] !~ /^"/); $more->() }) }, $next) }
     elsif ($kind eq "'")   { $add->($a[0], 0) }
     elsif ($kind eq 'ext') { return handler($a[0])->($c, $x, sub { $add->(shift, 0, $split); $next->() }) }
