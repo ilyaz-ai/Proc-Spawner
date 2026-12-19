@@ -1155,10 +1155,13 @@ post-0.16
         with zeros in front or a '+'; the 30 control characters outside
         quotes; a '$' in the delimiter of a here-document; '~' before a
         quote, an expansion, or a name that is not portable or that no
-        user has; a '{' wherever bash 5.2 expands no brace, by bash's
-        own rule (its braces.c) applied to the whole word, so also
-        with a ${...} or a $( ) after it, with a '..' that makes no
-        sequence, in a setting's value and in case; '{', '}', ',' and a
+        user has; a '{' everywhere but in a word that POSIX leaves to
+        the implementation (XCU 2.6: where fields are split, a word
+        with an unquoted '{', then a ',' or a '..' with a character on
+        each side, then a '}'), so also with a ${...} or a $( ) after
+        it, in a setting's value, in case, and, as POSIX and dash, in
+        a redirection's target and in the value that export or
+        readonly gives a name, where bash expands; '{', '}', ',' and a
         later '^' in a bracket expression; every ${...} form inside
         $(( )); command -p before a builtin, command before break,
         continue, return, command, export and readonly; an argument of
@@ -1173,7 +1176,8 @@ post-0.16
         248); CDPATH may be emptied and unset; a here-document may
         stand inside backquotes unless its body has a backquote without
         a backslash.  Still refused, with the cause in the message:
-        ~+, ~-, ~NAME: in an argument, a '{' that bash expands, a
+        ~+, ~-, ~NAME: in an argument, a word with braces that XCU 2.6
+        leaves to the implementation ({a,b}, {1..3}, also {1..$n}), a
         written '>&f', exit -1, return 256, command -p -v, a delimiter
         with '$(', a value for CDPATH.
         The variable: PROC_SHELLSPAWN_REFLEXIVE
@@ -1201,10 +1205,13 @@ post-0.16
         NAME was taken and stopped when it ran: refused now.
         Simpler by it: the large parser lost l_shell, l_ti, the state
         $SUBLOOP, its use of $LOOP, the regex $NOBRACE and the two
-        approximations of l_bad (bash's rule in their place: braced,
-        gobble), and the special cases of exec, break and the
-        here-document delimiter; it gained l_tilde, l_compound and the
-        table %PLAIN.  The small parser's '~' piece is a sub of its own
+        approximations of l_bad (in their place one test of the word's
+        unquoted text, by the standard's sentence, in l_pieces), and
+        the special cases of exec, break and the here-document
+        delimiter; it gained l_tilde, l_compound and the table %PLAIN.
+        (A port of bash's own rule for braces, from its braces.c, stood
+        there for some hours; the standard's rule replaced it.)  Its
+        code lines: 625, from 587.  The small parser's '~' piece is a sub of its own
         (tilde), which the large parser replaces; nothing else of the
         two smaller parsers changed, and what they take is the same.
         Measured.  The tests: prove -b t/: 28 files, 1,080 tests pass
@@ -1212,9 +1219,9 @@ post-0.16
         LS:414, and 15 moved from refused to taken; 40 new checks in
         t/posix-shellspawn.t, each with the output that both shells
         gave).  The parsers against those
-        before (1,208 test strings and 30,000 random strings, each
+        before (1,212 test strings and 30,000 random strings, each
         with random sets of options): small and middle the same on
-        all; the large one differs on 5,381 of 34,832 parses: 758
+        all; the large one differs on 5,398 of 34,848 parses: 795
         taken now, each for one of the reasons above; 12 refused now
         (X151, command -p -v); 8 trees changed (export $v); the others
         another reason or position.  The option defer against the
@@ -1224,17 +1231,21 @@ post-0.16
         where the shells differ and ShellSpawn stops; 24 where dash has
         status 2 for bash's 1 or 127; 15 of known kinds ($'...',
         $LINENO, a command named %x, times and process IDs in the
-        output).  1,500 random words of nested braces in five places of
-        a text: none taken where the two shells differ.  $@ where it is
+        output).  1,500 random words of nested braces, each in five
+        places of a text: as an argument, in a setting's value and in
+        case none is taken where the two shells differ (as an argument
+        469 are refused: in 394 the shells differ, in 75 they agree);
+        in a redirection's target and in export's value, 396 and 387
+        are taken as text where bash expands.  $@ where it is
         not split, 637 cases: the same in all 377 where the shells
         agree, a stop in the 260 where they differ.  The corpus: of
         its 45,501 samples the two smaller parsers give the same for
-        all, the large one takes 13 more, refuses none more, and gives
+        all, the large one takes 9 more, refuses none more, and gives
         another tree for 2.  The parse results (the scan stored on
         2026-12-06 parsed again; large-subset-state.md, section 3, and
-        its .html): 40,474 of 41,952 samples accepted, 9 more; the new
+        its .html): 40,470 of 41,952 samples accepted, 5 more; the new
         digest is
-        53611d3e9fe010771a55ce6c0d8e07b70018909c7801e31a8e729358cd822a0d.
+        e17a0f6eaab2a907c49020da086b200c4e1a49bbf3a5ee2863ff10e5d2c2440d.
         Perl's Configure (blead f4c2a346) and the configure of
         coreutils 9.12, parsed with the option defer, not run: 2
         refused commands left in the first (6 before), 17 in the second

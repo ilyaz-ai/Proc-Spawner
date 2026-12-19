@@ -36,6 +36,7 @@ my %tree = (   # the whole expected tree, where acceptance alone would not show 
   q~LS:358~ => q~[[[{"argv" => ["cat"],"redir" => [[0,"<<",["b ",["\"\$","x"],"\n"]]]}]],[[{"argv" => ["cat"],"redir" => [[0,"<<","b \$x\n"]]}]]]~,
   q~LS:361~ => q![[[{"argv" => ["echo","~root","~root",["~",["\$","x"]],[["~","a+b"]],[["~","root"],"/x"],[["~","nosuch"]]]}]],[[{"set" => ["p",["~root:",["~","root"],":",["~","a=b"]]]}]]]!,
   q~LS:364~ => q~[[[{"argv" => ["echo","a\rb","\1\177\f"]}]],[[{"set" => ["x","\e[0m"]}]]]~,
+  q~LS:374~ => q~[[[{"export" => ["z","{a,b}"]}]],[[{"readonly" => ["r","a{1..3}"]}]],[[{"argv" => ["echo","x"],"redir" => [[1,">","f{1..2}"],[2,">","{a,b}"]]}]]]~,
   q~LS:370~ => q~[[[{"argv" => ["cmd"],"env" => ["x","{a,b}","y","{1..3}"]}]],[[{"case" => "{a,b}","in" => [["{a,b}"],[],["{1..3}"],[]]}]]]~,
   q~LS:379~ => q~[[[{"argv" => ["echo",[["*","[{a]"]],[["*","[a,]"]],[["*","[,a]"]],[["*","[}]"]],[["*","[a^]"]],[["*","[!{}]"]],[["*","["],"{",["*","a,]"]]]}]]]~,
   q~LS:380~ => q~[[[{"argv" => ["echo",[["\$((",[" ",["\"\${","x",":-",1]," + 1 "]]],[["\$((",[" ",["\"\${","x","%",5],"1 "]]],[["\$((",[" -",["\"\${","x","+",2]," * (",["\"\${#","x"],") "]]]]}]]]~,
@@ -439,13 +440,17 @@ rej -  LS:366  echo $PS2
 rej -  LS:367  export OSTYPE
 ok  -  LS:368  echo ~0 ~1 ~+1; : ~0 and so on
 rej -  LS:414  echo ~+0
-ok  -  LS:369  v=x; echo {${v}} a{${v}}b {1..${v}} x_${v}=\${${v}+set} {1..a} {a..1} {1..} {..} {a..3} {$(echo a,b)} {{a}} {a}} {"a,b"}
+ok  -  LS:369  v=x; echo {${v}} a{${v}}b x_${v}=\${${v}+set} {1..} {..} {.} {$(echo a,b)} {${v:-a,b}} {{a}} {a}} {"a,b"} {'a..b'} {a\,b} a,b} {a,b
 ok  -  LS:370  x={a,b} y={1..3} cmd; case {a,b} in {a,b}) ;; {1..3}) ;; esac
 rej -  LS:371  echo {a}b,c}
 rej -  LS:372  echo a{},b}
 rej -  LS:373  echo {a..c..2}
-rej -  LS:374  export z={a,b}
-rej -  LS:375  echo x >f{1..2}
+ok  -  LS:374  export z={a,b}; readonly r=a{1..3}; echo x >f{1..2} 2>{a,b}
+rej -  LS:415  f() { local l={a,b}; }
+rej -  LS:416  echo {1..a}
+rej -  LS:417  echo {1..$n}
+rej -  LS:418  for i in x{a..3}; do :; done
+rej -  LS:375  export $v={a,b}
 rej -  LS:376  echo [{a,b}]
 rej -  LS:377  echo {$(echo a),b}
 rej -  LS:378  echo {a,${v}}

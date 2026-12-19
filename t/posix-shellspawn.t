@@ -280,13 +280,17 @@ is_sh("x=a\rb\001; echo \${#x}; case \$x in a?b?) echo match;; esac; y=\177\014\
   is_sh(q{echo "[$PS4]"; unset PS4; echo "[${PS4-unset}]"; PS2=a HOSTTYPE=b; PS2=c; MACHTYPE=d OSTYPE=e OPTERR=0 SHLVL=9; BASH_ENV=f READLINE_LINE=g; echo "$BASH_ENV$READLINE_LINE"},
         "[+ ]\n[unset]\nfg\n|0", 'D12 (PS4; the names a text may set)');
   is_sh(q{echo "[$PS4]"}, "[zz]\n|0", 'D12 (PS4 from the environment)', env => { PS4 => 'zz' }) }
-# a '{' is text unless bash 5.2 would expand it (its rule: a '}' for it after a ',' or a '..' at its own level; then a ','
-# anywhere between them, or a sequence of two integers or two letters); in a setting's value, and in the word and the
-# patterns of case, bash expands none
-is_sh(q~v=x; echo {${v}} a{${v}}b {$v} {1..${v}} x_${v}=\${${v}+set} {1..a} {a..1} {1..} {..} {a..3} {1...3} {"a,b"} {'a,b'} {a\,b} {$(echo a,b)} {{a}} {a}} {{a} { {} a{ a}~,
-      q~{x} a{x}b {x} {1..x} x_x=${x+set} {1..a} {a..1} {1..} {..} {a..3} {1...3} {a,b} {a,b} {a,b} {a,b} {{a}} {a}} {{a} { {} a{ a}~ . "\n|0", 'D12, X148 (braces that bash does not expand)');
+# XCU 2.6: where fields are split, a word with an unquoted '{', then an unquoted ',' or a '..' with a character on each
+# side, then an unquoted '}' "may be subject to an additional implementation-defined form of expansion" (bash has one,
+# dash none: refused); any other '{' is text.  No fields are split in a setting's value, in a redirection's target, in the
+# value that export or readonly gives a name (XCU 2.9.1.1: "no field splitting"), in the word and the patterns of case:
+# there every '{' is text
+is_sh(q~v=x; echo {${v}} a{${v}}b {$v} x_${v}=\${${v}+set} {1..} {..} {"a,b"} {'a,b'} {a\,b} {$(echo a,b)} {{a}} {a}} {{a} { {} a{ a}~,
+      q~{x} a{x}b {x} x_x=${x+set} {1..} {..} {a,b} {a,b} {a,b} {a,b} {{a}} {a}} {{a} { {} a{ a}~ . "\n|0", 'D12, X148 (a { that is text)');
 is_sh(q{x={a,b}; echo "$x"; case {a,b} in {a,b}) echo m;; esac; case a in {a,b}) echo m;; *) echo n;; esac; v=x; x=1; eval y_${v}=\${${v}+set}; echo "$y_x"}, "{a,b}\nm\nn\nset\n|0",
       'D12 (braces in a setting, in case; the form of Autoconf: eval x_${v}=\${${v}+set})');
+is_sh(q~export z={a,b}; readonly r=a{1..3}; echo "$z $r"; echo x >f{1..2}; echo f*~, "{a,b} a{1..3}\nf{1..2}\n|0", 'D12 (braces where no fields are split: text, as POSIX and dash; bash expands them)');
+is_sh(q~echo a; echo {1..3}~, "outside the subset: a word with '{', then ',' or '..', then '}' (XCU 2.6: an expansion of the shell's own may apply: bash has one, dash none) at 13\n|255", 'D12 (a word that an implementation may expand: refused)');
 # '{', '}', ',' and a '^' that is not the first are members of a bracket expression as any other character
 is_sh(q~touch a '{' ',' ab '}' '^'; echo [{a] [a,] [,a] [}] [{}] [,] [a^] [}{]* [!{}]~, "a { , a , a } { } , ^ a { } , ^ a\n|0", 'D12 ({ } , ^ in a bracket expression: pathname expansion)', env => { LC_ALL => 'C' });
 is_sh(q~case '{' in [{a]) echo m1;; esac; case , in [a,]) echo m2;; esac; case '}' in [}a]) echo m3;; esac; case ^ in [a^]) echo m4;; esac; x='a{b'; echo ${x%[{]*} ${x#*[{,]}~, "m1\nm2\nm3\nm4\na b\n|0",
