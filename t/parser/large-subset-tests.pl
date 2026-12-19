@@ -446,7 +446,8 @@ rej -  LS:371  echo {a}b,c}
 rej -  LS:372  echo a{},b}
 rej -  LS:373  echo {a..c..2}
 ok  -  LS:374  export z={a,b}; readonly r=a{1..3}; echo x >f{1..2} 2>{a,b}
-rej -  LS:415  f() { local l={a,b}; }
+ok  -  LS:415  f() { local l={a,b} m=x{1..3}y; }
+rej -  LS:419  f() { local {a,b}=1; }
 rej -  LS:416  echo {1..a}
 rej -  LS:417  echo {1..$n}
 rej -  LS:418  for i in x{a..3}; do :; done

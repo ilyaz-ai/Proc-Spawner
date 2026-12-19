@@ -290,6 +290,7 @@ is_sh(q~v=x; echo {${v}} a{${v}}b {$v} x_${v}=\${${v}+set} {1..} {..} {"a,b"} {'
 is_sh(q{x={a,b}; echo "$x"; case {a,b} in {a,b}) echo m;; esac; case a in {a,b}) echo m;; *) echo n;; esac; v=x; x=1; eval y_${v}=\${${v}+set}; echo "$y_x"}, "{a,b}\nm\nn\nset\n|0",
       'D12 (braces in a setting, in case; the form of Autoconf: eval x_${v}=\${${v}+set})');
 is_sh(q~export z={a,b}; readonly r=a{1..3}; echo "$z $r"; echo x >f{1..2}; echo f*~, "{a,b} a{1..3}\nf{1..2}\n|0", 'D12 (braces where no fields are split: text, as POSIX and dash; bash expands them)');
+is_sh(q~f() { local l={a,b} m=x{1..3}y; echo "$l $m"; }; f~, "{a,b} x{1..3}y\n|0", 'braces in the value of local: text, as in the value of export and as dash; bash expands them');
 is_sh(q~echo a; echo {1..3}~, "outside the subset: a word with '{', then ',' or '..', then '}' (XCU 2.6: an expansion of the shell's own may apply: bash has one, dash none) at 13\n|255", 'D12 (a word that an implementation may expand: refused)');
 # '{', '}', ',' and a '^' that is not the first are members of a bracket expression as any other character
 is_sh(q~touch a '{' ',' ab '}' '^'; echo [{a] [a,] [,a] [}] [{}] [,] [a^] [}{]* [!{}]~, "a { , a , a } { } , ^ a { } , ^ a\n|0", 'D12 ({ } , ^ in a bracket expression: pathname expansion)', env => { LC_ALL => 'C' });

@@ -540,7 +540,8 @@ and how to go on: doc/large-subset/large-subset-review.md.
     for bash; the runs of 2026-12-17 got to neither.  $@ where it is
     not split, the form that all its 8 changed lines had, is not
     refused any more: so no line of it should need a change now.  The
-    configure of coreutils has 17 such commands (18 before); the runs
+    configure of coreutils has 14 such commands (18 before; 17 until
+    set without arguments was taken, decided 2026-12-19 (D14)); the runs
     of 2026-12-17 got to 5 of them, the lines of the GNU getopt probe
     that set and unset POSIXLY_CORRECT, which still need the change
     by hand.

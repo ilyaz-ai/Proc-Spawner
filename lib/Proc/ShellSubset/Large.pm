@@ -69,7 +69,6 @@ our $NOAT;      # true where "$@" would not be split, so that dash joins it with
                 #   that is a setting's value or a here-document, where it is left to the run (l_dollar)
 our @NUL;       # the empty quoted pieces ('', "") of the word being read, by their places in @S (l_pieces)
 our $INCASE;    # true while the word of a case and its patterns are read: no fields are split there (l_compound; l_pieces)
-our $LOCALV;    # true while the value of a 'local' is read: the two shells differ in braces there (declared; l_pieces)
 our $AP;        # the position of the command whose arguments %CHK is checking (l_simple)
 our $LN;        # G8: whether the text uses $LINENO (never in the text of eval or of a trap: option nolineno)
 our $SRC;       #   the caller's string, for the lines and for the rest of a text
@@ -368,7 +367,7 @@ sub declared {   # one argument of export, readonly or local ($kw), which starts
                  #   written NAME: a word as any other, which gives its names, each maybe with '=' and a value, when it
                  #   runs (P4): split, no ~ after the '=', as both shells [XCU 2.9.1.1 2: declaration utilities, known
                  #   lexically; an argument that is no assignment: expanded as any word; local: not POSIX, as both]
-  my ($kw, $p) = @_; local $LOCALV = $kw eq 'local';
+  my ($kw, $p) = @_;
   if (!/\G($NM)(?:(=)|$END)/gc) {
     my $array = /\G$NM\[/;   # NAME[...]=: bash's array
     my $w = do { local $O{tilde_args}; word('a') };
@@ -689,12 +688,13 @@ sub l_pieces {   # an empty quoted piece beside "$@" stays a part of its own: a 
                  #   consists of two adjacent <period> characters surrounded by other characters (which can also be
                  #   <period> characters); an unquoted <right-curly-bracket> ('}'), may be subject to an additional
                  #   implementation-defined form of expansion".  bash has one, dash none: such a word is refused.  Fields
-                 #   are split in an argument; not in a setting's value, a redirection's target, the value that export or
-                 #   readonly gives a name, the word and the patterns of case: there a '{' is text, whatever bash does.
-                 #   (local is not POSIX, and the shells differ in its value: as an argument.)  What stands inside a
-                 #   $( ) or ${ } of the word is that expansion's, not the word's
-  my $p0 = pos; my $split = $X eq 'a' ? !$INCASE : $LOCALV && $X eq 'e';
-  local (@NUL, $LOCALV); my @s = $o_pieces->(@_);
+                 #   are split in an argument; not in a setting's value, a redirection's target, the value that export,
+                 #   readonly or local gives a name, the word and the patterns of case: there a '{' is text, whatever bash
+                 #   does.  (local is not in POSIX, which lets a shell have declaration utilities of its own, XBD 3.100:
+                 #   its value is read as export's.)  What stands inside a $( ) or ${ } of the word is that expansion's,
+                 #   not the word's
+  my $p0 = pos; my $split = $X eq 'a' && !$INCASE;
+  local @NUL; my @s = $o_pieces->(@_);
   R("a word with '{', then ',' or '..', then '}' (XCU 2.6: an expansion of the shell's own may apply: bash has one, dash none)",
     $p0) if $split && join('', map $$_[0] =~ /^[ug]\z/ ? $$_[1] : "\0", @s) =~ /\{(?:.*,|.+\.\..).*\}/s;
   if (grep $$_[0] eq 'x' && is_at($$_[1]) && $$_[1][0] =~ /^"/, @s) { $s[$_] = [x => ["'", '']] for @NUL }
@@ -1137,8 +1137,8 @@ implementation (XCU 2.6): an argument that has, outside quotes and in this
 order, a C<{>, then a C<,> or a C<..> with a character on each side, then a
 C<}> (C<{a,b}>, C<{1..3}>: bash expands such words, dash does not).  In the
 value of a setting, in the target of a redirection, in the value that
-C<export> or C<readonly> gives a name, and in the word and the patterns of
-C<case>, every C<{> is text;
+C<export>, C<readonly> or C<local> gives a name, and in the word and the
+patterns of C<case>, every C<{> is text;
 
 =item *
 
